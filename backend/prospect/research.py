@@ -202,8 +202,14 @@ def summarize(companies):
 
 def run_view(run, store=None):
     """Everything the frontend needs for one run."""
+    from prospect.contacts import contacts_view
+
     icp = ICP.model_validate_json(run["icp"])
-    companies = [{**c, **score_company(c, icp)} for c in run["companies"]]
+    job, contacts = contacts_view(store, run["id"]) if store else (None, [])
+    found = {}
+    for c in contacts:
+        found[c["domain"]] = found.get(c["domain"], 0) + 1
+    companies = [{**c, **score_company(c, icp), "contacts_found": found.get(c["domain"])} for c in run["companies"]]
     done = run["state"] == "done"
     return {
         "id": run["id"], "prompt": run["prompt"], "icp": icp.model_dump(), "source": run["source"],
@@ -212,4 +218,6 @@ def run_view(run, store=None):
         "companies": companies,
         "summary": summarize(companies) if done else None,
         "messages": store.messages(run["id"]) if store else [],
+        "contacts": contacts,
+        "contacts_job": job,
     }

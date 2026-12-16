@@ -1,42 +1,47 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import {
-  columnResizingFeature, columnSizingFeature, createColumnHelper, createSortedRowModel, metaHelper, rowSortingFeature,
-  tableFeatures, useTable, type SortingState,
-} from "@tanstack/react-table";
-import { ArrowDown, ArrowUp } from "lucide-react";
-import type { Company, Criterion, CriterionStatus } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { useMemo } from "react";
+import { createColumnHelper } from "@tanstack/react-table";
+import { Loader2 } from "lucide-react";
+import type { Company, ContactsJob, Criterion, CriterionStatus } from "@/lib/api";
 import { CompanyLogo, CriterionIcon, FitText } from "./parts";
+import { DataTable, features } from "./data-table";
 
-type ColumnMeta = { align?: "right" | "center"; sticky?: boolean; title?: string };
-
-const features = tableFeatures({
-  rowSortingFeature,
-  columnSizingFeature,
-  columnResizingFeature,
-  sortedRowModel: createSortedRowModel(),
-  columnMeta: metaHelper<ColumnMeta>(),
-});
 const col = createColumnHelper<typeof features, Company>();
-
 const STATUS_RANK: Record<CriterionStatus, number> = { confirmed: 2, unknown: 1, rejected: 0 };
 const FIT_RANK: Record<string, number> = { High: 4, "Needs review": 3, Medium: 2, Low: 1 };
+const BUSY = ["queued", "discovering", "ranking", "enriching"];
 
-interface Props {
+export function ProspectTable(props: {
   companies: Company[];
   criteria: Criterion[];
   selected: string | null;
   onSelect: (domain: string) => void;
-}
-
-export function ProspectTable({ companies, criteria, selected, onSelect }: Props) {
-  const [sorting, setSorting] = useState<SortingState>([{ id: "score", desc: true }]);
-
+  checked: Set<string>;
+  onCheck: (domain: string, on: boolean) => void;
+  job: ContactsJob | null;
+}) {
+  const { criteria, checked, onCheck, job } = props;
   const columns = useMemo(
     () =>
       col.columns([
+        col.display({
+          id: "check",
+          header: () => <span className="sr-only">Select</span>,
+          size: 36,
+          enableResizing: false,
+          cell: ({ row }) => (
+            <input
+              type="checkbox"
+              aria-label={`Select ${row.original.name ?? row.original.domain}`}
+              checked={checked.has(row.original.domain)}
+              onClick={(e) => e.stopPropagation()}
+              onChange={(e) => onCheck(row.original.domain, e.target.checked)}
+              className="size-3.5 accent-app-accent"
+            />
+          ),
+          meta: { noSort: true },
+        }),
         col.accessor((c) => c.name ?? c.domain, {
           id: "company",
           header: "Company",
@@ -77,6 +82,20 @@ export function ProspectTable({ companies, criteria, selected, onSelect }: Props
           minSize: 72,
           cell: ({ row }) => <FitText company={row.original} />,
         }),
+        col.accessor((c) => c.contacts_found ?? -1, {
+          id: "contacts",
+          header: "Contacts",
+          size: 88,
+          minSize: 64,
+          cell: ({ row }) => {
+            const status = job?.companies[row.original.domain]?.status;
+            if (job?.state === "running" && status && BUSY.includes(status))
+              return <Loader2 aria-label="Finding contacts" className="size-3 text-app-ink3 motion-safe:animate-spin" />;
+            if (row.original.contacts_found) return <span className="text-app-ink">{row.original.contacts_found}</span>;
+            return <span className="text-app-ink3">{status && status !== "queued" ? "0" : "–"}</span>;
+          },
+          meta: { align: "right", title: "Relevant contacts found" },
+        }),
         ...criteria.map((cr) =>
           col.accessor(
             (c) => {
@@ -103,122 +122,18 @@ export function ProspectTable({ companies, criteria, selected, onSelect }: Props
           cell: ({ row }) => <span className="truncate text-app-ink2">{row.original.profile?.industry ?? "–"}</span>,
         }),
       ]),
-    [criteria],
+    [criteria, checked, onCheck, job],
   );
 
-  const table = useTable({
-    features,
-    columns,
-    data: companies,
-    state: { sorting },
-    onSortingChange: setSorting,
-    enableSortingRemoval: false,
-    columnResizeMode: "onChange",
-  });
-
   return (
-    <table className="table-fixed border-separate border-spacing-0 text-[13px]" style={{ width: table.getTotalSize() }}>
-      <colgroup>
-        {table.getFlatHeaders().map((h) => (
-          <col key={h.id} style={{ width: h.getSize() }} />
-        ))}
-      </colgroup>
-      <thead>
-        {table.getHeaderGroups().map((group) => (
-          <tr key={group.id}>
-            {group.headers.map((header) => {
-              const meta = header.column.columnDef.meta;
-              const sorted = header.column.getIsSorted();
-              const resizing = header.column.getIsResizing();
-              return (
-                <th
-                  key={header.id}
-                  scope="col"
-                  aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"}
-                  className={cn(
-                    "group/th sticky top-0 z-10 h-8 whitespace-nowrap border-b border-app-line bg-app-surface px-3 text-left align-middle text-[12px] font-normal text-app-ink3",
-                    meta?.sticky && "left-0 z-20",
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={header.column.getToggleSortingHandler()}
-                    title={meta?.title}
-                    className={cn(
-                      "flex w-full min-w-0 items-center gap-1 rounded hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30",
-                      sorted && "text-app-ink",
-                      meta?.align === "right" && "flex-row-reverse",
-                    )}
-                  >
-                    <span className="truncate">
-                      <table.FlexRender header={header} />
-                    </span>
-                    {sorted === "desc" ? <ArrowDown className="size-3 shrink-0" /> : sorted === "asc" ? <ArrowUp className="size-3 shrink-0" /> : null}
-                  </button>
-                  <span
-                    role="separator"
-                    aria-orientation="vertical"
-                    aria-label={`Resize ${typeof header.column.columnDef.header === "string" ? header.column.columnDef.header : "column"}`}
-                    onMouseDown={header.getResizeHandler()}
-                    onTouchStart={header.getResizeHandler()}
-                    onDoubleClick={() => header.column.resetSize()}
-                    className="absolute inset-y-0 -right-[3px] z-10 flex w-[7px] cursor-col-resize touch-none select-none justify-center"
-                  >
-                    <span className={cn("h-full w-px transition-colors", resizing ? "bg-app-accent" : "bg-transparent group-hover/th:bg-app-line")} />
-                  </span>
-                </th>
-              );
-            })}
-          </tr>
-        ))}
-      </thead>
-      <tbody>
-        {table.getRowModel().rows.map((row) => {
-          const c = row.original;
-          const isSelected = selected === c.domain;
-          return (
-            <tr
-              key={row.id}
-              id={`row-${c.domain}`}
-              onClick={() => onSelect(c.domain)}
-              aria-selected={isSelected}
-              className="group cursor-pointer"
-            >
-              {row.getAllCells().map((cell, i) => {
-                const meta = cell.column.columnDef.meta;
-                return (
-                  <td
-                    key={cell.id}
-                    className={cn(
-                      "h-9 border-b border-app-line2 px-3 align-middle",
-                      isSelected ? "bg-app-accent-soft" : "bg-app-surface group-hover:bg-app-raised",
-                      meta?.sticky && "sticky left-0 z-[5]",
-                    )}
-                  >
-                    {i === 0 ? (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelect(c.domain);
-                        }}
-                        aria-label={`Open ${c.name ?? c.domain}`}
-                        className="flex w-full min-w-0 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30"
-                      >
-                        <table.FlexRender cell={cell} />
-                      </button>
-                    ) : (
-                      <span className={cn("flex min-w-0 items-center", meta?.align === "right" && "justify-end")}>
-                        <table.FlexRender cell={cell} />
-                      </span>
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <DataTable
+      data={props.companies}
+      columns={columns}
+      rowId={(c) => c.domain}
+      rowLabel={(c) => c.name ?? c.domain}
+      selected={props.selected}
+      onSelect={props.onSelect}
+      initialSort={[{ id: "score", desc: true }]}
+    />
   );
 }

@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Check, Download, FileUp, List, ListFilter, Loader2, Plus, RotateCcw, Search, X } from "lucide-react";
-import { api, type AppConfig, type ChatMessage, type Company, type ICP, type RunView } from "@/lib/api";
+import { api, type AppConfig, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView } from "@/lib/api";
 import { parseCsv, parseUrls } from "@/lib/input";
 import { cn } from "@/lib/utils";
 import { CompanyPanel } from "./company-panel";
 import { Button, CompanyLogo, ErrorNote, btn, failureReason, field, sampleLabel } from "./parts";
+import { ContactPanel } from "./people";
+import { FindContacts, PeoplePane } from "./people-pane";
 import { ProspectTable } from "./prospect-grid";
 
 type Companies = { kind: "sample" | "urls"; urls: string[]; label: string };
@@ -49,6 +51,11 @@ export function ResearchApp() {
   const [tab, setTab] = useState<"research" | "prospects">("research");
   const [retrying, setRetrying] = useState<string | null>(null);
   const [retryError, setRetryError] = useState<{ domain: string; text: string } | null>(null);
+  const [view, setView] = useState<"companies" | "people">("companies");
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [contact, setContact] = useState<string | null>(null);
+  const [peopleFilter, setPeopleFilter] = useState<{ label: string; ids: string[] } | null>(null);
+  const [contactsAt, setContactsAt] = useState<number | null>(null);
 
   const phase = !icp ? "start" : !run ? "criteria" : run.state !== "done" ? "running" : "results";
 
@@ -71,7 +78,7 @@ export function ResearchApp() {
 
   // Follow real progress while research (or a retry) is under way.
   const runId = run?.id;
-  const polling = !!run && (run.state !== "done" || run.companies.some(inProgress));
+  const polling = !!run && (run.state !== "done" || run.companies.some(inProgress) || run.contacts_job?.state === "running");
   useEffect(() => {
     if (!polling || !runId) return;
     const timer = setInterval(async () => {
@@ -142,8 +149,16 @@ export function ResearchApp() {
           setFit("All");
           setQuery("");
         }
-        if (a.type === "select") setSelected(a.domain);
+        if (a.type === "select") openCompany(a.domain);
         if (a.type === "export") window.location.assign(a.url);
+        if (a.type === "contacts_started") {
+          setContactsAt(messages.length + 2);
+          setRun(await api.getRun(run.id));
+        }
+        if (a.type === "people_filter") {
+          setPeopleFilter({ label: a.label, ids: a.ids });
+          setView("people");
+        }
       }
     } catch (e) {
       const reason = humanize((e as Error).message || "Something went wrong.");
@@ -184,6 +199,21 @@ export function ResearchApp() {
     }
   };
 
+  const openCompany = (domain: string | null) => {
+    setContact(null);
+    setSelected(domain);
+  };
+  const openContact = (id: string | null) => {
+    setSelected(null);
+    setContact(id);
+  };
+
+  const findContacts = async (persona: string, scope: "all" | "high" | "selected") => {
+    if (!run) return;
+    setRun(await api.findContacts(run.id, persona, scope, [...checked]));
+    setContactsAt(messages.length);
+  };
+
   const restart = () => {
     setRun(null);
     setIcp(null);
@@ -197,10 +227,21 @@ export function ResearchApp() {
     setError(null);
     setRetryError(null);
     setTab("research");
+    setView("companies");
+    setChecked(new Set());
+    setContact(null);
+    setPeopleFilter(null);
+    setContactsAt(null);
     setRunInUrl(null);
   };
 
   const selectedCompany = run?.companies.find((c) => c.domain === selected) ?? null;
+  const selectedContact = run?.contacts.find((c) => c.id === contact) ?? null;
+  const job = run?.contacts_job ?? null;
+  const jobAt = contactsAt ?? messages.length;
+  const contactsBlock = job && (
+    <ContactsProgress key="contacts" job={job} onView={() => { setView("people"); setTab("prospects"); }} />
+  );
   const researched = run?.companies.filter((c) => c.status !== "failed") ?? [];
 
   return (
@@ -288,7 +329,8 @@ export function ResearchApp() {
               </div>
             )}
 
-            {messages.map((m, i) =>
+            {messages.map((m, i) => [
+              i === jobAt ? contactsBlock : null,
               m.role === "user" ? (
                 <UserLine key={i} text={m.text} failed={m.failed} onRetry={() => resend(i)} />
               ) : (
@@ -297,7 +339,8 @@ export function ResearchApp() {
                   <Receipts actions={m.actions} run={run} onView={() => setTab("prospects")} />
                 </div>
               ),
-            )}
+            ])}
+            {jobAt >= messages.length && contactsBlock}
             {chatBusy && (
               <div className="mt-3">
                 <Working text="Checking the research" />
@@ -329,9 +372,43 @@ export function ResearchApp() {
 
         {/* ------------------------------------------------ prospects */}
         <section aria-label="Prospects" className={cn("flex min-h-0 min-w-0 flex-1 flex-col", tab !== "prospects" && "max-md:hidden")}>
-          {run ? (
+          {run && phase === "results" && (
+            <div role="tablist" aria-label="Table" className="flex shrink-0 items-center gap-4 border-b border-app-line px-4">
+              {(["companies", "people"] as const).map((v) => (
+                <button
+                  key={v}
+                  role="tab"
+                  type="button"
+                  aria-selected={view === v}
+                  onClick={() => setView(v)}
+                  className={cn("-mb-px h-9 border-b-2 text-[13px] capitalize", view === v ? "border-app-ink text-app-ink" : "border-transparent text-app-ink3 hover:text-app-ink")}
+                >
+                  {v} <span className="text-app-ink3">{v === "companies" ? researched.length : run.contacts.length}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {run && view === "people" && phase === "results" ? (
+            <PeoplePane
+              run={run}
+              agentFilter={peopleFilter}
+              clearAgentFilter={() => setPeopleFilter(null)}
+              selected={contact}
+              onSelect={(id) => openContact(contact === id ? null : id)}
+              onFind={() => setView("companies")}
+            />
+          ) : run ? (
             <Prospects
               run={run}
+              checked={checked}
+              onCheck={(d, on) => setChecked((prev) => {
+                const next = new Set(prev);
+                if (on) next.add(d);
+                else next.delete(d);
+                return next;
+              })}
+              job={job}
+              onFindContacts={findContacts}
               fit={fit}
               setFit={setFit}
               query={query}
@@ -339,7 +416,7 @@ export function ResearchApp() {
               agentFilter={agentFilter}
               clearAgentFilter={() => setAgentFilter(null)}
               selected={selected}
-              onSelect={(d) => setSelected(selected === d ? null : d)}
+              onSelect={(d) => openCompany(selected === d ? null : d)}
               onRetry={retryCompany}
               retrying={retrying}
               retryError={retryError}
@@ -352,6 +429,11 @@ export function ResearchApp() {
         </section>
       </div>
 
+      {selectedContact && (
+        <div className="fixed bottom-0 right-0 top-11 z-40 w-full md:w-[400px]">
+          <ContactPanel key={selectedContact.id} contact={selectedContact} onClose={() => setContact(null)} />
+        </div>
+      )}
       {selectedCompany && (
         <div className="fixed bottom-0 right-0 top-11 z-40 w-full md:w-[400px]">
           <CompanyPanel
@@ -402,11 +484,13 @@ function Receipts({ actions, run, onView }: { actions?: ChatMessage["actions"]; 
     <ul className="mt-1 flex flex-col gap-0.5 text-[12px] text-app-ink3">
       {actions.map((a, i) => (
         <li key={i} className="flex items-center gap-1.5">
-          {a.type === "filter" ? <ListFilter className="size-3" /> : <Check className="size-3" />}
+          {a.type === "filter" || a.type === "people_filter" ? <ListFilter className="size-3" /> : <Check className="size-3" />}
           {a.type === "filter" && <>Filtered the table: {a.label}</>}
+          {a.type === "people_filter" && <>Filtered people: {a.label}</>}
+          {a.type === "contacts_started" && <>Started finding contacts</>}
           {a.type === "select" && <>Opened {name(a.domain)}</>}
-          {a.type === "export" && <>Exported {a.count} {a.count === 1 ? "company" : "companies"}</>}
-          {a.type === "filter" && (
+          {a.type === "export" && <>Exported {a.count} {a.url.includes("contacts.csv") ? (a.count === 1 ? "contact" : "contacts") : a.count === 1 ? "company" : "companies"}</>}
+          {(a.type === "filter" || a.type === "people_filter") && (
             <button type="button" onClick={onView} className="font-medium text-app-accent hover:underline md:hidden">
               View
             </button>
@@ -414,6 +498,29 @@ function Receipts({ actions, run, onView }: { actions?: ChatMessage["actions"]; 
         </li>
       ))}
     </ul>
+  );
+}
+
+function ContactsProgress({ job, onView }: { job: ContactsJob; onView: () => void }) {
+  if (job.state === "running") {
+    return (
+      <ul className="mt-3 flex flex-col gap-0.5 text-app-ink3" role="status">
+        {job.steps.filter((s) => s.state !== "pending").map((s) => (
+          <li key={s.label} className="flex items-center gap-1.5">
+            {s.state === "done" ? <Check className="size-3.5" /> : <Loader2 className="size-3.5 motion-safe:animate-spin" />}
+            {s.label}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <div className="mt-3">
+      <p className="text-app-ink">{job.summary}</p>
+      <button type="button" onClick={onView} className="mt-1 font-medium text-app-accent hover:underline">
+        View people
+      </button>
+    </div>
   );
 }
 
@@ -674,6 +781,10 @@ function AddCompanies({ max, onAdd, onSample }: { max: number; onAdd: (urls: str
 
 function Prospects(props: {
   run: RunView;
+  checked: Set<string>;
+  onCheck: (domain: string, on: boolean) => void;
+  job: ContactsJob | null;
+  onFindContacts: (persona: string, scope: "all" | "high" | "selected") => Promise<void>;
   fit: FitFilter;
   setFit: (f: FitFilter) => void;
   query: string;
@@ -735,13 +846,22 @@ function Prospects(props: {
           </span>
         )}
         <span className="flex-1" />
+        <FindContacts run={run} checked={props.checked} onFind={props.onFindContacts} />
         <a href={api.exportUrl(run.id, filtered ? visible.map((c) => c.domain) : undefined)} className={cn(btn.base, btn.ghost, "-mr-1.5")}>
           <Download /> Export
         </a>
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto">
-        <ProspectTable companies={visible} criteria={run.icp.criteria} selected={props.selected} onSelect={props.onSelect} />
+        <ProspectTable
+          companies={visible}
+          criteria={run.icp.criteria}
+          selected={props.selected}
+          onSelect={props.onSelect}
+          checked={props.checked}
+          onCheck={props.onCheck}
+          job={props.job}
+        />
         {visible.length === 0 && ok.length > 0 && (
           <p className="px-4 py-4 text-app-ink3">
             No companies match.{" "}

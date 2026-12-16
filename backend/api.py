@@ -2,9 +2,12 @@
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import Response
+from openai import OpenAI
 from pydantic import BaseModel
 
 from prospect import agent, config
+from prospect.contacts import ContactResearcher, export_contacts_csv
+from prospect.personas import default_persona, suggest_persona
 from prospect.icp import ICP, generate_icp, validate_icp
 from prospect.research import Researcher, TooManyCompanies, load_demo, prepare_companies, run_view
 from prospect.store import Store
@@ -13,6 +16,7 @@ from prospect.tools import export_csv
 app = FastAPI(title="AI Prospect Research")
 store = Store()
 researcher = Researcher(store)
+contact_researcher = ContactResearcher(store)
 
 
 class ICPRequest(BaseModel):
@@ -25,6 +29,23 @@ class RunRequest(BaseModel):
     icp: ICP
     urls: list[str] = []
     use_demo: bool = False
+
+
+class ContactsRequest(BaseModel):
+    persona: str
+    scope: str = "high"  # all | high | selected
+    domains: list[str] = []
+    per_company: int | None = None
+
+
+def scope_domains(view, scope, domains=()):
+    """Companies a contact search covers: all researched, high-fit only, or a selection."""
+    ok = [c for c in view["companies"] if c["status"] == "done"]
+    if scope == "all":
+        return [c["domain"] for c in ok]
+    if scope == "high":
+        return [c["domain"] for c in ok if c["fit"] == "High"]
+    return [c["domain"] for c in ok if c["domain"] in set(domains)]
 
 
 class ChatRequest(BaseModel):
@@ -107,7 +128,8 @@ def chat(run_id: str, req: ChatRequest):
     view = _get_view(run_id)
     if view["state"] != "done":
         raise HTTPException(409, "Research is still running")
-    ctx = agent.ChatContext(run_id, view["companies"], ICP.model_validate(view["icp"]), _page_text)
+    ctx = agent.ChatContext(run_id, view["companies"], ICP.model_validate(view["icp"]), _page_text,
+                            view=view, contacts=contact_researcher, scope=scope_domains)
     history = [m for m in view["messages"] if m["role"] in ("user", "assistant")]
     result = agent.chat(ctx, req.message, history)
     store.add_message(run_id, "user", {"text": req.message})
@@ -125,6 +147,43 @@ def retry_company(run_id: str, domain: str):
         raise HTTPException(400, "Live research isn't set up yet, so this company can't be retried.")
     researcher.retry(run_id, domain, ICP.model_validate(view["icp"]))
     return {"ok": True}
+
+
+@app.get("/api/runs/{run_id}/persona")
+def persona_suggestion(run_id: str):
+    """Titles to look for, suggested from what the user sells."""
+    view = _get_view(run_id)
+    if config.openai_enabled():
+        try:
+            text, _ = suggest_persona(view["prompt"], OpenAI())
+            if text:
+                return {"persona": text, "source": "ai"}
+        except Exception:
+            pass
+    return {"persona": default_persona(view["prompt"]), "source": "default"}
+
+
+@app.post("/api/runs/{run_id}/contacts")
+def find_contacts(run_id: str, req: ContactsRequest):
+    """Find decision-makers at the chosen companies (runs in the background)."""
+    view = _get_view(run_id)
+    if contact_researcher.running(run_id):
+        raise HTTPException(409, "Already finding contacts for this research.")
+    if not req.persona.strip():
+        raise HTTPException(422, "Describe who you want to reach.")
+    domains = scope_domains(view, req.scope, req.domains)
+    if not domains:
+        raise HTTPException(422, "No companies match. Pick another set of companies.")
+    contact_researcher.start(view, req.persona, domains, req.per_company)
+    return _get_view(run_id)
+
+
+@app.get("/api/runs/{run_id}/contacts.csv")
+def export_contacts(run_id: str, ids: str | None = Query(None)):
+    view = _get_view(run_id)
+    selected = [i for i in ids.split(",") if i] if ids else None
+    return Response(export_contacts_csv(view["contacts"], selected), media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="contacts.csv"'})
 
 
 @app.get("/api/runs/{run_id}/export.csv")

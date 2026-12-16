@@ -1,9 +1,11 @@
 """SQLite storage: research runs, chat history, and caches.
 
-Two caches avoid paying twice for the same work:
+Caches avoid paying twice for the same work:
   - scrape_cache:   domain -> scraped pages (reused by any run for 7 days)
   - research_cache: (domain, criteria hash) -> AI answers (re-scored for free
                     when only the weights change)
+  - team_cache:     domain -> people found on its team and profile pages
+Contact results live per run in run_contacts; contact_jobs holds progress.
 """
 
 import json
@@ -28,6 +30,11 @@ CREATE TABLE IF NOT EXISTS messages (
     id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, role TEXT, content TEXT, created_at REAL
 );
 CREATE TABLE IF NOT EXISTS scrape_cache (domain TEXT PRIMARY KEY, fetched_at REAL, data TEXT);
+CREATE TABLE IF NOT EXISTS team_cache (domain TEXT PRIMARY KEY, fetched_at REAL, data TEXT);
+CREATE TABLE IF NOT EXISTS contact_jobs (run_id TEXT PRIMARY KEY, data TEXT);
+CREATE TABLE IF NOT EXISTS run_contacts (
+    run_id TEXT, id TEXT, domain TEXT, position INTEGER, data TEXT, PRIMARY KEY (run_id, id)
+);
 CREATE TABLE IF NOT EXISTS research_cache (
     domain TEXT, criteria_hash TEXT, created_at REAL, data TEXT,
     PRIMARY KEY (domain, criteria_hash)
@@ -134,3 +141,34 @@ class Store:
         with self._db() as db:
             db.execute("INSERT OR REPLACE INTO research_cache VALUES (?,?,?,?)",
                        (domain, criteria_hash, time.time(), json.dumps(data)))
+
+    # --- contacts ---------------------------------------------------------
+    def get_team(self, domain):
+        with self._db() as db:
+            row = db.execute("SELECT * FROM team_cache WHERE domain = ?", (domain,)).fetchone()
+        return json.loads(row["data"]) if row and self._fresh(row["fetched_at"]) else None
+
+    def put_team(self, domain, data):
+        with self._db() as db:
+            db.execute("INSERT OR REPLACE INTO team_cache VALUES (?,?,?)", (domain, time.time(), json.dumps(data)))
+
+    def get_contact_job(self, run_id):
+        with self._db() as db:
+            row = db.execute("SELECT data FROM contact_jobs WHERE run_id = ?", (run_id,)).fetchone()
+        return json.loads(row["data"]) if row else None
+
+    def put_contact_job(self, run_id, job):
+        with self._db() as db:
+            db.execute("INSERT OR REPLACE INTO contact_jobs VALUES (?,?)", (run_id, json.dumps(job)))
+
+    def replace_contacts(self, run_id, domain, contacts):
+        """A company's contacts for this run, replacing any found earlier."""
+        with self._db() as db:
+            db.execute("DELETE FROM run_contacts WHERE run_id = ? AND domain = ?", (run_id, domain))
+            db.executemany("INSERT OR REPLACE INTO run_contacts VALUES (?,?,?,?,?)",
+                           [(run_id, c["id"], domain, i, json.dumps(c)) for i, c in enumerate(contacts)])
+
+    def contacts(self, run_id):
+        with self._db() as db:
+            rows = db.execute("SELECT data FROM run_contacts WHERE run_id = ? ORDER BY rowid", (run_id,)).fetchall()
+        return [json.loads(r["data"]) for r in rows]

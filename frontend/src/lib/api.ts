@@ -59,10 +59,60 @@ export interface Company {
   breakdown: BreakdownItem[];
   missing: string[];
   explanation: string;
+  /** Relevant contacts found at this company, if contacts were looked for. */
+  contacts_found: number | null;
+}
+
+export type PersonaFit = "Decision-maker" | "Influencer" | "Other";
+export type EmailStatus = "Verified" | "Published" | "Unverified" | "Catch-all" | "Unavailable";
+
+export interface Contact {
+  id: string;
+  domain: string;
+  company: string;
+  name: string;
+  credentials: string | null;
+  title: string;
+  /** Inferred from the title. */
+  seniority: string;
+  department: string | null;
+  persona_fit: PersonaFit;
+  relevance: number;
+  reason: string;
+  basis: "AI" | "title rules";
+  bio: string | null;
+  bio_source_url: string | null;
+  linkedin: string | null;
+  linkedin_source_url: string | null;
+  source_url: string;
+  evidence: { name_line: string; title_line: string; source_url: string };
+  method: string;
+  email: string | null;
+  email_status: EmailStatus;
+  email_source_url: string | null;
+  email_provider: string | null;
+  email_attempts: { provider: string; outcome: string; cost_usd: number }[];
+  email_cost_usd: number;
+  researched_on: string;
+}
+
+export type ContactCompanyStatus = "queued" | "discovering" | "ranking" | "enriching" | "done" | "no_people" | "failed";
+
+export interface ContactsJob {
+  persona: string;
+  targets: string[];
+  state: "running" | "done";
+  per_company: number;
+  companies: Record<string, { name: string; status: ContactCompanyStatus; error: string | null; people_found: number; team_pages: string[] }>;
+  usage: { pages_fetched: number; ai_calls: number; cost_usd: number; email_lookups: number; email_cost_usd: number };
+  steps: Step[];
+  summary: string | null;
 }
 
 export type ChatAction =
   | { type: "filter"; domains: string[]; label: string }
+  | { type: "people_filter"; ids: string[]; label: string }
+  | { type: "contacts_started" }
   | { type: "select"; domain: string }
   | { type: "export"; url: string; count: number };
 
@@ -91,6 +141,8 @@ export interface RunView {
   companies: Company[];
   summary: string | null;
   messages: ChatMessage[];
+  contacts: Contact[];
+  contacts_job: ContactsJob | null;
 }
 
 export interface AppConfig {
@@ -131,6 +183,10 @@ export const api = {
     }),
   retry: (id: string, domain: string) =>
     request<{ ok: true }>(`/api/runs/${id}/companies/${domain}/retry`, { method: "POST" }),
+  persona: (id: string) => request<{ persona: string; source: "ai" | "default" }>(`/api/runs/${id}/persona`),
+  findContacts: (id: string, persona: string, scope: "all" | "high" | "selected", domains: string[]) =>
+    request<RunView>(`/api/runs/${id}/contacts`, { method: "POST", body: JSON.stringify({ persona, scope, domains }) }),
+  contactsExportUrl: (id: string, ids?: string[]) => `/api/runs/${id}/contacts.csv` + (ids ? `?ids=${ids.join(",")}` : ""),
   exportUrl: (id: string, domains?: string[]) =>
     `/api/runs/${id}/export.csv` + (domains ? `?domains=${domains.join(",")}` : ""),
 };

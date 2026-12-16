@@ -13,7 +13,8 @@ The screen is split: the research conversation on the left, the prospect table o
 3. **Review criteria.** The agent turns your description into weighted criteria, only for what you asked for (no headcount or location unless you mention it). Edit labels, descriptions and weights (they must total 100), or refine by sending another message.
 4. **Run research.** A one-line indicator follows real progress as each website is read, extracted and scored.
 5. **Work the table.** Search, filter by fit, sort, resize columns and export to CSV. Click a company for a side panel with its overview, score, coverage and each criterion, which expands to the quote and source link. Sites that couldn't be read are listed separately with *Retry*.
-6. **Ask follow-ups** in the conversation. *"Which companies mention estate planning?"* · *"Why did you rank Plancorp highly?"* · *"Change the minimum fit score to 80."* · *"Export the top 10 prospects."* Answers come from stored research, with no re-scraping.
+6. **Find contacts.** Pick who to reach (titles are suggested from what you sell) and at which companies: high-fit, all, or the rows you tick. Results land in the *People* tab.
+7. **Ask follow-ups** in the conversation. *"Which companies mention estate planning?"* · *"Why did you rank Plancorp highly?"* · *"Change the minimum fit score to 80."* · *"Export the top 10 prospects."* Answers come from stored research, with no re-scraping.
 
 **No API key needed to explore.** The sample dataset holds real research on 8 real companies (scraped Dec 16, 2026), including one site that blocks bots, to show failure handling. It's labelled *Sample data* in the UI, and changing its weights re-scores it instantly.
 
@@ -71,6 +72,21 @@ Tests: `cd backend && pytest` (68 tests, about 1 second, no network or API key n
 
 The **chat agent** (`prospect/agent.py`) is one model with function calling and no framework. It can only call the three read-only tools, so follow-up questions never re-scrape or pay for re-extraction. Tool calls become UI actions: filter the table, open a company, download a CSV. Without an API key, a small keyword router calls the same tools for common questions.
 
+## Contact discovery
+
+*Company research → ICP fit → contact discovery → decision-maker ranking → work email → CSV.* Everything below works from public company websites, with no paid data provider and no API key.
+
+1. **Team pages** (`prospect/team.py`). The homepage's own links are tried first (*Leadership*, *Team*, *Our people*, ...), then common paths (`/leadership`, `/team`, `/people`, `/management`, `/executives`, `/partners`, `/about`). Same polite fetcher as company research: robots.txt, crawl delay, public URLs only. LinkedIn is never fetched.
+2. **People.** schema.org `Person` data first, then the page's structure (a name line followed by a job-title line, skipping credential lines like *CFP®*). With an API key, AI extraction is a fallback for pages where the structure finds nobody, and every name and title it returns must appear on the page. People are de-duplicated per company by name, email and LinkedIn URL. Board members whose title names another employer are dropped.
+3. **Ranking** (`prospect/personas.py`). The persona (*"CEOs, Managing Partners, and Heads of Financial Planning"*) is parsed into titles. Each person is classed *Decision-maker*, *Influencer* or *Other*, with a 0–100 relevance score and a one-line reason: by the model when a key is set, otherwise by transparent title rules. People with no buying role are not returned. The top 3 per company are kept, and their own profile pages are read for a bio, a published work email and a linked LinkedIn profile.
+4. **Work email waterfall** (`prospect/email_waterfall.py`). Team page → profile page → *(Phase 4: Hunter, then a verification API)*. It stops at the first hit, records each attempt with provider and cost, and respects a per-run budget. Statuses: *Verified* (only from a verifier), *Published* (shown on the company's site), *Unverified*, *Catch-all*, *Unavailable*. Addresses are never guessed; only an address at the company's own domain built from the person's name counts (no shared inboxes, no personal addresses, no phone numbers).
+
+Facts and inferences are kept apart: name, title, bio, email and LinkedIn link each carry the page they came from; seniority, department, persona fit and relevance are labelled as inferred. Team and profile pages are cached per domain for 7 days, so trying a different persona re-ranks without fetching. Limits live in `prospect/config.py` (`CONTACTS_PER_COMPANY`, `MAX_TEAM_PAGES`, `MAX_PROFILE_PAGES_PER_COMPANY`, `MAX_AI_CONTACT_CALLS_PER_RUN`, `MAX_ENRICHMENT_COST_PER_RUN_USD`). Nothing is ever emailed.
+
+On the 7 reachable sample sites (Dec 16, 2026), public websites alone gave 18 relevant contacts at 6 companies. Of those, 6 had a published work email, 11 a LinkedIn profile linked from the company's site, and 16 a professional bio. That took 62 pages, about 30 seconds and $0.
+
+Agent tools: `discover_contacts`, `extract_team_members`, `rank_decision_makers`, `enrich_work_email`, `verify_work_email`, `filter_contacts`, `export_contacts`. Without an API key, the keyword router handles *"Find decision-makers at all high-fit companies"*, *"Find the Managing Partners at Plancorp"*, *"Show me only contacts with verified work emails"*, *"Who is most likely to purchase estate planning software?"*, *"Find alternative contacts for companies without a CEO listed"* and *"Export all qualified contacts"*.
+
 ## Data quality
 
 - **Never fabricated.** The model may answer "unknown" for anything the website doesn't say. Confirmed and rejected answers need a verbatim quote and the URL it came from.
@@ -96,16 +112,23 @@ backend/
     scoring.py            deterministic scoring + explanations
     research.py           pipeline orchestration, progress, summary
     tools.py              filter_prospects, explain_score, export_csv
+    team.py               team-page discovery, people / bio / email extraction, de-duplication
+    personas.py           persona parsing, seniority and department, decision-maker ranking
+    email_waterfall.py    pluggable email providers, verifier hook, budget
+    contacts.py           contact job orchestration, progress, summary, contact CSV
     agent.py              chat agent (function calling) + offline router
-    store.py              SQLite: runs, messages, caches
+    store.py              SQLite: runs, messages, contacts, caches
   data/                   sample CSV, cached demo, page snapshot
   scripts/build_demo.py   rebuilds the demo; fails if any quote is unverified
-  tests/                  69 tests (fake HTTP + fake OpenAI client)
+  tests/                  103 tests (fake HTTP + fake OpenAI client)
 frontend/
   src/components/research/
     research-app.tsx      split layout: conversation (criteria, progress, follow-ups,
                           composer) and the prospects pane (toolbar, table, failed sites)
-    prospect-grid.tsx     TanStack Table v9: sortable, resizable, one column per criterion
+    data-table.tsx        shared TanStack Table v9 grid: sortable, resizable, sticky header
+    prospect-grid.tsx     Companies table: one column per criterion, contacts found
+    people.tsx            People table and contact side panel
+    people-pane.tsx       People toolbar (search, filters, export) and Find contacts
     company-panel.tsx     side panel: overview, score, coverage, evidence, retry
     parts.tsx             buttons, criterion and fit marks, favicons
 ```
@@ -124,4 +147,5 @@ cd backend && python scripts/build_demo.py --live   # needs OPENAI_API_KEY; cost
 
 - JavaScript-rendered sites and bot walls can't be read with Requests; a headless browser would help.
 - Headcount is rarely stated exactly on websites. A firmographic API would fill the gap; until then the size criterion is usually *unknown*.
+- Contact emails: Phase 4 adds Hunter and an email verification API behind the existing provider interface. Sites that list leaders only via JavaScript or paginated team pages (e.g. Brighton Jones) yield fewer people.
 - Natural extensions: push High-fit accounts to a CRM, re-research on a schedule, and stream progress over SSE instead of polling.

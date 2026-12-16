@@ -28,6 +28,14 @@ PAGE_KEYWORDS = {
     "team": ["team", "our-people", "leadership", "advisors", "staff", "people", "meet"],
 }
 
+# --- Contact discovery -----------------------------------------------------
+CONTACTS_PER_COMPANY = 3          # contacts returned per company by default
+MAX_TEAM_PAGES = 3                # team pages read per company
+MAX_TEAM_PAGE_ATTEMPTS = 6        # candidate URLs tried per company (404s count)
+MAX_PROFILE_PAGES_PER_COMPANY = 6 # individual bio pages read per company
+MAX_AI_CONTACT_CALLS_PER_RUN = int(os.getenv("MAX_AI_CONTACT_CALLS_PER_RUN", "40"))
+MAX_ENRICHMENT_COST_PER_RUN_USD = float(os.getenv("MAX_ENRICHMENT_COST_PER_RUN_USD", "5.00"))
+
 # --- Caching --------------------------------------------------------------
 DB_PATH = Path(os.getenv("DB_PATH", BACKEND_DIR / "data" / "prospect_research.db"))
 CACHE_TTL_DAYS = 7  # re-scrape / re-research a domain after this many days
