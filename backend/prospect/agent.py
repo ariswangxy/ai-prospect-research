@@ -26,7 +26,7 @@ TOOL_SPECS = [
             "properties": {
                 "min_score": {"type": ["integer", "null"]},
                 "max_score": {"type": ["integer", "null"]},
-                "fit": {"type": ["array", "null"], "items": {"type": "string", "enum": ["High", "Medium", "Low"]}},
+                "fit": {"type": ["array", "null"], "items": {"type": "string", "enum": ["High", "Medium", "Low", "Needs review"]}},
                 "review_status": {"type": ["string", "null"], "enum": ["complete", "needs_review", None]},
                 "criterion": {"type": ["string", "null"], "description": "Criterion id or label"},
                 "criterion_status": {"type": ["string", "null"], "enum": ["confirmed", "rejected", "unknown", None]},
@@ -123,7 +123,7 @@ class ChatContext:
 
 
 def _results_table(companies):
-    lines = [f"{c['name']} ({c['domain']}): score {c['score']}, {c['fit']}, {c['review_status']}" for c in companies]
+    lines = [f"{c['name']} ({c['domain']}): score {c['score']}, coverage {c.get('coverage')}%, {c['fit']}" for c in companies]
     return "Results table:\n" + "\n".join(lines)
 
 
@@ -177,7 +177,7 @@ def offline_chat(ctx, message):
         company = find_company(ctx.companies, target)
         if company:
             r = ctx.call("explain_score", {"company": company["domain"]})
-            reply = r["explanation"] + " The quotes and sources are in the panel."
+            reply = f"{company['name']}: " + r["explanation"]
     elif m := re.search(r"(?:minimum|min)\D*?(\d+)", text):
         score = int(m.group(1))
         r = ctx.call("filter_prospects", {"min_score": score})
@@ -190,6 +190,6 @@ def offline_chat(ctx, message):
             reply = f"Only {r['count']} companies were researched successfully, so the export has {r['count']}, ranked by score."
 
     if reply is None:
-        reply = ("I need an OpenAI API key to answer free-form questions. Without one I can still filter, "
-                 "explain scores and export, like the suggested questions.")
+        reply = ("I can filter, explain a score or export. Try “Which companies mention estate planning?” "
+                 "or “Why did you rank Plancorp highly?”")
     return {"reply": reply, "actions": ctx.actions, "mode": "offline"}

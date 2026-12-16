@@ -1,8 +1,10 @@
 """Tool: score_company() - deterministic scoring with the approved criteria.
 
 No AI here: points are the weights of confirmed criteria, so every score can
-be explained line by line. Unknown is never treated as a "no"; instead the
-company is flagged for review when the unknowns could change its fit tier.
+be explained line by line. Fit and coverage are kept apart: coverage is how
+much of the ICP (by weight) the website answered either way. Unknown is never
+treated as a "no": when the unknowns could change the tier, the fit is
+"Needs review" instead of a guess.
 """
 
 
@@ -23,10 +25,11 @@ def _join(labels):
 def score_company(company, icp):
     """Score one researched company dict. Returns the fields the UI needs."""
     if company.get("status") == "failed":
-        return {"score": None, "fit": "Failed", "review_status": "failed", "breakdown": [], "missing": [],
+        return {"score": None, "coverage": None, "fit": "Failed", "review_status": "failed", "breakdown": [], "missing": [],
                 "explanation": f"Couldn't research this company: {company.get('error') or 'website unavailable'}."}
     if company.get("status") != "done":
-        return {"score": None, "fit": None, "review_status": "pending", "breakdown": [], "missing": [], "explanation": ""}
+        return {"score": None, "coverage": None, "fit": None, "review_status": "pending", "breakdown": [], "missing": [],
+                "explanation": ""}
 
     answers = company.get("answers") or {}
     breakdown = []
@@ -39,22 +42,27 @@ def score_company(company, icp):
         })
 
     score = sum(b["points"] for b in breakdown)
-    fit = fit_tier(score, icp)
+    total = sum(b["weight"] for b in breakdown) or 1
     unknown_points = sum(b["weight"] for b in breakdown if b["status"] == "unknown")
-    needs_review = fit_tier(score + unknown_points, icp) != fit
+    coverage = round(100 * (total - unknown_points) / total)
+    settled = fit_tier(score, icp)
+    needs_review = fit_tier(score + unknown_points, icp) != settled
+    fit = "Needs review" if needs_review else settled
 
     confirmed = [b["label"] for b in breakdown if b["status"] == "confirmed"]
     rejected = [b["label"] for b in breakdown if b["status"] == "rejected"]
     missing = [b["label"] for b in breakdown if b["status"] == "unknown"]
-    parts = [f"Scored {score}/100 ({fit} fit)."]
+    if needs_review:
+        parts = [f"{score} verified points, {coverage}% coverage. The missing criteria could change the fit."]
+    else:
+        parts = [f"{settled} fit: {score} verified points, {coverage}% coverage."]
     if confirmed:
         parts.append(f"Confirmed: {_join(confirmed)}.")
     if rejected:
         parts.append(f"Rejected: {_join(rejected)}.")
     if missing:
-        parts.append(f"Not stated on the website: {_join(missing)}.")
-    if needs_review:
-        parts.append("Confirming the missing criteria could change the fit, so it needs review.")
+        parts.append(f"Unknown: {_join(missing)}.")
 
-    return {"score": score, "fit": fit, "review_status": "needs_review" if needs_review else "complete",
+    return {"score": score, "coverage": coverage, "fit": fit,
+            "review_status": "needs_review" if needs_review else "complete",
             "breakdown": breakdown, "missing": missing, "explanation": " ".join(parts)}

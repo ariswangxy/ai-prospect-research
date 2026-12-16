@@ -82,17 +82,34 @@ class Researcher:
             list(pool.map(lambda c: self._research_one(run_id, c, icp, client), todo))
         self.store.set_run_state(run_id, "done")
 
-    def _research_one(self, run_id, company, icp, client):
+    def retry(self, run_id, domain, icp, background=True):
+        """Research one company of a run again, skipping both caches."""
+        company = next(c for c in self.store.get_run(run_id)["companies"] if c["domain"] == domain)
+        self.store.update_company(run_id, domain, status="queued", error=None)
+
+        def work():
+            try:
+                client = self.client_factory()
+            except Exception:
+                client = None
+            self._research_one(run_id, company, icp, client, fresh=True)
+
+        if background:
+            threading.Thread(target=work, daemon=True).start()
+        else:
+            work()
+
+    def _research_one(self, run_id, company, icp, client, fresh=False):
         domain, update = company["domain"], lambda **f: self.store.update_company(run_id, company["domain"], **f)
         key = criteria_hash(icp)
         try:
-            cached = self.store.get_research(domain, key)
+            cached = None if fresh else self.store.get_research(domain, key)
             if cached:
                 update(**cached, status="done", cached=True)
                 return
 
             update(status="scraping")
-            scraped = self.store.get_scrape(domain)
+            scraped = None if fresh else self.store.get_scrape(domain)
             if scraped is None:
                 result = self.scrape(company["url"])
                 if not result.ok:
@@ -105,7 +122,7 @@ class Researcher:
 
             update(status="extracting", favicon=scraped["favicon"], pages=[{"kind": p.kind, "url": p.url} for p in pages])
             if client is None:
-                raise RuntimeError("OpenAI API key is missing")
+                raise RuntimeError("live research isn't set up")
             profile, answers, usage = enrich_company(pages, icp, client=client)
             self.store.add_usage(run_id, usage)
             research = {"name": profile.get("company_name") or domain, "favicon": scraped["favicon"],
@@ -122,8 +139,7 @@ class Researcher:
         demo = load_demo()
         demo_icp = ICP.model_validate(demo["icp"])
         if criteria_hash(icp) != criteria_hash(demo_icp):
-            raise ValueError("The cached demo only covers its original criteria. "
-                             "Changing criteria needs live research with an OpenAI API key.")
+            raise ValueError("The sample only covers its original criteria. You can change the weights.")
         snapshot = json.loads(DEMO_PAGES_FILE.read_text())
         for company in demo["companies"]:
             pages = snapshot.get(company["domain"], {}).get("pages", [])

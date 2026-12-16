@@ -83,7 +83,7 @@ def filter_prospects(companies, page_text=None, *, min_score=None, max_score=Non
     return {
         "count": len(rows),
         "domains": [c["domain"] for c in rows],
-        "companies": [{"name": c["name"], "domain": c["domain"], "score": c["score"], "fit": c["fit"]} for c in rows],
+        "companies": [{"name": c["name"], "domain": c["domain"], "score": c["score"], "coverage": c.get("coverage"), "fit": c["fit"]} for c in rows],
         "excluded_unknown_size": unknown_size,
     }
 
@@ -94,7 +94,7 @@ def explain_score(companies, company):
     if c is None:
         return {"error": f"No researched company matches '{company}'"}
     return {
-        "name": c["name"], "domain": c["domain"], "score": c["score"], "fit": c["fit"],
+        "name": c["name"], "domain": c["domain"], "score": c["score"], "coverage": c.get("coverage"), "fit": c["fit"],
         "review_status": c["review_status"], "explanation": c["explanation"],
         "criteria": [{"label": b["label"], "status": b["status"], "points": b["points"], "weight": b["weight"],
                       "quote": b["quote"], "source_url": b["source_url"]} for b in c["breakdown"]],
@@ -109,7 +109,7 @@ def export_csv(companies, icp, domains=None):
     writer = csv.writer(out)
     writer.writerow(["Company", "Website", "Industry", "Employees",
                      *[c.label for c in icp.criteria],
-                     "ICP Score", "Fit", "Research status", "Missing information", "Explanation", "Sources"])
+                     "ICP Score", "Coverage", "Fit", "Research status", "Missing information", "Explanation", "Sources"])
     for c in rows:
         p = c.get("profile") or {}
         status = {b["criterion_id"]: b["status"] for b in c["breakdown"]}
@@ -117,7 +117,8 @@ def export_csv(companies, icp, domains=None):
             c.get("name") or c["domain"], c["url"], p.get("industry") or "",
             p.get("employee_count") or p.get("employee_count_text") or "",
             *[status.get(cr.id, "") for cr in icp.criteria],
-            "" if c["score"] is None else c["score"], c["fit"] or "", c["review_status"],
+            "" if c["score"] is None else c["score"],
+            "" if c.get("coverage") is None else f"{c['coverage']}%", c["fit"] or "", c["review_status"],
             "; ".join(c["missing"]), c["explanation"], " ".join(pg["url"] for pg in c.get("pages") or []),
         ])
     return out.getvalue()

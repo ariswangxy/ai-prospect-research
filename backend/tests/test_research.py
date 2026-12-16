@@ -37,7 +37,7 @@ def test_full_run_end_to_end(store):
     view = run_view(store.get_run(run_id), store)
 
     acme, down = view["companies"]
-    assert acme["score"] == 90 and acme["fit"] == "High" and acme["favicon"] == "https://acme.com/favicon.ico"
+    assert acme["score"] == 85 and acme["coverage"] == 85 and acme["fit"] == "High" and acme["favicon"] == "https://acme.com/favicon.ico"
     assert down["fit"] == "Failed" and "403" in down["error"]
     assert all(step["state"] == "done" for step in view["steps"])
     assert view["summary"] == ("I researched 1 company and identified 1 high-fit prospect. "
@@ -60,7 +60,7 @@ def test_missing_api_key_fails_company_gracefully(store):
     researcher = Researcher(store, client_factory=no_client, scrape=fake_scrape)
     run_id = researcher.start("p", ICP, prepare_companies(["acme.com"], url_check=allow), background=False)
     company = store.get_run(run_id)["companies"][0]
-    assert company["status"] == "failed" and "API key" in company["error"]
+    assert company["status"] == "failed" and "isn't set up" in company["error"]
 
 
 def test_progress_steps_reflect_real_state(store):
@@ -76,11 +76,12 @@ def test_progress_steps_reflect_real_state(store):
 def test_demo_loads_cached_research_and_rescores(store):
     researcher = Researcher(store)
     icp = ICP.model_copy(deep=True)
-    icp.criteria[0].weight, icp.criteria[3].weight = 25, 20  # same criteria, new weights
+    icp.criteria[0].weight, icp.criteria[3].weight = 30, 20  # same criteria, new weights
     view = run_view(store.get_run(researcher.start_demo("p", icp)))
     assert view["source"] == "cached_demo" and view["researched_on"] == "2026-12-16"
-    plancorp = next(c for c in view["companies"] if c["domain"] == "plancorp.com")
-    assert plancorp["score"] == 90  # 25 + 25 + 20 + 20
+    brighton = next(c for c in view["companies"] if c["domain"] == "brightonjones.com")
+    assert brighton["score"] == 70  # 30 + 20 + 20; HNW unknown
+    assert brighton["coverage"] == 70 and brighton["fit"] == "Needs review"
 
 
 def test_demo_refuses_different_criteria(store):
@@ -95,3 +96,13 @@ def test_summary_wording():
                  {"fit": "Low", "review_status": "needs_review"}, {"fit": "Failed", "review_status": "failed"}]
     assert summarize(companies) == ("I researched 3 companies and identified 1 high-fit prospect. "
                                     "2 companies require additional research. 1 website couldn’t be accessed.")
+
+
+def test_retry_researches_again_without_caches(store):
+    client = FakeClient(acme_research())
+    researcher = Researcher(store, client_factory=lambda: client, scrape=fake_scrape)
+    run_id = researcher.start("p", ICP, prepare_companies(["acme.com"], url_check=allow), background=False)
+    researcher.retry(run_id, "acme.com", ICP, background=False)
+    assert len(client.calls) == 2
+    company = store.get_run(run_id)["companies"][0]
+    assert company["status"] == "done" and not company.get("cached")

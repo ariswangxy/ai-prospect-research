@@ -25,7 +25,7 @@ def ctx(demo):
 
 def test_filter_by_score_and_mentions(demo):
     view, text = demo
-    assert filter_prospects(view["companies"], text, min_score=80)["count"] == 4
+    assert filter_prospects(view["companies"], text, min_score=80)["count"] == 2
     estate = filter_prospects(view["companies"], text, mentions="estate planning")
     assert "legalzoom.com" in estate["domains"] and "hubspot.com" not in estate["domains"]
 
@@ -39,9 +39,9 @@ def test_employee_filter_never_guesses(demo):
 def test_explain_and_export(demo):
     view, _ = demo
     r = explain_score(view["companies"], "Ritholtz")
-    assert r["score"] == 90 and r["criteria"][0]["quote"]
+    assert r["score"] == 100 and r["coverage"] == 100 and r["criteria"][0]["quote"]
     csv_text = export_csv(view["companies"], ICP, ["plancorp.com"])
-    assert csv_text.count("\n") == 2 and "Plancorp" in csv_text
+    assert csv_text.count("\n") == 2 and "Plancorp" in csv_text and "Coverage" in csv_text
 
 
 @pytest.mark.parametrize("message, action", [
@@ -59,14 +59,14 @@ def test_offline_router_handles_suggested_questions(demo, message, action):
 
 def test_offline_router_is_honest_about_free_form_questions(demo):
     result = agent.offline_chat(ctx(demo), "Write me a poem")
-    assert "OpenAI API key" in result["reply"] and result["actions"] == []
+    assert "API" not in result["reply"] and result["actions"] == []
 
 
 def test_agent_loop_calls_tools_then_answers(demo):
     call = SimpleNamespace(type="function_call", name="filter_prospects", call_id="c1",
                            arguments=json.dumps({"min_score": 80}))
     responses = iter([SimpleNamespace(output=[call], output_text=""),
-                      SimpleNamespace(output=[], output_text="Four companies score 80 or higher.")])
+                      SimpleNamespace(output=[], output_text="Two companies score 80 or higher.")])
     seen = []
 
     def create(**kwargs):
@@ -74,7 +74,7 @@ def test_agent_loop_calls_tools_then_answers(demo):
         return next(responses)
     client = SimpleNamespace(responses=SimpleNamespace(create=create))
     result = agent.chat(ctx(demo), "Change the minimum fit score to 80.", [], client=client)
-    assert result["reply"] == "Four companies score 80 or higher."
+    assert result["reply"] == "Two companies score 80 or higher."
     assert result["actions"][0] == {"type": "filter", "domains": result["actions"][0]["domains"], "label": "Score ≥ 80"}
-    assert len(result["actions"][0]["domains"]) == 4
+    assert len(result["actions"][0]["domains"]) == 2
     assert seen[1]["input"][-1]["type"] == "function_call_output"

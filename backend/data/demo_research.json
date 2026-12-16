@@ -3,7 +3,7 @@
  "researched_on": "2026-12-16",
  "extracted_by": "Hand-extracted during development (no API key available); every quote verified against the page snapshot by scripts/build_demo.py",
  "icp": {
-  "summary": "Independent financial advisory firms serving individuals and families",
+  "summary": "Independent US financial advisory firms serving high-net-worth individuals and families",
   "criteria": [
    {
     "id": "financial_advisory_firm",
@@ -12,28 +12,22 @@
     "weight": 35
    },
    {
-    "id": "serves_individuals_and_families",
-    "label": "Serves individuals and families",
-    "description": "The company's clients include individuals, households or families, not only businesses or institutions.",
-    "weight": 25
-   },
-   {
-    "id": "comprehensive_financial_planning",
-    "label": "Comprehensive financial planning",
-    "description": "Offers holistic planning across areas like retirement, investments, tax, insurance and estate, not just investment management.",
+    "id": "independent_firm",
+    "label": "Independent",
+    "description": "The firm describes itself as independent: independently owned, not part of a bank, broker-dealer or insurer.",
     "weight": 20
    },
    {
-    "id": "estate_planning_services",
-    "label": "Estate planning services",
-    "description": "Offers or coordinates estate planning (wills, trusts, legacy or estate strategies).",
-    "weight": 10
+    "id": "serves_hnw_individuals_and_families",
+    "label": "High-net-worth individuals and families",
+    "description": "Its clients include wealthy, high-net-worth or ultra-high-net-worth individuals or families, e.g. explicit HNW language or asset minimums.",
+    "weight": 30
    },
    {
-    "id": "employees_11_to_200",
-    "label": "11–200 employees",
-    "description": "The website states a headcount between 11 and 200. A lower bound like 'over 100' does not confirm this.",
-    "weight": 10
+    "id": "us_based",
+    "label": "Based in the US",
+    "description": "The website shows a US headquarters, US office locations or a US presence.",
+    "weight": 15
    }
   ],
   "high_threshold": 80,
@@ -69,28 +63,22 @@
      "source_url": "https://www.ritholtzwealth.com/about-us",
      "note": null
     },
-    "serves_individuals_and_families": {
+    "independent_firm": {
      "status": "confirmed",
-     "quote": "Comprehensive planning for individuals and families ready to level up.",
+     "quote": "we remain truly independent",
+     "source_url": "https://www.ritholtzwealth.com/about-us",
+     "note": null
+    },
+    "serves_hnw_individuals_and_families": {
+     "status": "confirmed",
+     "quote": "exclusive services tailored to ultra-high-net-worth individuals and families",
      "source_url": "https://www.ritholtzwealth.com/services",
      "note": null
     },
-    "comprehensive_financial_planning": {
+    "us_based": {
      "status": "confirmed",
-     "quote": "Comprehensive planning for individuals and families ready to level up.",
-     "source_url": "https://www.ritholtzwealth.com/services",
-     "note": null
-    },
-    "estate_planning_services": {
-     "status": "confirmed",
-     "quote": "From managing complex estates to coordinating philanthropic efforts",
-     "source_url": "https://www.ritholtzwealth.com/services",
-     "note": null
-    },
-    "employees_11_to_200": {
-     "status": "unknown",
-     "quote": null,
-     "source_url": null,
+     "quote": "Our Locations NC Charlotte, NC IL Chicago, IL NY New York, NY",
+     "source_url": "https://www.ritholtzwealth.com/about-us",
      "note": null
     }
    },
@@ -144,28 +132,22 @@
      "source_url": "https://www.wealthenhancement.com/about-us",
      "note": null
     },
-    "serves_individuals_and_families": {
-     "status": "confirmed",
-     "quote": "Financial Services for Individuals, Families, and Businesses",
-     "source_url": "https://www.wealthenhancement.com/services",
-     "note": null
-    },
-    "comprehensive_financial_planning": {
-     "status": "confirmed",
-     "quote": "works together to craft aligned, comprehensive financial plans",
-     "source_url": "https://www.wealthenhancement.com/about-us",
-     "note": null
-    },
-    "estate_planning_services": {
-     "status": "confirmed",
-     "quote": "coordinated estate guidance",
-     "source_url": "https://www.wealthenhancement.com/about-us",
-     "note": null
-    },
-    "employees_11_to_200": {
+    "independent_firm": {
      "status": "unknown",
      "quote": null,
      "source_url": null,
+     "note": null
+    },
+    "serves_hnw_individuals_and_families": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    },
+    "us_based": {
+     "status": "confirmed",
+     "quote": "Founded by four Minneapolis-based advisors",
+     "source_url": "https://www.wealthenhancement.com/about-us",
      "note": null
     }
    },
@@ -221,28 +203,22 @@
      "source_url": "https://www.plancorp.com",
      "note": null
     },
-    "serves_individuals_and_families": {
+    "independent_firm": {
      "status": "confirmed",
-     "quote": "Helping successful families for 40+ years",
+     "quote": "offering genuinely independent financial planning services clients could trust",
+     "source_url": "https://www.plancorp.com/about-us",
+     "note": null
+    },
+    "serves_hnw_individuals_and_families": {
+     "status": "confirmed",
+     "quote": "generational wealth transfer planning for ultra-high-net-worth families",
      "source_url": "https://www.plancorp.com",
      "note": null
     },
-    "comprehensive_financial_planning": {
+    "us_based": {
      "status": "confirmed",
-     "quote": "We take a holistic and comprehensive approach to your finances",
-     "source_url": "https://www.plancorp.com/team",
-     "note": null
-    },
-    "estate_planning_services": {
-     "status": "confirmed",
-     "quote": "from planning and investing to estate and tax strategies",
-     "source_url": "https://www.plancorp.com/team",
-     "note": null
-    },
-    "employees_11_to_200": {
-     "status": "unknown",
-     "quote": null,
-     "source_url": null,
+     "quote": "We Have Clients Nationwide, But St. Louis is Our Home",
+     "source_url": "https://www.plancorp.com/about-us",
      "note": null
     }
    },
@@ -294,28 +270,22 @@
      "source_url": "https://www.brightonjones.com/about",
      "note": null
     },
-    "serves_individuals_and_families": {
+    "independent_firm": {
      "status": "confirmed",
-     "quote": "We’re passionate about helping individuals and families achieve their goals.",
+     "quote": "Barron's again named Brighton Jones among America's top independent financial advisors.",
      "source_url": "https://www.brightonjones.com/about",
      "note": null
     },
-    "comprehensive_financial_planning": {
+    "serves_hnw_individuals_and_families": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    },
+    "us_based": {
      "status": "confirmed",
-     "quote": "Our services bridge the gap between investing, financial planning, and the rest of your life.",
-     "source_url": "https://www.brightonjones.com/services",
-     "note": null
-    },
-    "estate_planning_services": {
-     "status": "unknown",
-     "quote": null,
-     "source_url": null,
-     "note": null
-    },
-    "employees_11_to_200": {
-     "status": "unknown",
-     "quote": null,
-     "source_url": null,
+     "quote": "San Francisco Scottsdale Seattle Silicon Valley Stamford Tampa Washington, DC",
+     "source_url": "https://www.brightonjones.com/team",
      "note": null
     }
    },
@@ -370,25 +340,19 @@
      "source_url": "https://abacuswealth.com",
      "note": null
     },
-    "serves_individuals_and_families": {
+    "independent_firm": {
      "status": "unknown",
      "quote": null,
      "source_url": null,
      "note": null
     },
-    "comprehensive_financial_planning": {
+    "serves_hnw_individuals_and_families": {
      "status": "unknown",
      "quote": null,
      "source_url": null,
      "note": null
     },
-    "estate_planning_services": {
-     "status": "unknown",
-     "quote": null,
-     "source_url": null,
-     "note": null
-    },
-    "employees_11_to_200": {
+    "us_based": {
      "status": "unknown",
      "quote": null,
      "source_url": null,
@@ -438,33 +402,27 @@
    },
    "answers": {
     "financial_advisory_firm": {
-     "status": "unknown",
-     "quote": null,
-     "source_url": null,
-     "note": null
-    },
-    "serves_individuals_and_families": {
-     "status": "confirmed",
-     "quote": "For businesses and individuals",
-     "source_url": "https://www.legalzoom.com/about-us",
-     "note": null
-    },
-    "comprehensive_financial_planning": {
-     "status": "unknown",
-     "quote": null,
-     "source_url": null,
-     "note": null
-    },
-    "estate_planning_services": {
-     "status": "confirmed",
-     "quote": "Protect your legacy by creating an estate plan to pass down your assets to your loved ones.",
+     "status": "rejected",
+     "quote": "our law firm LZ Legal Services, to provide personalized attorney support",
      "source_url": "https://www.legalzoom.com/legal-services",
      "note": null
     },
-    "employees_11_to_200": {
+    "independent_firm": {
      "status": "unknown",
      "quote": null,
      "source_url": null,
+     "note": null
+    },
+    "serves_hnw_individuals_and_families": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    },
+    "us_based": {
+     "status": "confirmed",
+     "quote": "the first publicly traded company to own and operate a law firm (LZ Legal Services) in the United States",
+     "source_url": "https://www.legalzoom.com/about-us",
      "note": null
     }
    },
@@ -506,33 +464,27 @@
    },
    "answers": {
     "financial_advisory_firm": {
-     "status": "unknown",
-     "quote": null,
-     "source_url": null,
-     "note": null
-    },
-    "serves_individuals_and_families": {
      "status": "rejected",
-     "quote": "help millions of organizations grow better",
+     "quote": "HubSpot uses its agentic customer platform built on an AI-powered Smart CRM",
      "source_url": "https://www.hubspot.com/our-story",
      "note": null
     },
-    "comprehensive_financial_planning": {
+    "independent_firm": {
      "status": "unknown",
      "quote": null,
      "source_url": null,
      "note": null
     },
-    "estate_planning_services": {
-     "status": "unknown",
-     "quote": null,
-     "source_url": null,
+    "serves_hnw_individuals_and_families": {
+     "status": "rejected",
+     "quote": "help millions of scaling organizations grow better",
+     "source_url": "https://www.hubspot.com/our-story",
      "note": null
     },
-    "employees_11_to_200": {
-     "status": "unknown",
-     "quote": null,
-     "source_url": null,
+    "us_based": {
+     "status": "confirmed",
+     "quote": "Global Headquarters Boston, MA, USA",
+     "source_url": "https://www.hubspot.com/our-story",
      "note": null
     }
    },

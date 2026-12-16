@@ -65,8 +65,7 @@ def create_icp(req: ICPRequest):
     if req.use_demo and _same_text(req.prompt, demo["prompt"]):
         return {"icp": demo["icp"], "source": "cached_demo"}
     if not config.openai_enabled():
-        raise HTTPException(400, "Generating criteria needs an OpenAI API key. Without one, try the sample "
-                                 "dataset with the estate planning example.")
+        raise HTTPException(400, "Live research isn't set up yet. Use the sample to explore.")
     try:
         return {"icp": generate_icp(req.prompt).model_dump(), "source": "generated"}
     except Exception as exc:
@@ -88,7 +87,7 @@ def create_run(req: RunRequest):
             # Criteria changed: research the sample companies live instead.
             req.urls = [c["domain"] for c in load_demo()["companies"]]
     if not config.openai_enabled():
-        raise HTTPException(400, "Live research needs an OpenAI API key. Add OPENAI_API_KEY to backend/.env.")
+        raise HTTPException(400, "Live research isn't set up yet. Use the sample to explore.")
     try:
         companies = prepare_companies(req.urls)
     except (TooManyCompanies, ValueError) as exc:
@@ -114,6 +113,18 @@ def chat(run_id: str, req: ChatRequest):
     store.add_message(run_id, "user", {"text": req.message})
     store.add_message(run_id, "assistant", {"text": result["reply"], "actions": result["actions"], "mode": result["mode"]})
     return result
+
+
+@app.post("/api/runs/{run_id}/companies/{domain}/retry")
+def retry_company(run_id: str, domain: str):
+    """Research one company again, ignoring cached pages and answers."""
+    view = _get_view(run_id)
+    if not any(c["domain"] == domain for c in view["companies"]):
+        raise HTTPException(404, "Company not found in this run")
+    if not config.openai_enabled():
+        raise HTTPException(400, "Live research isn't set up yet, so this company can't be retried.")
+    researcher.retry(run_id, domain, ICP.model_validate(view["icp"]))
+    return {"ok": True}
 
 
 @app.get("/api/runs/{run_id}/export.csv")

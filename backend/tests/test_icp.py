@@ -20,7 +20,8 @@ def test_normalize_keeps_proportions():
 
 def test_default_icp_is_valid():
     assert validate_icp(DEFAULT_ICP) == []
-    assert [c.weight for c in DEFAULT_ICP.criteria] == [35, 25, 20, 10, 10]
+    assert [c.weight for c in DEFAULT_ICP.criteria] == [35, 20, 30, 15]
+    assert not any("employee" in c.id for c in DEFAULT_ICP.criteria)
 
 
 def test_validate_catches_bad_totals():

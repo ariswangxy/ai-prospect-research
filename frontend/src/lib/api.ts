@@ -1,7 +1,7 @@
 // Types and calls for the FastAPI backend (proxied through /api by next.config.ts).
 
 export type CriterionStatus = "confirmed" | "rejected" | "unknown";
-export type Fit = "High" | "Medium" | "Low" | "Failed" | null;
+export type Fit = "High" | "Medium" | "Low" | "Needs review" | "Failed" | null;
 export type ReviewStatus = "complete" | "needs_review" | "failed" | "pending";
 export type CompanyStatus = "queued" | "scraping" | "extracting" | "done" | "failed";
 
@@ -52,6 +52,8 @@ export interface Company {
   pages: { kind: string; url: string }[];
   cached: boolean;
   score: number | null;
+  /** Share of the ICP (by weight) the website answered either way, 0–100. */
+  coverage: number | null;
   fit: Fit;
   review_status: ReviewStatus;
   breakdown: BreakdownItem[];
@@ -127,6 +129,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ message }),
     }),
+  retry: (id: string, domain: string) =>
+    request<{ ok: true }>(`/api/runs/${id}/companies/${domain}/retry`, { method: "POST" }),
   exportUrl: (id: string, domains?: string[]) =>
     `/api/runs/${id}/export.csv` + (domains ? `?domains=${domains.join(",")}` : ""),
 };

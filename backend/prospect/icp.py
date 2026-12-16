@@ -30,18 +30,16 @@ class ICP(BaseModel):
 
 
 DEFAULT_ICP = ICP(
-    summary="Independent financial advisory firms serving individuals and families",
+    summary="Independent US financial advisory firms serving high-net-worth individuals and families",
     criteria=[
         Criterion(id="financial_advisory_firm", label="Financial advisory firm", weight=35,
                   description="The company provides financial advice or wealth management (e.g. an RIA or advisory firm)."),
-        Criterion(id="serves_individuals_and_families", label="Serves individuals and families", weight=25,
-                  description="The company's clients include individuals, households or families, not only businesses or institutions."),
-        Criterion(id="comprehensive_financial_planning", label="Comprehensive financial planning", weight=20,
-                  description="Offers holistic planning across areas like retirement, investments, tax, insurance and estate, not just investment management."),
-        Criterion(id="estate_planning_services", label="Estate planning services", weight=10,
-                  description="Offers or coordinates estate planning (wills, trusts, legacy or estate strategies)."),
-        Criterion(id="employees_11_to_200", label="11–200 employees", weight=10,
-                  description="The website states a headcount between 11 and 200. A lower bound like 'over 100' does not confirm this."),
+        Criterion(id="independent_firm", label="Independent", weight=20,
+                  description="The firm describes itself as independent: independently owned, not part of a bank, broker-dealer or insurer."),
+        Criterion(id="serves_hnw_individuals_and_families", label="High-net-worth individuals and families", weight=30,
+                  description="Its clients include wealthy, high-net-worth or ultra-high-net-worth individuals or families, e.g. explicit HNW language or asset minimums."),
+        Criterion(id="us_based", label="Based in the US", weight=15,
+                  description="The website shows a US headquarters, US office locations or a US presence."),
     ],
 )
 
@@ -106,7 +104,7 @@ def validate_icp(icp):
 class _DraftCriterion(BaseModel):
     label: str = Field(description="Short criterion name, 2-5 words")
     description: str = Field(description="What a company's own website must say to confirm it")
-    weight: int = Field(description="Relative importance, 5-40")
+    weight: int = Field(description="Relative importance, 5-60")
 
 
 class _DraftICP(BaseModel):
@@ -118,10 +116,15 @@ ICP_INSTRUCTIONS = """You turn a salesperson's description of their ideal custom
 qualification criteria for researching companies from their public websites.
 
 Rules:
-- Return 4 to 6 criteria. Each must be checkable from a company's own website
-  (services, customers, size, location), not from private data.
-- Put the most important, defining criteria first with the highest weights.
-- Use a size criterion (e.g. "11–200 employees") only if size is mentioned or clearly implied.
+- One criterion per requirement the description actually states, and nothing else.
+  "Independent US financial advisory firms serving high-net-worth families" means
+  four criteria: financial advisory firm, independent, serves high-net-worth
+  individuals or families, based in the US.
+- Never add requirements the user didn't ask for: no company size, location,
+  industry, technology or service criteria unless the description mentions them.
+- What the salesperson sells is context, not a requirement of the customer.
+- Return 2 to 6 criteria, each checkable from a company's own website.
+- Put the defining criteria first with the highest weights.
 - Describe each criterion precisely so a researcher knows what counts as evidence.
 """
 

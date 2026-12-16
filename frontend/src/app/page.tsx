@@ -1,5 +1,5 @@
-import { ProspectApp } from "@/components/prospect/prospect-app";
+import { ResearchApp } from "@/components/research/research-app";
 
 export default function Home() {
-  return <ProspectApp />;
+  return <ResearchApp />;
 }

@@ -7,8 +7,8 @@ from prospect.icp import DEFAULT_ICP
 from prospect.scraper import Page, ScrapeResult
 
 PAGES = [
-    Page("https://acme.com", "homepage", "Acme", "Acme Wealth is a fee-only financial advisory firm.\nWe help families plan."),
-    Page("https://acme.com/services", "services", "Services", "Comprehensive planning, including estate planning.\nOur team of 40 people."),
+    Page("https://acme.com", "homepage", "Acme", "Acme Wealth is an independent, fee-only financial advisory firm.\nWe help high-net-worth families plan."),
+    Page("https://acme.com/services", "services", "Services", "Comprehensive planning, including estate planning.\nOur team of 40 people works from Denver."),
 ]
 
 
@@ -23,11 +23,10 @@ def acme_research(**overrides):
         products_and_services=["Planning"], target_customers="Families",
         employee_count=None, employee_count_text=None, employee_evidence=None,
         answers=[
-            answer("financial_advisory_firm", "confirmed", "a fee-only financial advisory firm"),
-            answer("serves_individuals_and_families", "confirmed", "We help families plan."),
-            answer("comprehensive_financial_planning", "confirmed", "Comprehensive planning", "https://acme.com/services"),
-            answer("estate_planning_services", "confirmed", "including estate planning", "https://acme.com/services"),
-            answer("employees_11_to_200", "unknown"),
+            answer("financial_advisory_firm", "confirmed", "fee-only financial advisory firm"),
+            answer("independent_firm", "confirmed", "an independent, fee-only financial advisory firm"),
+            answer("serves_hnw_individuals_and_families", "confirmed", "We help high-net-worth families plan."),
+            answer("us_based", "unknown"),
         ],
     )
     data.update(overrides)

@@ -14,21 +14,21 @@ def test_prompt_fences_website_text_as_untrusted():
 
 
 def test_quote_check_is_forgiving_about_formatting_only():
-    assert enrichment.quote_is_supported(Evidence(quote="WE HELP  families plan.", source_url="https://acme.com/"), PAGES)
+    assert enrichment.quote_is_supported(Evidence(quote="WE HELP  high-net-worth families plan.", source_url="https://acme.com/"), PAGES)
     assert not enrichment.quote_is_supported(Evidence(quote="We manage $5B", source_url="https://acme.com"), PAGES)
 
 
 def test_verified_answers_kept():
     answers = enrichment.verify_research(acme_research(), PAGES, ICP)
-    assert answers["estate_planning_services"]["status"] == "confirmed"
-    assert answers["employees_11_to_200"]["status"] == "unknown"
+    assert answers["independent_firm"]["status"] == "confirmed"
+    assert answers["us_based"]["status"] == "unknown"
 
 
 def test_invented_quote_is_downgraded_to_unknown():
-    research = acme_research(answers=[answer("estate_planning_services", "confirmed", "We are estate experts")])
+    research = acme_research(answers=[answer("independent_firm", "confirmed", "We are proudly independent")])
     answers = enrichment.verify_research(research, PAGES, ICP)
-    assert answers["estate_planning_services"]["status"] == "unknown"
-    assert "discarded" in answers["estate_planning_services"]["note"]
+    assert answers["independent_firm"]["status"] == "unknown"
+    assert "discarded" in answers["independent_firm"]["note"]
 
 
 def test_missing_and_unexpected_criteria_handled():

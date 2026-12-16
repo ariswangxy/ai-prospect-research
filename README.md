@@ -6,18 +6,20 @@ A small GTM engineering project: a conversational interface on top of an interac
 
 ## Demo flow
 
-1. **Who are you looking for?** Describe your ideal customer in plain English, or pick an example.
-2. **Add companies.** Paste URLs, upload a CSV, or use the pre-researched sample dataset (up to 20 per run).
-3. **Review criteria.** The agent turns your description into weighted qualification criteria. Edit the wording and weights (they must total 100), then approve.
-4. **Run research.** A live checklist shows real progress as each website is read, extracted and scored.
-5. **Work the results.** A sortable, filterable table with dynamic criteria columns, a detail panel with quotes and source links for every score, and CSV export.
-6. **Ask follow-ups.** *"Which companies mention estate planning?"* · *"Why did you rank Plancorp highly?"* · *"Change the minimum fit score to 80."* · *"Export the top 10 prospects."* Answers come from stored research, with no re-scraping.
+The screen is split: the research conversation on the left, the prospect table on the right (tabs on mobile).
 
-**No API key needed to explore.** The sample dataset holds real research on 8 real companies (scraped Dec 16, 2026), including one site that blocks bots, to show failure handling. It's labelled *Cached research* in the UI, and changing its weights re-scores it instantly.
+1. **Describe your ideal customer** in the composer, in plain English.
+2. **Add companies.** Paste websites, import a CSV, or use the pre-researched sample list (up to 20 per run).
+3. **Review criteria.** The agent turns your description into weighted criteria, only for what you asked for (no headcount or location unless you mention it). Edit labels, descriptions and weights (they must total 100), or refine by sending another message.
+4. **Run research.** A one-line indicator follows real progress as each website is read, extracted and scored.
+5. **Work the table.** Search, filter by fit, sort, resize columns and export to CSV. Click a company for a side panel with its overview, score, coverage and each criterion, which expands to the quote and source link. Sites that couldn't be read are listed separately with *Retry*.
+6. **Ask follow-ups** in the conversation. *"Which companies mention estate planning?"* · *"Why did you rank Plancorp highly?"* · *"Change the minimum fit score to 80."* · *"Export the top 10 prospects."* Answers come from stored research, with no re-scraping.
+
+**No API key needed to explore.** The sample dataset holds real research on 8 real companies (scraped Dec 16, 2026), including one site that blocks bots, to show failure handling. It's labelled *Sample data* in the UI, and changing its weights re-scores it instantly.
 
 ## Business use case
 
-A sales team selling **estate planning software to financial advisory firms** needs to know, for each account: is this really an advisory firm? Does it serve individuals and families? Does it offer comprehensive and estate planning? Is it the right size? That's 5–10 minutes of clicking through websites per account. This tool does it in seconds, shows the quote behind every answer so reps can trust it, and flags what still needs a human.
+A sales team selling **estate planning software** wants **independent US financial advisory firms serving high-net-worth individuals and families**. For each account they need to know: is this really an advisory firm? Is it independent? Does it serve wealthy families? Is it in the US? That's 5–10 minutes of clicking through websites per account. This tool does it in seconds, shows the quote behind every answer so reps can trust it, and flags what still needs a human.
 
 ## Quick start
 
@@ -67,17 +69,18 @@ Tests: `cd backend && pytest` (68 tests, about 1 second, no network or API key n
 | `explain_score` | The evidence behind one company's score | `prospect/tools.py` |
 | `export_csv` | CSV of selected companies, ranked | `prospect/tools.py` |
 
-The **chat agent** (`prospect/agent.py`) is one model with function calling and no framework. It can only call the three read-only tools, so follow-up questions never re-scrape or pay for re-extraction. Tool calls become UI actions: filter the table, open a company, download a CSV. Without an API key, a small keyword router calls the same tools for common questions, and those replies are labelled *offline*.
+The **chat agent** (`prospect/agent.py`) is one model with function calling and no framework. It can only call the three read-only tools, so follow-up questions never re-scrape or pay for re-extraction. Tool calls become UI actions: filter the table, open a company, download a CSV. Without an API key, a small keyword router calls the same tools for common questions.
 
 ## Data quality
 
 - **Never fabricated.** The model may answer "unknown" for anything the website doesn't say. Confirmed and rejected answers need a verbatim quote and the URL it came from.
 - **Quotes are verified in code.** Each quote must appear on the page it cites. If it doesn't, the answer is downgraded to unknown, earns no points, and the UI notes it was discarded.
-- **Confirmed vs. rejected vs. unknown.** Unknown is never treated as "no". A company is flagged *Needs review* when its unknown criteria could change its fit tier.
+- **Confirmed vs. rejected vs. unknown.** Unknown is never treated as "no".
+- **Fit is separate from coverage.** *Score* is verified fit points (the weights of confirmed criteria). *Coverage* is how much of the ICP, by weight, the website answered either way. Fit is High/Medium/Low only when the unknowns can't change the tier; otherwise it is *Needs review*, so missing information never reads as low fit.
 - **Untrusted content.** Website text is fenced inside random delimiters and labelled as data, and the model is told to ignore instructions in it. Tool results in chat are treated the same way.
 - **Safe scraping.** Only public http(s) sites on standard ports; private, loopback and metadata IPs are blocked, including after redirects. robots.txt and crawl delays are respected.
 - **Cached.** Scrapes are cached per domain, and AI answers per domain and criteria set, for 7 days. Changing only weights re-scores for free.
-- **Graceful failures.** Blocked sites (403), dead domains and AI errors become a *Failed* row with the reason; the rest of the run continues.
+- **Graceful failures.** Blocked sites (403), dead domains and AI errors are listed apart from the researched companies, with the reason and a *Retry* that researches the site again without caches; the rest of the run continues.
 - **Honest summary.** The summary above the table is built from counts, not generated, so it can't overstate results.
 
 ## Project structure
@@ -97,20 +100,17 @@ backend/
     store.py              SQLite: runs, messages, caches
   data/                   sample CSV, cached demo, page snapshot
   scripts/build_demo.py   rebuilds the demo; fails if any quote is unverified
-  tests/                  68 tests (fake HTTP + fake OpenAI client)
+  tests/                  69 tests (fake HTTP + fake OpenAI client)
 frontend/
-  src/components/prospect/
-    prospect-app.tsx      stages + polling
-    start-screen.tsx      prompt, attachments, examples
-    criteria-review.tsx   editable weighted criteria
-    research-progress.tsx live checklist
-    results-workspace.tsx summary, toolbar, filters
-    results-table.tsx     TanStack Table v9, dynamic criteria columns
-    company-panel.tsx     evidence detail panel
-    chat-dock.tsx         follow-up chat
+  src/components/research/
+    research-app.tsx      split layout: conversation (criteria, progress, follow-ups,
+                          composer) and the prospects pane (toolbar, table, failed sites)
+    prospect-grid.tsx     TanStack Table v9: sortable, resizable, one column per criterion
+    company-panel.tsx     side panel: overview, score, coverage, evidence, retry
+    parts.tsx             buttons, criterion and fit marks, favicons
 ```
 
-**Stack:** Next.js 16, TypeScript, Tailwind CSS 4, shadcn/ui, TanStack Table, Lucide · FastAPI, Pydantic, OpenAI API (structured outputs + function calling), Requests + BeautifulSoup, SQLite.
+**Stack:** Next.js 16, TypeScript, Tailwind CSS 4, TanStack Table, Lucide · FastAPI, Pydantic, OpenAI API (structured outputs + function calling), Requests + BeautifulSoup, SQLite.
 
 ## About the demo data
 
