@@ -1,0 +1,572 @@
+{
+ "prompt": "I'm selling estate planning software. Find companies in my list that are independent financial advisory firms serving high-net-worth individuals and families in the US.",
+ "researched_on": "2026-12-16",
+ "extracted_by": "Hand-extracted during development (no API key available); every quote verified against the page snapshot by scripts/build_demo.py",
+ "icp": {
+  "summary": "Independent financial advisory firms serving individuals and families",
+  "criteria": [
+   {
+    "id": "financial_advisory_firm",
+    "label": "Financial advisory firm",
+    "description": "The company provides financial advice or wealth management (e.g. an RIA or advisory firm).",
+    "weight": 35
+   },
+   {
+    "id": "serves_individuals_and_families",
+    "label": "Serves individuals and families",
+    "description": "The company's clients include individuals, households or families, not only businesses or institutions.",
+    "weight": 25
+   },
+   {
+    "id": "comprehensive_financial_planning",
+    "label": "Comprehensive financial planning",
+    "description": "Offers holistic planning across areas like retirement, investments, tax, insurance and estate, not just investment management.",
+    "weight": 20
+   },
+   {
+    "id": "estate_planning_services",
+    "label": "Estate planning services",
+    "description": "Offers or coordinates estate planning (wills, trusts, legacy or estate strategies).",
+    "weight": 10
+   },
+   {
+    "id": "employees_11_to_200",
+    "label": "11–200 employees",
+    "description": "The website states a headcount between 11 and 200. A lower bound like 'over 100' does not confirm this.",
+    "weight": 10
+   }
+  ],
+  "high_threshold": 80,
+  "medium_threshold": 50
+ },
+ "companies": [
+  {
+   "domain": "ritholtzwealth.com",
+   "url": "https://ritholtzwealth.com",
+   "name": "Ritholtz Wealth Management",
+   "favicon": "https://www.ritholtzwealth.com/wp-content/uploads/2025/09/ritholtz-favicon-150x150.png",
+   "status": "done",
+   "error": null,
+   "profile": {
+    "company_name": "Ritholtz Wealth Management",
+    "industry": "Wealth management (RIA)",
+    "overview": "Advisory firm offering goal-based financial planning, asset management, tax consulting and a multi-family office.",
+    "products_and_services": [
+     "Financial planning",
+     "Asset management",
+     "Tax planning",
+     "Multi-family office"
+    ],
+    "target_customers": "Individuals and families, up to ultra-high-net-worth",
+    "employee_count": null,
+    "employee_count_text": null,
+    "employee_evidence": null
+   },
+   "answers": {
+    "financial_advisory_firm": {
+     "status": "confirmed",
+     "quote": "we believe everyone deserves access to high quality advice",
+     "source_url": "https://www.ritholtzwealth.com/about-us",
+     "note": null
+    },
+    "serves_individuals_and_families": {
+     "status": "confirmed",
+     "quote": "Comprehensive planning for individuals and families ready to level up.",
+     "source_url": "https://www.ritholtzwealth.com/services",
+     "note": null
+    },
+    "comprehensive_financial_planning": {
+     "status": "confirmed",
+     "quote": "Comprehensive planning for individuals and families ready to level up.",
+     "source_url": "https://www.ritholtzwealth.com/services",
+     "note": null
+    },
+    "estate_planning_services": {
+     "status": "confirmed",
+     "quote": "From managing complex estates to coordinating philanthropic efforts",
+     "source_url": "https://www.ritholtzwealth.com/services",
+     "note": null
+    },
+    "employees_11_to_200": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    }
+   },
+   "pages": [
+    {
+     "kind": "homepage",
+     "url": "https://www.ritholtzwealth.com"
+    },
+    {
+     "kind": "team",
+     "url": "https://www.ritholtzwealth.com/team"
+    },
+    {
+     "kind": "about",
+     "url": "https://www.ritholtzwealth.com/about-us"
+    },
+    {
+     "kind": "services",
+     "url": "https://www.ritholtzwealth.com/services"
+    }
+   ],
+   "cached": false
+  },
+  {
+   "domain": "wealthenhancement.com",
+   "url": "https://wealthenhancement.com",
+   "name": "Wealth Enhancement",
+   "favicon": "https://www.wealthenhancement.com/sites/default/files/favicon.ico",
+   "status": "done",
+   "error": null,
+   "profile": {
+    "company_name": "Wealth Enhancement",
+    "industry": "Wealth management (RIA)",
+    "overview": "National RIA that pairs each client’s advisor with a “Roundtable” of tax, trust and estate specialists.",
+    "products_and_services": [
+     "Financial planning",
+     "Investment management",
+     "Tax preparation",
+     "Trust services",
+     "Retirement plans"
+    ],
+    "target_customers": "Individuals, families and businesses",
+    "employee_count": null,
+    "employee_count_text": null,
+    "employee_evidence": null
+   },
+   "answers": {
+    "financial_advisory_firm": {
+     "status": "confirmed",
+     "quote": "As one of the nation’s fastest-growing RIAs",
+     "source_url": "https://www.wealthenhancement.com/about-us",
+     "note": null
+    },
+    "serves_individuals_and_families": {
+     "status": "confirmed",
+     "quote": "Financial Services for Individuals, Families, and Businesses",
+     "source_url": "https://www.wealthenhancement.com/services",
+     "note": null
+    },
+    "comprehensive_financial_planning": {
+     "status": "confirmed",
+     "quote": "works together to craft aligned, comprehensive financial plans",
+     "source_url": "https://www.wealthenhancement.com/about-us",
+     "note": null
+    },
+    "estate_planning_services": {
+     "status": "confirmed",
+     "quote": "coordinated estate guidance",
+     "source_url": "https://www.wealthenhancement.com/about-us",
+     "note": null
+    },
+    "employees_11_to_200": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    }
+   },
+   "pages": [
+    {
+     "kind": "homepage",
+     "url": "https://www.wealthenhancement.com"
+    },
+    {
+     "kind": "services",
+     "url": "https://www.wealthenhancement.com/services"
+    },
+    {
+     "kind": "about",
+     "url": "https://www.wealthenhancement.com/about-us"
+    },
+    {
+     "kind": "team",
+     "url": "https://www.wealthenhancement.com/advisor-teams"
+    }
+   ],
+   "cached": false
+  },
+  {
+   "domain": "plancorp.com",
+   "url": "https://plancorp.com",
+   "name": "Plancorp",
+   "favicon": "https://www.plancorp.com/hubfs/Plancorp_February2018-theme/Images/apple-touch-icon-57x57.png",
+   "status": "done",
+   "error": null,
+   "profile": {
+    "company_name": "Plancorp",
+    "industry": "Wealth management (RIA)",
+    "overview": "Fee-only fiduciary wealth manager in St. Louis serving families, with family office services for high net worth clients.",
+    "products_and_services": [
+     "Wealth management",
+     "Financial planning",
+     "Family office",
+     "Tax planning"
+    ],
+    "target_customers": "Successful and high net worth families",
+    "employee_count": null,
+    "employee_count_text": "over 100 employees",
+    "employee_evidence": {
+     "quote": "our team has grown to over 100 employees",
+     "source_url": "https://www.plancorp.com/about-us"
+    }
+   },
+   "answers": {
+    "financial_advisory_firm": {
+     "status": "confirmed",
+     "quote": "Fee-only fiduciary. Your interests come first.",
+     "source_url": "https://www.plancorp.com",
+     "note": null
+    },
+    "serves_individuals_and_families": {
+     "status": "confirmed",
+     "quote": "Helping successful families for 40+ years",
+     "source_url": "https://www.plancorp.com",
+     "note": null
+    },
+    "comprehensive_financial_planning": {
+     "status": "confirmed",
+     "quote": "We take a holistic and comprehensive approach to your finances",
+     "source_url": "https://www.plancorp.com/team",
+     "note": null
+    },
+    "estate_planning_services": {
+     "status": "confirmed",
+     "quote": "from planning and investing to estate and tax strategies",
+     "source_url": "https://www.plancorp.com/team",
+     "note": null
+    },
+    "employees_11_to_200": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    }
+   },
+   "pages": [
+    {
+     "kind": "homepage",
+     "url": "https://www.plancorp.com"
+    },
+    {
+     "kind": "team",
+     "url": "https://www.plancorp.com/team"
+    },
+    {
+     "kind": "about",
+     "url": "https://www.plancorp.com/about-us"
+    },
+    {
+     "kind": "services",
+     "url": "https://www.plancorp.com/services/family-office"
+    }
+   ],
+   "cached": false
+  },
+  {
+   "domain": "brightonjones.com",
+   "url": "https://brightonjones.com",
+   "name": "Brighton Jones",
+   "favicon": "https://www.brightonjones.com/wp-content/uploads/2021/12/cropped-brighton-jones-wealth-management-site-icon-32x32.png",
+   "status": "done",
+   "error": null,
+   "profile": {
+    "company_name": "Brighton Jones",
+    "industry": "Wealth management (RIA)",
+    "overview": "Wealth manager positioned as a “personal CFO”, combining investing, financial planning and an in-house tax advisory group.",
+    "products_and_services": [
+     "Wealth management",
+     "Financial planning",
+     "Tax advisory"
+    ],
+    "target_customers": "Individuals and families",
+    "employee_count": null,
+    "employee_count_text": null,
+    "employee_evidence": null
+   },
+   "answers": {
+    "financial_advisory_firm": {
+     "status": "confirmed",
+     "quote": "Barron's again named Brighton Jones among America's top independent financial advisors.",
+     "source_url": "https://www.brightonjones.com/about",
+     "note": null
+    },
+    "serves_individuals_and_families": {
+     "status": "confirmed",
+     "quote": "We’re passionate about helping individuals and families achieve their goals.",
+     "source_url": "https://www.brightonjones.com/about",
+     "note": null
+    },
+    "comprehensive_financial_planning": {
+     "status": "confirmed",
+     "quote": "Our services bridge the gap between investing, financial planning, and the rest of your life.",
+     "source_url": "https://www.brightonjones.com/services",
+     "note": null
+    },
+    "estate_planning_services": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    },
+    "employees_11_to_200": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    }
+   },
+   "pages": [
+    {
+     "kind": "homepage",
+     "url": "https://www.brightonjones.com"
+    },
+    {
+     "kind": "team",
+     "url": "https://www.brightonjones.com/team"
+    },
+    {
+     "kind": "about",
+     "url": "https://www.brightonjones.com/about"
+    },
+    {
+     "kind": "services",
+     "url": "https://www.brightonjones.com/services"
+    }
+   ],
+   "cached": false
+  },
+  {
+   "domain": "abacuswealth.com",
+   "url": "https://abacuswealth.com",
+   "name": "Abacus Wealth Partners",
+   "favicon": "https://abacuswealth.com/wp-content/uploads/cropped-Favicon-1-31-20-32x32.png",
+   "status": "done",
+   "error": null,
+   "profile": {
+    "company_name": "Abacus Wealth Partners",
+    "industry": "Financial advisory (B Corp)",
+    "overview": "Employee-owned B Corp advisory firm focused on financial planning and values-aligned investing.",
+    "products_and_services": [
+     "Financial planning",
+     "Values-aligned investing",
+     "Pro bono financial planning"
+    ],
+    "target_customers": null,
+    "employee_count": null,
+    "employee_count_text": "over 60 employees",
+    "employee_evidence": {
+     "quote": "Our staff has grown from seven to over 60 employees",
+     "source_url": "https://abacuswealth.com/the-abacus-story"
+    }
+   },
+   "answers": {
+    "financial_advisory_firm": {
+     "status": "confirmed",
+     "quote": "B Corp Financial Advisors Promoting Values-Aligned Investing",
+     "source_url": "https://abacuswealth.com",
+     "note": null
+    },
+    "serves_individuals_and_families": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    },
+    "comprehensive_financial_planning": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    },
+    "estate_planning_services": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    },
+    "employees_11_to_200": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    }
+   },
+   "pages": [
+    {
+     "kind": "homepage",
+     "url": "https://abacuswealth.com"
+    },
+    {
+     "kind": "team",
+     "url": "https://abacuswealth.com/team"
+    },
+    {
+     "kind": "services",
+     "url": "https://abacuswealth.com/pro-bono-financial-planning"
+    },
+    {
+     "kind": "about",
+     "url": "https://abacuswealth.com/the-abacus-story"
+    }
+   ],
+   "cached": false
+  },
+  {
+   "domain": "legalzoom.com",
+   "url": "https://legalzoom.com",
+   "name": "LegalZoom",
+   "favicon": "https://legalzoomcdn.net/growth/favicon.ico",
+   "status": "done",
+   "error": null,
+   "profile": {
+    "company_name": "LegalZoom",
+    "industry": "Online legal services",
+    "overview": "Online legal services for businesses and individuals, including estate planning documents with attorney guidance.",
+    "products_and_services": [
+     "Business formation",
+     "Estate planning documents",
+     "Attorney consultations"
+    ],
+    "target_customers": "Businesses and individuals",
+    "employee_count": null,
+    "employee_count_text": null,
+    "employee_evidence": null
+   },
+   "answers": {
+    "financial_advisory_firm": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    },
+    "serves_individuals_and_families": {
+     "status": "confirmed",
+     "quote": "For businesses and individuals",
+     "source_url": "https://www.legalzoom.com/about-us",
+     "note": null
+    },
+    "comprehensive_financial_planning": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    },
+    "estate_planning_services": {
+     "status": "confirmed",
+     "quote": "Protect your legacy by creating an estate plan to pass down your assets to your loved ones.",
+     "source_url": "https://www.legalzoom.com/legal-services",
+     "note": null
+    },
+    "employees_11_to_200": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    }
+   },
+   "pages": [
+    {
+     "kind": "homepage",
+     "url": "https://www.legalzoom.com"
+    },
+    {
+     "kind": "about",
+     "url": "https://www.legalzoom.com/about-us"
+    },
+    {
+     "kind": "services",
+     "url": "https://www.legalzoom.com/legal-services"
+    }
+   ],
+   "cached": false
+  },
+  {
+   "domain": "hubspot.com",
+   "url": "https://hubspot.com",
+   "name": "HubSpot",
+   "favicon": "https://www.hubspot.com/hubfs/HubSpot_Logos/HubSpot-Inversed-Favicon.png",
+   "status": "done",
+   "error": null,
+   "profile": {
+    "company_name": "HubSpot",
+    "industry": "B2B software (CRM)",
+    "overview": "Customer platform that aligns marketing, sales and service software around customer data.",
+    "products_and_services": [
+     "CRM",
+     "Marketing, sales and service software"
+    ],
+    "target_customers": "Businesses and organizations",
+    "employee_count": null,
+    "employee_count_text": null,
+    "employee_evidence": null
+   },
+   "answers": {
+    "financial_advisory_firm": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    },
+    "serves_individuals_and_families": {
+     "status": "rejected",
+     "quote": "help millions of organizations grow better",
+     "source_url": "https://www.hubspot.com/our-story",
+     "note": null
+    },
+    "comprehensive_financial_planning": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    },
+    "estate_planning_services": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    },
+    "employees_11_to_200": {
+     "status": "unknown",
+     "quote": null,
+     "source_url": null,
+     "note": null
+    }
+   },
+   "pages": [
+    {
+     "kind": "homepage",
+     "url": "https://www.hubspot.com"
+    },
+    {
+     "kind": "services",
+     "url": "https://www.hubspot.com/services/onboarding"
+    },
+    {
+     "kind": "about",
+     "url": "https://www.hubspot.com/our-story"
+    },
+    {
+     "kind": "team",
+     "url": "https://www.hubspot.com/company/management"
+    }
+   ],
+   "cached": false
+  },
+  {
+   "domain": "savantwealth.com",
+   "url": "https://savantwealth.com",
+   "name": null,
+   "favicon": null,
+   "status": "failed",
+   "error": "Website returned HTTP 403",
+   "profile": null,
+   "answers": null,
+   "pages": [],
+   "cached": false
+  }
+ ]
+}

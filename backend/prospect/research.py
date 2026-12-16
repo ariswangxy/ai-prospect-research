@@ -1,0 +1,199 @@
+"""The research pipeline, orchestrated in plain Python.
+
+For each company:  cache check -> scrape_company -> enrich_company -> (score on read)
+
+The LLM is only called inside enrich_company. Everything else is
+deterministic code, so progress shown to the user is real progress: each
+step in the checklist is computed from the actual state of each company.
+"""
+
+import json
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from openai import OpenAI
+
+from prospect import config
+from prospect.enrichment import enrich_company
+from prospect.icp import ICP, criteria_hash
+from prospect.safety import UnsafeURLError, check_public_url, domain_of, normalize_url
+from prospect.scoring import score_company
+from prospect.scraper import Page, scrape_company
+
+DEMO_FILE = config.BACKEND_DIR / "data" / "demo_research.json"
+DEMO_PAGES_FILE = config.BACKEND_DIR / "data" / "demo_pages_snapshot.json"
+
+
+class TooManyCompanies(ValueError):
+    pass
+
+
+def new_company(url):
+    return {"domain": domain_of(url), "url": normalize_url(url), "name": None, "favicon": None,
+            "status": "queued", "error": None, "profile": None, "answers": None, "pages": [], "cached": False}
+
+
+def prepare_companies(urls, url_check=check_public_url):
+    """Normalize, dedupe and safety-check the input list."""
+    companies, seen = [], set()
+    for raw in urls:
+        url = normalize_url(raw)
+        domain = domain_of(url)
+        if not domain or domain in seen:
+            continue
+        seen.add(domain)
+        company = new_company(url)
+        try:
+            url_check(url)
+        except UnsafeURLError as exc:
+            company.update(status="failed", error=str(exc))
+        companies.append(company)
+    if len(companies) > config.MAX_COMPANIES_PER_RUN:
+        raise TooManyCompanies(f"Up to {config.MAX_COMPANIES_PER_RUN} companies per run (got {len(companies)})")
+    if not companies:
+        raise ValueError("Add at least one company website")
+    return companies
+
+
+class Researcher:
+    def __init__(self, store, client_factory=OpenAI, scrape=scrape_company):
+        self.store = store
+        self.client_factory = client_factory
+        self.scrape = scrape
+
+    # --- live runs --------------------------------------------------------
+    def start(self, prompt, icp, companies, background=True):
+        run_id = self.store.create_run(prompt, icp, companies, source="live")
+        if background:
+            threading.Thread(target=self._run, args=(run_id, icp, companies), daemon=True).start()
+        else:
+            self._run(run_id, icp, companies)
+        return run_id
+
+    def _run(self, run_id, icp, companies):
+        client = None
+        try:
+            client = self.client_factory()
+        except Exception:
+            pass  # each company will fail with a clear message below
+        todo = [c for c in companies if c["status"] == "queued"]
+        with ThreadPoolExecutor(max_workers=config.PARALLEL_COMPANIES) as pool:
+            list(pool.map(lambda c: self._research_one(run_id, c, icp, client), todo))
+        self.store.set_run_state(run_id, "done")
+
+    def _research_one(self, run_id, company, icp, client):
+        domain, update = company["domain"], lambda **f: self.store.update_company(run_id, company["domain"], **f)
+        key = criteria_hash(icp)
+        try:
+            cached = self.store.get_research(domain, key)
+            if cached:
+                update(**cached, status="done", cached=True)
+                return
+
+            update(status="scraping")
+            scraped = self.store.get_scrape(domain)
+            if scraped is None:
+                result = self.scrape(company["url"])
+                if not result.ok:
+                    update(status="failed", error=result.error)
+                    return
+                scraped = {"favicon": result.favicon,
+                           "pages": [{"url": p.url, "kind": p.kind, "title": p.title, "text": p.text} for p in result.pages]}
+                self.store.put_scrape(domain, scraped)
+            pages = [Page(**p) for p in scraped["pages"]]
+
+            update(status="extracting", favicon=scraped["favicon"], pages=[{"kind": p.kind, "url": p.url} for p in pages])
+            if client is None:
+                raise RuntimeError("OpenAI API key is missing")
+            profile, answers, usage = enrich_company(pages, icp, client=client)
+            self.store.add_usage(run_id, usage)
+            research = {"name": profile.get("company_name") or domain, "favicon": scraped["favicon"],
+                        "profile": profile, "answers": answers, "pages": [{"kind": p.kind, "url": p.url} for p in pages]}
+            self.store.put_research(domain, key, research)
+            update(**research, status="done")
+        except Exception as exc:
+            update(status="failed", error=f"Research failed: {exc}")
+
+    # --- cached demo ------------------------------------------------------
+    def start_demo(self, prompt, icp):
+        """Load real, previously researched companies. Weights may differ from the
+        demo's (re-scored on read); the criteria themselves must match."""
+        demo = load_demo()
+        demo_icp = ICP.model_validate(demo["icp"])
+        if criteria_hash(icp) != criteria_hash(demo_icp):
+            raise ValueError("The cached demo only covers its original criteria. "
+                             "Changing criteria needs live research with an OpenAI API key.")
+        snapshot = json.loads(DEMO_PAGES_FILE.read_text())
+        for company in demo["companies"]:
+            pages = snapshot.get(company["domain"], {}).get("pages", [])
+            if pages:
+                self.store.put_scrape(company["domain"], {"favicon": company.get("favicon"), "pages": pages}, fetched_at=1)
+        run_id = self.store.create_run(prompt, icp, demo["companies"], source="cached_demo",
+                                       researched_on=demo["researched_on"])
+        self.store.set_run_state(run_id, "done")
+        return run_id
+
+
+def load_demo():
+    return json.loads(Path(DEMO_FILE).read_text())
+
+
+# ---------------------------------------------------------------------------
+# Reading a run: scores, progress steps and summary
+# ---------------------------------------------------------------------------
+
+FINISHED = ("done", "failed")
+
+
+def progress_steps(run, companies):
+    """The checklist, derived from the real state of every company."""
+    total = len(companies)
+    statuses = [c["status"] for c in companies]
+    finished = sum(s in FINISHED for s in statuses)
+    run_done = run["state"] == "done"
+
+    def state(done, active):
+        return "done" if done else "active" if active else "pending"
+
+    return [
+        {"label": "Analyzing ideal customer profile", "state": "done"},
+        {"label": "Discovering relevant website pages",
+         "state": state(all(s not in ("queued", "scraping") for s in statuses), "scraping" in statuses)},
+        {"label": f"Researching companies ({finished}/{total})", "state": state(finished == total, finished < total)},
+        {"label": "Extracting business information",
+         "state": state(finished == total, "extracting" in statuses)},
+        {"label": "Evaluating customer fit", "state": state(finished == total, 0 < finished < total)},
+        {"label": "Ranking prospects", "state": state(run_done, finished == total and not run_done)},
+    ]
+
+
+def summarize(companies):
+    """The one-paragraph summary above the table. Built from counts, not the LLM,
+    so it can never overstate what was found."""
+    ok = [c for c in companies if c["fit"] not in ("Failed", None)]
+    high = sum(c["fit"] == "High" for c in ok)
+    review = sum(c["review_status"] == "needs_review" for c in ok)
+    failed = sum(c["fit"] == "Failed" for c in companies)
+    s = lambda n, one, many: one if n == 1 else many  # noqa: E731
+    text = f"I researched {len(ok)} {s(len(ok), 'company', 'companies')} and identified {high} high-fit {s(high, 'prospect', 'prospects')}."
+    if review:
+        text += f" {review} {s(review, 'company requires', 'companies require')} additional research."
+    if failed:
+        text += f" {failed} {s(failed, 'website', 'websites')} couldn’t be accessed."
+    return text
+
+
+def run_view(run, store=None):
+    """Everything the frontend needs for one run."""
+    icp = ICP.model_validate_json(run["icp"])
+    companies = [{**c, **score_company(c, icp)} for c in run["companies"]]
+    done = run["state"] == "done"
+    return {
+        "id": run["id"], "prompt": run["prompt"], "icp": icp.model_dump(), "source": run["source"],
+        "researched_on": run["researched_on"], "state": run["state"],
+        "steps": progress_steps(run, run["companies"]),
+        "companies": companies,
+        "summary": summarize(companies) if done else None,
+        "messages": store.messages(run["id"]) if store else [],
+    }

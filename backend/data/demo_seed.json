@@ -1,0 +1,288 @@
+{
+ "researched_on": "2026-12-16",
+ "extracted_by": "Hand-extracted during development (no API key available); every quote verified against the page snapshot by scripts/build_demo.py",
+ "prompt": "I'm selling estate planning software. Find companies in my list that are independent financial advisory firms serving high-net-worth individuals and families in the US.",
+ "companies": {
+  "ritholtzwealth.com": {
+   "profile": {
+    "company_name": "Ritholtz Wealth Management",
+    "industry": "Wealth management (RIA)",
+    "overview": "Advisory firm offering goal-based financial planning, asset management, tax consulting and a multi-family office.",
+    "products_and_services": [
+     "Financial planning",
+     "Asset management",
+     "Tax planning",
+     "Multi-family office"
+    ],
+    "target_customers": "Individuals and families, up to ultra-high-net-worth",
+    "employee_count": null,
+    "employee_count_text": null,
+    "employee_evidence": null
+   },
+   "answers": {
+    "financial_advisory_firm": {
+     "status": "confirmed",
+     "quote": "we believe everyone deserves access to high quality advice",
+     "source_url": "https://www.ritholtzwealth.com/about-us"
+    },
+    "serves_individuals_and_families": {
+     "status": "confirmed",
+     "quote": "Comprehensive planning for individuals and families ready to level up.",
+     "source_url": "https://www.ritholtzwealth.com/services"
+    },
+    "comprehensive_financial_planning": {
+     "status": "confirmed",
+     "quote": "Comprehensive planning for individuals and families ready to level up.",
+     "source_url": "https://www.ritholtzwealth.com/services"
+    },
+    "estate_planning_services": {
+     "status": "confirmed",
+     "quote": "From managing complex estates to coordinating philanthropic efforts",
+     "source_url": "https://www.ritholtzwealth.com/services"
+    },
+    "employees_11_to_200": {
+     "status": "unknown"
+    }
+   }
+  },
+  "wealthenhancement.com": {
+   "profile": {
+    "company_name": "Wealth Enhancement",
+    "industry": "Wealth management (RIA)",
+    "overview": "National RIA that pairs each client’s advisor with a “Roundtable” of tax, trust and estate specialists.",
+    "products_and_services": [
+     "Financial planning",
+     "Investment management",
+     "Tax preparation",
+     "Trust services",
+     "Retirement plans"
+    ],
+    "target_customers": "Individuals, families and businesses",
+    "employee_count": null,
+    "employee_count_text": null,
+    "employee_evidence": null
+   },
+   "answers": {
+    "financial_advisory_firm": {
+     "status": "confirmed",
+     "quote": "As one of the nation’s fastest-growing RIAs",
+     "source_url": "https://www.wealthenhancement.com/about-us"
+    },
+    "serves_individuals_and_families": {
+     "status": "confirmed",
+     "quote": "Financial Services for Individuals, Families, and Businesses",
+     "source_url": "https://www.wealthenhancement.com/services"
+    },
+    "comprehensive_financial_planning": {
+     "status": "confirmed",
+     "quote": "works together to craft aligned, comprehensive financial plans",
+     "source_url": "https://www.wealthenhancement.com/about-us"
+    },
+    "estate_planning_services": {
+     "status": "confirmed",
+     "quote": "coordinated estate guidance",
+     "source_url": "https://www.wealthenhancement.com/about-us"
+    },
+    "employees_11_to_200": {
+     "status": "unknown"
+    }
+   }
+  },
+  "plancorp.com": {
+   "profile": {
+    "company_name": "Plancorp",
+    "industry": "Wealth management (RIA)",
+    "overview": "Fee-only fiduciary wealth manager in St. Louis serving families, with family office services for high net worth clients.",
+    "products_and_services": [
+     "Wealth management",
+     "Financial planning",
+     "Family office",
+     "Tax planning"
+    ],
+    "target_customers": "Successful and high net worth families",
+    "employee_count": null,
+    "employee_count_text": "over 100 employees",
+    "employee_evidence": {
+     "quote": "our team has grown to over 100 employees",
+     "source_url": "https://www.plancorp.com/about-us"
+    }
+   },
+   "answers": {
+    "financial_advisory_firm": {
+     "status": "confirmed",
+     "quote": "Fee-only fiduciary. Your interests come first.",
+     "source_url": "https://www.plancorp.com"
+    },
+    "serves_individuals_and_families": {
+     "status": "confirmed",
+     "quote": "Helping successful families for 40+ years",
+     "source_url": "https://www.plancorp.com"
+    },
+    "comprehensive_financial_planning": {
+     "status": "confirmed",
+     "quote": "We take a holistic and comprehensive approach to your finances",
+     "source_url": "https://www.plancorp.com/team"
+    },
+    "estate_planning_services": {
+     "status": "confirmed",
+     "quote": "from planning and investing to estate and tax strategies",
+     "source_url": "https://www.plancorp.com/team"
+    },
+    "employees_11_to_200": {
+     "status": "unknown"
+    }
+   }
+  },
+  "brightonjones.com": {
+   "profile": {
+    "company_name": "Brighton Jones",
+    "industry": "Wealth management (RIA)",
+    "overview": "Wealth manager positioned as a “personal CFO”, combining investing, financial planning and an in-house tax advisory group.",
+    "products_and_services": [
+     "Wealth management",
+     "Financial planning",
+     "Tax advisory"
+    ],
+    "target_customers": "Individuals and families",
+    "employee_count": null,
+    "employee_count_text": null,
+    "employee_evidence": null
+   },
+   "answers": {
+    "financial_advisory_firm": {
+     "status": "confirmed",
+     "quote": "Barron's again named Brighton Jones among America's top independent financial advisors.",
+     "source_url": "https://www.brightonjones.com/about"
+    },
+    "serves_individuals_and_families": {
+     "status": "confirmed",
+     "quote": "We’re passionate about helping individuals and families achieve their goals.",
+     "source_url": "https://www.brightonjones.com/about"
+    },
+    "comprehensive_financial_planning": {
+     "status": "confirmed",
+     "quote": "Our services bridge the gap between investing, financial planning, and the rest of your life.",
+     "source_url": "https://www.brightonjones.com/services"
+    },
+    "estate_planning_services": {
+     "status": "unknown"
+    },
+    "employees_11_to_200": {
+     "status": "unknown"
+    }
+   }
+  },
+  "abacuswealth.com": {
+   "profile": {
+    "company_name": "Abacus Wealth Partners",
+    "industry": "Financial advisory (B Corp)",
+    "overview": "Employee-owned B Corp advisory firm focused on financial planning and values-aligned investing.",
+    "products_and_services": [
+     "Financial planning",
+     "Values-aligned investing",
+     "Pro bono financial planning"
+    ],
+    "target_customers": null,
+    "employee_count": null,
+    "employee_count_text": "over 60 employees",
+    "employee_evidence": {
+     "quote": "Our staff has grown from seven to over 60 employees",
+     "source_url": "https://abacuswealth.com/the-abacus-story"
+    }
+   },
+   "answers": {
+    "financial_advisory_firm": {
+     "status": "confirmed",
+     "quote": "B Corp Financial Advisors Promoting Values-Aligned Investing",
+     "source_url": "https://abacuswealth.com"
+    },
+    "serves_individuals_and_families": {
+     "status": "unknown"
+    },
+    "comprehensive_financial_planning": {
+     "status": "unknown"
+    },
+    "estate_planning_services": {
+     "status": "unknown"
+    },
+    "employees_11_to_200": {
+     "status": "unknown"
+    }
+   }
+  },
+  "legalzoom.com": {
+   "profile": {
+    "company_name": "LegalZoom",
+    "industry": "Online legal services",
+    "overview": "Online legal services for businesses and individuals, including estate planning documents with attorney guidance.",
+    "products_and_services": [
+     "Business formation",
+     "Estate planning documents",
+     "Attorney consultations"
+    ],
+    "target_customers": "Businesses and individuals",
+    "employee_count": null,
+    "employee_count_text": null,
+    "employee_evidence": null
+   },
+   "answers": {
+    "financial_advisory_firm": {
+     "status": "unknown"
+    },
+    "serves_individuals_and_families": {
+     "status": "confirmed",
+     "quote": "For businesses and individuals",
+     "source_url": "https://www.legalzoom.com/about-us"
+    },
+    "comprehensive_financial_planning": {
+     "status": "unknown"
+    },
+    "estate_planning_services": {
+     "status": "confirmed",
+     "quote": "Protect your legacy by creating an estate plan to pass down your assets to your loved ones.",
+     "source_url": "https://www.legalzoom.com/legal-services"
+    },
+    "employees_11_to_200": {
+     "status": "unknown"
+    }
+   }
+  },
+  "hubspot.com": {
+   "profile": {
+    "company_name": "HubSpot",
+    "industry": "B2B software (CRM)",
+    "overview": "Customer platform that aligns marketing, sales and service software around customer data.",
+    "products_and_services": [
+     "CRM",
+     "Marketing, sales and service software"
+    ],
+    "target_customers": "Businesses and organizations",
+    "employee_count": null,
+    "employee_count_text": null,
+    "employee_evidence": null
+   },
+   "answers": {
+    "financial_advisory_firm": {
+     "status": "unknown"
+    },
+    "serves_individuals_and_families": {
+     "status": "rejected",
+     "quote": "help millions of organizations grow better",
+     "source_url": "https://www.hubspot.com/our-story"
+    },
+    "comprehensive_financial_planning": {
+     "status": "unknown"
+    },
+    "estate_planning_services": {
+     "status": "unknown"
+    },
+    "employees_11_to_200": {
+     "status": "unknown"
+    }
+   }
+  },
+  "savantwealth.com": {
+   "error": "Website returned HTTP 403"
+  }
+ }
+}
