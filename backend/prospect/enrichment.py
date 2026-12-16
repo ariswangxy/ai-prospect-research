@@ -86,7 +86,16 @@ def quote_is_supported(evidence, pages):
     if not quote:
         return False
     cited = [p for p in pages if p.url.rstrip("/") == evidence.source_url.rstrip("/")] or pages
-    return any(quote in _normalize(p.text) for p in cited)
+    if any(quote in _normalize(p.text) for p in cited):
+        return True
+    # Same words, different punctuation or spacing: 'The Little Barn' quoted as "The Little Barn",
+    # or a page that splits a word across tags ("T he"). Letters and digits must still match exactly.
+    letters = _letters(quote)
+    return len(letters) >= 20 and any(letters in _letters(p.text) for p in cited)
+
+
+def _letters(text):
+    return re.sub(r"[^a-z0-9]", "", (text or "").lower())
 
 
 def verify_research(research, pages, icp):
@@ -136,6 +145,7 @@ def enrich_company(pages, icp, client=None, model=None):
     answers = verify_research(research, pages, icp)
     profile = research.model_dump(exclude={"answers"})
     usage = {
+        "calls": 1,
         "input_tokens": response.usage.input_tokens,
         "output_tokens": response.usage.output_tokens,
         "cost_usd": estimate_cost(response.usage.input_tokens, response.usage.output_tokens),

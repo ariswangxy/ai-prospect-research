@@ -57,9 +57,16 @@ def candidate_team_urls(home_html, base_url):
         if not url.startswith("http") or not same_site(url, base_url) or url == base_url.rstrip("/"):
             continue
         segments = [seg for seg in urlparse(url).path.lower().split("/") if seg]
-        if not segments or len(segments) > 2:
+        if not segments:
             continue
         text = a.get_text(" ", strip=True).lower()
+        if len(segments) > 2:  # a deep link names its team section: /about-us/leadership/board
+            for depth in (2, 1):
+                if segments[depth - 1] in {s for slugs in TEAM_SLUGS[:2] for s in slugs}:
+                    parent = f"{urlparse(url).scheme}://{urlparse(url).netloc}/" + "/".join(segments[:depth])
+                    scored.setdefault(parent, (1, depth))
+                    break
+            continue
         for rank, (slugs, texts) in enumerate(zip(TEAM_SLUGS, TEAM_TEXTS)):
             if segments[-1] in slugs or text in texts:
                 score = (rank, len(segments))

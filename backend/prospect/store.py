@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE TABLE IF NOT EXISTS scrape_cache (domain TEXT PRIMARY KEY, fetched_at REAL, data TEXT);
 CREATE TABLE IF NOT EXISTS team_cache (domain TEXT PRIMARY KEY, fetched_at REAL, data TEXT);
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, data TEXT);
 CREATE TABLE IF NOT EXISTS contact_jobs (run_id TEXT PRIMARY KEY, data TEXT);
 CREATE TABLE IF NOT EXISTS run_contacts (
     run_id TEXT, id TEXT, domain TEXT, position INTEGER, data TEXT, PRIMARY KEY (run_id, id)
@@ -66,7 +67,7 @@ class Store:
         with self._db() as db:
             db.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?)",
                        (run_id, time.time(), prompt, icp.model_dump_json(), source, "running",
-                        json.dumps({"input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}), researched_on))
+                        json.dumps({"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}), researched_on))
             db.executemany("INSERT INTO run_companies VALUES (?,?,?,?)",
                            [(run_id, i, c["domain"], json.dumps(c)) for i, c in enumerate(companies)])
         return run_id
@@ -94,8 +95,8 @@ class Store:
     def add_usage(self, run_id, usage):
         with self._db() as db:
             current = json.loads(db.execute("SELECT usage FROM runs WHERE id = ?", (run_id,)).fetchone()["usage"])
-            for key in current:
-                current[key] += usage.get(key, 0)
+            for key, value in usage.items():
+                current[key] = current.get(key, 0) + value
             db.execute("UPDATE runs SET usage = ? WHERE id = ?", (json.dumps(current), run_id))
 
     def set_run_state(self, run_id, state):
@@ -141,6 +142,21 @@ class Store:
         with self._db() as db:
             db.execute("INSERT OR REPLACE INTO research_cache VALUES (?,?,?,?)",
                        (domain, criteria_hash, time.time(), json.dumps(data)))
+
+    def add_companies(self, run_id, companies):
+        with self._db() as db:
+            start = db.execute("SELECT COUNT(*) FROM run_companies WHERE run_id = ?", (run_id,)).fetchone()[0]
+            db.executemany("INSERT OR IGNORE INTO run_companies VALUES (?,?,?,?)",
+                           [(run_id, start + i, c["domain"], json.dumps(c)) for i, c in enumerate(companies)])
+
+    def get_meta(self, key):
+        with self._db() as db:
+            row = db.execute("SELECT data FROM meta WHERE key = ?", (key,)).fetchone()
+        return json.loads(row["data"]) if row else None
+
+    def put_meta(self, key, data):
+        with self._db() as db:
+            db.execute("INSERT OR REPLACE INTO meta VALUES (?,?)", (key, json.dumps(data)))
 
     # --- contacts ---------------------------------------------------------
     def get_team(self, domain):

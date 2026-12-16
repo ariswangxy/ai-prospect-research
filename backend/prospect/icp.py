@@ -123,13 +123,15 @@ Rules:
 - Never add requirements the user didn't ask for: no company size, location,
   industry, technology or service criteria unless the description mentions them.
 - What the salesperson sells is context, not a requirement of the customer.
+- People or job titles to contact ("identify their foster coordinators", "find the CFO")
+  are found separately: never turn them into criteria.
 - Return 2 to 6 criteria, each checkable from a company's own website.
 - Put the defining criteria first with the highest weights.
 - Describe each criterion precisely so a researcher knows what counts as evidence.
 """
 
 
-def generate_icp(description, client=None, model=None):
+def generate_icp(description, client=None, model=None, usage_out=None):
     """Tool: plain-English ICP description -> structured, weighted criteria."""
     client = client or OpenAI()
     response = client.responses.parse(
@@ -140,6 +142,11 @@ def generate_icp(description, client=None, model=None):
         temperature=0,
     )
     draft = response.output_parsed
+    if usage_out is not None and getattr(response, "usage", None):
+        from prospect.enrichment import estimate_cost
+        u = response.usage
+        usage_out.update(calls=1, input_tokens=u.input_tokens, output_tokens=u.output_tokens,
+                         cost_usd=estimate_cost(u.input_tokens, u.output_tokens))
     if draft is None or not draft.criteria:
         raise ValueError("Could not generate criteria from that description")
     return build_icp(draft.summary, [(c.label, c.description, c.weight) for c in draft.criteria])

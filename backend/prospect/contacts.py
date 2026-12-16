@@ -18,7 +18,7 @@ from openai import OpenAI
 
 from prospect import config
 from prospect.email_waterfall import Budget, default_providers, default_verifier, find_work_email
-from prospect.personas import classify_ai, parse_persona, rank
+from prospect.personas import classify_ai, classify_rules, parse_persona, rank
 from prospect.scraper import PoliteFetcher, clean_text, same_site
 from prospect.team import (ai_extract_people, candidate_team_urls, extract_bio, extract_people, merge_people,
                            name_key, works_elsewhere)
@@ -60,7 +60,7 @@ class ContactResearcher:
         job = self.store.get_contact_job(run_id)
         return bool(job and job["state"] == "running")
 
-    def start(self, run, persona, domains, per_company=None, background=True):
+    def start(self, run, persona, domains, per_company=None, background=True, search_web=False):
         """run: the run view (companies with names and fit). Returns the new job."""
         companies = [c for c in run["companies"] if c["domain"] in domains and c["status"] == "done"]
         companies = companies[: config.MAX_COMPANIES_PER_RUN]
@@ -74,17 +74,18 @@ class ContactResearcher:
             "usage": {"pages_fetched": 0, "ai_calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0,
                       "email_lookups": 0, "email_cost_usd": 0.0},
             "verifier": bool(default_verifier()),
+            "search_web": search_web,
             "summary": None,
         }
         self.store.put_contact_job(run["id"], job)
-        args = (run["id"], companies, job["targets"], job["per_company"], run.get("prompt", ""))
+        args = (run["id"], companies, job["targets"], job["per_company"], run.get("prompt", ""), search_web)
         if background:
             threading.Thread(target=self._run, args=args, daemon=True).start()
         else:
             self._run(*args)
         return self.store.get_contact_job(run["id"])
 
-    def _run(self, run_id, companies, targets, per_company, context):
+    def _run(self, run_id, companies, targets, per_company, context, search_web=False):
         client = None
         if self.ai_enabled():
             try:
@@ -94,12 +95,12 @@ class ContactResearcher:
         budget = Budget()
         ai_calls = {"left": config.MAX_AI_CONTACT_CALLS_PER_RUN}
         with ThreadPoolExecutor(max_workers=config.PARALLEL_COMPANIES) as pool:
-            list(pool.map(lambda c: self._one(run_id, c, targets, per_company, context, client, budget, ai_calls), companies))
+            list(pool.map(lambda c: self._one(run_id, c, targets, per_company, context, client, budget, ai_calls, search_web), companies))
         job = self.store.get_contact_job(run_id)
         self._update(run_id, state="done", summary=summarize(job, self.store.contacts(run_id)))
 
     # --- one company ----------------------------------------------------------
-    def _one(self, run_id, company, targets, per_company, context, client, budget, ai_calls):
+    def _one(self, run_id, company, targets, per_company, context, client, budget, ai_calls, search_web=False):
         domain = company["domain"]
         fetcher = None
 
@@ -125,6 +126,21 @@ class ContactResearcher:
                 self._update(run_id, domain, cached=True)
             people = [{**p, "id": contact_id(domain, p["name"])} for p in team["people"]
                       if not works_elsewhere(p["title"], company.get("name") or "", domain)]
+            # The site names nobody in the target role: look for them on the open web.
+            if search_web and targets and not any(classify_rules(p, targets)["relevance"] >= 75 for p in people) \
+                    and allow_ai():
+                from prospect.discovery import find_people_on_web
+                try:
+                    found, usage, log = find_people_on_web(company, targets, client, self.fetcher_factory)
+                    self._update(run_id, domain, web_search=log,
+                                 usage={"ai_calls": 1, "web_searches": usage["web_searches"],
+                                        "input_tokens": usage["input_tokens"], "output_tokens": usage["output_tokens"],
+                                        "cost_usd": usage["cost_usd"], "pages_fetched": len(log)})
+                    known = {contact_id(domain, p["name"]) for p in people}
+                    people += [{**p, "id": contact_id(domain, p["name"])} for p in found
+                               if contact_id(domain, p["name"]) not in known]
+                except Exception as exc:
+                    self._update(run_id, domain, web_search=[{"name": "", "result": f"Search failed: {exc}"}])
             self._update(run_id, domain, people_found=len(people), team_pages=team["pages"])
             if not people:
                 self.store.replace_contacts(run_id, domain, [])

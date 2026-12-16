@@ -200,7 +200,9 @@ class ChatContext:
             domains = [d for d in domains if d not in covered]
         if not domains:
             return {"error": "No companies match."}
-        self.researcher.start(self.view, persona, domains, args.get("per_company"))
+        # Runs that found their companies on the web may also search the web for people.
+        self.researcher.start(self.view, persona, domains, args.get("per_company"),
+                              search_web=self.view.get("source") == "discovered")
         self.actions.append({"type": "contacts_started"})
         return {"started": True, "companies": len(domains), "persona": persona}
 
@@ -270,19 +272,51 @@ def chat(ctx, message, history, client=None, max_steps=4):
     client = client or OpenAI()
     inputs = [{"role": m["role"], "content": m["text"]} for m in history[-8:]]
     inputs.append({"role": "user", "content": message})
+    usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
     for _ in range(max_steps):
         response = client.responses.create(
             model=config.OPENAI_MODEL,
             instructions=INSTRUCTIONS + "\n" + _results_table(ctx.companies) + _contacts_table(ctx.people),
             input=inputs, tools=TOOL_SPECS, temperature=0)
+        if getattr(response, "usage", None):
+            from prospect.enrichment import estimate_cost
+            u = response.usage
+            usage = {"calls": usage["calls"] + 1, "input_tokens": usage["input_tokens"] + u.input_tokens,
+                     "output_tokens": usage["output_tokens"] + u.output_tokens,
+                     "cost_usd": round(usage["cost_usd"] + estimate_cost(u.input_tokens, u.output_tokens), 6)}
         calls = [item for item in response.output if item.type == "function_call"]
         if not calls:
-            return {"reply": response.output_text.strip(), "actions": ctx.actions, "mode": "agent"}
+            return {"reply": response.output_text.strip(), "actions": ctx.actions, "mode": "agent", "usage": usage}
         inputs += response.output
         for call in calls:
             result = ctx.call(call.name, json.loads(call.arguments or "{}"))
             inputs.append({"type": "function_call_output", "call_id": call.call_id, "output": json.dumps(result)})
-    return {"reply": "I couldn't finish that request. Try rephrasing it.", "actions": ctx.actions, "mode": "agent"}
+    return {"reply": "I couldn't finish that request. Try rephrasing it.", "actions": ctx.actions, "mode": "agent",
+            "usage": usage}
+
+
+def local_reply(ctx, intent, args):
+    """Run a locally recognised intent with the same tools the agent uses. No AI call."""
+    s = lambda n, one, many: one if n == 1 else many  # noqa: E731
+    if intent == "filter":
+        r = ctx.call("filter_prospects", {"fit": args["fit"]})
+        return f"Showing {r['count']} {' or '.join(args['fit']).lower()}-fit {s(r['count'], 'company', 'companies')}."
+    if intent == "export":
+        if args["target"] == "contacts":
+            r = ctx.call("export_contacts", {})
+            return f"Exported {r['count']} {s(r['count'], 'contact', 'contacts')}."
+        r = ctx.call("export_csv", {})
+        return f"Exported {r['count']} {s(r['count'], 'company', 'companies')} ranked by score."
+    if intent == "contact_discovery":
+        r = ctx.call("discover_contacts", {"persona": args.get("persona"), "scope": args.get("scope", "all")})
+        if not r.get("started"):
+            return r.get("error") or "Couldn't start looking for contacts."
+        return (f"Looking for {r['persona']} at {r['companies']} {s(r['companies'], 'company', 'companies')}. "
+                "Progress shows below.")
+    if intent == "company_discovery":
+        ctx.actions.append({"type": "new_research", "prompt": args["prompt"]})
+        return "That's a new search, so I'm starting new research. These results stay saved at this link."
+    return None
 
 
 def _contacts_table(people):

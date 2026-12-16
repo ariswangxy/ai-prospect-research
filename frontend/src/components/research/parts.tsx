@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Circle, Loader2, X } from "lucide-react";
-import type { Company, CriterionStatus } from "@/lib/api";
+import type { Company, CriterionStatus, RunView } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ controls */
@@ -82,7 +82,7 @@ export function CompanyLogo({ company, size = 16 }: { company: Pick<Company, "na
   );
 }
 
-export function sampleLabel(source: "live" | "cached_demo", researchedOn: string | null) {
+export function sampleLabel(source: RunView["source"], researchedOn: string | null) {
   if (source !== "cached_demo") return null;
   const date = researchedOn
     ? new Date(researchedOn + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })

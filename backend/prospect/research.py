@@ -203,6 +203,7 @@ def summarize(companies):
 def run_view(run, store=None):
     """Everything the frontend needs for one run."""
     from prospect.contacts import contacts_view
+    from prospect.discovery import cost_report
 
     icp = ICP.model_validate_json(run["icp"])
     job, contacts = contacts_view(store, run["id"]) if store else (None, [])
@@ -220,4 +221,14 @@ def run_view(run, store=None):
         "messages": store.messages(run["id"]) if store else [],
         "contacts": contacts,
         "contacts_job": job,
+        "discovery": _discovery(store, run),
+        "costs": cost_report(run, store.get_meta(f"run:{run['id']}") if store else None, job,
+                             store.get_meta(f"chat:{run['id']}") if store else None),
     }
+
+
+def _discovery(store, run):
+    meta = store.get_meta(f"run:{run['id']}") if store else None
+    if not meta:
+        return None
+    return {k: meta[k] for k in ("plan", "steps", "candidates", "sources", "error")}

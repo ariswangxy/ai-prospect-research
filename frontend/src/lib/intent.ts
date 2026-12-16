@@ -1,0 +1,30 @@
+/**
+ * Mirror of backend/prospect/intent.py quick_intent: greetings, acknowledgements and
+ * nonsense are ignored in the browser, with no request at all. The server applies the
+ * same rules again, so this is only a shortcut.
+ */
+const GREETING =
+  /^(hi|hii+|hello|hey|heya|hiya|yo|sup|howdy|good (morning|afternoon|evening)|thanks?|thank you|thx|ty|cheers|ok|okay|k|kk|cool|great|nice|awesome|got it|sounds good|perfect|test|testing|ping|hmm+|yes|no|yep|nope|sure|bye)( (there|again|so much|a lot|claude|all|guys|everyone|you))*$/;
+const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm", "1234567890"];
+
+function nonsense(w: string) {
+  if (w.length < 4) return false;
+  if (/(.)\1\1/.test(w)) return true;
+  for (let i = 0; i + 4 <= w.length; i++) {
+    const part = w.slice(i, i + 4);
+    if (ROWS.some((r) => r.includes(part) || [...r].reverse().join("").includes(part))) return true;
+  }
+  return [...w].filter((c) => "aeiouy".includes(c)).length / w.length < 0.2;
+}
+
+/** "greeting" | "invalid" when the message should do nothing; null otherwise. */
+export function quickIntent(text: string, awaitingAnswer = false): "greeting" | "invalid" | null {
+  const t = text.toLowerCase().replace(/[^\w\s'&-]/g, " ").replace(/\s+/g, " ").trim();
+  if (!t) return "invalid";
+  if (GREETING.test(t)) return "greeting";
+  const words = t.match(/[a-z]+/g) ?? [];
+  if (words.length && words.length <= 3 && words.every(nonsense)) return "invalid";
+  if (!/[a-z]/.test(t)) return awaitingAnswer && /^\d{1,3}$/.test(t) ? null : "invalid";
+  if (!awaitingAnswer && t.length < 3) return "invalid";
+  return null;
+}

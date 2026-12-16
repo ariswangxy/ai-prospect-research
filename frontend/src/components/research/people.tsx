@@ -194,6 +194,9 @@ export function ContactPanel({ contact: c, onClose }: { contact: Contact; onClos
           <p className="text-app-ink2">
             Listed as “{c.evidence.title_line}” on <ExternalLink href={c.evidence.source_url}>{hostPath(c.evidence.source_url)}</ExternalLink>
           </p>
+          {c.evidence.third_party && (
+            <p className="mt-1 text-[12px] text-app-ink3">Not on the company’s own site. Found by web search; the role may have changed.</p>
+          )}
           <p className="mt-1 text-[12px] text-app-ink3">Researched {c.researched_on} · {c.method}</p>
         </Section>
       </div>

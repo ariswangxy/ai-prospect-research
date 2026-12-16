@@ -72,6 +72,45 @@ Tests: `cd backend && pytest` (68 tests, about 1 second, no network or API key n
 
 The **chat agent** (`prospect/agent.py`) is one model with function calling and no framework. It can only call the three read-only tools, so follow-up questions never re-scrape or pay for re-extraction. Tool calls become UI actions: filter the table, open a company, download a CSV. Without an API key, a small keyword router calls the same tools for common questions.
 
+## What triggers research
+
+Messages are routed by intent before anything is spent (`backend/prospect/intent.py`):
+
+| Message | What happens | Cost |
+|---|---|---|
+| Hi, Thanks, OK, test, asdfgh, empty | Nothing. The workspace stays as it is | $0, no request leaves the browser |
+| "I sell software" | One question: "Who are you hoping to sell to?" | one small planning call |
+| "…to animal rescues" | Asks for a city or region, once | one small planning call |
+| "Find Chicago animal rescues" | Straight to criteria, then web discovery | planning + criteria |
+| "Show high-fit companies" | Filters the table locally | $0 |
+| "Export results" | CSV download | $0 |
+| "Find their foster coordinators" | Contact discovery on this run | contact research only |
+| Other questions about results | Chat agent, using the research already done | tracked as "Follow-up questions" |
+
+Whether to ask or research is decided in code from fields the planning call extracts, so a
+clarifying question costs no extra call. Short replies such as "Chicago" or "3" answer the last
+question. Contacts are researched only when the request asks for people. Starting the same research
+twice returns the run already started.
+
+## Finding companies on the web
+
+With an OpenAI key set, you can describe the companies you want without adding any websites:
+
+1. One structured call reads the request: what you sell, which organisations, where, and whom to contact.
+2. Criteria are drafted from the request and stay editable. People to contact never become criteria.
+3. The Responses API's built-in web search finds candidates. If it returns too few, it searches once more.
+4. Each official website is confirmed by loading it. It must be public, not a directory or social
+   network, and show the organisation's name. Rejected results are listed with the reason.
+5. The usual pipeline runs next: read pages, extract cited answers, score, find decision-makers.
+6. If a company's site names nobody in the target role, one web search looks for them elsewhere.
+   A person is kept only if their source page loads and shows both their name and their title.
+   LinkedIn and people-search sites are never read.
+
+Runs are capped at `MAX_DISCOVERED_COMPANIES` (default 3). Each run shows AI calls, web searches,
+tokens, estimated cost and duration per stage. Web search is estimated at $0.01 per call, plus its
+search-content tokens at model rates; change it with `WEB_SEARCH_PRICE_PER_CALL`. The sample
+keeps using cached data and makes no API calls.
+
 ## Contact discovery
 
 *Company research → ICP fit → contact discovery → decision-maker ranking → work email → CSV.* Everything below works from public company websites, with no paid data provider and no API key.
@@ -120,7 +159,7 @@ backend/
     store.py              SQLite: runs, messages, contacts, caches
   data/                   sample CSV, cached demo, page snapshot
   scripts/build_demo.py   rebuilds the demo; fails if any quote is unverified
-  tests/                  103 tests (fake HTTP + fake OpenAI client)
+  tests/                  156 tests (fake HTTP + fake OpenAI client)
 frontend/
   src/components/research/
     research-app.tsx      split layout: conversation (criteria, progress, follow-ups,

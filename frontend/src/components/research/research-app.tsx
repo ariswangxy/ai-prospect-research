@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Check, Download, FileUp, List, ListFilter, Loader2, Plus, RotateCcw, Search, X } from "lucide-react";
-import { api, type AppConfig, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView } from "@/lib/api";
+import { api, type AppConfig, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan } from "@/lib/api";
 import { parseCsv, parseUrls } from "@/lib/input";
+import { quickIntent } from "@/lib/intent";
 import { cn } from "@/lib/utils";
 import { CompanyPanel } from "./company-panel";
 import { Button, CompanyLogo, ErrorNote, btn, failureReason, field, sampleLabel } from "./parts";
@@ -11,7 +12,7 @@ import { ContactPanel } from "./people";
 import { FindContacts, PeoplePane } from "./people-pane";
 import { ProspectTable } from "./prospect-grid";
 
-type Companies = { kind: "sample" | "urls"; urls: string[]; label: string };
+type Companies = { kind: "sample" | "urls" | "discover"; urls: string[]; label: string };
 type FitFilter = "All" | "High" | "Medium" | "Low" | "Needs review";
 const FITS: FitFilter[] = ["All", "High", "Medium", "Low", "Needs review"];
 
@@ -56,6 +57,10 @@ export function ResearchApp() {
   const [contact, setContact] = useState<string | null>(null);
   const [peopleFilter, setPeopleFilter] = useState<{ label: string; ids: string[] } | null>(null);
   const [contactsAt, setContactsAt] = useState<number | null>(null);
+  const [plan, setPlan] = useState<{ id: string; plan: SearchPlan } | null>(null);
+  // The conversation before research starts: the request, and any clarifying questions.
+  const [intro, setIntro] = useState<ChatMessage[]>([]);
+  const [sessionId, setSessionId] = useState<string | null>(null);
 
   const phase = !icp ? "start" : !run ? "criteria" : run.state !== "done" ? "running" : "results";
 
@@ -71,7 +76,9 @@ export function ResearchApp() {
     const id = new URL(window.location.href).searchParams.get("run");
     if (id)
       api.getRun(id).then((view) => {
-        setCompanies({ kind: "urls", urls: [], label: `${view.companies.length} companies` });
+        setCompanies(view.discovery
+          ? { kind: "discover", urls: [], label: "Companies: found on the web" }
+          : { kind: "urls", urls: [], label: `${view.companies.length} companies` });
         showRun(view);
       }).catch(() => setRunInUrl(null));
   }, [showRun]);
@@ -93,16 +100,40 @@ export function ResearchApp() {
     thread.current?.scrollTo({ top: thread.current.scrollHeight });
   }, [phase, messages.length, chatBusy, icp?.criteria.length]);
 
-  const draftCriteria = async (text: string, list = companies) => {
-    if (!list) return setError("Add companies to research first.");
+  const draftCriteria = async (text: string, chosen = companies, history = intro, session = sessionId) => {
+    const awaiting = history.at(-1)?.role === "assistant";
+    if (quickIntent(text, awaiting)) return setDraft(""); // greetings and noise: nothing happens
+    // No websites added: find the companies on the web (needs the API key).
+    let list = chosen;
+    if (!list || list.kind === "discover") {
+      if (!config?.openai_enabled) return setError("Add company websites, or try the sample. Finding companies on the web needs an OpenAI key.");
+      list = { kind: "discover", urls: [], label: `Companies: found on the web (up to ${config.max_discovered})` };
+      setCompanies(list);
+    }
+    const discover = list.kind === "discover";
+    const turns: ChatMessage[] = [...history, { role: "user", text }];
+    if (discover) setIntro(turns);
+    setDraft("");
     setBusy(true);
     setError(null);
     try {
-      const result = await api.generateIcp(text, list.kind === "sample");
+      const result = await api.generateIcp(text, list.kind === "sample", discover, discover ? history : [], session);
+      if (result.session_id) setSessionId(result.session_id);
+      if (result.action === "none") {
+        setIntro(history);
+        return;
+      }
+      if (result.clarify) {
+        setIntro([...turns, { role: "assistant", text: result.clarify }]);
+        return;
+      }
+      if (!result.icp) return;
+      setPlan(result.plan && result.plan_id ? { id: result.plan_id, plan: result.plan } : null);
       setIcp(result.icp);
-      setAsked(text);
-      setDraft("");
+      setAsked(result.prompt ?? text);
     } catch (e) {
+      if (discover) setIntro(history);
+      setDraft(text);
       setError(humanize((e as Error).message));
     } finally {
       setBusy(false);
@@ -124,7 +155,8 @@ export function ResearchApp() {
     setBusy(true);
     setError(null);
     try {
-      const { run_id } = await api.startRun(asked, icp, companies.urls, companies.kind === "sample");
+      const { run_id } = await api.startRun(asked, icp, companies.urls, companies.kind === "sample",
+        companies.kind === "discover" ? plan?.id : undefined);
       setRunInUrl(run_id);
       setMessages([]);
       setAgentFilter(null);
@@ -138,10 +170,15 @@ export function ResearchApp() {
 
   const send = async (text: string) => {
     if (!run || chatBusy) return;
+    if (quickIntent(text)) return; // greetings and noise: keep the workspace exactly as it is
     setMessages((m) => [...m, { role: "user", text }]);
     setChatBusy(true);
     try {
       const result = await api.chat(run.id, text);
+      if (result.intent === "greeting" || result.intent === "invalid") {
+        setMessages((m) => m.slice(0, -1));
+        return;
+      }
       setMessages((m) => [...m, { role: "assistant", text: result.reply, actions: result.actions, mode: result.mode }]);
       for (const a of result.actions) {
         if (a.type === "filter") {
@@ -151,6 +188,11 @@ export function ResearchApp() {
         }
         if (a.type === "select") openCompany(a.domain);
         if (a.type === "export") window.location.assign(a.url);
+        if (a.type === "new_research") {
+          restart();
+          draftCriteria(a.prompt, null, [], null);
+          return;
+        }
         if (a.type === "contacts_started") {
           setContactsAt(messages.length + 2);
           setRun(await api.getRun(run.id));
@@ -175,6 +217,8 @@ export function ResearchApp() {
     }
     if (phase === "running") return;
     // Before research, a new message refines the description and redrafts the criteria.
+    // When searching the web, the conversation so far travels with it instead.
+    if (companies?.kind === "discover" || (!companies && phase === "start")) return draftCriteria(text);
     draftCriteria(phase === "criteria" ? `${asked.replace(/[.\s]*$/, ".")} ${text}` : text);
   };
 
@@ -232,6 +276,9 @@ export function ResearchApp() {
     setContact(null);
     setPeopleFilter(null);
     setContactsAt(null);
+    setPlan(null);
+    setIntro([]);
+    setSessionId(null);
     setRunInUrl(null);
   };
 
@@ -281,16 +328,28 @@ export function ResearchApp() {
           <div ref={thread} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
             {phase === "start" && !busy && (
               <div className="text-app-ink2">
-                <p>Describe the companies you want to find and add their websites. I’ll draft qualification criteria from your description.</p>
+                <p>
+                  Describe the companies you want to find. {config?.openai_enabled
+                    ? "I’ll search the web for them, or research websites you add."
+                    : "Add their websites and I’ll research them."} I’ll draft qualification criteria first.
+                </p>
                 <button type="button" onClick={trySample} disabled={!config} className="mt-2 font-medium text-app-accent hover:underline disabled:opacity-50">
                   Try the sample
                 </button>
               </div>
             )}
 
-            {asked && <UserLine text={asked} note={companies?.label} />}
+            {intro.length > 0
+              ? intro.map((m, i) =>
+                  m.role === "user" ? (
+                    <UserLine key={`intro-${i}`} text={m.text} note={i === 0 ? companies?.label : undefined} />
+                  ) : (
+                    <p key={`intro-${i}`} className="mt-3 text-app-ink">{m.text}</p>
+                  ),
+                )
+              : asked && <UserLine text={asked} note={companies?.label} />}
 
-            {busy && phase === "start" && <Working text="Drafting criteria" />}
+            {busy && phase === "start" && <Working text={intro.length > 1 ? "Thinking" : "Drafting criteria"} />}
 
             {icp && (
               <div className="mt-4">
@@ -302,6 +361,7 @@ export function ResearchApp() {
                     {icp.criteria.map((c) => `${c.label} ${c.weight}`).join(" · ")}
                   </p>
                 )}
+                {(plan?.plan ?? run?.discovery?.plan) && <PlanLine plan={(plan?.plan ?? run?.discovery?.plan)!} />}
                 {phase === "criteria" && (
                   <Button variant="primary" className="mt-3" onClick={runResearch} disabled={busy || !valid(icp)}>
                     {busy && <Loader2 className="motion-safe:animate-spin" />}
@@ -313,14 +373,19 @@ export function ResearchApp() {
 
             {run && (
               <div className="mt-4">
-                {phase === "running" ? (
+                {phase === "running" && run.discovery ? (
+                  <DiscoveryProgress run={run} />
+                ) : phase === "running" ? (
                   <Working text={`Researching ${run.companies.filter((c) => !inProgress(c)).length} of ${run.companies.length} companies`} />
                 ) : (
                   <>
-                    <p className="text-app-ink">{run.summary}</p>
+                    {run.discovery?.error && <p className="text-app-bad">{run.discovery.error}</p>}
+                    {run.discovery && <DiscoveryProgress run={run} />}
+                    <p className={cn("text-app-ink", run.discovery && "mt-2")}>{run.summary}</p>
                     {sampleLabel(run.source, run.researched_on) && (
                       <p className="mt-1 text-[12px] text-app-ink3">{sampleLabel(run.source, run.researched_on)}</p>
                     )}
+                    {run.source !== "cached_demo" && <UsageLine run={run} />}
                     <button type="button" onClick={() => setTab("prospects")} className="mt-1.5 font-medium text-app-accent hover:underline md:hidden">
                       View prospects
                     </button>
@@ -466,6 +531,74 @@ function UserLine({ text, note, failed, onRetry }: { text: string; note?: string
         </p>
       )}
     </div>
+  );
+}
+
+function PlanLine({ plan }: { plan: SearchPlan }) {
+  return (
+    <p className="mt-2 text-[12px] leading-5 text-app-ink3">
+      Looking for {plan.count} {plan.segment}
+      {plan.target_roles.length > 0 && <> · contacts: {plan.target_roles.join(", ")}</>}
+    </p>
+  );
+}
+
+function DiscoveryProgress({ run }: { run: RunView }) {
+  const d = run.discovery!;
+  const done = run.companies.filter((c) => !inProgress(c)).length;
+  const rejected = d.candidates.filter((c) => c.result !== "Verified");
+  return (
+    <div>
+      <ul className="flex flex-col gap-0.5 text-app-ink3" role={run.state === "done" ? undefined : "status"}>
+        {d.steps.filter((s) => s.state !== "pending").map((s, i) => (
+          <li key={s.label} className={cn("flex items-center gap-1.5", s.state === "failed" && "text-app-bad")}>
+            {s.state === "active" ? <Loader2 className="size-3.5 motion-safe:animate-spin" /> : s.state === "failed" ? <X className="size-3.5" /> : <Check className="size-3.5" />}
+            {s.label}
+            {i === 2 && s.state === "active" && run.companies.length > 0 && <> ({done} of {run.companies.length})</>}
+            {s.seconds != null && <span className="tabular-nums">· {s.seconds}s</span>}
+          </li>
+        ))}
+      </ul>
+      {rejected.length > 0 && run.state === "done" && (
+        <details className="mt-1 text-[12px] text-app-ink3">
+          <summary className="cursor-pointer hover:text-app-ink">{rejected.length} search {rejected.length === 1 ? "result" : "results"} not used</summary>
+          <ul className="mt-1 flex flex-col gap-0.5">
+            {rejected.map((c, i) => <li key={i}>{c.name}: {c.result}</li>)}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function UsageLine({ run }: { run: RunView }) {
+  const t = run.costs.total;
+  const tokens = (t.input_tokens ?? 0) + (t.output_tokens ?? 0);
+  const parts = [
+    `${t.calls ?? 0} AI calls`,
+    t.web_searches ? `${t.web_searches} web ${t.web_searches === 1 ? "search" : "searches"}` : null,
+    `${tokens.toLocaleString()} tokens`,
+    `$${(t.cost_usd ?? 0).toFixed(4)}`,
+    run.costs.seconds != null ? `${Math.round(run.costs.seconds)}s` : null,
+  ].filter(Boolean);
+  return (
+    <details className="mt-1 text-[12px] text-app-ink3">
+      <summary className="cursor-pointer tabular-nums hover:text-app-ink">{parts.join(" · ")}</summary>
+      <table className="mt-1 tabular-nums">
+        <tbody>
+          {Object.entries(run.costs.parts).map(([name, p]) => (
+            <tr key={name}>
+              <td className="pr-3">{name}</td>
+              <td className="pr-3 text-right">{p.calls ?? 0} {p.calls === 1 ? "call" : "calls"}</td>
+              <td className="pr-3 text-right">{p.web_searches ? `${p.web_searches} ${p.web_searches === 1 ? "search" : "searches"}` : ""}</td>
+              <td className="pr-3 text-right">{((p.input_tokens ?? 0) + (p.output_tokens ?? 0)).toLocaleString()} tokens</td>
+              <td className="text-right">${(p.cost_usd ?? 0).toFixed(4)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-1">Estimated from token counts and list prices.</p>
+    </details>
   );
 }
 

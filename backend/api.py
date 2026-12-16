@@ -1,5 +1,9 @@
 """FastAPI backend.  Run:  uvicorn api:app --reload --port 8010"""
 
+import hashlib
+import json
+import uuid
+
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import Response
 from openai import OpenAI
@@ -7,6 +11,8 @@ from pydantic import BaseModel
 
 from prospect import agent, config
 from prospect.contacts import ContactResearcher, export_contacts_csv
+from prospect.discovery import Discoverer, add_usage, plan_search
+from prospect.intent import NO_ACTION, awaiting_answer, quick_intent, readiness, route_followup
 from prospect.personas import default_persona, suggest_persona
 from prospect.icp import ICP, generate_icp, validate_icp
 from prospect.research import Researcher, TooManyCompanies, load_demo, prepare_companies, run_view
@@ -17,11 +23,15 @@ app = FastAPI(title="AI Prospect Research")
 store = Store()
 researcher = Researcher(store)
 contact_researcher = ContactResearcher(store)
+discoverer = Discoverer(store, researcher, contact_researcher)
 
 
 class ICPRequest(BaseModel):
     prompt: str
     use_demo: bool = False
+    discover: bool = False  # no company list: find companies on the web
+    history: list[dict] = []  # earlier turns before research: [{role, text}]
+    session_id: str | None = None  # carries the cost of clarifying questions into the run
 
 
 class RunRequest(BaseModel):
@@ -29,6 +39,7 @@ class RunRequest(BaseModel):
     icp: ICP
     urls: list[str] = []
     use_demo: bool = False
+    plan_id: str | None = None  # set when companies should be discovered on the web
 
 
 class ContactsRequest(BaseModel):
@@ -74,6 +85,7 @@ def get_config():
     return {
         "openai_enabled": config.openai_enabled(),
         "max_companies": config.MAX_COMPANIES_PER_RUN,
+        "max_discovered": config.MAX_DISCOVERED_COMPANIES,
         "demo": {"prompt": demo["prompt"], "researched_on": demo["researched_on"],
                  "domains": [c["domain"] for c in demo["companies"]]},
     }
@@ -82,13 +94,32 @@ def get_config():
 @app.post("/api/icp")
 def create_icp(req: ICPRequest):
     """Step 3: turn the description into editable criteria."""
+    history = [m for m in req.history if m.get("role") in ("user", "assistant") and m.get("text")][-10:]
+    quick = quick_intent(req.prompt, awaiting_answer(history))
+    if quick:  # greetings, acknowledgements, gibberish: nothing happens and nothing is spent
+        return {"intent": quick, "action": "none"}
     demo = load_demo()
     if req.use_demo and _same_text(req.prompt, demo["prompt"]):
-        return {"icp": demo["icp"], "source": "cached_demo"}
+        return {"intent": "company_qualification", "icp": demo["icp"], "source": "cached_demo"}
     if not config.openai_enabled():
         raise HTTPException(400, "Live research isn't set up yet. Use the sample to explore.")
     try:
-        return {"icp": generate_icp(req.prompt).model_dump(), "source": "generated"}
+        if not req.discover:  # the user supplied websites: qualify those
+            return {"intent": "company_qualification", "icp": generate_icp(req.prompt).model_dump(), "source": "generated"}
+        session_id = req.session_id or uuid.uuid4().hex[:12]
+        spent = store.get_meta(f"session:{session_id}") or {}
+        plan, usage = plan_search(req.prompt, history=history)
+        spent = add_usage(dict(spent), usage)
+        intent, question = readiness(plan, history)
+        if question:
+            store.put_meta(f"session:{session_id}", spent)
+            return {"intent": intent, "clarify": question, "session_id": session_id, "usage": spent}
+        criteria_usage = {}
+        icp = generate_icp(plan["request"], usage_out=criteria_usage)
+        spent = add_usage(spent, criteria_usage)
+        plan_id = discoverer.save_plan(plan, spent)
+        return {"intent": intent, "icp": icp.model_dump(), "source": "generated", "plan": plan, "plan_id": plan_id,
+                "prompt": plan["request"], "session_id": session_id, "usage": spent}
     except Exception as exc:
         raise HTTPException(502, f"Couldn't generate criteria: {exc}")
 
@@ -109,11 +140,24 @@ def create_run(req: RunRequest):
             req.urls = [c["domain"] for c in load_demo()["companies"]]
     if not config.openai_enabled():
         raise HTTPException(400, "Live research isn't set up yet. Use the sample to explore.")
+    if req.plan_id and not req.urls:
+        try:
+            return {"run_id": discoverer.start(req.prompt, req.icp, req.plan_id)}
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
     try:
         companies = prepare_companies(req.urls)
     except (TooManyCompanies, ValueError) as exc:
         raise HTTPException(422, str(exc))
-    return {"run_id": researcher.start(req.prompt, req.icp, companies)}
+    # The same research while it's still running (a double click, a resend) returns that run.
+    key = "dedupe:" + hashlib.sha1(json.dumps([req.prompt, req.icp.model_dump(), sorted(req.urls)],
+                                              sort_keys=True).encode()).hexdigest()
+    previous = store.get_meta(key)
+    if previous and (run := store.get_run(previous["run_id"])) and run["state"] != "done":
+        return {"run_id": previous["run_id"], "duplicate": True}
+    run_id = researcher.start(req.prompt, req.icp, companies)
+    store.put_meta(key, {"run_id": run_id})
+    return {"run_id": run_id}
 
 
 @app.get("/api/runs/{run_id}")
@@ -130,8 +174,17 @@ def chat(run_id: str, req: ChatRequest):
         raise HTTPException(409, "Research is still running")
     ctx = agent.ChatContext(run_id, view["companies"], ICP.model_validate(view["icp"]), _page_text,
                             view=view, contacts=contact_researcher, scope=scope_domains)
-    history = [m for m in view["messages"] if m["role"] in ("user", "assistant")]
-    result = agent.chat(ctx, req.message, history)
+    intent, args = route_followup(req.message)
+    if intent in NO_ACTION:  # nothing to do, nothing stored, nothing spent
+        return {"reply": "", "actions": [], "mode": "local", "intent": intent}
+    if intent != "follow_up":
+        result = {"reply": agent.local_reply(ctx, intent, args), "actions": ctx.actions, "mode": "local"}
+    else:
+        history = [m for m in view["messages"] if m["role"] in ("user", "assistant")]
+        result = agent.chat(ctx, req.message, history)
+        if result.get("usage"):
+            store.put_meta(f"chat:{run_id}", add_usage(store.get_meta(f"chat:{run_id}") or {}, result["usage"]))
+    result["intent"] = intent
     store.add_message(run_id, "user", {"text": req.message})
     store.add_message(run_id, "assistant", {"text": result["reply"], "actions": result["actions"], "mode": result["mode"]})
     return result

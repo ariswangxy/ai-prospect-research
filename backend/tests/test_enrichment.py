@@ -56,3 +56,13 @@ def test_enrich_company_returns_profile_answers_and_usage():
 def test_schema_valid_for_strict_structured_outputs():
     schema = to_strict_json_schema(CompanyResearch)
     assert set(schema["required"]) == set(schema["properties"])
+
+
+def test_quotes_survive_punctuation_and_split_words_but_not_changed_words():
+    from types import SimpleNamespace as NS
+    from prospect.enrichment import quote_is_supported
+    page = NS(url="https://x.org/about", text='We signed a lease for a building ("T he Little Barn ") in Roscoe Village, Chicago.')
+    ok = NS(quote="a building ('The Little Barn') in Roscoe Village, Chicago", source_url="https://x.org/about")
+    changed = NS(quote="a building ('The Big Barn') in Roscoe Village, Chicago", source_url="https://x.org/about")
+    short = NS(quote="T-he", source_url="https://x.org/about")
+    assert quote_is_supported(ok, [page]) and not quote_is_supported(changed, [page]) and not quote_is_supported(short, [page])

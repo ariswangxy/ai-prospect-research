@@ -109,6 +109,19 @@ export function CompanyPanel(props: {
             )}
           </>
         )}
+
+        {c.discovery && (
+          <>
+            <h3 className="mt-6 text-[12px] text-app-ink3">Found via web search</h3>
+            {c.discovery.why && <p className="mt-1 text-[12px] text-app-ink2">{c.discovery.why}</p>}
+            {c.discovery.found_on && (
+              <a href={c.discovery.found_on} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-[12px] text-app-ink2 hover:text-app-accent hover:underline">
+                {hostPath(c.discovery.found_on)}
+              </a>
+            )}
+            <p className="mt-1 text-[12px] text-app-ink3">Website confirmed by loading it and finding the name on the page.</p>
+          </>
+        )}
       </div>
 
       <div className="flex items-center gap-3 border-t border-app-line px-4 py-2.5">
