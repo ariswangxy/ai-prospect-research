@@ -54,3 +54,16 @@ def fake_scrape(url):
 
 
 ICP = DEFAULT_ICP
+
+
+def run_views(response):
+    """The run views a streaming endpoint sent, one JSON object per line."""
+    import json
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"].startswith("application/x-ndjson")
+    return [json.loads(line) for line in response.text.splitlines() if line.strip()]
+
+
+def start_run(client, body, **kwargs):
+    """POST /api/runs and return the run id from the stream's first view."""
+    return run_views(client.post("/api/runs", json=body, **kwargs))[0]["id"]

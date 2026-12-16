@@ -189,7 +189,7 @@ class ChatContext:
     # --- contact tools ------------------------------------------------------
     def _discover_contacts(self, args):
         if not self.researcher:
-            return {"error": "Contact discovery isn't available here."}
+            return {"error": "Finding contacts uses live research, which needs an access code."}
         if self.researcher.running(self.run_id):
             return {"error": "Already finding contacts; wait for it to finish."}
         persona = args.get("persona") or default_persona(self.view.get("prompt"))
@@ -200,10 +200,12 @@ class ChatContext:
             domains = [d for d in domains if d not in covered]
         if not domains:
             return {"error": "No companies match."}
+        # The browser starts the search right after this reply, as a streaming request, so
+        # the work happens inside a request (nothing runs after a serverless response).
         # Runs that found their companies on the web may also search the web for people.
-        self.researcher.start(self.view, persona, domains, args.get("per_company"),
-                              search_web=self.view.get("source") == "discovered")
-        self.actions.append({"type": "contacts_started"})
+        self.actions.append({"type": "find_contacts", "persona": persona, "domains": domains,
+                             "per_company": args.get("per_company"),
+                             "search_web": self.view.get("source") == "discovered"})
         return {"started": True, "companies": len(domains), "persona": persona}
 
     def _extract_team_members(self, args):
@@ -265,9 +267,12 @@ def _results_table(companies):
     return "Results table:\n" + "\n".join(lines)
 
 
-def chat(ctx, message, history, client=None, max_steps=4):
-    """Answer one message. Returns {"reply", "actions", "mode"}."""
-    if client is None and not config.openai_enabled():
+def chat(ctx, message, history, client=None, max_steps=4, live=None):
+    """Answer one message. Returns {"reply", "actions", "mode"}.
+    live=False answers with the offline router (no API call)."""
+    if live is None:
+        live = config.openai_enabled()
+    if client is None and not live:
         return offline_chat(ctx, message)
     client = client or OpenAI()
     inputs = [{"role": m["role"], "content": m["text"]} for m in history[-8:]]

@@ -2,6 +2,7 @@ from fastapi.testclient import TestClient
 
 from api import app
 from prospect.icp import DEFAULT_ICP
+from tests.helpers import start_run
 
 client = TestClient(app)
 DEMO_PROMPT = client.get("/api/config").json()["demo"]["prompt"]
@@ -16,7 +17,7 @@ def test_config_reports_demo_and_no_key():
 def test_demo_flow_without_api_key():
     icp = client.post("/api/icp", json={"prompt": DEMO_PROMPT, "use_demo": True}).json()
     assert icp["source"] == "cached_demo"
-    run_id = client.post("/api/runs", json={"prompt": DEMO_PROMPT, "icp": icp["icp"], "use_demo": True}).json()["run_id"]
+    run_id = start_run(client, {"prompt": DEMO_PROMPT, "icp": icp["icp"], "use_demo": True})
     view = client.get(f"/api/runs/{run_id}").json()
     assert view["source"] == "cached_demo" and view["state"] == "done"
     assert view["summary"].startswith("I researched 7 companies and identified 2 high-fit prospects.")
@@ -33,7 +34,7 @@ def test_live_features_explain_missing_key():
     assert r.status_code == 400 and "isn't set up" in r.json()["detail"] and "API" not in r.json()["detail"]
     r = client.post("/api/runs", json={"prompt": "p", "icp": DEFAULT_ICP.model_dump(), "urls": ["acme.com"]})
     assert r.status_code == 400
-    run_id = client.post("/api/runs", json={"prompt": "p", "icp": DEFAULT_ICP.model_dump(), "use_demo": True}).json()["run_id"]
+    run_id = start_run(client, {"prompt": "p", "icp": DEFAULT_ICP.model_dump(), "use_demo": True})
     r = client.post(f"/api/runs/{run_id}/companies/savantwealth.com/retry")
     assert r.status_code == 400 and "API" not in r.json()["detail"]
     assert client.post(f"/api/runs/{run_id}/companies/nope.com/retry").status_code == 404

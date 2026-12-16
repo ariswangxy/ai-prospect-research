@@ -310,11 +310,12 @@ def chat_ctx(tmp_path):
 
 
 def test_offline_agent_finds_filters_and_exports_contacts(tmp_path, monkeypatch):
-    start = ContactResearcher.start
-    monkeypatch.setattr(ContactResearcher, "start", lambda self, *a, **k: start(self, *a, **{**k, "background": False}))
     ctx, store = chat_ctx(tmp_path)
     reply = agent.offline_chat(ctx, "Find decision-makers at all high-fit companies.")
-    assert reply["reply"].startswith("Looking for CEO, Founder") and reply["actions"][0]["type"] == "contacts_started"
+    action = reply["actions"][0]
+    assert reply["reply"].startswith("Looking for CEO, Founder") and action["type"] == "find_contacts"
+    # The browser then starts the search as a streaming request; do the same here.
+    ctx.researcher.start(ctx.view, action["persona"], action["domains"], background=False)
     assert len(store.contacts("r1")) == 3
 
     ctx.actions = []

@@ -34,6 +34,16 @@ MAX_DISCOVERED_COMPANIES = int(os.getenv("MAX_DISCOVERED_COMPANIES", "3"))  # ke
 # billed as input tokens and already counted in the response's token usage.
 WEB_SEARCH_PRICE_PER_CALL = float(os.getenv("WEB_SEARCH_PRICE_PER_CALL", "0.01"))
 
+# --- Request time limit ------------------------------------------------------
+# Research runs inside the streaming request, so it must finish within the host's
+# function limit (Vercel Hobby: 300 s). Work still unfinished after this is reported
+# as interrupted (for example when the browser tab was closed).
+MAX_RUN_SECONDS = int(os.getenv("MAX_RUN_SECONDS", "295"))
+
+# --- Spending guard ----------------------------------------------------------
+# Live research stops for the day (UTC) once estimated spend reaches this.
+MAX_DAILY_SPEND_USD = float(os.getenv("MAX_DAILY_SPEND_USD", "2.00"))
+
 # --- Contact discovery -----------------------------------------------------
 CONTACTS_PER_COMPANY = 3          # contacts returned per company by default
 MAX_TEAM_PAGES = 3                # team pages read per company
@@ -43,7 +53,12 @@ MAX_AI_CONTACT_CALLS_PER_RUN = int(os.getenv("MAX_AI_CONTACT_CALLS_PER_RUN", "40
 MAX_ENRICHMENT_COST_PER_RUN_USD = float(os.getenv("MAX_ENRICHMENT_COST_PER_RUN_USD", "5.00"))
 
 # --- Caching --------------------------------------------------------------
-DB_PATH = Path(os.getenv("DB_PATH", BACKEND_DIR / "data" / "prospect_research.db"))
+# Postgres in production (Vercel functions share no disk): Neon's Vercel integration sets
+# DATABASE_URL. Without it, SQLite: the file below locally, or /tmp on Vercel (temporary,
+# per instance, so live research and history don't work reliably there without a database).
+DATABASE_URL = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or None
+_DEFAULT_DB = Path("/tmp/prospect_research.db") if os.getenv("VERCEL") else BACKEND_DIR / "data" / "prospect_research.db"
+DB_PATH = Path(os.getenv("DB_PATH", _DEFAULT_DB))
 CACHE_TTL_DAYS = 7  # re-scrape / re-research a domain after this many days
 
 # --- AI -------------------------------------------------------------------

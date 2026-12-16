@@ -7,6 +7,7 @@ import api
 from api import app
 from prospect import agent
 from prospect.icp import DEFAULT_ICP
+from tests.helpers import start_run
 from prospect.intent import ASK_CUSTOMER, ASK_LOCATION, quick_intent, readiness, route_followup
 
 client = TestClient(app)
@@ -25,6 +26,7 @@ def paid(monkeypatch):
     """Pretend a key is set, and count every paid call. Nothing reaches OpenAI."""
     calls = []
     monkeypatch.setattr(api.config, "openai_enabled", lambda: True)
+    monkeypatch.setattr("prospect.access.has_access", lambda request: True)
 
     def no_openai(*a, **k):
         calls.append("OpenAI")
@@ -38,7 +40,7 @@ def paid(monkeypatch):
 @pytest.fixture
 def demo_run():
     icp = client.post("/api/icp", json={"prompt": DEMO_PROMPT, "use_demo": True}).json()["icp"]
-    return client.post("/api/runs", json={"prompt": DEMO_PROMPT, "icp": icp, "use_demo": True}).json()["run_id"]
+    return start_run(client, {"prompt": DEMO_PROMPT, "icp": icp, "use_demo": True})
 
 
 # --- 1. Greetings, acknowledgements, nonsense: no action, $0 ----------------------------
@@ -128,12 +130,11 @@ def test_find_chicago_animal_rescues_goes_straight_to_discovery(paid, monkeypatc
 def test_find_their_foster_coordinators_is_contact_discovery(paid, demo_run, monkeypatch):
     assert route_followup("Find their foster coordinators") == (
         "contact_discovery", {"persona": "foster coordinators", "scope": "all"})
-    started = {}
-    monkeypatch.setattr(api.contact_researcher, "start", lambda view, persona, domains, *a, **k: started.update(
-        persona=persona, domains=domains) or {"state": "running"})
     r = client.post(f"/api/runs/{demo_run}/chat", json={"message": "Find their foster coordinators"}).json()
     assert r["intent"] == "contact_discovery" and r["mode"] == "local" and paid == []
-    assert started["persona"] == "foster coordinators" and len(started["domains"]) == 7
+    action = r["actions"][0]  # the browser then streams POST /contacts with these
+    assert action["type"] == "find_contacts" and action["persona"] == "foster coordinators"
+    assert len(action["domains"]) == 7 and action["search_web"] is False
 
 
 def test_show_high_fit_companies_filters_locally(paid, demo_run, monkeypatch):
@@ -161,7 +162,7 @@ def test_results_phase_routing(text, intent):
 
 
 def test_follow_up_questions_reuse_research_and_track_cost(demo_run, monkeypatch):
-    monkeypatch.setattr(agent, "chat", lambda ctx, m, h: {"reply": "Because…", "actions": [], "mode": "agent",
+    monkeypatch.setattr(agent, "chat", lambda ctx, m, h, **k: {"reply": "Because…", "actions": [], "mode": "agent",
                                                           "usage": {"calls": 1, "input_tokens": 900, "output_tokens": 40,
                                                                     "cost_usd": 0.0004}})
     client.post(f"/api/runs/{demo_run}/chat", json={"message": "Why did you rank Plancorp highly?"})

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Check, Download, FileUp, List, ListFilter, Loader2, Plus, RotateCcw, Search, X } from "lucide-react";
-import { api, type AppConfig, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan } from "@/lib/api";
+import { accessCode, api, type AppConfig, type RunStream, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan } from "@/lib/api";
 import { parseCsv, parseUrls } from "@/lib/input";
 import { quickIntent } from "@/lib/intent";
 import { cn } from "@/lib/utils";
@@ -83,12 +83,28 @@ export function ResearchApp() {
       }).catch(() => setRunInUrl(null));
   }, [showRun]);
 
-  // Follow real progress while research (or a retry) is under way.
+  // Progress arrives on the streaming request doing the work. Polling is the fallback:
+  // after a reload, or if the stream goes quiet (dropped or buffered by a proxy).
+  const streams = useRef(0);
+  const lastStreamed = useRef(0);
+  const onView = useCallback((view: RunView) => {
+    lastStreamed.current = Date.now();
+    setRun(view);
+  }, []);
+  const follow = useCallback((stream: RunStream) => {
+    streams.current += 1;
+    stream.done.catch(() => null).finally(() => {
+      streams.current -= 1;
+    });
+    return stream.first;
+  }, []);
+
   const runId = run?.id;
   const polling = !!run && (run.state !== "done" || run.companies.some(inProgress) || run.contacts_job?.state === "running");
   useEffect(() => {
     if (!polling || !runId) return;
     const timer = setInterval(async () => {
+      if (streams.current > 0 && Date.now() - lastStreamed.current < 3000) return;
       const view = await api.getRun(runId).catch(() => null);
       if (view) setRun(view);
     }, 1000);
@@ -106,7 +122,7 @@ export function ResearchApp() {
     // No websites added: find the companies on the web (needs the API key).
     let list = chosen;
     if (!list || list.kind === "discover") {
-      if (!config?.openai_enabled) return setError("Add company websites, or try the sample. Finding companies on the web needs an OpenAI key.");
+      if (!config?.live) return setError(config?.live_blocked ?? "Add company websites, or try the sample.");
       list = { kind: "discover", urls: [], label: `Companies: found on the web (up to ${config.max_discovered})` };
       setCompanies(list);
     }
@@ -155,12 +171,12 @@ export function ResearchApp() {
     setBusy(true);
     setError(null);
     try {
-      const { run_id } = await api.startRun(asked, icp, companies.urls, companies.kind === "sample",
-        companies.kind === "discover" ? plan?.id : undefined);
-      setRunInUrl(run_id);
+      const view = await follow(api.startRun(asked, icp, companies.urls, companies.kind === "sample",
+        companies.kind === "discover" ? plan?.id : undefined, onView));
+      setRunInUrl(view.id);
       setMessages([]);
       setAgentFilter(null);
-      showRun(await api.getRun(run_id));
+      showRun(view);
     } catch (e) {
       setError(humanize((e as Error).message));
     } finally {
@@ -196,6 +212,12 @@ export function ResearchApp() {
         if (a.type === "contacts_started") {
           setContactsAt(messages.length + 2);
           setRun(await api.getRun(run.id));
+        }
+        if (a.type === "find_contacts") {
+          setContactsAt(messages.length + 2);
+          follow(api.findContacts(run.id, a.persona, "selected", a.domains, onView,
+            { perCompany: a.per_company, searchWeb: a.search_web }))
+            .catch((e) => setError(humanize((e as Error).message)));
         }
         if (a.type === "people_filter") {
           setPeopleFilter({ label: a.label, ids: a.ids });
@@ -234,8 +256,7 @@ export function ResearchApp() {
     setRetrying(domain);
     setRetryError(null);
     try {
-      await api.retry(run.id, domain);
-      setRun(await api.getRun(run.id));
+      await follow(api.retry(run.id, domain, onView));
     } catch (e) {
       setRetryError({ domain, text: humanize((e as Error).message) });
     } finally {
@@ -254,7 +275,7 @@ export function ResearchApp() {
 
   const findContacts = async (persona: string, scope: "all" | "high" | "selected") => {
     if (!run) return;
-    setRun(await api.findContacts(run.id, persona, scope, [...checked]));
+    await follow(api.findContacts(run.id, persona, scope, [...checked], onView));
     setContactsAt(messages.length);
   };
 
@@ -328,14 +349,22 @@ export function ResearchApp() {
           <div ref={thread} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
             {phase === "start" && !busy && (
               <div className="text-app-ink2">
-                <p>
-                  Describe the companies you want to find. {config?.openai_enabled
-                    ? "I’ll search the web for them, or research websites you add."
-                    : "Add their websites and I’ll research them."} I’ll draft qualification criteria first.
-                </p>
+                {config?.access_required ? (
+                  <p>Try the sample to see how research works. Live research is private and needs an access code.</p>
+                ) : (
+                  <p>
+                    Describe the companies you want to find. {config?.live
+                      ? "I’ll search the web for them, or research websites you add."
+                      : "Add their websites and I’ll research them."} I’ll draft qualification criteria first.
+                  </p>
+                )}
                 <button type="button" onClick={trySample} disabled={!config} className="mt-2 font-medium text-app-accent hover:underline disabled:opacity-50">
                   Try the sample
                 </button>
+                {config?.access_required && <AccessCode onChange={() => api.config().then(setConfig)} />}
+                {config && !config.access_required && !config.live && config.openai_enabled && config.live_blocked && (
+                  <p className="mt-2 text-[12px] text-app-ink3">{config.live_blocked}</p>
+                )}
               </div>
             )}
 
@@ -534,6 +563,52 @@ function UserLine({ text, note, failed, onRetry }: { text: string; note?: string
   );
 }
 
+function AccessCode({ onChange }: { onChange: () => Promise<unknown> }) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState("");
+  const [state, setState] = useState<"idle" | "checking" | "wrong">(accessCode.get() ? "wrong" : "idle");
+  if (!open) {
+    return (
+      <p className="mt-2 text-[12px] text-app-ink3">
+        {state === "wrong" && "That access code didn’t work. "}
+        <button type="button" onClick={() => setOpen(true)} className="font-medium text-app-ink2 hover:text-app-ink hover:underline">
+          Have an access code?
+        </button>
+      </p>
+    );
+  }
+  return (
+    <form
+      className="mt-2 flex items-center gap-1.5"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!value.trim()) return;
+        setState("checking");
+        accessCode.set(value);
+        await onChange();
+        setState("wrong"); // still shown only if the code didn't unlock live research
+        setOpen(false);
+      }}
+    >
+      <label htmlFor="access-code" className="sr-only">Access code</label>
+      <input
+        id="access-code"
+        type="password"
+        autoComplete="off"
+        autoFocus
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder="Access code"
+        className={cn(field, "h-7 w-40 text-[12px]")}
+      />
+      <Button type="submit" disabled={state === "checking" || !value.trim()}>
+        {state === "checking" && <Loader2 className="motion-safe:animate-spin" />}
+        Unlock
+      </Button>
+    </form>
+  );
+}
+
 function PlanLine({ plan }: { plan: SearchPlan }) {
   return (
     <p className="mt-2 text-[12px] leading-5 text-app-ink3">
@@ -620,7 +695,7 @@ function Receipts({ actions, run, onView }: { actions?: ChatMessage["actions"]; 
           {a.type === "filter" || a.type === "people_filter" ? <ListFilter className="size-3" /> : <Check className="size-3" />}
           {a.type === "filter" && <>Filtered the table: {a.label}</>}
           {a.type === "people_filter" && <>Filtered people: {a.label}</>}
-          {a.type === "contacts_started" && <>Started finding contacts</>}
+          {(a.type === "contacts_started" || a.type === "find_contacts") && <>Started finding contacts</>}
           {a.type === "select" && <>Opened {name(a.domain)}</>}
           {a.type === "export" && <>Exported {a.count} {a.url.includes("contacts.csv") ? (a.count === 1 ? "contact" : "contacts") : a.count === 1 ? "company" : "companies"}</>}
           {(a.type === "filter" || a.type === "people_filter") && (

@@ -28,7 +28,7 @@ A sales team selling **estate planning software** wants **independent US financi
 # Backend (Python 3.10+)
 cd backend
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env          # add OPENAI_API_KEY for live research (optional)
 uvicorn api:app --reload --port 8010
 
@@ -38,7 +38,46 @@ npm install
 npm run dev                   # http://localhost:3010
 ```
 
-Tests: `cd backend && pytest` (68 tests, about 1 second, no network or API key needed).
+Tests: `cd backend && pytest` (178 tests, a few seconds, no network or API key needed).
+
+## Deployment (one Vercel project)
+
+`vercel.json` defines two [Vercel Services](https://vercel.com/docs/services) in one project:
+
+```
+Browser ──> Vercel ──/api/*──> backend service (FastAPI, api:app) ──> OpenAI
+                  └─ /*  ───> frontend service (Next.js)
+                               backend ──> Neon Postgres (free tier)
+```
+
+- **No background jobs.** Research, discovery, retries and contact searches run inside the request
+  that starts them. The response is a stream of the run's progress (NDJSON, one run view per line), so
+  the work finishes before the function does. Each request must finish within 300 s (the Hobby limit).
+- **Postgres in production, SQLite locally.** Vercel functions share no disk, so runs, caches and the
+  daily spending total live in Postgres when `DATABASE_URL` is set. Without it, the backend falls back to
+  a temporary SQLite file in `/tmp`: the sample still works, but history isn't kept.
+- **Interrupted work.** If a stream ends early (tab closed, time limit), the unfinished part is shown as
+  interrupted and can be retried.
+
+**Environment variables (Project Settings → Environment Variables)**
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `OPENAI_API_KEY` | for live research | Without it, only the sample works. Server-side only |
+| `LIVE_ACCESS_CODE` | for live research | Visitors enter it to run live research. On Vercel there is no live research without it |
+| `DATABASE_URL` | yes | Set automatically by the Neon integration (Storage → Neon). `POSTGRES_URL` also works |
+| `MAX_DAILY_SPEND_USD` | no (default 2.00) | Live research stops for the day (UTC) at this estimated spend |
+| `OPENAI_MODEL`, `MAX_DISCOVERED_COMPANIES`, `MAX_RUN_SECONDS` | no | Defaults: `gpt-4.1-mini`, 3, 295 |
+
+Set a hard monthly spend limit on the OpenAI project or key as well. OpenAI enforces it even if the
+in-app estimate is off.
+
+The cached sample is public and never calls OpenAI. Drafting criteria, research, retries, contact
+discovery and the chat agent need the access code; filtering, exports and offline answers don't.
+
+**Local development** is unchanged: run FastAPI on :8010 and `npm run dev` on :3010 (Next forwards `/api`
+to FastAPI locally). Tests: `pip install -r requirements-dev.txt && pytest`. To run the store tests against
+Postgres too, set `TEST_DATABASE_URL`.
 
 ## How the agent works
 
@@ -159,7 +198,7 @@ backend/
     store.py              SQLite: runs, messages, contacts, caches
   data/                   sample CSV, cached demo, page snapshot
   scripts/build_demo.py   rebuilds the demo; fails if any quote is unverified
-  tests/                  156 tests (fake HTTP + fake OpenAI client)
+  tests/                  178 tests (fake HTTP + fake OpenAI client)
 frontend/
   src/components/research/
     research-app.tsx      split layout: conversation (criteria, progress, follow-ups,

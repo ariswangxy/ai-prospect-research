@@ -291,11 +291,23 @@ class Discoverer:
         return plan_id
 
     def start(self, prompt, icp, plan_id, background=True):
+        run_id, new = self.create(prompt, icp, plan_id)
+        if not new:
+            return run_id
+        if background:
+            threading.Thread(target=self._run, args=(run_id, icp), daemon=True).start()
+        else:
+            self._run(run_id, icp)
+        return run_id
+
+    def create(self, prompt, icp, plan_id):
+        """Record the run for a saved plan. Returns (run_id, new). A plan starts one run:
+        a repeat click gets the same run back, new=False."""
         saved = self.store.get_meta(f"plan:{plan_id}")
         if not saved:
             raise ValueError("That search plan expired. Describe the companies again.")
-        if saved.get("run_id"):  # a plan starts one run: a repeat click returns the same run
-            return saved["run_id"]
+        if saved.get("run_id"):
+            return saved["run_id"], False
         run_id = self.store.create_run(prompt, icp, [], source="discovered")
         self.store.put_meta(f"plan:{plan_id}", {**saved, "run_id": run_id})
         meta = {"mode": "discover", "plan": saved["plan"], "started_at": time.time(), "finished_at": None,
@@ -303,11 +315,7 @@ class Discoverer:
                 "candidates": [], "sources": [], "error": None,
                 "usage": {"planning": saved["usage"], "search": {}}}
         self.store.put_meta(f"run:{run_id}", meta)
-        if background:
-            threading.Thread(target=self._run, args=(run_id, icp), daemon=True).start()
-        else:
-            self._run(run_id, icp)
-        return run_id
+        return run_id, True
 
     def _step(self, run_id, index, state, **extra):
         meta = self.store.get_meta(f"run:{run_id}")
@@ -370,7 +378,8 @@ class Discoverer:
                 if s["state"] == "active":
                     s["state"] = "failed"
                     s.pop("_t", None)
-            meta["error"] = str(exc) or type(exc).__name__
+            from prospect.access import describe_error
+            meta["error"] = describe_error(exc)
             self.store.put_meta(f"run:{run_id}", meta)
             self.store.set_run_state(run_id, "done")
         finally:
@@ -389,7 +398,9 @@ def cost_report(run, meta, job, chat=None):
     parts["Company research"] = {"calls": u.get("calls", 0), "input_tokens": u.get("input_tokens", 0),
                                  "output_tokens": u.get("output_tokens", 0), "cost_usd": u.get("cost_usd", 0)}
     if job:
-        ju = job["usage"]
+        ju = dict(job["usage"])
+        for key, value in (job.get("prior_usage") or {}).items():
+            ju[key] = ju.get(key, 0) + value
         parts["Contacts"] = {"calls": ju.get("ai_calls", 0), "web_searches": ju.get("web_searches", 0),
                              "input_tokens": ju.get("input_tokens", 0),
                              "output_tokens": ju.get("output_tokens", 0),

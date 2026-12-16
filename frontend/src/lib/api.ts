@@ -146,6 +146,7 @@ export type ChatAction =
   | { type: "filter"; domains: string[]; label: string }
   | { type: "people_filter"; ids: string[]; label: string }
   | { type: "contacts_started" }
+  | { type: "find_contacts"; persona: string; domains: string[]; per_company: number | null; search_web: boolean }
   | { type: "select"; domain: string }
   | { type: "export"; url: string; count: number }
   | { type: "new_research"; prompt: string };
@@ -186,22 +187,94 @@ export interface RunView {
 }
 
 export interface AppConfig {
+  /** This visitor can run live research. The sample always works. */
+  live: boolean;
+  /** Why live research is unavailable, when it is. */
+  live_blocked: string | null;
+  /** Live research exists here but needs an access code. */
+  access_required: boolean;
   openai_enabled: boolean;
   max_companies: number;
   max_discovered: number;
   demo: { prompt: string; researched_on: string; domains: string[] };
 }
 
+const ACCESS_KEY = "prospect-research-access";
+
+/** The live research access code, kept in this browser only. */
+export const accessCode = {
+  get: () => (typeof window === "undefined" ? null : window.localStorage.getItem(ACCESS_KEY)),
+  set: (code: string) => window.localStorage.setItem(ACCESS_KEY, code.trim()),
+  clear: () => window.localStorage.removeItem(ACCESS_KEY),
+};
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const code = accessCode.get();
   const res = await fetch(path, {
     ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    headers: { "Content-Type": "application/json", ...(code ? { "X-Access-Code": code } : {}), ...init?.headers },
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(typeof body.detail === "string" ? body.detail : `Request failed (${res.status})`);
   }
   return res.json();
+}
+
+/**
+ * Research runs inside the request that starts it: the server streams one run view per
+ * line (NDJSON) until the work is done. `first` resolves with the first view (it carries
+ * the run id); `done` with the last. Each view also goes to onView as it arrives.
+ */
+export interface RunStream {
+  first: Promise<RunView>;
+  done: Promise<RunView>;
+}
+
+function streamRun(path: string, body: unknown, onView: (view: RunView) => void): RunStream {
+  let gotFirst: (v: RunView) => void = () => {};
+  let failFirst: (e: Error) => void = () => {};
+  const first = new Promise<RunView>((resolve, reject) => {
+    gotFirst = resolve;
+    failFirst = reject;
+  });
+  const done = (async () => {
+    const code = accessCode.get();
+    const res = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(code ? { "X-Access-Code": code } : {}) },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok || !res.body) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (${res.status})`);
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let last: RunView | null = null;
+    const take = (line: string) => {
+      if (!line.trim()) return;
+      last = JSON.parse(line) as RunView;
+      onView(last);
+      gotFirst(last);
+    };
+    for (;;) {
+      const { value, done: finished } = await reader.read();
+      if (finished) break;
+      buffer += decoder.decode(value, { stream: true });
+      let newline;
+      while ((newline = buffer.indexOf("\n")) >= 0) {
+        take(buffer.slice(0, newline));
+        buffer = buffer.slice(newline + 1);
+      }
+    }
+    take(buffer);
+    if (!last) throw new Error("The research service sent no response. Try again.");
+    return last;
+  })();
+  done.catch((e: Error) => failFirst(e));
+  return { first, done };
 }
 
 export const api = {
@@ -224,22 +297,22 @@ export const api = {
         history: history.map(({ role, text }) => ({ role, text })),
       }),
     }),
-  startRun: (prompt: string, icp: ICP, urls: string[], useDemo: boolean, planId?: string) =>
-    request<{ run_id: string }>("/api/runs", {
-      method: "POST",
-      body: JSON.stringify({ prompt, icp, urls, use_demo: useDemo, plan_id: planId }),
-    }),
+  startRun: (prompt: string, icp: ICP, urls: string[], useDemo: boolean, planId: string | undefined,
+    onView: (view: RunView) => void) =>
+    streamRun("/api/runs", { prompt, icp, urls, use_demo: useDemo, plan_id: planId }, onView),
   getRun: (id: string) => request<RunView>(`/api/runs/${id}`),
   chat: (id: string, message: string) =>
     request<{ reply: string; actions: ChatAction[]; mode: "agent" | "offline" | "local"; intent: Intent }>(`/api/runs/${id}/chat`, {
       method: "POST",
       body: JSON.stringify({ message }),
     }),
-  retry: (id: string, domain: string) =>
-    request<{ ok: true }>(`/api/runs/${id}/companies/${domain}/retry`, { method: "POST" }),
+  retry: (id: string, domain: string, onView: (view: RunView) => void) =>
+    streamRun(`/api/runs/${id}/companies/${domain}/retry`, {}, onView),
   persona: (id: string) => request<{ persona: string; source: "ai" | "default" }>(`/api/runs/${id}/persona`),
-  findContacts: (id: string, persona: string, scope: "all" | "high" | "selected", domains: string[]) =>
-    request<RunView>(`/api/runs/${id}/contacts`, { method: "POST", body: JSON.stringify({ persona, scope, domains }) }),
+  findContacts: (id: string, persona: string, scope: "all" | "high" | "selected", domains: string[],
+    onView: (view: RunView) => void, options: { perCompany?: number | null; searchWeb?: boolean } = {}) =>
+    streamRun(`/api/runs/${id}/contacts`,
+      { persona, scope, domains, per_company: options.perCompany ?? null, search_web: options.searchWeb ?? false }, onView),
   contactsExportUrl: (id: string, ids?: string[]) => `/api/runs/${id}/contacts.csv` + (ids ? `?ids=${ids.join(",")}` : ""),
   exportUrl: (id: string, domains?: string[]) =>
     `/api/runs/${id}/export.csv` + (domains ? `?domains=${domains.join(",")}` : ""),

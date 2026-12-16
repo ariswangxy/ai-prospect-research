@@ -10,6 +10,7 @@ import csv
 import hashlib
 import io
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from urllib.parse import urlparse
@@ -62,6 +63,15 @@ class ContactResearcher:
 
     def start(self, run, persona, domains, per_company=None, background=True, search_web=False):
         """run: the run view (companies with names and fit). Returns the new job."""
+        job, work = self.begin(run, persona, domains, per_company, search_web)
+        if background:
+            threading.Thread(target=work, daemon=True).start()
+        else:
+            work()
+        return self.store.get_contact_job(run["id"])
+
+    def begin(self, run, persona, domains, per_company=None, search_web=False):
+        """Record a contact job. Returns (job, work): call work() to do it."""
         companies = [c for c in run["companies"] if c["domain"] in domains and c["status"] == "done"]
         companies = companies[: config.MAX_COMPANIES_PER_RUN]
         if not companies:
@@ -69,6 +79,7 @@ class ContactResearcher:
         job = {
             "persona": persona.strip(), "targets": parse_persona(persona), "state": "running",
             "per_company": per_company or config.CONTACTS_PER_COMPANY, "started_on": date.today().isoformat(),
+            "started_at": time.time(),
             "companies": {c["domain"]: {"name": c.get("name") or c["domain"], "status": "queued", "error": None,
                                         "people_found": 0, "team_pages": [], "cached": False} for c in companies},
             "usage": {"pages_fetched": 0, "ai_calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0,
@@ -77,13 +88,17 @@ class ContactResearcher:
             "search_web": search_web,
             "summary": None,
         }
+        # A new search replaces the last one; keep what earlier searches cost so the run's
+        # total (and the daily spending limit) still counts them.
+        previous = self.store.get_contact_job(run["id"])
+        if previous:
+            prior = dict(previous.get("prior_usage") or {})
+            for key, value in previous["usage"].items():
+                prior[key] = round(prior.get(key, 0) + value, 6)
+            job["prior_usage"] = prior
         self.store.put_contact_job(run["id"], job)
         args = (run["id"], companies, job["targets"], job["per_company"], run.get("prompt", ""), search_web)
-        if background:
-            threading.Thread(target=self._run, args=args, daemon=True).start()
-        else:
-            self._run(*args)
-        return self.store.get_contact_job(run["id"])
+        return job, lambda: self._run(*args)
 
     def _run(self, run_id, companies, targets, per_company, context, search_web=False):
         client = None
@@ -173,7 +188,8 @@ class ContactResearcher:
             self.store.replace_contacts(run_id, domain, contacts)
             self._update(run_id, domain, status="done")
         except Exception as exc:
-            self._update(run_id, domain, status="failed", error=str(exc) or type(exc).__name__)
+            from prospect.access import describe_error
+            self._update(run_id, domain, status="failed", error=describe_error(exc))
 
     def _discover(self, run_id, domain, get_fetcher, allow_ai, client):
         fetcher = get_fetcher()

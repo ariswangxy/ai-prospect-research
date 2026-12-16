@@ -1,4 +1,9 @@
-"""SQLite storage: research runs, chat history, and caches.
+"""Storage: research runs, chat history, and caches.
+
+SQLite by default (local development); Postgres when DATABASE_URL is set, as on
+Vercel, where function instances share no disk. Queries are written once with `?`
+placeholders; the few dialect differences (upserts, auto-increment, rowid) are
+handled here.
 
 Caches avoid paying twice for the same work:
   - scrape_cache:   domain -> scraped pages (reused by any run for 7 days)
@@ -17,60 +22,130 @@ from contextlib import contextmanager
 
 from prospect import config
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS runs (
-    id TEXT PRIMARY KEY, created_at REAL, prompt TEXT, icp TEXT,
-    source TEXT, state TEXT, usage TEXT, researched_on TEXT
-);
-CREATE TABLE IF NOT EXISTS run_companies (
-    run_id TEXT, position INTEGER, domain TEXT, data TEXT,
-    PRIMARY KEY (run_id, domain)
-);
-CREATE TABLE IF NOT EXISTS messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, role TEXT, content TEXT, created_at REAL
-);
-CREATE TABLE IF NOT EXISTS scrape_cache (domain TEXT PRIMARY KEY, fetched_at REAL, data TEXT);
-CREATE TABLE IF NOT EXISTS team_cache (domain TEXT PRIMARY KEY, fetched_at REAL, data TEXT);
-CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, data TEXT);
-CREATE TABLE IF NOT EXISTS contact_jobs (run_id TEXT PRIMARY KEY, data TEXT);
-CREATE TABLE IF NOT EXISTS run_contacts (
-    run_id TEXT, id TEXT, domain TEXT, position INTEGER, data TEXT, PRIMARY KEY (run_id, id)
-);
-CREATE TABLE IF NOT EXISTS research_cache (
-    domain TEXT, criteria_hash TEXT, created_at REAL, data TEXT,
-    PRIMARY KEY (domain, criteria_hash)
-);
-"""
+# (table, columns, primary key). One definition for both databases.
+TABLES = {
+    "runs": ("id TEXT, created_at {real}, prompt TEXT, icp TEXT, source TEXT, state TEXT, usage TEXT, "
+             "researched_on TEXT", "id"),
+    "run_companies": ("run_id TEXT, position INTEGER, domain TEXT, data TEXT", "run_id, domain"),
+    "messages": ("id {serial}, run_id TEXT, role TEXT, content TEXT, created_at {real}", None),
+    "scrape_cache": ("domain TEXT, fetched_at {real}, data TEXT", "domain"),
+    "team_cache": ("domain TEXT, fetched_at {real}, data TEXT", "domain"),
+    "meta": ("key TEXT, data TEXT", "key"),
+    "contact_jobs": ("run_id TEXT, data TEXT", "run_id"),
+    "run_contacts": ("run_id TEXT, id TEXT, domain TEXT, position INTEGER, data TEXT, seq {seq}", "run_id, id"),
+    "research_cache": ("domain TEXT, criteria_hash TEXT, created_at {real}, data TEXT", "domain, criteria_hash"),
+}
+DIALECT = {
+    "sqlite": {"real": "REAL", "serial": "INTEGER PRIMARY KEY AUTOINCREMENT", "seq": "INTEGER"},
+    "postgres": {"real": "DOUBLE PRECISION", "serial": "BIGSERIAL PRIMARY KEY", "seq": "BIGSERIAL"},
+}
+
+
+def schema(dialect):
+    statements = []
+    for table, (columns, key) in TABLES.items():
+        cols = columns.format(**DIALECT[dialect])
+        statements.append(f"CREATE TABLE IF NOT EXISTS {table} ({cols}{f', PRIMARY KEY ({key})' if key else ''})")
+    return statements
 
 
 class Store:
-    def __init__(self, path=None):
-        self.path = str(path or config.DB_PATH)
-        self._lock = threading.Lock()
+    def __init__(self, path=None, url=None):
+        """path: a SQLite file. url: a Postgres connection string. With neither,
+        DATABASE_URL decides (Postgres if set, else the SQLite file in DB_PATH)."""
+        self.url = url or (None if path else config.DATABASE_URL)
+        self.dialect = "postgres" if self.url else "sqlite"
+        self.path = None if self.url else str(path or config.DB_PATH)
+        self._lock = threading.RLock()
+        self._conn = None
+        self._used = 0.0
         with self._db() as db:
-            db.executescript(SCHEMA)
+            for statement in schema(self.dialect):
+                db.execute(statement)
+
+    # --- connections ----------------------------------------------------------
+    def _connect(self):
+        if self.dialect == "sqlite":
+            conn = sqlite3.connect(self.path)
+            conn.row_factory = sqlite3.Row
+            return conn
+        import psycopg
+        from psycopg.rows import dict_row
+        return psycopg.connect(self.url, autocommit=False, row_factory=dict_row, connect_timeout=10,
+                               prepare_threshold=None)  # no server-side prepares: works through Neon's pooler
 
     @contextmanager
     def _db(self):
+        """One transaction. SQLite opens a connection per use. Postgres reuses one
+        connection per process, checks it after idle periods (Neon closes idle
+        connections) and drops it after a connection error so the next use reconnects."""
         with self._lock:
-            conn = sqlite3.connect(self.path)
-            conn.row_factory = sqlite3.Row
+            if self.dialect == "sqlite":
+                conn = self._connect()
+                try:
+                    yield _Cursor(conn, "sqlite")
+                    conn.commit()
+                finally:
+                    conn.close()
+                return
+            import psycopg
+            if self._conn is None or self._conn.closed or (time.time() - self._used > 30 and not self._alive()):
+                self._conn = self._connect()
             try:
-                yield conn
-                conn.commit()
+                yield _Cursor(self._conn, "postgres")
+                self._conn.commit()
+            except Exception as exc:
+                try:
+                    self._conn.rollback()
+                except Exception:
+                    pass
+                if isinstance(exc, psycopg.OperationalError):
+                    self._conn = None
+                raise
             finally:
-                conn.close()
+                self._used = time.time()
+
+    def _alive(self):
+        try:
+            self._conn.execute("SELECT 1")
+            self._conn.commit()
+            return True
+        except Exception:
+            return False
+
+    def _upsert(self, table, columns, key):
+        cols = ", ".join(columns)
+        marks = ", ".join("?" for _ in columns)
+        if self.dialect == "sqlite":
+            return f"INSERT OR REPLACE INTO {table} ({cols}) VALUES ({marks})"
+        keys = {k.strip() for k in key.split(",")}
+        updates = ", ".join(f"{c} = EXCLUDED.{c}" for c in columns if c not in keys)
+        return f"INSERT INTO {table} ({cols}) VALUES ({marks}) ON CONFLICT ({key}) DO UPDATE SET {updates}"
+
+    def _insert_ignore(self, table, columns):
+        cols, marks = ", ".join(columns), ", ".join("?" for _ in columns)
+        if self.dialect == "sqlite":
+            return f"INSERT OR IGNORE INTO {table} ({cols}) VALUES ({marks})"
+        return f"INSERT INTO {table} ({cols}) VALUES ({marks}) ON CONFLICT DO NOTHING"
 
     # --- runs -------------------------------------------------------------
+    RUN_COLUMNS = ("id", "created_at", "prompt", "icp", "source", "state", "usage", "researched_on")
+    COMPANY_COLUMNS = ("run_id", "position", "domain", "data")
+
     def create_run(self, prompt, icp, companies, source="live", researched_on=None):
         run_id = uuid.uuid4().hex[:12]
         with self._db() as db:
-            db.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?)",
+            db.execute(f"INSERT INTO runs ({', '.join(self.RUN_COLUMNS)}) VALUES (?,?,?,?,?,?,?,?)",
                        (run_id, time.time(), prompt, icp.model_dump_json(), source, "running",
                         json.dumps({"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}), researched_on))
-            db.executemany("INSERT INTO run_companies VALUES (?,?,?,?)",
+            db.executemany(f"INSERT INTO run_companies ({', '.join(self.COMPANY_COLUMNS)}) VALUES (?,?,?,?)",
                            [(run_id, i, c["domain"], json.dumps(c)) for i, c in enumerate(companies)])
         return run_id
+
+    def runs_since(self, timestamp):
+        with self._db() as db:
+            ids = [r["id"] for r in db.execute("SELECT id FROM runs WHERE created_at >= ?", (timestamp,)).fetchall()]
+        return [self.get_run(i) for i in ids]
 
     def get_run(self, run_id):
         with self._db() as db:
@@ -78,7 +153,7 @@ class Store:
             if row is None:
                 return None
             companies = [json.loads(r["data"]) for r in db.execute(
-                "SELECT data FROM run_companies WHERE run_id = ? ORDER BY position", (run_id,))]
+                "SELECT data FROM run_companies WHERE run_id = ? ORDER BY position", (run_id,)).fetchall()]
         run = dict(row)
         run["usage"] = json.loads(run["usage"])
         run["companies"] = companies
@@ -127,7 +202,7 @@ class Store:
 
     def put_scrape(self, domain, data, fetched_at=None):
         with self._db() as db:
-            db.execute("INSERT OR REPLACE INTO scrape_cache VALUES (?,?,?)",
+            db.execute(self._upsert("scrape_cache", ("domain", "fetched_at", "data"), "domain"),
                        (domain, fetched_at or time.time(), json.dumps(data)))
 
     def get_research(self, domain, criteria_hash):
@@ -140,13 +215,14 @@ class Store:
 
     def put_research(self, domain, criteria_hash, data):
         with self._db() as db:
-            db.execute("INSERT OR REPLACE INTO research_cache VALUES (?,?,?,?)",
+            db.execute(self._upsert("research_cache", ("domain", "criteria_hash", "created_at", "data"),
+                                    "domain, criteria_hash"),
                        (domain, criteria_hash, time.time(), json.dumps(data)))
 
     def add_companies(self, run_id, companies):
         with self._db() as db:
-            start = db.execute("SELECT COUNT(*) FROM run_companies WHERE run_id = ?", (run_id,)).fetchone()[0]
-            db.executemany("INSERT OR IGNORE INTO run_companies VALUES (?,?,?,?)",
+            start = db.execute("SELECT COUNT(*) AS n FROM run_companies WHERE run_id = ?", (run_id,)).fetchone()["n"]
+            db.executemany(self._insert_ignore("run_companies", self.COMPANY_COLUMNS),
                            [(run_id, start + i, c["domain"], json.dumps(c)) for i, c in enumerate(companies)])
 
     def get_meta(self, key):
@@ -156,7 +232,7 @@ class Store:
 
     def put_meta(self, key, data):
         with self._db() as db:
-            db.execute("INSERT OR REPLACE INTO meta VALUES (?,?)", (key, json.dumps(data)))
+            db.execute(self._upsert("meta", ("key", "data"), "key"), (key, json.dumps(data)))
 
     # --- contacts ---------------------------------------------------------
     def get_team(self, domain):
@@ -166,7 +242,8 @@ class Store:
 
     def put_team(self, domain, data):
         with self._db() as db:
-            db.execute("INSERT OR REPLACE INTO team_cache VALUES (?,?,?)", (domain, time.time(), json.dumps(data)))
+            db.execute(self._upsert("team_cache", ("domain", "fetched_at", "data"), "domain"),
+                       (domain, time.time(), json.dumps(data)))
 
     def get_contact_job(self, run_id):
         with self._db() as db:
@@ -175,16 +252,43 @@ class Store:
 
     def put_contact_job(self, run_id, job):
         with self._db() as db:
-            db.execute("INSERT OR REPLACE INTO contact_jobs VALUES (?,?)", (run_id, json.dumps(job)))
+            db.execute(self._upsert("contact_jobs", ("run_id", "data"), "run_id"), (run_id, json.dumps(job)))
 
     def replace_contacts(self, run_id, domain, contacts):
         """A company's contacts for this run, replacing any found earlier."""
         with self._db() as db:
             db.execute("DELETE FROM run_contacts WHERE run_id = ? AND domain = ?", (run_id, domain))
-            db.executemany("INSERT OR REPLACE INTO run_contacts VALUES (?,?,?,?,?)",
+            db.executemany("INSERT INTO run_contacts (run_id, id, domain, position, data) VALUES (?,?,?,?,?)",
                            [(run_id, c["id"], domain, i, json.dumps(c)) for i, c in enumerate(contacts)])
 
     def contacts(self, run_id):
+        order = "rowid" if self.dialect == "sqlite" else "seq"  # insertion order
         with self._db() as db:
-            rows = db.execute("SELECT data FROM run_contacts WHERE run_id = ? ORDER BY rowid", (run_id,)).fetchall()
+            rows = db.execute(f"SELECT data FROM run_contacts WHERE run_id = ? ORDER BY {order}", (run_id,)).fetchall()
         return [json.loads(r["data"]) for r in rows]
+
+
+class _Cursor:
+    """Runs `?`-style SQL on either database."""
+
+    def __init__(self, conn, dialect):
+        self.conn, self.dialect = conn, dialect
+
+    def _sql(self, sql):
+        return sql if self.dialect == "sqlite" else sql.replace("?", "%s")
+
+    def execute(self, sql, params=()):
+        if self.dialect == "sqlite":
+            return self.conn.execute(sql, params)
+        cur = self.conn.cursor()
+        cur.execute(self._sql(sql), params)
+        return cur
+
+    def executemany(self, sql, rows):
+        rows = list(rows)
+        if not rows:
+            return
+        if self.dialect == "sqlite":
+            self.conn.executemany(sql, rows)
+        else:
+            self.conn.cursor().executemany(self._sql(sql), rows)

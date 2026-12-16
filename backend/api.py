@@ -2,14 +2,18 @@
 
 import hashlib
 import json
+import logging
+import threading
+import time
 import uuid
 
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import Response
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import Response, StreamingResponse
 from openai import OpenAI
 from pydantic import BaseModel
 
 from prospect import agent, config
+from prospect.access import has_access, live_status, openai_refusal
 from prospect.contacts import ContactResearcher, export_contacts_csv
 from prospect.discovery import Discoverer, add_usage, plan_search
 from prospect.intent import NO_ACTION, awaiting_answer, quick_intent, readiness, route_followup
@@ -47,6 +51,7 @@ class ContactsRequest(BaseModel):
     scope: str = "high"  # all | high | selected
     domains: list[str] = []
     per_company: int | None = None
+    search_web: bool = False  # also look for missing roles on the open web (discovered runs)
 
 
 def scope_domains(view, scope, domains=()):
@@ -74,15 +79,73 @@ def _get_view(run_id):
     return run_view(run, store)
 
 
+STREAM_INTERVAL = 1.0  # seconds between progress updates
+
+
+def _busy(view):
+    in_progress = any(c["status"] not in ("done", "failed") for c in view["companies"])
+    return view["state"] != "done" or in_progress or (view.get("contacts_job") or {}).get("state") == "running"
+
+
+def stream_run(run_id, work=None):
+    """Do `work` inside this request and stream the run as NDJSON: one run view per
+    line whenever it changes, ending when the work is done. Serverless functions stop
+    when the response ends, so nothing runs after it. Without work, follow a run
+    another request is already working on."""
+    def lines():
+        thread = None
+        if work:
+            def guarded():
+                try:
+                    work()
+                except Exception:
+                    logging.exception("research work failed")
+                    store.set_run_state(run_id, "done")
+            thread = threading.Thread(target=guarded, daemon=True)
+            thread.start()
+        last = None
+        while True:
+            running = thread.is_alive() if thread else None
+            view = _get_view(run_id)
+            line = json.dumps(view, separators=(",", ":"))
+            if line != last:
+                yield line + "\n"
+                last = line
+            if not (running if thread else _busy(view)):
+                break
+            time.sleep(STREAM_INTERVAL)
+    return StreamingResponse(lines(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+def require_live(request):
+    """Stop here unless this visitor may spend OpenAI credit (see prospect/access.py)."""
+    allowed, reason = live_status(request, store)
+    if not allowed:
+        code = 400 if not config.openai_enabled() else 429 if "budget" in reason else 403
+        raise HTTPException(code, reason)
+
+
 def _page_text(domain):
     cached = store.get_scrape(domain, allow_stale=True) or {}
     return " ".join(p["text"] for p in cached.get("pages", []))
 
 
+@app.get("/api/health")
+def health():
+    """Cheap check for the host's health probe and for waking a sleeping free instance."""
+    return {"ok": True}
+
+
 @app.get("/api/config")
-def get_config():
+def get_config(request: Request):
     demo = load_demo()
+    live, reason = live_status(request, store)
     return {
+        # Whether this visitor can run live research; the sample always works.
+        "live": live,
+        "live_blocked": reason,
+        "access_required": config.openai_enabled() and not has_access(request),
         "openai_enabled": config.openai_enabled(),
         "max_companies": config.MAX_COMPANIES_PER_RUN,
         "max_discovered": config.MAX_DISCOVERED_COMPANIES,
@@ -92,7 +155,7 @@ def get_config():
 
 
 @app.post("/api/icp")
-def create_icp(req: ICPRequest):
+def create_icp(req: ICPRequest, request: Request):
     """Step 3: turn the description into editable criteria."""
     history = [m for m in req.history if m.get("role") in ("user", "assistant") and m.get("text")][-10:]
     quick = quick_intent(req.prompt, awaiting_answer(history))
@@ -101,8 +164,7 @@ def create_icp(req: ICPRequest):
     demo = load_demo()
     if req.use_demo and _same_text(req.prompt, demo["prompt"]):
         return {"intent": "company_qualification", "icp": demo["icp"], "source": "cached_demo"}
-    if not config.openai_enabled():
-        raise HTTPException(400, "Live research isn't set up yet. Use the sample to explore.")
+    require_live(request)
     try:
         if not req.discover:  # the user supplied websites: qualify those
             return {"intent": "company_qualification", "icp": generate_icp(req.prompt).model_dump(), "source": "generated"}
@@ -121,30 +183,32 @@ def create_icp(req: ICPRequest):
         return {"intent": intent, "icp": icp.model_dump(), "source": "generated", "plan": plan, "plan_id": plan_id,
                 "prompt": plan["request"], "session_id": session_id, "usage": spent}
     except Exception as exc:
+        if refusal := openai_refusal(exc):
+            raise HTTPException(429, refusal)
         raise HTTPException(502, f"Couldn't generate criteria: {exc}")
 
 
 @app.post("/api/runs")
-def create_run(req: RunRequest):
+def create_run(req: RunRequest, request: Request):
     """Step 4: start research (or load the cached demo)."""
     problems = validate_icp(req.icp)
     if problems:
         raise HTTPException(422, "; ".join(problems))
     if req.use_demo:
         try:
-            return {"run_id": researcher.start_demo(req.prompt, req.icp)}
+            return stream_run(researcher.start_demo(req.prompt, req.icp))
         except ValueError as exc:
-            if not config.openai_enabled():
+            if not live_status(request, store)[0]:
                 raise HTTPException(400, str(exc))
             # Criteria changed: research the sample companies live instead.
             req.urls = [c["domain"] for c in load_demo()["companies"]]
-    if not config.openai_enabled():
-        raise HTTPException(400, "Live research isn't set up yet. Use the sample to explore.")
+    require_live(request)
     if req.plan_id and not req.urls:
         try:
-            return {"run_id": discoverer.start(req.prompt, req.icp, req.plan_id)}
+            run_id, new = discoverer.create(req.prompt, req.icp, req.plan_id)
         except ValueError as exc:
             raise HTTPException(422, str(exc))
+        return stream_run(run_id, (lambda: discoverer._run(run_id, req.icp)) if new else None)
     try:
         companies = prepare_companies(req.urls)
     except (TooManyCompanies, ValueError) as exc:
@@ -154,10 +218,10 @@ def create_run(req: RunRequest):
                                               sort_keys=True).encode()).hexdigest()
     previous = store.get_meta(key)
     if previous and (run := store.get_run(previous["run_id"])) and run["state"] != "done":
-        return {"run_id": previous["run_id"], "duplicate": True}
-    run_id = researcher.start(req.prompt, req.icp, companies)
+        return stream_run(previous["run_id"])  # follow the run already under way
+    run_id = researcher.create(req.prompt, req.icp, companies)
     store.put_meta(key, {"run_id": run_id})
-    return {"run_id": run_id}
+    return stream_run(run_id, lambda: researcher.run(run_id, req.icp, companies))
 
 
 @app.get("/api/runs/{run_id}")
@@ -167,13 +231,15 @@ def get_run(run_id: str):
 
 
 @app.post("/api/runs/{run_id}/chat")
-def chat(run_id: str, req: ChatRequest):
+def chat(run_id: str, req: ChatRequest, request: Request):
     """Step 6: follow-up questions answered from existing research."""
     view = _get_view(run_id)
     if view["state"] != "done":
         raise HTTPException(409, "Research is still running")
+    live = live_status(request, store)[0]
+    # Without live access: filters, exports and offline answers still work; nothing is spent.
     ctx = agent.ChatContext(run_id, view["companies"], ICP.model_validate(view["icp"]), _page_text,
-                            view=view, contacts=contact_researcher, scope=scope_domains)
+                            view=view, contacts=contact_researcher if live else None, scope=scope_domains)
     intent, args = route_followup(req.message)
     if intent in NO_ACTION:  # nothing to do, nothing stored, nothing spent
         return {"reply": "", "actions": [], "mode": "local", "intent": intent}
@@ -181,7 +247,12 @@ def chat(run_id: str, req: ChatRequest):
         result = {"reply": agent.local_reply(ctx, intent, args), "actions": ctx.actions, "mode": "local"}
     else:
         history = [m for m in view["messages"] if m["role"] in ("user", "assistant")]
-        result = agent.chat(ctx, req.message, history)
+        try:
+            result = agent.chat(ctx, req.message, history, live=live)
+        except Exception as exc:
+            if not (refusal := openai_refusal(exc)):
+                raise
+            result = {"reply": refusal, "actions": [], "mode": "agent"}
         if result.get("usage"):
             store.put_meta(f"chat:{run_id}", add_usage(store.get_meta(f"chat:{run_id}") or {}, result["usage"]))
     result["intent"] = intent
@@ -191,22 +262,21 @@ def chat(run_id: str, req: ChatRequest):
 
 
 @app.post("/api/runs/{run_id}/companies/{domain}/retry")
-def retry_company(run_id: str, domain: str):
+def retry_company(run_id: str, domain: str, request: Request):
     """Research one company again, ignoring cached pages and answers."""
     view = _get_view(run_id)
     if not any(c["domain"] == domain for c in view["companies"]):
         raise HTTPException(404, "Company not found in this run")
-    if not config.openai_enabled():
-        raise HTTPException(400, "Live research isn't set up yet, so this company can't be retried.")
-    researcher.retry(run_id, domain, ICP.model_validate(view["icp"]))
-    return {"ok": True}
+    require_live(request)
+    icp = ICP.model_validate(view["icp"])
+    return stream_run(run_id, lambda: researcher.retry(run_id, domain, icp, background=False))
 
 
 @app.get("/api/runs/{run_id}/persona")
-def persona_suggestion(run_id: str):
+def persona_suggestion(run_id: str, request: Request):
     """Titles to look for, suggested from what the user sells."""
     view = _get_view(run_id)
-    if config.openai_enabled():
+    if live_status(request, store)[0]:
         try:
             text, _ = suggest_persona(view["prompt"], OpenAI())
             if text:
@@ -217,9 +287,10 @@ def persona_suggestion(run_id: str):
 
 
 @app.post("/api/runs/{run_id}/contacts")
-def find_contacts(run_id: str, req: ContactsRequest):
+def find_contacts(run_id: str, req: ContactsRequest, request: Request):
     """Find decision-makers at the chosen companies (runs in the background)."""
     view = _get_view(run_id)
+    require_live(request)  # fetches company websites and may call OpenAI
     if contact_researcher.running(run_id):
         raise HTTPException(409, "Already finding contacts for this research.")
     if not req.persona.strip():
@@ -227,8 +298,8 @@ def find_contacts(run_id: str, req: ContactsRequest):
     domains = scope_domains(view, req.scope, req.domains)
     if not domains:
         raise HTTPException(422, "No companies match. Pick another set of companies.")
-    contact_researcher.start(view, req.persona, domains, req.per_company)
-    return _get_view(run_id)
+    _, work = contact_researcher.begin(view, req.persona, domains, req.per_company, search_web=req.search_web)
+    return stream_run(run_id, work)
 
 
 @app.get("/api/runs/{run_id}/contacts.csv")

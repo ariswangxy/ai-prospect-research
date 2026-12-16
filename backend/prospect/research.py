@@ -9,6 +9,7 @@ step in the checklist is computed from the actual state of each company.
 
 import json
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -63,8 +64,15 @@ class Researcher:
         self.scrape = scrape
 
     # --- live runs --------------------------------------------------------
+    def create(self, prompt, icp, companies):
+        """Record a new run. Research it with run(); the API streams progress meanwhile."""
+        return self.store.create_run(prompt, icp, companies, source="live")
+
+    def run(self, run_id, icp, companies):
+        self._run(run_id, icp, companies)
+
     def start(self, prompt, icp, companies, background=True):
-        run_id = self.store.create_run(prompt, icp, companies, source="live")
+        run_id = self.create(prompt, icp, companies)
         if background:
             threading.Thread(target=self._run, args=(run_id, icp, companies), daemon=True).start()
         else:
@@ -85,7 +93,7 @@ class Researcher:
     def retry(self, run_id, domain, icp, background=True):
         """Research one company of a run again, skipping both caches."""
         company = next(c for c in self.store.get_run(run_id)["companies"] if c["domain"] == domain)
-        self.store.update_company(run_id, domain, status="queued", error=None)
+        self.store.update_company(run_id, domain, status="queued", error=None, retry_at=time.time())
 
         def work():
             try:
@@ -130,7 +138,8 @@ class Researcher:
             self.store.put_research(domain, key, research)
             update(**research, status="done")
         except Exception as exc:
-            update(status="failed", error=f"Research failed: {exc}")
+            from prospect.access import describe_error
+            update(status="failed", error=f"Research failed: {describe_error(exc)}")
 
     # --- cached demo ------------------------------------------------------
     def start_demo(self, prompt, icp):
@@ -200,10 +209,48 @@ def summarize(companies):
     return text
 
 
+INTERRUPTED = "Research stopped before it finished (time limit reached or the page was closed). Retry it."
+
+
+def expire_unfinished(run, store, now=None):
+    """Work runs inside the request that started it. If that request ended early (tab
+    closed, time limit), nothing will finish the work: mark it as interrupted."""
+    now = now or time.time()
+    limit = config.MAX_RUN_SECONDS + 5
+    stale_run = run["state"] != "done" and now - run["created_at"] > limit
+    for c in run["companies"]:
+        started = c.get("retry_at") or run["created_at"]
+        if c["status"] not in FINISHED and (stale_run or (c.get("retry_at") and now - started > limit)):
+            store.update_company(run["id"], c["domain"], status="failed", error=INTERRUPTED)
+            c.update(status="failed", error=INTERRUPTED)
+    if stale_run:
+        store.set_run_state(run["id"], "done")
+        run["state"] = "done"
+        meta = store.get_meta(f"run:{run['id']}")
+        if meta and not meta.get("finished_at"):
+            for step in meta["steps"]:
+                if step["state"] == "active":
+                    step["state"] = "failed"
+                    step.pop("_t", None)
+            meta.update(error=meta.get("error") or INTERRUPTED.replace(" Retry it.", ""), finished_at=now)
+            store.put_meta(f"run:{run['id']}", meta)
+    job = store.get_contact_job(run["id"])
+    if job and job["state"] == "running" and now - job.get("started_at", now) > limit:
+        for c in job["companies"].values():
+            if c["status"] not in ("done", "no_people", "failed"):
+                c.update(status="failed", error="Stopped before it finished.")
+        job.update(state="done", summary="Finding contacts stopped before it finished. Try again for the rest.")
+        store.put_contact_job(run["id"], job)
+    return run
+
+
 def run_view(run, store=None):
     """Everything the frontend needs for one run."""
     from prospect.contacts import contacts_view
     from prospect.discovery import cost_report
+
+    if store:
+        run = expire_unfinished(run, store)
 
     icp = ICP.model_validate_json(run["icp"])
     job, contacts = contacts_view(store, run["id"]) if store else (None, [])
