@@ -179,7 +179,9 @@ def discover_companies(ctx, args):
     plan = {"segment": icp.summary, "search_query": args.get("search_query") or icp.summary,
             "exclude": target.get("exclude"), "count": count, "exclude_domains": [seller_site] if seller_site else []}
     ctx.emit(f"Searching the web for {icp.summary}")
-    candidates, sources, usage = search_companies(plan, icp.criteria, ctx.client)
+    # A second search call (when the first finds too few) only if the budget covers both.
+    second = _affordable(ctx, config.RESERVE_PER_DISCOVERY_CALL_USD) >= 2
+    candidates, sources, usage = search_companies(plan, icp.criteria, ctx.client, second=second)
     remember(session, "sources", sources)
     ctx.emit(f"Checking {len(candidates)} candidate websites")
     run_id = _run(ctx)
@@ -228,7 +230,8 @@ def research_companies(ctx, args):
             ctx.store.add_companies(run_id, fresh)
             ctx.changed.add("run")
     run = ctx.store.get_run(run_id)
-    queued = [c for c in run["companies"] if c["status"] == "queued"][:room]
+    queued = [c for c in run["companies"] if c["status"] == "queued"][:min(
+        room, _affordable(ctx, config.RESERVE_PER_RESEARCHED_USD))]
     if not queued:
         return {"error": "Nothing new to research: give websites, or discover companies first."}
 
@@ -332,7 +335,10 @@ def find_contacts(ctx, args):
     if not domains:
         return {"error": f"No researched companies match ({chosen}). Name companies from the results table, "
                          "or research some first."}
-    domains = domains[: config.AGENT_MAX_CONTACT_COMPANIES]
+    domains = domains[: min(config.AGENT_MAX_CONTACT_COMPANIES,
+                            _affordable(ctx, config.RESERVE_PER_CONTACT_COMPANY_USD))]
+    if not domains:
+        return {"error": "Not enough of this message's budget is left to search for contacts."}
     roles = _roles(args.get("roles")) or ctx.session.get("buyer_roles") or []
     if not roles:
         return {"error": "Name the roles to look for."}
@@ -440,10 +446,16 @@ TOOLS = {
 }
 
 
-def specs():
-    """Function tool definitions for the Responses API."""
+def specs(only=None):
+    """Function tool definitions for the Responses API (only: a set of tool names)."""
     return [{"type": "function", "name": name, "description": desc, "parameters": params, "strict": True}
-            for name, (_, desc, params) in TOOLS.items()]
+            for name, (_, desc, params) in TOOLS.items() if only is None or name in only]
+
+
+def _affordable(ctx, per_item):
+    """How many items (companies) the turn's remaining budget covers at their worst-case cost."""
+    room = getattr(ctx.policy, "room_usd", None)
+    return int(room() // per_item) if room else 10 ** 6
 
 
 def run_tool(ctx, name, args):

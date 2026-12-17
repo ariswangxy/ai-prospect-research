@@ -21,7 +21,7 @@ from openai import OpenAI
 
 from prospect import config
 from prospect.discovery import usage_of
-from prospect.policy import EMAIL, ground_emails
+from prospect.policy import EMAIL, PAID, TO_PAID_WORK, ground_emails
 from prospect.research import run_view
 from prospect.state import add_message, remember
 from prospect.toolkit import dumps, run_tool, specs
@@ -161,9 +161,12 @@ def run_turn(session, message, ctx, client=None, model=None):
     reply = ""
     while policy.may_call_model():
         last = (policy.counts["steps"] >= config.AGENT_MAX_STEPS - 1 or policy.time_left() <= 0
-                or policy.over_turn_budget())
-        search = not last and policy.may_search_web()
-        tools = [] if last else specs() + ([WEB_SEARCH] if search else [])
+                or policy.must_reply())
+        paid_only = not last and policy.paid_only()
+        if paid_only:  # a few steps to reach paid work, then the reply
+            policy.grace_steps += 1
+        search = not last and not paid_only and policy.may_search_web() and policy.searches_left() > 0
+        tools = [] if last else specs(PAID | TO_PAID_WORK if paid_only else None) + ([WEB_SEARCH] if search else [])
         if last:
             inputs.append({"role": "developer", "content": "No more tools: reply now with what you have."})
         response = client.responses.create(

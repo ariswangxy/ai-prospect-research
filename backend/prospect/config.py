@@ -99,10 +99,21 @@ AGENT_MAX_STEPS = int(os.getenv("AGENT_MAX_STEPS", "12"))           # model call
 AGENT_MAX_WEB_SEARCHES = int(os.getenv("AGENT_MAX_WEB_SEARCHES", "3"))  # the agent's own searches per turn
 AGENT_MAX_DISCOVERIES = int(os.getenv("AGENT_MAX_DISCOVERIES", "2"))    # discover_companies calls per turn
 AGENT_MAX_RESEARCHED = int(os.getenv("AGENT_MAX_RESEARCHED", "6"))      # companies researched per turn
-AGENT_MAX_CONTACT_COMPANIES = int(os.getenv("AGENT_MAX_CONTACT_COMPANIES", "6"))  # companies one find_contacts covers
+AGENT_MAX_CONTACT_COMPANIES = int(os.getenv("AGENT_MAX_CONTACT_COMPANIES", "6"))  # companies one contact search covers
+# (the agent's find_contacts and the Find contacts button alike, best fit first)
 AGENT_MAX_SITE_READS = int(os.getenv("AGENT_MAX_SITE_READS", "5"))      # read_website calls per turn
 # Spending ceiling for one turn (USD): past it, no paid tool starts and the agent must reply.
 AGENT_MAX_TURN_USD = float(os.getenv("AGENT_MAX_TURN_USD", "0.20"))
+# A turn charged only a free message (no paid tool yet) may spend this much on reading,
+# searching about the seller and thinking. Past it, the agent gets a few steps that can only
+# lead to a paid tool (which charges a search and lifts the ceiling to AGENT_MAX_TURN_USD), then replies.
+AGENT_MAX_MESSAGE_TURN_USD = float(os.getenv("AGENT_MAX_MESSAGE_TURN_USD", "0.05"))
+# Worst-case cost reserved before a paid tool starts, so one tool can't overshoot the turn's
+# ceiling: the tool shrinks to what's left (fewer companies) or is refused.
+RESERVE_PER_DISCOVERY_CALL_USD = float(os.getenv("RESERVE_PER_DISCOVERY_CALL_USD", "0.045"))  # 3 searches + tokens
+RESERVE_PER_RESEARCHED_USD = float(os.getenv("RESERVE_PER_RESEARCHED_USD", "0.006"))         # one company
+RESERVE_PER_CONTACT_COMPANY_USD = float(os.getenv("RESERVE_PER_CONTACT_COMPANY_USD", "0.03"))  # pages, web, ranking
+RESERVE_FOR_REPLY_USD = 0.01  # the agent's last call, which writes the reply
 # A turn runs inside one streaming request: stop calling tools in time to answer.
 AGENT_TURN_SECONDS = int(os.getenv("AGENT_TURN_SECONDS", str(max(60, MAX_RUN_SECONDS - 25))))
 

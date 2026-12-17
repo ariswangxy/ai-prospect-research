@@ -1,6 +1,6 @@
 fastapi>=0.115
 uvicorn>=0.32
-openai>=1.68
+openai>=3.71,<4  # max_tool_calls (per-call search cap); tested with 3.71
 requests>=2.32
 beautifulsoup4>=4.12
 pydantic>=2.7

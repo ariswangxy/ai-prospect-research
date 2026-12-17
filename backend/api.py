@@ -514,6 +514,10 @@ def find_contacts(run_id: str, req: ContactsRequest, request: Request):
     domains = scope_domains(view, req.scope, req.domains)
     if not domains:
         raise HTTPException(422, "No companies match. Pick another set of companies.")
+    # One search covers the best-fitting few, like the agent's find_contacts: each company
+    # can mean several page reads, AI calls and a web search.
+    score = {c["domain"]: c.get("score") or 0 for c in view["companies"]}
+    domains = sorted(domains, key=lambda d: -score[d])[: config.AGENT_MAX_CONTACT_COMPANIES]
     allowance(request, SEARCH)
     _, work = contact_researcher.begin(view, req.persona, domains, req.per_company, search_web=req.search_web)
     return stream_run(run_id, work)

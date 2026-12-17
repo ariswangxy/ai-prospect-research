@@ -662,3 +662,111 @@ def test_chat_passes_the_ticked_companies_to_the_agent(public, monkeypatch):
     monkeypatch.setattr(api, "run_turn", fake_turn)
     events(http.post("/api/chat", json={"message": "find their CTOs", "selected": ["a.com", "b.com"]}, headers=public()))
     assert seen == [["a.com", "b.com"]]
+
+
+# ---------------------------------------------------------------------------
+# Spending controls (pre-production fixes)
+# ---------------------------------------------------------------------------
+
+def test_a_free_message_turn_has_a_small_budget_and_then_must_reach_paid_work(tmp_path):
+    ctx, _ = make(tmp_path, said=["I work at Northwind. Find me potential customers."])
+    p = ctx.policy
+    p.begin()
+    assert p.budget() == config.AGENT_MAX_MESSAGE_TURN_USD
+    assert p.searches_left() == 3  # $0.05 covers three searches at ~$0.013
+    p.record({"cost_usd": 0.03})
+    assert p.searches_left() == 1  # the money left covers one more, whatever the count says
+    p.record({"cost_usd": 0.02})
+    assert p.paid_only() and not p.may_search_web()
+    assert "budget for reading and planning" in p.check("read_website", {"url": "northwind.ai"})
+    assert "budget for reading and planning" in p.check("query_results", {})
+    ctx.session["seller"] = {"company": "Northwind"}
+    assert p.check("set_target", {"seller": "Northwind", "segment": "x", "criteria": [1]}) is None  # leads to paid work
+    ctx.session["icp"], ctx.session["target"] = {"criteria": []}, {"segment": "x"}
+    assert p.check("discover_companies", {}) is None  # charges a search...
+    assert p.charged == SEARCH and p.budget() == config.AGENT_MAX_TURN_USD and not p.paid_only()  # ...and lifts it
+
+
+def test_after_the_message_budget_only_paid_work_is_offered_then_the_reply(tmp_path):
+    ctx, _ = make(tmp_path, said=())
+    ctx.policy.begin()
+    ctx.policy.record({"cost_usd": config.AGENT_MAX_MESSAGE_TURN_USD})
+    agent = Agent([call("query_results", {"fit": None, "min_score": None, "company": None})],
+                  [call("query_results", {"fit": None, "min_score": None, "company": None}, 1)],
+                  [call("query_results", {"fit": None, "min_score": None, "company": None}, 2)], "Done.")
+    assert run_turn(ctx.session, "Tell me about the results", ctx, client=agent) == "Done."
+    offered = {t["name"] for t in agent.calls[0]["tools"]}
+    assert offered == {"discover_companies", "research_companies", "find_contacts", "save_seller", "set_target"}
+    assert all(t.get("type") != "web_search" for t in agent.calls[0]["tools"])
+    assert len(agent.calls) == 4 and "tools" not in agent.calls[3]  # three steps, then the reply
+    assert "budget for reading and planning" in outputs(agent.calls[1])[0]["refused"]
+
+
+def test_paid_tools_reserve_their_worst_case_and_shrink_to_fit(tmp_path, monkeypatch):
+    ctx, _ = make(tmp_path, said=["Score these"])
+    toolkit.set_target(ctx, TARGET)
+    p = ctx.policy
+    p.charged = SEARCH
+    p.record({"cost_usd": config.AGENT_MAX_TURN_USD - config.RESERVE_FOR_REPLY_USD - 0.04})  # $0.04 of room
+    assert toolkit._affordable(ctx, config.RESERVE_PER_RESEARCHED_USD) == 6
+    assert toolkit._affordable(ctx, config.RESERVE_PER_CONTACT_COMPANY_USD) == 1
+    assert "Not enough" in p.check("discover_companies", {})  # $0.045 needed
+    p.record({"cost_usd": 0.035})  # $0.005 left: not even one company
+    ctx.session["run_id"] = "r1"
+    assert "Not enough" in p.check("research_companies", {"websites": ["a.com"]})
+
+
+def test_research_covers_only_the_companies_the_budget_allows(tmp_path):
+    ctx, _ = make(tmp_path, said=["Score a.com, b.com, c.com"])
+    toolkit.set_target(ctx, TARGET)
+    ctx.policy.record({"cost_usd": config.AGENT_MAX_TURN_USD - config.RESERVE_FOR_REPLY_USD
+                                   - 2.5 * config.RESERVE_PER_RESEARCHED_USD})  # room for 2
+    out = toolkit.research_companies(ctx, {"websites": ["acme.com", "beta.org", "gamma.net"]})
+    assert len(out["results"]) == 2
+    assert sum(c["status"] == "queued" for c in ctx.store.get_run(ctx.session["run_id"])["companies"]) == 1
+
+
+def test_discovery_searches_a_second_time_only_when_the_budget_covers_it(tmp_path):
+    from prospect import discovery
+    from tests.test_discovery import PLAN
+    from prospect.icp import DEFAULT_ICP
+    client = RoutingClient([])  # finds nobody, so a second search would normally follow
+    discovery.search_companies({**PLAN, "count": 1}, DEFAULT_ICP.criteria, client, second=False)
+    assert len(client.calls) == 1
+    discovery.search_companies({**PLAN, "count": 1}, DEFAULT_ICP.criteria, client)
+    assert len(client.calls) == 3
+
+
+def test_find_contacts_covers_only_what_the_budget_allows(tmp_path):
+    ctx, _ = with_results(tmp_path)
+    ctx.policy.record({"cost_usd": config.AGENT_MAX_TURN_USD})  # nothing left
+    assert "Not enough" in toolkit.find_contacts(ctx, contacts_args())["error"]
+
+
+def test_the_find_contacts_button_covers_the_six_best_companies(public, monkeypatch):
+    run_id = api.store.create_run("p", api.ICP.model_validate({"summary": "s", "criteria": [
+        {"id": "a", "label": "A", "description": "a", "weight": 100}]}), [], source="agent")
+    companies = [{"domain": f"c{i}.com", "url": f"https://c{i}.com", "status": "done"} for i in range(9)]
+    view = {"id": run_id, "companies": [{**c, "fit": "High", "score": i * 10, "name": c["domain"]}
+                                        for i, c in enumerate(companies)], "prompt": "p"}
+    monkeypatch.setattr(api, "_get_view", lambda rid: view)
+    seen = {}
+
+    def begin(v, persona, domains, per_company=None, search_web=False):
+        seen["domains"] = domains
+        return {}, lambda: None
+    monkeypatch.setattr(api.contact_researcher, "begin", begin)
+    monkeypatch.setattr(api.contact_researcher, "running", lambda rid: False)
+    monkeypatch.setattr(api, "stream_run", lambda rid, work=None: {"ok": True})
+    r = http.post(f"/api/runs/{run_id}/contacts", json={"persona": "CEO", "scope": "all", "search_web": True},
+                  headers=public())
+    assert r.status_code == 200, r.text
+    assert seen["domains"] == ["c8.com", "c7.com", "c6.com", "c5.com", "c4.com", "c3.com"]
+
+
+def test_the_openai_sdk_supports_the_per_call_search_cap():
+    """requirements.txt must allow only SDKs with max_tool_calls: without it every search would fail."""
+    import inspect
+    from openai.resources.responses import Responses
+    assert "max_tool_calls" in inspect.signature(Responses.create).parameters
+    assert "max_tool_calls" in inspect.signature(Responses.parse).parameters

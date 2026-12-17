@@ -93,7 +93,7 @@ export function FindContacts({ run, checked, onFind, suggested }: {
             </fieldset>
             {error && <p className="mt-2 text-[12px] text-app-bad" role="alert">{error}</p>}
             <div className="mt-3 flex items-center gap-2">
-              <span className="flex-1 text-[12px] text-app-ink3">Top 3 per company</span>
+              <span className="flex-1 text-[12px] text-app-ink3">Top 3 at up to 6 companies</span>
               <Button variant="primary" onClick={submit} disabled={busy || !persona.trim() || !counts[scope]}>
                 {busy && <Loader2 className="motion-safe:animate-spin" />}
                 Find contacts

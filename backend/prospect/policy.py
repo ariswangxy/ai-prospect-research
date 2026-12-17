@@ -18,7 +18,10 @@ they belong to, so they only add to the turn's totals here. The daily cap
 
 Per turn: model calls, the agent's own web searches, website reads, discoveries and
 companies researched are capped, and no paid tool starts after the turn's time limit or
-once the turn has spent AGENT_MAX_TURN_USD. Built-in web search is capped inside each model
+once the turn has spent AGENT_MAX_TURN_USD. Until a paid tool has charged a search, the turn
+may spend only AGENT_MAX_MESSAGE_TURN_USD (then a few steps that can only lead to a paid tool), so
+free messages can't add up to the daily cap. Each paid tool reserves its worst case first
+(room_usd) and shrinks to fit, so a single tool can't overshoot the ceiling either. Built-in web search is capped inside each model
 call too (max_tool_calls), since one call can otherwise run many searches.
 The agent's own web search is only for the seller: never for finding or judging prospects.
 """
@@ -39,6 +42,10 @@ _ASKS_PERMISSION = re.compile(r"\b(would you like me to|do you want me to|shall 
                               r"want me to (proceed|go ahead|continue|start)|let me know if you('d| would) like me to)\b",
                               re.I)
 FREE = {"read_website", "save_seller", "set_target", "query_results"}
+# Once a free message's budget is used, the agent may still finish what paid work needs (save the
+# seller, set the target) and start it, for at most GRACE_STEPS model calls; then it replies.
+TO_PAID_WORK = {"save_seller", "set_target"}
+GRACE_STEPS = 3
 
 
 def _echoes(quote, texts):
@@ -72,6 +79,7 @@ class Policy:
         self.found = None      # companies the last discover_companies confirmed
         self.reviews = 0       # review() sends the agent back at most twice per turn
         self.setbacks = 0      # tool calls refused or failed this turn: a question may then be fair
+        self.grace_steps = 0   # steps taken after the message budget ran out (see GRACE)
         self._refund = lambda: None
 
     # --- charging -------------------------------------------------------------
@@ -111,11 +119,38 @@ class Policy:
     def may_call_model(self):
         return self.counts["steps"] < config.AGENT_MAX_STEPS
 
+    def spent_usd(self):
+        return self.usage.get("cost_usd", 0)
+
+    def budget(self):
+        """This turn's ceiling: low until a paid tool has charged a search."""
+        if self.charged == SEARCH:
+            return config.AGENT_MAX_TURN_USD
+        return min(config.AGENT_MAX_MESSAGE_TURN_USD, config.AGENT_MAX_TURN_USD)
+
     def over_turn_budget(self):
-        return self.usage.get("cost_usd", 0) >= config.AGENT_MAX_TURN_USD
+        return self.spent_usd() >= self.budget()
+
+    def paid_only(self):
+        """The message budget is used but the full one isn't: only a paid tool may follow."""
+        return self.charged != SEARCH and self.over_turn_budget() and self.spent_usd() < config.AGENT_MAX_TURN_USD
+
+    def must_reply(self):
+        if self.spent_usd() >= config.AGENT_MAX_TURN_USD:
+            return True
+        return self.paid_only() and self.grace_steps >= GRACE_STEPS
+
+    def room_usd(self):
+        """What paid tools may still spend this turn, keeping enough for the reply."""
+        return max(0.0, config.AGENT_MAX_TURN_USD - self.spent_usd() - config.RESERVE_FOR_REPLY_USD)
 
     def searches_left(self):
-        return max(0, config.AGENT_MAX_WEB_SEARCHES - self.counts["web_searches"])
+        """The agent's own web searches this turn: by count, and by what the budget still covers
+        (each search is billed per call plus its search-content tokens)."""
+        from prospect.enrichment import estimate_cost
+        per_search = config.WEB_SEARCH_PRICE_PER_CALL + estimate_cost(8000, 0, config.AGENT_MODEL)
+        affordable = int(max(0.0, self.budget() - self.spent_usd()) // per_search)
+        return max(0, min(config.AGENT_MAX_WEB_SEARCHES - self.counts["web_searches"], affordable))
 
     def may_search_web(self):
         """The agent's own web search is for learning about the seller. Once the seller is saved
@@ -130,12 +165,19 @@ class Policy:
             return f"Unknown tool {tool}."
         if self.time_left() <= 0:
             return "Out of time for this turn: report what's done so far."
+        if tool in FREE - TO_PAID_WORK and self.paid_only():
+            return ("This message's budget for reading and planning is used up: continue with discover_companies, "
+                    "research_companies or find_contacts, or reply with what you have.")
         reason = getattr(self, f"_check_{tool}")(args)
         if reason is None and tool in PAID:
             if self.spent() >= config.MAX_DAILY_SPEND_USD:
                 return OVER_BUDGET
-            if self.over_turn_budget():
+            if self.spent_usd() >= config.AGENT_MAX_TURN_USD:
                 return "This message's budget is used up: report what's done so far."
+            if self.room_usd() < {"discover_companies": config.RESERVE_PER_DISCOVERY_CALL_USD,
+                                  "research_companies": config.RESERVE_PER_RESEARCHED_USD,
+                                  "find_contacts": config.RESERVE_PER_CONTACT_COMPANY_USD}[tool]:
+                return "Not enough of this message's budget is left for that: report what's done so far."
             reason = self._charge_search()
         if reason is None:
             self.targeted = self.targeted or tool == "set_target"

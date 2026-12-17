@@ -23,17 +23,17 @@ each billed. Before the fix, one call reached 20 searches (about $0.24). The fix
 `max_tool_calls` limits built-in tool calls per response, so the true limit per request is
 cap × calls, as in the last column. These totals are bounded, where before they were not.
 
-**One deploy blocker.** `requirements.txt` asks for `openai>=1.68`, and there is no lock
-file. The parameter exists in the SDK tested here (3.71.0). An older SDK that lacks it
-would reject every search call with a `TypeError`. Raise the floor to the tested version
-before deploying the fix.
+**SDK compatibility (fixed).** `requirements.txt` asked for `openai>=1.68`, with no lock file.
+An SDK without `max_tool_calls` would reject every search call. It now asks for
+`openai>=3.71,<4` (the tested version). `test_the_openai_sdk_supports_the_per_call_search_cap`
+fails if an installed SDK lacks the parameter.
 
 **Recommendation.** Deploy the fix branch to `main` first, on its own, once the floor is
 raised. It protects the site as it runs today.
 
 ## 2. Remaining cost-control vulnerabilities
 
-Ordered by risk. None has been fixed: this is a list for review. Amounts are estimates
+Ordered by risk. **#1-3 are fixed** (see "Fixed" below); the rest are open. Amounts are estimates
 from the measured live costs (research turns $0.02-0.045) and the caps above.
 
 | # | Risk | What can happen | Suggested fix |
@@ -48,6 +48,11 @@ from the measured live costs (research turns $0.02-0.045) and the caps above.
 | 8 | Low | **The legacy strategist (`/api/icp`)** can run up to 8 searches for one *message*, bounded by the fix. | Goes away in phase 5. |
 | 9 | Low | **Visitors are counted by IP** (IPv6 by /64). Rotating addresses gets more allowances; only the daily cap stops it. Access-code holders skip allowances but not the cap. | Accepted for a demo; the OpenAI project budget is the backstop. |
 | 10 | Low | **A function stopped mid-turn** (Vercel freezes it when the response ends) can lose the record of the last call's cost. | Small; the OpenAI project budget covers it. |
+
+**Fixed (before the first production deploy of the agent):**
+- **#1, free message turns:** a turn charged only a message may spend `AGENT_MAX_MESSAGE_TURN_USD` ($0.05). The agent's own web searches are limited by the money left as well as by count. Past that, the agent gets at most 3 steps that can only save the seller, set the target or start a paid tool, then must reply. A paid tool charges one search and lifts the ceiling to $0.20. Worst case for a free message is now about $0.10, down from $0.20+.
+- **#2, tools overshooting:** each paid tool reserves its worst case before it starts. Discovery needs $0.045 per search call, and a second call only runs if the budget covers both. Research is $0.006 per company and contacts $0.03 per company. Tools shrink to the companies the remaining budget covers, or are refused, keeping $0.01 for the reply.
+- **#3, the button:** the Find contacts button covers at most 6 companies (best score first), like the agent.
 
 The controls that hold:
 - live access (key, allowance or code, daily cap);
@@ -85,9 +90,9 @@ backend.
 
 **Blockers**
 - [ ] OpenAI credits added, and an **OpenAI project budget** set (check whether it blocks requests or only sends alerts).
-- [ ] Raise `openai` in `requirements.txt` to the tested version.
+- [x] Raise `openai` in `requirements.txt` to the tested version.
 - [ ] Live evaluation (section 5) passed, and estimated cost compared with the OpenAI usage page.
-- [ ] Decide on vulnerabilities 1-3 (fix or accept). At minimum, limit the button's contact search to 6 companies.
+- [x] Fix vulnerabilities 1-3.
 - [ ] Fix the 320 px dialog/panel overflow (or accept that small phones aren't supported).
 
 **Configuration (Vercel project settings, never in the repo)**

@@ -118,6 +118,9 @@ Each contact row: name, title, company, persona fit and reason (labelled inferre
 | Visitor allowances per IP per UTC day | `limits.py` | searches 3, messages 10, small talk 20 |
 | One end-to-end request = one search | `Policy._charge_search` | |
 | Turn: model calls, own searches, reads, discoveries, researched, contact companies, seconds, USD | `Policy` + `config` | 12, 3, 5, 2, 6, 6, 270 s, $0.20 |
+| Free message turns (no search charged yet) | `Policy.budget`, `paid_only` | $0.05, then ≤3 steps toward paid work |
+| Paid tools reserve their worst case and shrink to fit | `Policy.room_usd`, `toolkit._affordable` | $0.045 per discovery call, $0.006 per company researched, $0.03 per contact company |
+| Find contacts button | `api.find_contacts` | 6 best-scored companies |
 | Searches inside one model call | `max_tool_calls` | discovery 3, people 2, strategist 2, agent = turn's remaining |
 | Contact job AI calls | `contacts.py` | 40 per run |
 | Running work reserves budget | `access.spent_today` | $0.10 per running search |
