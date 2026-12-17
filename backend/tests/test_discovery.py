@@ -174,3 +174,27 @@ def test_people_from_web_search_must_appear_on_their_source_page():
     assert [(p["name"], p["evidence"]["third_party"]) for p in people] == [("Jane Doe", False), ("Mary Major", True)]
     assert [r["result"].split(" ")[0] for r in log] == ["Verified", "Verified", "Source", "Not"]
     assert usage["web_searches"] == 1 and people[0]["method"] == "web search"
+
+
+def test_each_web_search_call_is_capped(monkeypatch):
+    """One model call with web search can run many billed searches: every call sets max_tool_calls."""
+    from prospect import config, discovery, strategist
+    client = RoutingClient([cand("Acme Wealth", "acme.com")])
+    discovery.search_companies({**PLAN, "count": 1}, DEFAULT_ICP.criteria, client)
+    assert client.calls and all(c["max_tool_calls"] == config.DISCOVERY_MAX_SEARCHES for c in client.calls)
+
+    seen = []
+
+    class Strategist:
+        responses = SimpleNamespace(parse=lambda **k: seen.append(k) or SimpleNamespace(
+            output=[], usage=SimpleNamespace(input_tokens=1, output_tokens=1),
+            output_parsed=strategist.Turn.model_validate({
+                "action": "ask", "message": "Who do you sell for?", "seller": None, "segments": [], "search": None})))
+    strategist.next_turn("find customers", client=Strategist())
+    assert seen[0]["max_tool_calls"] == config.STRATEGIST_MAX_SEARCHES
+
+    people = []
+    web = SimpleNamespace(responses=SimpleNamespace(parse=lambda **k: people.append(k) or SimpleNamespace(
+        output=[], usage=SimpleNamespace(input_tokens=1, output_tokens=1), output_parsed=SimpleNamespace(people=[]))))
+    discovery.find_people_on_web({"domain": "acme.com", "name": "Acme"}, ["CEO"], web, fetchers())
+    assert people[0]["max_tool_calls"] == config.PEOPLE_MAX_SEARCHES

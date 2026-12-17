@@ -214,7 +214,7 @@ def next_turn(message, history=(), brief=None, client=None, model=None, store=No
         response = client.responses.parse(
             model=model or config.OPENAI_MODEL, instructions=instructions, input=inputs, text_format=Turn,
             tools=[] if last else [READ_TOOL, {"type": "web_search"}], temperature=0.2,
-            **({} if last else {"max_tool_calls": 2}))  # one call can otherwise run many searches
+            **({} if last else {"max_tool_calls": config.STRATEGIST_MAX_SEARCHES}))  # one call can run many searches
         searches = sum(getattr(o, "type", "") == "web_search_call" for o in response.output)
         usage = add_usage(usage, usage_of(response, searches=searches))
         calls = [o for o in response.output if getattr(o, "type", "") == "function_call"]

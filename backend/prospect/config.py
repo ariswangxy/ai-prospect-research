@@ -33,6 +33,10 @@ MAX_DISCOVERED_COMPANIES = int(os.getenv("MAX_DISCOVERED_COMPANIES", "3"))  # ke
 # OpenAI web search: $10 per 1,000 calls; its 8,000 search-content tokens per call are
 # billed as input tokens and already counted in the response's token usage.
 WEB_SEARCH_PRICE_PER_CALL = float(os.getenv("WEB_SEARCH_PRICE_PER_CALL", "0.01"))
+# One model call with web search can run many searches (each billed). Cap them per call.
+DISCOVERY_MAX_SEARCHES = int(os.getenv("DISCOVERY_MAX_SEARCHES", "3"))   # finding companies
+STRATEGIST_MAX_SEARCHES = int(os.getenv("STRATEGIST_MAX_SEARCHES", "2"))  # learning about the seller
+PEOPLE_MAX_SEARCHES = int(os.getenv("PEOPLE_MAX_SEARCHES", "2"))          # one company's decision-makers
 
 # --- Request time limit ------------------------------------------------------
 # Research runs inside the streaming request, so it must finish within the host's
@@ -98,8 +102,6 @@ AGENT_MAX_RESEARCHED = int(os.getenv("AGENT_MAX_RESEARCHED", "6"))      # compan
 AGENT_MAX_SITE_READS = int(os.getenv("AGENT_MAX_SITE_READS", "5"))      # read_website calls per turn
 # Spending ceiling for one turn (USD): past it, no paid tool starts and the agent must reply.
 AGENT_MAX_TURN_USD = float(os.getenv("AGENT_MAX_TURN_USD", "0.20"))
-# Web searches one discovery call may make (OpenAI can run several in one response).
-DISCOVERY_MAX_SEARCHES = int(os.getenv("DISCOVERY_MAX_SEARCHES", "3"))
 # A turn runs inside one streaming request: stop calling tools in time to answer.
 AGENT_TURN_SECONDS = int(os.getenv("AGENT_TURN_SECONDS", str(max(60, MAX_RUN_SECONDS - 25))))
 

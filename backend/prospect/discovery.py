@@ -288,7 +288,8 @@ def find_people_on_web(company, targets, client, fetcher_factory=PoliteFetcher, 
     response = client.responses.parse(
         model=model or config.OPENAI_MODEL, instructions=PEOPLE_INSTRUCTIONS,
         input=f"Organisation: {name} ({company['domain']})\nRoles: {', '.join(targets)}",
-        tools=[{"type": "web_search"}], text_format=_WebPeople, temperature=0)
+        tools=[{"type": "web_search"}], max_tool_calls=config.PEOPLE_MAX_SEARCHES, text_format=_WebPeople,
+        temperature=0)
     searches = sum(1 for o in response.output if getattr(o, "type", "") == "web_search_call")
     parsed = response.output_parsed
     people, log = [], []
