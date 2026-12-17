@@ -166,7 +166,8 @@ def smalltalk(req: SmallTalkRequest, request: Request):
     if not access.has_access(request) and limits.take(store, request, SMALLTALK) is None:
         return {"reply": None, "mode": "local"}  # past the day's AI greetings: the built-in reply
     try:
-        reply, usage = casual_reply(req.message, req.after_research)
+        kind = "invalid" if quick_intent(req.message) == "invalid" else "greeting"
+        reply, usage = casual_reply(req.message, req.after_research, kind=kind)
     except Exception as exc:
         logging.warning("small talk failed: %s", openai_refusal(exc) or type(exc).__name__)
         return {"reply": None, "mode": "local"}

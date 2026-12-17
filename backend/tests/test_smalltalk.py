@@ -51,3 +51,17 @@ def test_model_errors_fall_back_to_the_built_in_reply(monkeypatch):
     monkeypatch.setattr("prospect.access.has_access", lambda request: True)
     monkeypatch.setattr(smalltalk, "OpenAI", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("down")))
     assert client.post("/api/smalltalk", json={"message": "Hi"}).json() == {"reply": None, "mode": "local"}
+
+
+def test_the_model_is_told_what_kind_of_message_it_got(monkeypatch):
+    """'HI' once got 'Hi! I didn't catch that': greeting and noise at once. The server
+    decides which it is, so the model doesn't guess."""
+    monkeypatch.setattr(api.config, "openai_enabled", lambda: True)
+    monkeypatch.setattr("prospect.access.has_access", lambda request: True)
+    fake = FakeClient()
+    monkeypatch.setattr(smalltalk, "OpenAI", lambda *a, **k: fake)
+    for message in ("HI", "asdfgh"):
+        client.post("/api/smalltalk", json={"message": message})
+    greeting, noise = (c["instructions"] for c in fake.calls)
+    assert "sent a greeting" in greeting and "never say you didn't catch it" in greeting
+    assert "can't be understood" in noise and "Don't greet them" in noise

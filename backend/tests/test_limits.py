@@ -104,7 +104,7 @@ def test_a_failed_ai_call_gives_the_message_back(public, monkeypatch):
 def test_greetings_fall_back_to_the_built_in_reply_past_their_limit(public, monkeypatch):
     me = public()
     monkeypatch.setattr(api.config, "PUBLIC_DAILY_SMALLTALK", 2)
-    monkeypatch.setattr(api, "casual_reply", lambda *a: ("Hi!", {"calls": 1, "cost_usd": 0.0001}))
+    monkeypatch.setattr(api, "casual_reply", lambda *a, **k: ("Hi!", {"calls": 1, "cost_usd": 0.0001}))
     modes = [client.post("/api/smalltalk", json={"message": "hi"}, headers=me).json()["mode"] for _ in range(3)]
     assert modes == ["agent", "agent", "local"]
 
