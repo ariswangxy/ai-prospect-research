@@ -1,0 +1,391 @@
+"""The research agent's tools: thin wrappers around the existing pipeline.
+
+Each tool is a plain function run(ctx, args) -> dict, described to the model by a JSON
+schema. Tools do the work and report facts; they never decide what to do next. The
+policy (prospect/policy.py) has already approved the call when a tool runs.
+
+    read_website        prospect.website            the seller's pages
+    save_seller         state                       what the seller offers, with sources
+    set_target          prospect.icp.build_icp      segment + weighted criteria
+    discover_companies  discovery.search_companies + confirm_candidates
+    research_companies  research.Researcher         scrape -> enrich (quotes checked) -> score
+    find_contacts       contacts.ContactResearcher  team pages, web, persona ranking, emails
+    query_results       tools.filter_prospects / explain_score
+
+Results go into a run (the results table) so the existing views, exports and caches work
+unchanged. A run belongs to one set of criteria: new criteria start a new run.
+"""
+
+import json
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
+from typing import Callable
+
+from prospect import config
+from prospect.discovery import add_usage, confirm_candidates, same_org, search_companies
+from prospect.enrichment import _normalize
+from prospect.icp import ICP, build_icp
+from prospect.research import TooManyCompanies, prepare_companies, run_view
+from prospect.safety import check_public_url, domain_of, normalize_url
+from prospect.scraper import PoliteFetcher, scrape_company
+from prospect.state import remember
+from prospect.tools import explain_score, filter_prospects
+from prospect.website import page_texts, read_website
+
+
+@dataclass
+class ToolContext:
+    store: object
+    session: dict
+    policy: object
+    client: object                      # OpenAI client for the tools' own model calls
+    researcher: object
+    contacts: object
+    emit: Callable = lambda text: None  # progress line shown in the chat
+    fetcher_factory: Callable = PoliteFetcher
+    url_check: Callable = check_public_url
+    scrape: Callable = scrape_company
+    changed: set = field(default_factory=set)  # parts of the session a tool changed
+    trace: list = field(default_factory=list)  # every tool call this turn: {tool, args, refused | error}
+
+
+def _short(url):
+    return normalize_url(url or "").split("://", 1)[-1].removeprefix("www.").rstrip("/")
+
+
+def _nullable(schema):
+    return {**schema, "type": [schema["type"], "null"]}
+
+
+def _obj(properties):
+    return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
+
+
+_S, _I = {"type": "string"}, {"type": "integer"}
+_FITS = {"type": "array", "items": {"type": "string", "enum": ["High", "Medium", "Low", "Needs review"]}}
+
+# ---------------------------------------------------------------------------
+# read_website
+# ---------------------------------------------------------------------------
+
+def read_website_tool(ctx, args):
+    url = args["url"]
+    ctx.emit(f"Reading {_short(url)}")
+    result = read_website(url, ctx.store, scrape=ctx.scrape, fetcher_factory=ctx.fetcher_factory)
+    remember(ctx.session, "pages_read", [p["url"] for p in result.get("pages", [])] +
+             ([result["url"]] if result.get("text") else []))
+    return result
+
+
+# ---------------------------------------------------------------------------
+# save_seller
+# ---------------------------------------------------------------------------
+
+def save_seller(ctx, args):
+    """Keep only facts whose source the agent actually saw this session. A fact is
+    'verified' when its quote is on a page it read; otherwise it rests on a search result."""
+    read, seen = ctx.session["pages_read"], ctx.session["sources"]
+    facts, rejected = [], []
+    for fact in args.get("facts") or []:
+        src = normalize_url(fact.get("source_url") or "")
+        from_page = any(src.rstrip("/") == normalize_url(u).rstrip("/") for u in read)
+        from_search = any(src.rstrip("/") == normalize_url(u).rstrip("/") for u in seen)
+        if not (from_page or from_search):
+            rejected.append({"text": fact.get("text"), "reason": "Source not read or found in this conversation"})
+            continue
+        quote = _normalize(fact.get("quote") or "")
+        verified = bool(quote) and from_page and any(quote in _normalize(t) for t in page_texts(src, ctx.store))
+        facts.append({"text": fact["text"], "source_url": src, "verified": verified})
+    if not facts:
+        return {"error": "No fact had a source seen in this conversation. Read the website or search first.",
+                "rejected": rejected}
+    website = normalize_url(args.get("website") or "") or None
+    ctx.session["seller"] = {"company": args["company"].strip(), "website": website,
+                             "summary": args.get("summary") or "", "facts": facts}
+    ctx.changed.add("seller")
+    return {"saved": ctx.session["seller"], "rejected": rejected}
+
+
+# ---------------------------------------------------------------------------
+# set_target
+# ---------------------------------------------------------------------------
+
+def set_target(ctx, args):
+    segment = args["segment"].strip()
+    location = (args.get("location") or "").strip() or None
+    summary = segment + (f" in {location}" if location and location.lower() not in segment.lower() else "")
+    icp = build_icp(summary, [(c["label"], c.get("description") or "", c.get("weight") or 10)
+                              for c in args.get("criteria") or []])
+    target = {"segment": segment, "location": location, "exclude": (args.get("exclude") or "").strip() or None,
+              "why": args.get("why") or ""}
+    session = ctx.session
+    if session.get("icp") != icp.model_dump() or session.get("target") != target:
+        session["run_id"] = None  # new criteria: the next companies go into a new results table
+    session["icp"], session["target"] = icp.model_dump(), target
+    session["assumptions"] = [a for a in args.get("assumptions") or [] if a.strip()][:6]
+    ctx.changed.update({"target", "icp"})
+    return {"icp": icp.model_dump(), "next": "discover_companies, or research_companies for websites the user gave"}
+
+
+# ---------------------------------------------------------------------------
+# The results table (a run)
+# ---------------------------------------------------------------------------
+
+def _run(ctx):
+    """The current run, created for the current criteria when there is none."""
+    session = ctx.session
+    if session.get("run_id") and ctx.store.get_run(session["run_id"]):
+        return session["run_id"]
+    icp = ICP.model_validate(session["icp"])
+    seller = session.get("seller") or {}
+    prompt = (f"{seller['company']}: {seller.get('summary') or ''} " if seller.get("company") else "") + \
+        f"Looking for {icp.summary}."
+    run_id = ctx.store.create_run(prompt.strip(), icp, [], source="agent")
+    ctx.store.set_run_state(run_id, "done")  # nothing to do until companies are added
+    ctx.store.put_meta(f"run:{run_id}", {
+        "mode": "agent", "plan": session.get("target"), "started_at": time.time(), "finished_at": None,
+        "active_since": time.time(), "steps": [], "candidates": [], "sources": [], "error": None,
+        "usage": {"planning": {}, "search": {}}})
+    session["run_id"] = run_id
+    session["runs"].append(run_id)
+    ctx.changed.add("run")
+    return run_id
+
+
+def _session_domains(ctx):
+    domains = set()
+    for run_id in ctx.session["runs"]:
+        run = ctx.store.get_run(run_id)
+        domains |= {c["domain"] for c in (run or {}).get("companies", [])}
+    return domains
+
+
+# ---------------------------------------------------------------------------
+# discover_companies
+# ---------------------------------------------------------------------------
+
+def discover_companies(ctx, args):
+    session, target = ctx.session, ctx.session["target"]
+    icp = ICP.model_validate(session["icp"])
+    seller_site = domain_of(normalize_url((session.get("seller") or {}).get("website") or ""))
+    count = max(1, min(args.get("count") or config.MAX_DISCOVERED_COMPANIES, config.MAX_DISCOVERED_COMPANIES,
+                       ctx.policy.research_room()))
+    plan = {"segment": icp.summary, "search_query": args.get("search_query") or icp.summary,
+            "exclude": target.get("exclude"), "count": count, "exclude_domains": [seller_site] if seller_site else []}
+    ctx.emit(f"Searching the web for {icp.summary}")
+    candidates, sources, usage = search_companies(plan, icp.criteria, ctx.client)
+    remember(session, "sources", sources)
+    ctx.emit(f"Checking {len(candidates)} candidate websites")
+    run_id = _run(ctx)
+    companies, log, check_usage = confirm_candidates(
+        candidates, plan, ctx.client, ctx.fetcher_factory, ctx.url_check, skip_domains=_session_domains(ctx),
+        on_result=lambda e: e["result"] == "Verified" and ctx.emit(f"Confirmed {_short(e['website'])}"))
+    usage = add_usage(dict(usage), check_usage)
+    ctx.policy.record(usage)  # stored with the run below, which the daily cap reads
+    meta = ctx.store.get_meta(f"run:{run_id}")
+    meta["candidates"] += log
+    meta["sources"] = (meta["sources"] + [s for s in sources if s not in meta["sources"]])[:40]
+    meta["usage"]["search"] = add_usage(dict(meta["usage"].get("search") or {}), usage)
+    ctx.store.put_meta(f"run:{run_id}", meta)
+    ctx.policy.found = len(companies)
+    if companies:
+        ctx.store.add_companies(run_id, companies)
+        ctx.changed.add("run")
+    return {
+        "found": [{"name": c["discovery"]["name"], "domain": c["domain"], "why": c["discovery"]["why"],
+                   "found_on": c["discovery"]["found_on"]} for c in companies],
+        "rejected": [{"name": e["name"], "website": e["website"], "reason": e["result"]}
+                     for e in log if e["result"] != "Verified"],
+        "next": "research_companies to qualify them" if companies else
+                "Nothing checked out: try a different search_query once, or tell the user.",
+    }
+
+
+# ---------------------------------------------------------------------------
+# research_companies
+# ---------------------------------------------------------------------------
+
+def research_companies(ctx, args):
+    session = ctx.session
+    icp = ICP.model_validate(session["icp"])
+    run_id = _run(ctx)
+    room = ctx.policy.research_room()
+    websites = [w for w in args.get("websites") or [] if w.strip()]
+    if websites:
+        try:
+            given = prepare_companies(websites, url_check=ctx.url_check)
+        except (TooManyCompanies, ValueError) as exc:
+            return {"error": str(exc)}
+        have = {c["domain"] for c in ctx.store.get_run(run_id)["companies"]}
+        fresh = [c for c in given if not any(same_org(c["domain"], d) for d in have)]
+        if fresh:
+            ctx.store.add_companies(run_id, fresh)
+            ctx.changed.add("run")
+    run = ctx.store.get_run(run_id)
+    queued = [c for c in run["companies"] if c["status"] == "queued"][:room]
+    if not queued:
+        return {"error": "Nothing new to research: give websites, or discover companies first."}
+
+    meta = ctx.store.get_meta(f"run:{run_id}")
+    ctx.store.put_meta(f"run:{run_id}", {**meta, "active_since": time.time(), "finished_at": None})
+    ctx.store.set_run_state(run_id, "running")
+    before = (run.get("usage") or {}).get("cost_usd", 0)
+    ctx.emit(f"Researching {len(queued)} {'company' if len(queued) == 1 else 'companies'}")
+    try:
+        with ThreadPoolExecutor(max_workers=config.PARALLEL_COMPANIES) as pool:
+            jobs = {pool.submit(ctx.researcher._research_one, run_id, c, icp, ctx.client): c for c in queued}
+            for job in as_completed(jobs):
+                job.result()
+                ctx.emit(f"Researched {jobs[job]['domain']}")
+    finally:
+        ctx.store.set_run_state(run_id, "done")
+        meta = ctx.store.get_meta(f"run:{run_id}")
+        ctx.store.put_meta(f"run:{run_id}", {**meta, "finished_at": time.time()})
+    ctx.policy.researched(len(queued))
+    run = ctx.store.get_run(run_id)
+    ctx.policy.record({"cost_usd": round((run.get("usage") or {}).get("cost_usd", 0) - before, 6)})
+    ctx.changed.add("run")
+    view = run_view(run, ctx.store)
+    done = {c["domain"] for c in queued}
+    return {"results": [_result(c) for c in view["companies"] if c["domain"] in done],
+            "table": view["summary"]}
+
+
+def _result(c):
+    """What the agent may say about one company: score, fit and the quoted evidence."""
+    if c.get("status") == "failed":
+        return {"domain": c["domain"], "status": "failed", "error": c.get("error")}
+    confirmed = [{"criterion": b["label"], "quote": b["quote"], "source_url": b["source_url"]}
+                 for b in c.get("breakdown", []) if b["status"] == "confirmed"]
+    return {"name": c.get("name"), "domain": c["domain"], "fit": c["fit"], "score": c["score"],
+            "coverage": c.get("coverage"), "confirmed": confirmed[:4],
+            "not_found": [b["label"] for b in c.get("breakdown", []) if b["status"] == "unknown"],
+            "ruled_out": [b["label"] for b in c.get("breakdown", []) if b["status"] == "rejected"],
+            "industry": (c.get("profile") or {}).get("industry")}
+
+
+# ---------------------------------------------------------------------------
+# find_contacts
+# ---------------------------------------------------------------------------
+
+def find_contacts(ctx, args):
+    run_id = ctx.session["run_id"]
+    view = run_view(ctx.store.get_run(run_id), ctx.store)
+    fits = args.get("fit") or ["High"]
+    domains = [c["domain"] for c in view["companies"] if c["status"] == "done" and c["fit"] in fits]
+    if not domains:
+        return {"error": f"No researched companies with fit {', '.join(fits)}."}
+    roles = [r.strip() for r in args.get("roles") or [] if r.strip()][:5]
+    if not roles:
+        return {"error": "Name the roles to look for."}
+    previous = ctx.store.get_contact_job(run_id)
+    if previous and previous.get("state") == "running":
+        return {"error": "Already finding contacts for these results."}
+    ctx.emit(f"Finding {', '.join(roles)} at {len(domains)} {'company' if len(domains) == 1 else 'companies'}")
+    job, work = ctx.contacts.begin(view, ", ".join(roles), domains, search_web=True)
+    work()
+    job = ctx.store.get_contact_job(run_id)
+    u = job["usage"]
+    ctx.policy.record({"calls": u.get("ai_calls", 0), "web_searches": u.get("web_searches", 0),
+                       "cost_usd": round(u.get("cost_usd", 0) + u.get("email_cost_usd", 0), 6)})
+    ctx.changed.add("run")
+    contacts = run_view(ctx.store.get_run(run_id), ctx.store)["contacts"]
+    return {"contacts": [{"company": c["company"], "name": c["name"], "title": c["title"],
+                          "fit": c.get("persona_fit"), "email": c.get("email"), "email_status": c.get("email_status"),
+                          "source_url": c.get("source_url")} for c in contacts][:30],
+            "summary": job.get("summary"),
+            "note": "Emails are only ever published addresses; none are guessed."}
+
+
+# ---------------------------------------------------------------------------
+# query_results
+# ---------------------------------------------------------------------------
+
+def query_results(ctx, args):
+    view = run_view(ctx.store.get_run(ctx.session["run_id"]), ctx.store)
+    if args.get("company"):
+        return explain_score(view["companies"], args["company"])
+    return filter_prospects(view["companies"], fit=args.get("fit") or None, min_score=args.get("min_score"))
+
+
+# ---------------------------------------------------------------------------
+# Registry
+# ---------------------------------------------------------------------------
+
+TOOLS = {
+    "read_website": (read_website_tool,
+        "Read a website: a domain gives its main pages and a list of its other pages, a page URL gives that "
+        "page. Only for the seller's own site or a site the user wrote.",
+        _obj({"url": {**_S, "description": "Domain or page URL"}})),
+    "save_seller": (save_seller,
+        "Record what the seller (the company the user sells for) offers, from pages you read or search "
+        "results you saw in this conversation. Each fact cites its source; quote the page when you can.",
+        _obj({"company": {**_S, "description": "The seller's name as the user gave it"},
+              "website": _nullable({**_S, "description": "The seller's own domain"}),
+              "summary": {**_S, "description": "What it sells and to whom, one or two sentences"},
+              "facts": {"type": "array", "items": _obj({
+                  "text": {**_S, "description": "One fact about the offering"},
+                  "source_url": {**_S, "description": "The page or search result it comes from"},
+                  "quote": _nullable({**_S, "description": "Exact words from that page, if it was read"})})}})),
+    "set_target": (set_target,
+        "Choose whom to look for: one concrete kind of organisation, and 2-6 weighted criteria that its own "
+        "website can confirm. Replaces the current target; new criteria start a new results table.",
+        _obj({"seller": _nullable({**_S, "description": "The company the user sells for or works at, if they "
+                                                      "named one ('for X', 'at X', 'X.com'); null only if they "
+                                                      "just described what they sell"}),
+              "segment": {**_S, "description": "One kind of organisation, findable by web search, with what "
+                                              "makes it need the offering"},
+              "location": _nullable({**_S, "description": "Only if the user gave one"}),
+              "exclude": _nullable({**_S, "description": "Kinds that look similar but aren't buyers, "
+                                                       "e.g. the seller's competitors"}),
+              "why": {**_S, "description": "Why they'd buy: your inference, from the seller's facts"},
+              "criteria": {"type": "array", "items": _obj({
+                  "label": {**_S, "description": "2-5 words"},
+                  "description": {**_S, "description": "What the company's own website must plainly state to "
+                                                       "confirm it: a product, service, customer type, technology "
+                                                       "or place. Never a vague quality like innovation or growth"},
+                  "weight": {**_I, "description": "Relative importance, 5-60"}})},
+              "assumptions": {"type": "array", "items": _S,
+                              "description": "What you assumed instead of asking"}})),
+    "discover_companies": (discover_companies,
+        "Find real organisations matching the current target on the web and confirm their official websites. "
+        "Adds them to the results table, unresearched.",
+        _obj({"search_query": {**_S, "description": "A web search that finds such organisations"},
+              "count": _nullable({**_I, "description": f"How many, up to {config.MAX_DISCOVERED_COMPANIES}"})})),
+    "research_companies": (research_companies,
+        "Research and score companies against the current criteria, with quotes from their websites. "
+        "websites: sites the user gave; leave empty to research the companies discover_companies found.",
+        _obj({"websites": {"type": "array", "items": _S}})),
+    "find_contacts": (find_contacts,
+        "Find decision-makers at researched companies, from their own sites and public web pages, with "
+        "published work emails only. Only when the user asked for people or contacts.",
+        _obj({"roles": {"type": "array", "items": _S, "description": "Job titles to look for"},
+              "fit": _nullable({**_FITS, "description": "Which companies, by fit; default High"}),
+              "requested_by_user": {**_S, "description": "The user's own words asking for contacts"}})),
+    "query_results": (query_results,
+        "Look at the results table: filter by fit or score, or explain one company's score.",
+        _obj({"fit": _nullable(_FITS), "min_score": _nullable(_I),
+              "company": _nullable({**_S, "description": "Name or domain to explain"})})),
+}
+
+
+def specs():
+    """Function tool definitions for the Responses API."""
+    return [{"type": "function", "name": name, "description": desc, "parameters": params, "strict": True}
+            for name, (_, desc, params) in TOOLS.items()]
+
+
+def run_tool(ctx, name, args):
+    """Run an approved tool. Errors come back as {"error": ...}, never as exceptions."""
+    try:
+        return TOOLS[name][0](ctx, args)
+    except Exception as exc:
+        from prospect.access import describe_error
+        return {"error": describe_error(exc)}
+
+
+def dumps(result, limit=12000):
+    """Tool output for the model, trimmed so one big page can't flood the context."""
+    text = json.dumps(result, ensure_ascii=False, default=str)
+    return text if len(text) <= limit else text[:limit] + "…(truncated)"

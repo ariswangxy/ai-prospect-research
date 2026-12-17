@@ -45,7 +45,7 @@ def usage_of(response, searches=0):
     u = response.usage
     fee = searches * config.WEB_SEARCH_PRICE_PER_CALL
     return {"calls": 1, "web_searches": searches, "input_tokens": u.input_tokens, "output_tokens": u.output_tokens,
-            "cost_usd": round(estimate_cost(u.input_tokens, u.output_tokens) + fee, 6)}
+            "cost_usd": round(estimate_cost(u.input_tokens, u.output_tokens, getattr(response, "model", None)) + fee, 6)}
 
 
 def add_usage(total, part):
@@ -128,7 +128,7 @@ def _search_once(plan, criteria, wanted, exclude, client, model):
     response = client.responses.parse(
         model=model or config.OPENAI_MODEL, instructions=SEARCH_INSTRUCTIONS, input=request,
         tools=[{"type": "web_search"}], include=["web_search_call.action.sources"],
-        text_format=_Candidates, temperature=0)
+        max_tool_calls=config.DISCOVERY_MAX_SEARCHES, text_format=_Candidates, temperature=0)
     calls = [o for o in response.output if getattr(o, "type", "") == "web_search_call"]
     sources = []
     for call in calls:
@@ -212,6 +212,45 @@ def verify_candidate(candidate, fetcher_factory=PoliteFetcher, url_check=check_p
         "city": candidate.get("city"), "via": "web search",
     }
     return company, "Verified"
+
+
+def same_org(a, b):
+    """One domain is the other or a subdomain of it: platform.acme.ai and acme.ai."""
+    return bool(a and b) and (a == b or a.endswith("." + b) or b.endswith("." + a))
+
+
+def confirm_candidates(candidates, plan, client, fetcher_factory=PoliteFetcher, url_check=check_public_url,
+                       skip_domains=(), on_result=None):
+    """Confirm search candidates until plan["count"] companies check out. Look-alikes of
+    plan["exclude"] are dropped (by the search, then from each homepage); so are the
+    seller's own site (plan["exclude_domains"]) and skip_domains, e.g. companies already
+    researched. on_result(entry) is called as each candidate is decided.
+    Returns (companies, log, usage of the homepage checks)."""
+    companies, log, seen, usage = [], [], set(), {}
+    own = [d for d in plan.get("exclude_domains") or [] if d]
+    check = lookalike_check(plan["exclude"], client, usage=usage) if plan.get("exclude") else None
+    for cand in candidates:
+        if len(companies) >= plan["count"]:
+            break
+        entry = {"name": cand["name"], "website": cand.get("official_website"), "found_on": cand.get("found_on")}
+        if cand.get("excluded"):  # a look-alike, e.g. a competitor of the seller: not a buyer
+            entry["result"] = f"Excluded: {cand.get('kind') or 'not a buyer'}"
+        else:
+            company, reason = verify_candidate(cand, fetcher_factory, url_check, check=check)
+            if company and company["domain"] in seen:
+                company, reason = None, "Duplicate"
+            elif company and any(same_org(company["domain"], d) for d in own):
+                company, reason = None, "This is your own company"
+            elif company and any(same_org(company["domain"], d) for d in skip_domains):
+                company, reason = None, "Already researched"
+            entry["result"] = reason
+            if company:
+                seen.add(company["domain"])
+                companies.append(company)
+        log.append(entry)
+        if on_result:
+            on_result(entry)
+    return companies, log, usage
 
 
 # ---------------------------------------------------------------------------
@@ -347,26 +386,8 @@ class Discoverer:
             self.store.put_meta(f"run:{run_id}", meta)
 
             self._step(run_id, 1, "active")
-            companies, log, seen = [], [], set()
-            check_usage = {}
-            check = lookalike_check(plan["exclude"], client, usage=check_usage) if plan.get("exclude") else None
-            for cand in candidates:
-                if len(companies) >= plan["count"]:
-                    break
-                if cand.get("excluded"):  # a look-alike, e.g. a competitor of the seller: not a buyer
-                    log.append({"name": cand["name"], "website": cand.get("official_website"),
-                                "found_on": cand.get("found_on"), "result": f"Excluded: {cand.get('kind') or 'not a buyer'}"})
-                    continue
-                company, reason = verify_candidate(cand, self.fetcher_factory, self.url_check, check=check)
-                if company and company["domain"] in seen:
-                    company, reason = None, "Duplicate"
-                elif company and company["domain"] in plan.get("exclude_domains", []):
-                    company, reason = None, "This is your own company"
-                log.append({"name": cand["name"], "website": cand.get("official_website"),
-                            "found_on": cand.get("found_on"), "result": reason})
-                if company:
-                    seen.add(company["domain"])
-                    companies.append(company)
+            companies, log, check_usage = confirm_candidates(candidates, plan, client, self.fetcher_factory,
+                                                             self.url_check)
             meta = self._step(run_id, 1, "done" if companies else "failed", candidates=log)
             if check_usage:  # homepage checks count with the search
                 meta["usage"]["search"] = add_usage(dict(meta["usage"]["search"]), check_usage)

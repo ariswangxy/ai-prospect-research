@@ -1,0 +1,258 @@
+"""Business rules and cost control for one agent turn. No LLM here.
+
+The agent decides what to do; this module decides what it may do. Every tool call is
+checked here first, and a refusal goes back to the agent as the tool's result, so it
+can explain or try something else. The rules don't depend on the model behaving.
+
+Charging (visitor allowances, prospect/limits.py):
+  - a turn costs one message;
+  - the first paid tool in a turn (discover_companies, research_companies, find_contacts)
+    costs one search instead: the message is given back, and the rest of that turn's
+    paid tools are covered, so one end-to-end request is one search;
+  - code holders aren't limited (allowance=None).
+
+Spending: every model call and tool reports its usage through record(). The agent's own
+calls go to the daily ledger (kind "agent"); tool costs are already stored with the run
+they belong to, so they only add to the turn's totals here. The daily cap
+(access.spent_today, everything since midnight UTC) is checked before each paid tool.
+
+Per turn: model calls, the agent's own web searches, website reads, discoveries and
+companies researched are capped, and no paid tool starts after the turn's time limit or
+once the turn has spent AGENT_MAX_TURN_USD. Built-in web search is capped inside each model
+call too (max_tool_calls), since one call can otherwise run many searches.
+The agent's own web search is only for the seller: never for finding or judging prospects.
+"""
+
+import re
+import time
+
+from prospect import config
+from prospect.access import OVER_BUDGET, record_spend, spent_today
+from prospect.discovery import add_usage, same_org
+from prospect.limits import MESSAGE, SEARCH, message as limit_message
+from prospect.safety import domain_of, normalize_url
+from prospect.state import user_texts
+from prospect.website import company_named, mentioned_domains, name_matches, said
+
+PAID = {"discover_companies", "research_companies", "find_contacts"}
+_ASKS_PERMISSION = re.compile(r"\b(would you like me to|do you want me to|shall i|should i (proceed|go ahead|continue)|"
+                              r"want me to (proceed|go ahead|continue|start)|let me know if you('d| would) like me to)\b",
+                              re.I)
+FREE = {"read_website", "save_seller", "set_target", "query_results"}
+
+
+def _echoes(quote, texts):
+    """The quote is the user's request, give or take a few words: at least 70% of its words
+    (3+ letters) are in what they wrote."""
+    words = [w for w in re.findall(r"[a-z0-9]+", (quote or "").lower()) if len(w) > 2]
+    if not words:
+        return False
+    if said(quote, texts):
+        return True
+    written = set(re.findall(r"[a-z0-9]+", " ".join(texts).lower()))
+    return sum(w in written for w in words) >= 0.7 * len(words)
+
+
+class LimitReached(Exception):
+    """The visitor has no messages left today. str(exc) is the message to show."""
+
+
+class Policy:
+    def __init__(self, store, session, allowance=None, clock=time.monotonic, spent=None):
+        """allowance(kind) -> refund function, or None when none are left; None for
+        code holders (unlimited). spent() -> today's spend in USD (default: from the store)."""
+        self.store, self.session, self.allowance, self.clock = store, session, allowance, clock
+        self.spent = spent or (lambda: spent_today(store))
+        self.started = clock()
+        self.usage = {}
+        self.counts = {"steps": 0, "web_searches": 0, "reads": 0, "discoveries": 0, "researched": 0}
+        self.charged = None  # MESSAGE or SEARCH once the turn is paid for
+        self.targeted = False  # set_target was called this turn
+        self.used = []         # tools allowed this turn, in order
+        self.found = None      # companies the last discover_companies confirmed
+        self.reviews = 0       # review() sends the agent back at most twice per turn
+        self.setbacks = 0      # tool calls refused or failed this turn: a question may then be fair
+        self._refund = lambda: None
+
+    # --- charging -------------------------------------------------------------
+    def begin(self):
+        """Take one message for this turn. Raises LimitReached when none are left."""
+        if self.allowance is None:
+            self.charged = MESSAGE
+            return
+        refund = self.allowance(MESSAGE)
+        if refund is None:
+            raise LimitReached(limit_message(MESSAGE))
+        self.charged, self._refund = MESSAGE, refund
+
+    def failed(self):
+        """The turn broke before any paid work: give the message back."""
+        if self.charged == MESSAGE:
+            self._refund()
+            self.charged = None
+
+    def _charge_search(self):
+        """The first paid tool of the turn: one search instead of the message."""
+        if self.charged == SEARCH:
+            return None
+        if self.allowance is not None:
+            refund = self.allowance(SEARCH)
+            if refund is None:
+                return limit_message(SEARCH)
+            self._refund()  # the message is covered by the search
+            self._refund = refund
+        self.charged = SEARCH
+        return None
+
+    # --- limits -----------------------------------------------------------------
+    def time_left(self):
+        return config.AGENT_TURN_SECONDS - (self.clock() - self.started)
+
+    def may_call_model(self):
+        return self.counts["steps"] < config.AGENT_MAX_STEPS
+
+    def over_turn_budget(self):
+        return self.usage.get("cost_usd", 0) >= config.AGENT_MAX_TURN_USD
+
+    def searches_left(self):
+        return max(0, config.AGENT_MAX_WEB_SEARCHES - self.counts["web_searches"])
+
+    def may_search_web(self):
+        """The agent's own web search is for learning about the seller. Once the seller is saved
+        or a target is set, prospects come only from discover_companies and research_companies,
+        so the agent can't find or judge companies outside the pipeline that checks them."""
+        return (self.searches_left() > 0 and self.time_left() > 0 and not self.over_turn_budget()
+                and not self.session.get("seller") and not self.targeted)
+
+    def check(self, tool, args):
+        """None if the call may go ahead (and is paid for), else the reason it may not."""
+        if tool not in PAID | FREE:
+            return f"Unknown tool {tool}."
+        if self.time_left() <= 0:
+            return "Out of time for this turn: report what's done so far."
+        reason = getattr(self, f"_check_{tool}")(args)
+        if reason is None and tool in PAID:
+            if self.spent() >= config.MAX_DAILY_SPEND_USD:
+                return OVER_BUDGET
+            if self.over_turn_budget():
+                return "This message's budget is used up: report what's done so far."
+            reason = self._charge_search()
+        if reason is None:
+            self.targeted = self.targeted or tool == "set_target"
+            self.used.append(tool)
+            key = {"read_website": "reads", "discover_companies": "discoveries"}.get(tool)
+            if key:
+                self.counts[key] += 1
+        return reason
+
+    def _check_read_website(self, args):
+        if self.counts["reads"] >= config.AGENT_MAX_SITE_READS:
+            return "Enough reading for this turn."
+        domain = domain_of(normalize_url(args.get("url") or ""))
+        if not domain:
+            return "Not a website address."
+        texts = user_texts(self.session)
+        seller_site = domain_of(normalize_url((self.session.get("seller") or {}).get("website") or ""))
+        allowed = {d for d in mentioned_domains(texts)} | ({seller_site} if seller_site else set())
+        if any(same_org(domain, d) for d in allowed) or name_matches(domain, texts):
+            return None
+        return ("Only the seller's own website, or a website the user wrote, can be read: one whose name "
+                "matches a company they named. Prospects are read by research_companies. "
+                "Use web_search to learn about the company instead.")
+
+    def _check_save_seller(self, args):
+        texts = user_texts(self.session)
+        site = domain_of(normalize_url(args.get("website") or ""))
+        if company_named(args.get("company"), texts) or (site and (
+                any(same_org(site, d) for d in mentioned_domains(texts)) or name_matches(site, texts))):
+            return None
+        return ("The seller must be a company the user named. Don't pick a seller for them: ask whom they "
+                "sell for, or search without a seller.")
+
+    def _check_set_target(self, args):
+        named = (args.get("seller") or "").strip()
+        known = (self.session.get("seller") or {}).get("company") or ""
+        if named and not (known and (company_named(named, [known]) or company_named(known, [named]))):
+            return (f"{named} isn't saved yet. Call save_seller now with what the pages you read or the search "
+                    f"results say {named} offers, citing them (read its website or search first if you haven't), "
+                    "then call set_target again.")
+        if not (args.get("segment") or "").strip():
+            return "Name one kind of organisation to look for."
+        if not args.get("criteria"):
+            return "Give 2 to 6 criteria."
+        return None
+
+    def _check_query_results(self, args):
+        return None if self.session.get("run_id") else "There are no results yet."
+
+    def _check_discover_companies(self, args):
+        if not self.session.get("icp") or not self.session.get("target"):
+            return "Call set_target first: discovery needs a segment and criteria."
+        if self.counts["discoveries"] >= config.AGENT_MAX_DISCOVERIES:
+            return "No more discovery this turn: report what was found, and offer to search again."
+        if self.counts["researched"] >= config.AGENT_MAX_RESEARCHED:
+            return "Enough companies for this turn: report what was found."
+        return None
+
+    def _check_research_companies(self, args):
+        if not self.session.get("icp"):
+            return "Call set_target first: research needs criteria to score against."
+        if self.counts["researched"] >= config.AGENT_MAX_RESEARCHED:
+            return f"Up to {config.AGENT_MAX_RESEARCHED} companies are researched per message: report these first."
+        return None
+
+    def _check_find_contacts(self, args):
+        if not _echoes(args.get("requested_by_user"), user_texts(self.session)[-3:]):
+            return ("Contacts are found only when the user asks for them: requested_by_user must quote "
+                    "their words. Offer it instead.")
+        if not self.session.get("run_id"):
+            return "Research companies first."
+        return None
+
+    # --- the reply ------------------------------------------------------------------
+    def review(self, reply):
+        """A reason to send the agent back to work before its reply goes out, or None.
+        Checks the shape of the turn, never its content: permission questions, and a
+        workflow that stopped between stages. At most twice per turn, so it can't loop."""
+        if self.reviews >= 2 or not self.may_call_model() or self.time_left() <= 0 or self.over_turn_budget():
+            return None
+        used = set(self.used)
+        reason = None
+        if _ASKS_PERMISSION.search(reply) and not self.setbacks:
+            reason = "Don't ask for permission or confirmation: do what the user asked with the tools, then reply."
+        elif used & {"read_website", "save_seller"} and not used & {"set_target", "query_results"} \
+                and not reply.rstrip().endswith("?"):
+            reason = ("You stopped after researching the seller. Continue: set_target, discover_companies, "
+                      "research_companies, then reply with the results.")
+        elif "set_target" in used and not used & {"discover_companies", "research_companies"}:
+            reason = "Continue: discover_companies (or research_companies for websites the user gave), then reply."
+        elif "discover_companies" in used and "research_companies" not in used and self.found:
+            reason = "Continue: research_companies to qualify what discover_companies found, then reply."
+        elif self.found == 0 and self.counts["discoveries"] < config.AGENT_MAX_DISCOVERIES:
+            reason = ("discover_companies confirmed no websites. Try it once more with a different search_query "
+                      "(other words for the same kind of organisation), then research what it finds.")
+        self.reviews += reason is not None
+        return reason
+
+    def researched(self, n):
+        self.counts["researched"] += n
+
+    def research_room(self):
+        return max(0, config.AGENT_MAX_RESEARCHED - self.counts["researched"])
+
+    # --- accounting ---------------------------------------------------------------
+    def model_call(self, usage):
+        """One call of the agent's own model: counted, and added to today's spend."""
+        self.counts["steps"] += 1
+        self.counts["web_searches"] += usage.get("web_searches", 0)
+        self.record(usage, ledger=True)
+
+    def record(self, usage, ledger=False):
+        """Add usage to this turn's totals (and the session's). ledger: spending that isn't
+        stored with a run, so the daily cap must hear about it here."""
+        if not usage:
+            return
+        add_usage(self.usage, usage)
+        self.session["usage"] = add_usage(dict(self.session.get("usage") or {}), usage)
+        if ledger:
+            record_spend(self.store, "agent", usage)

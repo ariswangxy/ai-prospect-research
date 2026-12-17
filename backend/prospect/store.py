@@ -11,6 +11,8 @@ Caches avoid paying twice for the same work:
                     when only the weights change)
   - team_cache:     domain -> people found on its team and profile pages
 Contact results live per run in run_contacts; contact_jobs holds progress.
+Agent conversations (structured state plus messages) live in sessions, one JSON
+document each.
 """
 
 import json
@@ -35,6 +37,7 @@ TABLES = {
     "run_contacts": ("run_id TEXT, id TEXT, domain TEXT, position INTEGER, data TEXT, seq {seq}", "run_id, id"),
     "research_cache": ("domain TEXT, criteria_hash TEXT, created_at {real}, data TEXT", "domain, criteria_hash"),
     "visitor_usage": ("day TEXT, visitor TEXT, kind TEXT, n INTEGER", "day, visitor, kind"),
+    "sessions": ("id TEXT, updated_at {real}, data TEXT", "id"),
 }
 DIALECT = {
     "sqlite": {"real": "REAL", "serial": "INTEGER PRIMARY KEY AUTOINCREMENT", "seq": "INTEGER"},
@@ -235,6 +238,17 @@ class Store:
     def put_meta(self, key, data):
         with self._db() as db:
             db.execute(self._upsert("meta", ("key", "data"), "key"), (key, json.dumps(data)))
+
+    # --- agent conversations (prospect/state.py) ----------------------------
+    def get_session(self, session_id):
+        with self._db() as db:
+            row = db.execute("SELECT data FROM sessions WHERE id = ?", (session_id,)).fetchone()
+        return json.loads(row["data"]) if row else None
+
+    def put_session(self, session):
+        with self._db() as db:
+            db.execute(self._upsert("sessions", ("id", "updated_at", "data"), "id"),
+                       (session["id"], time.time(), json.dumps(session)))
 
     # --- visitor allowances -----------------------------------------------
     def take_allowance(self, day, visitor, kind, limit):

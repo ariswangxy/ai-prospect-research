@@ -73,7 +73,8 @@ def public_open():
 
 def spent_today(store, now=None):
     """Estimated cost of everything since midnight UTC: runs (research, contacts,
-    follow-up questions) plus planning, greetings and persona suggestions. A run or
+    follow-up questions) plus planning, the research agent's own calls, greetings and
+    persona suggestions. A run or
     contact search still under way counts as at least RESERVE_PER_SEARCH_USD."""
     from prospect.discovery import cost_report
     now = now or time.time()
@@ -92,7 +93,7 @@ def spent_today(store, now=None):
     return round(total, 4)
 
 
-LEDGER = ("planning", "smalltalk", "persona")  # spending not tied to a run
+LEDGER = ("planning", "smalltalk", "persona", "agent")  # spending not tied to a run
 
 
 def day_key(kind, now=None):

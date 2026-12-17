@@ -81,5 +81,28 @@ PRICE_PER_1M_INPUT_TOKENS = float(os.getenv("PRICE_PER_1M_INPUT_TOKENS", "0.40")
 PRICE_PER_1M_OUTPUT_TOKENS = float(os.getenv("PRICE_PER_1M_OUTPUT_TOKENS", "1.60"))
 
 
+# Per-model prices (USD per 1M input, output tokens) for models other than the one above.
+# Responses report the model they used, so each call is priced by its own model.
+MODEL_PRICES = {
+    "gpt-4.1": (2.00, 8.00),
+    "gpt-4.1-mini": (PRICE_PER_1M_INPUT_TOKENS, PRICE_PER_1M_OUTPUT_TOKENS),
+}
+
+# --- Research agent (prospect/research_agent.py) -----------------------------
+# The model that plans and calls tools. Tools keep using OPENAI_MODEL.
+AGENT_MODEL = os.getenv("AGENT_MODEL", OPENAI_MODEL)
+AGENT_MAX_STEPS = int(os.getenv("AGENT_MAX_STEPS", "12"))           # model calls per turn
+AGENT_MAX_WEB_SEARCHES = int(os.getenv("AGENT_MAX_WEB_SEARCHES", "3"))  # the agent's own searches per turn
+AGENT_MAX_DISCOVERIES = int(os.getenv("AGENT_MAX_DISCOVERIES", "2"))    # discover_companies calls per turn
+AGENT_MAX_RESEARCHED = int(os.getenv("AGENT_MAX_RESEARCHED", "6"))      # companies researched per turn
+AGENT_MAX_SITE_READS = int(os.getenv("AGENT_MAX_SITE_READS", "5"))      # read_website calls per turn
+# Spending ceiling for one turn (USD): past it, no paid tool starts and the agent must reply.
+AGENT_MAX_TURN_USD = float(os.getenv("AGENT_MAX_TURN_USD", "0.20"))
+# Web searches one discovery call may make (OpenAI can run several in one response).
+DISCOVERY_MAX_SEARCHES = int(os.getenv("DISCOVERY_MAX_SEARCHES", "3"))
+# A turn runs inside one streaming request: stop calling tools in time to answer.
+AGENT_TURN_SECONDS = int(os.getenv("AGENT_TURN_SECONDS", str(max(60, MAX_RUN_SECONDS - 25))))
+
+
 def openai_enabled():
     return bool(os.getenv("OPENAI_API_KEY"))

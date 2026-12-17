@@ -3,6 +3,7 @@
 import hashlib
 import json
 import logging
+import queue
 import threading
 import time
 import uuid
@@ -25,6 +26,10 @@ from prospect.icp import ICP, generate_icp, validate_icp
 from prospect.research import Researcher, TooManyCompanies, load_demo, prepare_companies, run_view
 from prospect.store import Store
 from prospect.tools import export_csv
+from prospect import state as sessions
+from prospect.policy import LimitReached, Policy
+from prospect.research_agent import run_turn
+from prospect.toolkit import ToolContext
 
 app = FastAPI(title="AI Prospect Research")
 store = Store()
@@ -278,6 +283,115 @@ def create_run(req: RunRequest, request: Request):
     run_id = researcher.create(req.prompt, req.icp, companies)
     store.put_meta(key, {"run_id": run_id})
     return stream_run(run_id, lambda: researcher.run(run_id, req.icp, companies))
+
+
+# ---------------------------------------------------------------------------
+# The research agent (prospect/research_agent.py): one endpoint for the whole conversation
+# ---------------------------------------------------------------------------
+
+class AgentChatRequest(BaseModel):
+    message: str
+    session_id: str | None = None
+
+
+GREETING_REPLY = "Hi! Tell me what you sell, or which organisations you'd like to find."
+
+
+def _ndjson(events):
+    return StreamingResponse((json.dumps(e, separators=(",", ":"), default=str) + "\n" for e in events),
+                             media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+@app.post("/api/chat")
+def agent_chat(req: AgentChatRequest, request: Request):
+    """One message to the research agent, streamed as NDJSON events:
+    session, progress {text}, run {view}, message {text}, state {...}, done {usage, seconds},
+    or error {status, detail}. The conversation lives on the server (prospect/state.py)."""
+    text = req.message.strip()[:4000]
+    if not text:
+        raise HTTPException(422, "Write a message.")
+    session = sessions.load(store, req.session_id)
+    history = [m for m in session["messages"] if m["role"] in ("user", "assistant")]
+    if quick_intent(text, awaiting_answer(history)) in NO_ACTION:
+        return _ndjson([{"type": "session", "session_id": session["id"]}, *_casual(text, request, session)])
+    require_live(request)
+    unlimited = access.has_access(request)
+    policy = Policy(store, session, allowance=None if unlimited else (lambda kind: limits.take(store, request, kind)))
+    try:
+        policy.begin()
+    except LimitReached as exc:
+        raise HTTPException(429, str(exc))
+
+    events = queue.Queue()
+    ctx = ToolContext(store=store, session=session, policy=policy, client=OpenAI(), researcher=researcher,
+                      contacts=contact_researcher, emit=lambda t: events.put({"type": "progress", "text": t}))
+    started = time.monotonic()
+
+    def work():
+        try:
+            reply = run_turn(session, text, ctx)
+            events.put({"type": "message", "text": reply})
+        except Exception as exc:
+            logging.exception("agent turn failed")
+            policy.failed()
+            detail = openai_refusal(exc) or "Couldn't finish that. Try again, or rephrase it."
+            events.put({"type": "error", "status": 429 if openai_refusal(exc) else 502, "detail": detail})
+        finally:
+            sessions.save(store, session)
+            events.put(None)
+
+    def stream():
+        yield {"type": "session", "session_id": session["id"]}
+        threading.Thread(target=work, daemon=True).start()
+        last_view = None
+        while True:
+            try:
+                event = events.get(timeout=STREAM_INTERVAL)
+            except queue.Empty:
+                event = "tick"
+            if session.get("run_id"):  # the table fills while the agent works
+                run = store.get_run(session["run_id"])
+                view = run_view(run, store) if run else None
+                # The cost panel's running timer changes every second: not worth a new event.
+                line = json.dumps({**view, "costs": {**view["costs"], "seconds": None}}, default=str) if view else None
+                if line and line != last_view:
+                    last_view = line
+                    yield {"type": "run", "view": view}
+            if event is None:
+                break
+            if event != "tick":
+                yield event
+        yield {"type": "state", **sessions.public_view(session)}
+        yield {"type": "done", "usage": policy.usage, "seconds": round(time.monotonic() - started, 1),
+               "charged": policy.charged}
+
+    return _ndjson(stream())
+
+
+def _casual(text, request, session):
+    """Greetings and noise: a sentence back, never research, charged as small talk."""
+    reply = None
+    if live_status(request, store)[0] and (access.has_access(request) or limits.take(store, request, SMALLTALK)):
+        try:
+            kind = "invalid" if quick_intent(text) == "invalid" else "greeting"
+            reply, usage = casual_reply(text, bool(session.get("run_id")), kind=kind)
+            record_spend(store, "smalltalk", usage)
+        except Exception as exc:
+            logging.warning("small talk failed: %s", openai_refusal(exc) or type(exc).__name__)
+    yield {"type": "message", "text": reply or GREETING_REPLY, "casual": True}
+    yield {"type": "done", "usage": {}, "seconds": 0, "charged": None}
+
+
+@app.get("/api/sessions/{session_id}")
+def get_session(session_id: str):
+    """A conversation with the research agent, to resume it after a reload."""
+    found = store.get_session(session_id)
+    if not found:
+        raise HTTPException(404, "Conversation not found")
+    view = sessions.public_view(found)
+    run = store.get_run(found["run_id"]) if found.get("run_id") else None
+    return {**view, "run": run_view(run, store) if run else None}
 
 
 @app.get("/api/runs/{run_id}")

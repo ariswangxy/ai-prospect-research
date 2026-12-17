@@ -1,0 +1,478 @@
+"""The single research agent: policy, tools, the tool loop and /api/chat. The model is
+faked (a script of tool calls and replies); the tools run the real pipeline against fake
+websites and a fake search. No network."""
+
+import json
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+
+import api
+from prospect import access, config, limits, state, toolkit
+from prospect.contacts import ContactResearcher
+from prospect.limits import MESSAGE, SEARCH
+from prospect.policy import LimitReached, Policy
+from prospect.research import Researcher, run_view
+from prospect.research_agent import run_turn
+from prospect.scraper import ScrapeResult
+from prospect.store import Store
+from prospect.toolkit import ToolContext, specs
+from tests.helpers import PAGES, fake_scrape
+from tests.test_discovery import RoutingClient, cand, fetchers
+
+CRITERIA = [{"label": "Financial advisory firm", "description": "Gives financial advice", "weight": 40},
+            {"label": "Independent firm", "description": "Independently owned", "weight": 30},
+            {"label": "Serves HNW individuals and families", "description": "Wealthy clients", "weight": 30}]
+TARGET = {"seller": None, "segment": "independent financial advisory firms", "location": None, "exclude": None,
+          "why": "they need planning software", "criteria": CRITERIA, "assumptions": ["Location anywhere"]}
+
+
+@pytest.fixture(autouse=True)
+def no_delay(monkeypatch):
+    monkeypatch.setattr("prospect.config.DELAY_BETWEEN_REQUESTS", 0)
+
+
+class Allowances:
+    """Fake visitor allowances: counts what was taken and given back."""
+
+    def __init__(self, search=3, message=10):
+        self.left = {SEARCH: search, MESSAGE: message}
+        self.taken = []
+
+    def __call__(self, kind):
+        if self.left[kind] <= 0:
+            return None
+        self.left[kind] -= 1
+        self.taken.append(kind)
+
+        def refund():
+            self.left[kind] += 1
+            self.taken.remove(kind)
+        return refund
+
+
+def make(tmp_path, said=("I sell planning software",), allowance=None, spent=0.0, candidates=(), **policy_kw):
+    store = Store(tmp_path / "t.db")
+    session = state.new_session()
+    for text in said:
+        state.add_message(session, "user", text)
+    policy = Policy(store, session, allowance=allowance, spent=lambda: spent, **policy_kw)
+    tools_client = RoutingClient(list(candidates))
+    events = []
+    ctx = ToolContext(store=store, session=session, policy=policy, client=tools_client,
+                      researcher=Researcher(store, scrape=fake_scrape),
+                      contacts=ContactResearcher(store, fetcher_factory=fetchers()),
+                      emit=events.append, fetcher_factory=fetchers(), url_check=lambda u: None, scrape=fake_scrape)
+    return ctx, events
+
+
+# ---------------------------------------------------------------------------
+# Policy
+# ---------------------------------------------------------------------------
+
+def test_a_turn_costs_a_message_and_the_first_paid_tool_turns_it_into_one_search(tmp_path):
+    allow = Allowances()
+    ctx, _ = make(tmp_path, allowance=allow)
+    ctx.session["icp"], ctx.session["target"] = {"criteria": []}, {"segment": "x"}
+    ctx.policy.begin()
+    assert allow.taken == [MESSAGE]
+    assert ctx.policy.check("discover_companies", {}) is None
+    assert allow.taken == [SEARCH]  # the message was given back
+    assert ctx.policy.check("research_companies", {}) is None
+    assert allow.taken == [SEARCH] and ctx.policy.charged == SEARCH  # one request, one search
+
+
+def test_out_of_messages_or_searches(tmp_path):
+    ctx, _ = make(tmp_path, allowance=Allowances(message=0))
+    with pytest.raises(LimitReached, match="free messages"):
+        ctx.policy.begin()
+    allow = Allowances(search=0)
+    ctx, _ = make(tmp_path, allowance=allow)
+    ctx.session["icp"], ctx.session["target"] = {"criteria": []}, {"segment": "x"}
+    ctx.policy.begin()
+    assert "free searches" in ctx.policy.check("discover_companies", {})
+    assert allow.taken == [MESSAGE]  # still charged as a message
+
+
+def test_code_holders_are_not_limited_but_the_daily_cap_applies_to_everyone(tmp_path):
+    ctx, _ = make(tmp_path, allowance=None, spent=config.MAX_DAILY_SPEND_USD)
+    ctx.session["icp"], ctx.session["target"] = {"criteria": []}, {"segment": "x"}
+    ctx.policy.begin()
+    assert ctx.policy.check("discover_companies", {}) == access.OVER_BUDGET
+    assert ctx.policy.check("set_target", {"segment": "x", "criteria": [1]}) is None  # free tools still work
+
+
+def test_a_failed_turn_gives_the_message_back(tmp_path):
+    allow = Allowances()
+    ctx, _ = make(tmp_path, allowance=allow)
+    ctx.policy.begin()
+    ctx.policy.failed()
+    assert allow.taken == []
+
+
+def test_reads_only_the_sellers_site(tmp_path):
+    ctx, _ = make(tmp_path, said=["I work at Northwind. Find customers", "also see docs.contoso.io"])
+    check = lambda url: ctx.policy.check("read_website", {"url": url})  # noqa: E731
+    assert check("northwind.ai") is None          # the name they wrote
+    assert check("https://contoso.io/pricing") is None  # a site they wrote (its parent domain)
+    assert "Only the seller's own website" in check("randomprospect.com")
+    ctx.session["seller"] = {"company": "Northwind", "website": "https://platform.northwind.ai"}
+    assert check("northwind.ai/blog") is None
+
+
+def test_the_seller_must_be_a_company_the_user_named(tmp_path):
+    ctx, _ = make(tmp_path, said=["I work at Northwind Labs. Find me potential customers."])
+    assert ctx.policy.check("save_seller", {"company": "Northwind", "website": None}) is None
+    assert "company the user named" in ctx.policy.check("save_seller", {"company": "Fabrikam", "website": None})
+
+
+def test_a_named_seller_is_researched_before_targeting(tmp_path):
+    ctx, _ = make(tmp_path, said=["I work at Northwind. Find me potential customers."])
+    args = {"seller": "Northwind", "segment": "x", "criteria": [1]}
+    assert "Call save_seller now" in ctx.policy.check("set_target", args)
+    ctx.session["seller"] = {"company": "Northwind Labs", "website": None}
+    assert ctx.policy.check("set_target", args) is None
+    assert ctx.policy.check("set_target", {**args, "seller": None}) is None  # no seller named: describe-only
+
+
+def test_contacts_only_when_the_user_asked(tmp_path):
+    ctx, _ = make(tmp_path, said=["Find advisory firms and their CEOs"])
+    ctx.session["run_id"] = "r1"
+    assert "only when the user asks" in ctx.policy.check("find_contacts", {"requested_by_user": "find decision makers"})
+    assert ctx.policy.check("find_contacts", {"requested_by_user": "their CEOs"}) is None
+    assert ctx.policy.check("find_contacts", {"requested_by_user": "find the CEOs of advisory firms"}) is None
+
+
+def test_per_turn_caps_and_time_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "AGENT_MAX_DISCOVERIES", 1)
+    clock = iter([0, 0, 0, 1e6, 1e6]).__next__
+    ctx, _ = make(tmp_path, clock=clock)
+    ctx.session["icp"], ctx.session["target"] = {"criteria": []}, {"segment": "x"}
+    assert ctx.policy.check("discover_companies", {}) is None
+    assert "No more discovery" in ctx.policy.check("discover_companies", {})
+    assert "Out of time" in ctx.policy.check("set_target", {"segment": "x", "criteria": [1]})
+
+
+def test_the_agents_own_web_search_is_only_for_the_seller(tmp_path):
+    ctx, _ = make(tmp_path)
+    assert ctx.policy.may_search_web()
+    ctx.policy.check("set_target", {"segment": "x", "criteria": [1]})
+    assert not ctx.policy.may_search_web()  # prospects come from discover_companies
+    ctx, _ = make(tmp_path)
+    ctx.session["seller"] = {"company": "Seller"}
+    assert not ctx.policy.may_search_web()
+
+
+def test_one_model_call_cant_run_more_searches_than_the_turn_has_left(tmp_path):
+    ctx, _ = make(tmp_path, said=())
+    ctx.policy.counts["web_searches"] = config.AGENT_MAX_WEB_SEARCHES - 1
+    agent = Agent("ok")
+    run_turn(ctx.session, "I work at Northwind", ctx, client=agent)
+    assert agent.calls[0]["max_tool_calls"] == 1
+
+
+def test_a_turn_stops_spending_at_its_ceiling(tmp_path):
+    ctx, _ = make(tmp_path)
+    ctx.session["icp"], ctx.session["target"] = {"criteria": []}, {"segment": "x"}
+    ctx.policy.record({"cost_usd": config.AGENT_MAX_TURN_USD})
+    assert "budget is used up" in ctx.policy.check("discover_companies", {})
+    assert not ctx.policy.may_search_web()
+    agent = Agent("Here's what I have.")
+    run_turn(ctx.session, "more", ctx, client=agent)
+    assert "tools" not in agent.calls[0]  # straight to the reply
+
+
+def test_agent_calls_count_toward_the_daily_spend(tmp_path):
+    ctx, _ = make(tmp_path, spent=None)
+    ctx.policy.spent = lambda: access.spent_today(ctx.store)
+    before = access.spent_today(ctx.store)
+    ctx.policy.model_call({"calls": 1, "cost_usd": 0.25, "web_searches": 1})
+    assert access.spent_today(ctx.store) == pytest.approx(before + 0.25)
+    assert ctx.policy.counts["web_searches"] == 1 and ctx.session["usage"]["cost_usd"] == 0.25
+
+
+# ---------------------------------------------------------------------------
+# Tools
+# ---------------------------------------------------------------------------
+
+def test_tool_schemas_are_strict():
+    for spec in specs():
+        params = spec["parameters"]
+        assert spec["strict"] and params["additionalProperties"] is False
+        assert set(params["required"]) == set(params["properties"]), spec["name"]
+
+
+def test_seller_facts_need_a_source_seen_in_this_conversation(tmp_path):
+    ctx, _ = make(tmp_path, said=["I work at Acme"])
+    toolkit.read_website_tool(ctx, {"url": "acme.com"})
+    ctx.session["sources"].append("https://news.example/acme-funding")
+    out = toolkit.save_seller(ctx, {"company": "Acme", "website": "acme.com", "summary": "Advisory", "facts": [
+        {"text": "Fee-only advisory", "source_url": "https://acme.com", "quote": "fee-only financial advisory firm"},
+        {"text": "Raised money", "source_url": "https://news.example/acme-funding", "quote": None},
+        {"text": "Made up", "source_url": "https://elsewhere.example", "quote": None}]})
+    facts = out["saved"]["facts"]
+    assert [f["verified"] for f in facts] == [True, False]
+    assert out["rejected"][0]["text"] == "Made up"
+
+
+def test_a_site_built_with_javascript_points_to_web_search(tmp_path):
+    ctx, _ = make(tmp_path, said=["I work at Acme"])
+    ctx.scrape = lambda url: ScrapeResult(url, pages=[PAGES[0].__class__("https://acme.com", "homepage", "Acme", "Acme")])
+    out = toolkit.read_website_tool(ctx, {"url": "acme.com"})
+    assert "Use web_search" in out["note"]
+
+
+def test_set_target_normalises_weights_and_new_criteria_start_a_new_table(tmp_path):
+    ctx, _ = make(tmp_path)
+    out = toolkit.set_target(ctx, {**TARGET, "criteria": [{**c, "weight": 7} for c in CRITERIA]})
+    assert sum(c["weight"] for c in out["icp"]["criteria"]) == 100
+    ctx.session["run_id"] = "old"
+    toolkit.set_target(ctx, {**TARGET, "segment": "hospitals"})
+    assert ctx.session["run_id"] is None and ctx.session["target"]["segment"] == "hospitals"
+
+
+def test_discover_then_research_fills_the_table_with_evidence(tmp_path):
+    ctx, events = make(tmp_path, candidates=[cand("Acme Wealth", "acme.com"), cand("Gone", "gone.org")])
+    ctx.session["seller"] = {"company": "Seller", "website": "https://seller.com"}
+    toolkit.set_target(ctx, TARGET)
+    found = toolkit.discover_companies(ctx, {"search_query": "advisory firms", "count": 2})
+    assert [c["domain"] for c in found["found"]] == ["acme.com"]
+    assert found["rejected"][0]["reason"].startswith("Website didn't load")
+    meta = ctx.store.get_meta(f"run:{ctx.session['run_id']}")
+    assert meta["usage"]["search"]["cost_usd"] > 0  # stored with the run, so the daily cap counts it
+    out = toolkit.research_companies(ctx, {"websites": []})
+    acme = out["results"][0]
+    assert acme["fit"] == "High" and acme["confirmed"][0]["quote"]
+    assert "Searching the web for independent financial advisory firms" in events
+    assert ctx.policy.counts["researched"] == 1
+
+
+def test_the_sellers_own_site_and_companies_already_found_are_skipped(tmp_path):
+    ctx, _ = make(tmp_path, candidates=[cand("Acme Wealth", "acme.com")])
+    ctx.session["seller"] = {"company": "Acme", "website": "https://www.acme.com"}
+    toolkit.set_target(ctx, TARGET)
+    out = toolkit.discover_companies(ctx, {"search_query": "q", "count": 1})
+    assert out["found"] == [] and out["rejected"][0]["reason"] == "This is your own company"
+
+
+def test_research_websites_the_user_gave(tmp_path):
+    ctx, _ = make(tmp_path, said=["Score acme.com for me"])
+    toolkit.set_target(ctx, TARGET)
+    out = toolkit.research_companies(ctx, {"websites": ["https://acme.com/about"]})
+    assert out["results"][0]["domain"] == "acme.com"
+    again = toolkit.research_companies(ctx, {"websites": ["acme.com"]})
+    assert "Nothing new" in again["error"]
+
+
+def test_tool_errors_come_back_as_results(tmp_path):
+    ctx, _ = make(tmp_path)
+    assert "error" in toolkit.run_tool(ctx, "research_companies", {"websites": []})
+
+
+# ---------------------------------------------------------------------------
+# The loop
+# ---------------------------------------------------------------------------
+
+def call(name, args, i=0):
+    return SimpleNamespace(type="function_call", name=name, call_id=f"{name}{i}", arguments=json.dumps(args))
+
+
+def searched(query, *urls):
+    return SimpleNamespace(type="web_search_call", action=SimpleNamespace(
+        query=query, sources=[SimpleNamespace(url=u) for u in urls]))
+
+
+class Agent:
+    """Fake OpenAI client for the agent: each step is a list of output items or a reply."""
+
+    def __init__(self, *script):
+        self.script, self.calls = list(script), []
+        self.responses = SimpleNamespace(create=self.create)
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        step = self.script.pop(0)
+        usage = SimpleNamespace(input_tokens=2000, output_tokens=200)
+        if isinstance(step, str):
+            return SimpleNamespace(output=[], output_text=step, usage=usage, model="gpt-4.1-mini")
+        return SimpleNamespace(output=step, output_text="", usage=usage, model="gpt-4.1-mini")
+
+
+def outputs(kwargs):
+    return [json.loads(i["output"]) for i in kwargs["input"] if isinstance(i, dict) and i.get("type") == "function_call_output"]
+
+
+def test_one_message_end_to_end_with_one_search_charged(tmp_path):
+    """'I work at X. Find me potential customers.': the seller is researched, a target set,
+    companies found and scored, and the reply written, without a question in between."""
+    allow = Allowances()
+    ctx, events = make(tmp_path, said=(), allowance=allow, candidates=[cand("Acme Wealth", "acme.com")])
+    ctx.scrape = lambda url: ScrapeResult(url, pages=[PAGES[0].__class__(
+        "https://seller.ai", "homepage", "Seller", "Seller builds planning software for wealth managers. " * 12)])
+    agent = Agent(
+        [searched("Seller company", "https://news.example/seller"), call("read_website", {"url": "seller.ai"})],
+        [call("save_seller", {"company": "Seller", "website": "seller.ai", "summary": "Planning software",
+                              "facts": [{"text": "Planning software for wealth managers", "source_url": "https://seller.ai",
+                                         "quote": "planning software for wealth managers"}]})],
+        [call("set_target", {**TARGET, "seller": "Seller"})],
+        [call("discover_companies", {"search_query": "independent advisory firms", "count": 3})],
+        [call("research_companies", {"websites": []})],
+        "Seller (seller.ai) builds planning software.\nAcme Wealth: High, 100.")
+    ctx.policy.begin()
+    reply = run_turn(ctx.session, "I work at Seller. Find me potential customers.", ctx, client=agent)
+    assert reply.endswith("High, 100.")
+    assert allow.taken == [SEARCH]
+    view = run_view(ctx.store.get_run(ctx.session["run_id"]), ctx.store)
+    assert [(c["domain"], c["fit"]) for c in view["companies"]] == [("acme.com", "High")]
+    assert ctx.session["seller"]["facts"][0]["verified"] is True
+    assert events[:2] == ["Searched the web for “Seller company”", "Reading seller.ai"]
+    assert [m["role"] for m in ctx.session["messages"]] == ["user", "assistant"]
+    assert ctx.policy.usage["calls"] >= 6 and ctx.policy.usage["web_searches"] >= 1
+    assert any(t.get("type") == "web_search" for t in agent.calls[0]["tools"])
+
+
+def test_refusals_go_back_to_the_model_and_it_adapts(tmp_path):
+    ctx, _ = make(tmp_path, said=())
+    agent = Agent([call("read_website", {"url": "someprospect.com"})], "I can't read that site.")
+    run_turn(ctx.session, "I sell CRM software. Find customers.", ctx, client=agent)
+    assert "Only the seller's own website" in outputs(agent.calls[1])[0]["refused"]
+
+
+def test_the_last_step_has_no_tools_so_the_turn_always_ends_with_a_reply(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "AGENT_MAX_STEPS", 3)
+    ctx, _ = make(tmp_path, said=())
+    agent = Agent([call("query_results", {"fit": None, "min_score": None, "company": None})],
+                  [call("query_results", {"fit": None, "min_score": None, "company": None}, 1)],
+                  "Here's what I have. \x1b[3m")
+    reply = run_turn(ctx.session, "show results", ctx, client=agent)
+    assert "tools" not in agent.calls[2] and reply == "Here's what I have."
+
+
+def test_permission_questions_and_half_finished_turns_are_sent_back_once(tmp_path):
+    ctx, _ = make(tmp_path, said=())
+    agent = Agent("I can find their CTOs. Would you like me to proceed?",
+                  [call("query_results", {"fit": None, "min_score": None, "company": None})],
+                  "Done.")
+    assert run_turn(ctx.session, "show the results", ctx, client=agent) == "Done."
+    nudge = [i["content"] for i in agent.calls[1]["input"] if isinstance(i, dict) and i.get("role") == "developer"]
+    assert len(nudge) == 1 and "Don't ask for permission" in nudge[0] and ctx.trace[0] == {"review": nudge[0]}
+
+    ctx, _ = make(tmp_path, said=())
+    ctx.policy.used = ["read_website"]
+    assert "stopped after researching the seller" in ctx.policy.review("Seller sells software. Next I'll search.")
+    assert ctx.policy.review("Still not done.") is not None
+    assert ctx.policy.review("Still not done.") is None  # at most twice per turn
+    ctx, _ = make(tmp_path, said=())
+    ctx.policy.used, ctx.policy.found = ["set_target", "discover_companies"], 0
+    ctx.policy.counts["discoveries"] = 1
+    assert "Try it once more" in ctx.policy.review("Nothing found.")
+    ctx, _ = make(tmp_path, said=())
+    ctx.policy.used = ["read_website"]
+    assert ctx.policy.review("Which of its products are you selling?") is None  # a real question is fine
+    ctx, _ = make(tmp_path, said=())
+    ctx.policy.setbacks = 1  # e.g. no High-fit companies to search: asking about the others is fair
+    assert ctx.policy.review("None are High fit. Would you like me to search the Medium ones?") is None
+
+
+def test_later_turns_see_what_earlier_turns_established(tmp_path):
+    ctx, _ = make(tmp_path, said=())
+    ctx.session["seller"] = {"company": "Seller", "website": "https://seller.ai", "summary": "Planning software",
+                             "facts": [{"text": "Planning software", "source_url": "https://seller.ai", "verified": True}]}
+    toolkit.set_target(ctx, TARGET)
+    agent = Agent("Sure.")
+    run_turn(ctx.session, "Try hospitals instead", ctx, client=agent)
+    brief = agent.calls[0]["instructions"]
+    assert '"company": "Seller"' in brief and "Financial advisory firm (40)" in brief
+
+
+def test_the_prompt_names_no_company_or_industry():
+    from prospect.research_agent import INSTRUCTIONS
+    for word in ("StepFun", "Stripe", "Augmentus", "shelter", "voice"):
+        assert word.lower() not in INSTRUCTIONS.lower()
+
+
+# ---------------------------------------------------------------------------
+# /api/chat
+# ---------------------------------------------------------------------------
+
+http = TestClient(api.app)
+_ips = iter(range(1, 250))
+
+
+@pytest.fixture
+def public(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("LIVE_ACCESS_CODE", raising=False)
+    monkeypatch.setattr(api.config, "openai_enabled", lambda: True)
+    monkeypatch.setattr(api.config, "DATABASE_URL", "postgresql://set")
+    monkeypatch.setattr(access, "spent_today", lambda store: 0.0)
+    monkeypatch.setattr("prospect.policy.spent_today", lambda store: 0.0)
+    monkeypatch.setattr(api, "STREAM_INTERVAL", 0.01)
+    monkeypatch.setattr(api, "OpenAI", lambda: None)
+    return lambda: {"x-real-ip": f"203.0.113.{next(_ips)}"}
+
+
+def events(response):
+    assert response.status_code == 200, response.text
+    return [json.loads(line) for line in response.text.splitlines() if line.strip()]
+
+
+def used(headers):
+    return {k: v["used"] for k, v in http.get("/api/config", headers=headers).json()["limits"].items()}
+
+
+def test_chat_streams_progress_and_keeps_the_conversation(public, monkeypatch):
+    seen = []
+
+    def fake_turn(session, message, ctx):
+        seen.append([m["text"] for m in session["messages"]])
+        ctx.emit("Reading example.com")
+        state.add_message(session, "user", message)
+        state.add_message(session, "assistant", f"echo {message}")
+        return f"echo {message}"
+
+    monkeypatch.setattr(api, "run_turn", fake_turn)
+    me = public()
+    first = events(http.post("/api/chat", json={"message": "companies that need cheaper models"}, headers=me))
+    sid = first[0]["session_id"]
+    assert [e["type"] for e in first] == ["session", "progress", "message", "state", "done"]
+    assert first[-1]["charged"] == "message" and used(me) == {"search": 0, "message": 1}
+    events(http.post("/api/chat", json={"message": "for my company", "session_id": sid}, headers=me))
+    assert seen[1] == ["companies that need cheaper models", "echo companies that need cheaper models"]
+    saved = http.get(f"/api/sessions/{sid}").json()
+    assert len(saved["messages"]) == 4 and "sources" not in saved
+
+
+def test_chat_greetings_never_reach_the_agent(public, monkeypatch):
+    monkeypatch.setattr(api, "run_turn", lambda *a: pytest.fail("agent called"))
+    monkeypatch.setattr(api, "casual_reply", lambda *a, **k: ("Hello! What do you sell?", {"cost_usd": 0.0001}))
+    out = events(http.post("/api/chat", json={"message": "hi"}, headers=public()))
+    assert out[1] == {"type": "message", "text": "Hello! What do you sell?", "casual": True}
+
+
+def test_chat_out_of_messages_and_failed_turns(public, monkeypatch):
+    me = public()
+    monkeypatch.setattr(limits, "limits", lambda: {SEARCH: 3, MESSAGE: 0, "smalltalk": 20})
+    r = http.post("/api/chat", json={"message": "find advisory firms"}, headers=me)
+    assert r.status_code == 429 and "free messages" in r.json()["detail"]
+    monkeypatch.setattr(limits, "limits", lambda: {SEARCH: 3, MESSAGE: 10, "smalltalk": 20})
+
+    def broken(session, message, ctx):
+        raise RuntimeError("boom")
+    monkeypatch.setattr(api, "run_turn", broken)
+    out = events(http.post("/api/chat", json={"message": "find advisory firms"}, headers=me))
+    assert out[1]["type"] == "error" and out[1]["status"] == 502
+    assert used(me) == {"search": 0, "message": 0}  # nothing came of it
+
+
+def test_chat_streams_the_table_as_it_fills(public, monkeypatch):
+    def turn(session, message, ctx):
+        toolkit.set_target(ctx, TARGET)
+        toolkit._run(ctx)
+        return "done"
+    monkeypatch.setattr(api, "run_turn", turn)
+    out = events(http.post("/api/chat", json={"message": "find advisory firms"}, headers=public()))
+    runs = [e for e in out if e["type"] == "run"]
+    assert runs and runs[-1]["view"]["icp"]["criteria"][0]["label"] == "Financial advisory firm"
+    assert out[-2]["type"] == "state" and out[-2]["run_id"] == runs[-1]["view"]["id"]

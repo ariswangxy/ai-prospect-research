@@ -38,7 +38,7 @@ npm install
 npm run dev                   # http://localhost:3010
 ```
 
-Tests: `cd backend && pytest` (224 tests, a few seconds, no network or API key needed).
+Tests: `cd backend && pytest` (254 tests, a few seconds, no network or API key needed).
 
 ## Deployment (one Vercel project)
 
@@ -127,6 +127,48 @@ Postgres too, set `TEST_DATABASE_URL`.
 | `export_csv` | CSV of selected companies, ranked | `prospect/tools.py` |
 
 The **chat agent** (`prospect/agent.py`) is one model with function calling and no framework. It can only call the three read-only tools, so follow-up questions never re-scrape or pay for re-extraction. Tool calls become UI actions: filter the table, open a company, download a CSV. Without an API key, a small keyword router calls the same tools for common questions.
+
+## The research agent (`POST /api/chat`, in progress)
+
+A single agent that takes one message ("I work at StepFun. Find me potential customers.") from the
+seller to a scored results table without stopping for confirmation. It runs next to the flow above;
+the UI doesn't use it yet.
+
+```
+POST /api/chat {session_id?, message}  ──►  NDJSON: session · progress · run (table) · message · state · done
+        │
+        ▼
+research_agent.run_turn    one OpenAI model, one tool loop, one system prompt       REASONING
+        │  sees: the conversation + a briefing from the session state
+        ▼
+policy.Policy.check        allowances, daily cap, per-turn caps, grounding rules       RULES (no LLM)
+        │  a refusal goes back to the model as the tool result
+        ▼
+toolkit                    read_website · save_seller · set_target · discover_companies  EXECUTION
+                           research_companies · find_contacts · query_results · (web_search)
+        ▼
+state (sessions table)     messages, seller + sourced facts, target, criteria, runs, usage
+```
+
+- **The model decides which tools to use**; the prompt describes a default workflow (seller → target →
+  discover → research → reply) and names no company, industry or conversation path.
+- **Grounding is enforced in code** (`prospect/policy.py`): the agent reads only the seller's site or
+  sites the user wrote; the seller must be a company the user named, saved with facts whose sources it
+  actually read or saw in search results (quotes on read pages are marked verified); `set_target` is
+  refused until a named seller is saved; the agent's own web search is only for the seller, so
+  prospects come only from `discover_companies` and are scored only by `research_companies` (quotes
+  checked); contacts only when the user's own words ask for them.
+- **One end-to-end request is one search**: a turn costs one message; the first paid tool turns that
+  into one search, which covers the rest of the turn. The daily spending cap is checked before every
+  paid tool; the agent's own calls are added to the daily ledger, tool costs are stored with their run.
+- **Per turn**: up to 12 model calls, 3 agent web searches, 5 site reads, 2 discoveries, 6 companies
+  researched, and a time limit inside the host's function limit. The last call has no tools, so a
+  turn always ends with a reply. A reply that asks permission, or a turn that stopped between stages,
+  is sent back to work (at most twice).
+- **Follow-ups build on the state**: "try fintech instead" sets a new target and fills a new table;
+  "add acme.com" researches that site against the current criteria.
+- **Live evaluation**: `cd backend && python -m evals.agent_evals [scenario ...] [--model NAME]` runs
+  real conversations (real cost) and checks properties that must hold whatever the model decides.
 
 ## What triggers research
 
@@ -228,11 +270,17 @@ backend/
     email_waterfall.py    pluggable email providers, verifier hook, budget
     contacts.py           contact job orchestration, progress, summary, contact CSV
     strategist.py         the conversation before research: recommend segments, ask, or search
+    research_agent.py     the single research agent: tool loop, prompt, briefing (POST /api/chat)
+    policy.py             what the agent may do: allowances, spend cap, per-turn caps, grounding rules
+    toolkit.py            the agent's tools, wrapping the pipeline above
+    state.py              server-side conversation state (sessions table)
+    website.py            reading the seller's website; whose website it is
     agent.py              chat agent (function calling) + offline router
     store.py              SQLite: runs, messages, contacts, caches
   data/                   sample CSV, cached demo, page snapshot
   scripts/build_demo.py   rebuilds the demo; fails if any quote is unverified
-  tests/                  224 tests (fake HTTP + fake OpenAI client)
+  evals/agent_evals.py    live scenarios for the research agent (real API calls)
+  tests/                  254 tests (fake HTTP + fake OpenAI client)
 frontend/
   src/components/research/
     research-app.tsx      split layout: conversation (criteria, progress, follow-ups,

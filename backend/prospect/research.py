@@ -217,16 +217,17 @@ def expire_unfinished(run, store, now=None):
     closed, time limit), nothing will finish the work: mark it as interrupted."""
     now = now or time.time()
     limit = config.MAX_RUN_SECONDS + 5
-    stale_run = run["state"] != "done" and now - run["created_at"] > limit
+    meta = store.get_meta(f"run:{run['id']}")
+    since = (meta or {}).get("active_since") or run["created_at"]  # agent runs grow over several turns
+    stale_run = run["state"] != "done" and now - since > limit
     for c in run["companies"]:
-        started = c.get("retry_at") or run["created_at"]
+        started = c.get("retry_at") or since
         if c["status"] not in FINISHED and (stale_run or (c.get("retry_at") and now - started > limit)):
             store.update_company(run["id"], c["domain"], status="failed", error=INTERRUPTED)
             c.update(status="failed", error=INTERRUPTED)
     if stale_run:
         store.set_run_state(run["id"], "done")
         run["state"] = "done"
-        meta = store.get_meta(f"run:{run['id']}")
         if meta and not meta.get("finished_at"):
             for step in meta["steps"]:
                 if step["state"] == "active":
