@@ -179,6 +179,10 @@ class Store:
                 current[key] = current.get(key, 0) + value
             db.execute("UPDATE runs SET usage = ? WHERE id = ?", (json.dumps(current), run_id))
 
+    def set_run_icp(self, run_id, icp):
+        with self._db() as db:
+            db.execute("UPDATE runs SET icp = ? WHERE id = ?", (icp.model_dump_json(), run_id))
+
     def set_run_state(self, run_id, state):
         with self._db() as db:
             db.execute("UPDATE runs SET state = ? WHERE id = ?", (state, run_id))

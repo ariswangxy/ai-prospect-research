@@ -48,6 +48,7 @@ class ToolContext:
     scrape: Callable = scrape_company
     changed: set = field(default_factory=set)  # parts of the session a tool changed
     trace: list = field(default_factory=list)  # every tool call this turn: {tool, args, refused | error}
+    checkpoint: Callable = lambda: None  # saves the session; called after every tool, so a cut-off turn keeps its work
 
 
 def _short(url):

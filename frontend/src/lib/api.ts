@@ -160,6 +160,10 @@ export interface ChatMessage {
   text: string;
   actions?: ChatAction[];
   mode?: "agent" | "offline" | "local";
+  /** Research agent: what it did during this turn, in order (real tool events). */
+  steps?: string[];
+  /** Research agent: what this turn cost and how it was counted. */
+  usage?: TurnUsage;
   /** Client only: why this message got no answer. */
   failed?: string;
   /** Client only: a casual exchange answered in the browser, never sent to the server. */
@@ -175,7 +179,7 @@ export interface RunView {
   id: string;
   prompt: string;
   icp: ICP;
-  source: "live" | "cached_demo" | "discovered";
+  source: "live" | "cached_demo" | "discovered" | "agent";
   researched_on: string | null;
   state: "running" | "done";
   steps: Step[];
@@ -189,6 +193,134 @@ export interface RunView {
 }
 
 export type Allowance = { limit: number; used: number };
+
+/* ------------------------------------------------------------------ research agent */
+
+export interface TurnUsage extends UsagePart {
+  seconds: number;
+  /** "search" when the turn ran research (one search covers it), "message" otherwise. */
+  charged: "search" | "message" | null;
+}
+
+export interface Seller {
+  company: string;
+  website: string | null;
+  summary: string;
+  facts: { text: string; source_url: string; verified: boolean }[];
+}
+
+/** The conversation as the server keeps it (POST /api/chat, GET /api/sessions/{id}). */
+export interface AgentState {
+  id: string;
+  messages: { role: "user" | "assistant"; text: string }[];
+  seller: Seller | null;
+  target: { segment: string; location: string | null; exclude: string | null; why: string } | null;
+  icp: ICP | null;
+  run_id: string | null;
+  runs: string[];
+  assumptions: string[];
+  usage: UsagePart;
+}
+
+export interface AgentHandlers {
+  session: (id: string) => void;
+  progress: (text: string) => void;
+  run: (view: RunView) => void;
+  state: (state: AgentState) => void;
+}
+
+export interface AgentReply {
+  text: string;
+  casual: boolean;
+  usage: TurnUsage;
+}
+
+/**
+ * Why a turn didn't finish. notSent: the server refused it before doing anything (no
+ * allowance left, live research unavailable): nothing was charged. Otherwise the turn
+ * started, and whatever it saved (the table so far) is kept on the server.
+ */
+export class AgentError extends Error {
+  constructor(message: string, readonly notSent = false, readonly cutOff = false, readonly status = 0) {
+    super(message);
+  }
+}
+
+/** No event for this long (the server pings every 10 s during slow steps): give up. */
+export const AGENT_SILENCE_MS = 45_000;
+
+async function agentChat(message: string, sessionId: string | null, on: AgentHandlers,
+  silenceMs = AGENT_SILENCE_MS): Promise<AgentReply> {
+  const code = accessCode.get();
+  const abort = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let silent = false;
+  const wait = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      silent = true;
+      abort.abort();
+    }, silenceMs);
+  };
+  wait();
+  let res: Response;
+  try {
+    res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(code ? { "X-Access-Code": code } : {}) },
+      body: JSON.stringify({ message, session_id: sessionId }),
+      signal: abort.signal,
+    });
+  } catch {
+    clearTimeout(timer);
+    // Silent: the server may be working on it, so recover what it saved. Otherwise it never arrived.
+    if (silent) throw new AgentError("The research service stopped responding.", false, true);
+    throw new AgentError("Couldn’t reach the research service. Check your connection and try again.", true);
+  }
+  if (!res.ok || !res.body) {
+    clearTimeout(timer);
+    const data = await res.json().catch(() => ({}));
+    throw new AgentError(typeof data.detail === "string" ? data.detail : `Request failed (${res.status})`, true);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let reply: { text: string; casual: boolean } | null = null;
+  let usage: TurnUsage | null = null;
+  let failure: AgentError | null = null;
+  const take = (line: string) => {
+    if (!line.trim()) return;
+    const e = JSON.parse(line);
+    if (e.type === "session") on.session(e.session_id);
+    else if (e.type === "progress") on.progress(e.text);
+    else if (e.type === "run") on.run(e.view as RunView);
+    else if (e.type === "state") on.state(e as AgentState);
+    else if (e.type === "message") reply = { text: e.text, casual: !!e.casual };
+    else if (e.type === "error") failure = new AgentError(e.detail, false, false, e.status ?? 0);
+    else if (e.type === "done") usage = { ...e.usage, seconds: e.seconds, charged: e.charged };
+  };
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      wait();
+      buffer += decoder.decode(value, { stream: true });
+      let newline;
+      while ((newline = buffer.indexOf("\n")) >= 0) {
+        take(buffer.slice(0, newline));
+        buffer = buffer.slice(newline + 1);
+      }
+    }
+    take(buffer);
+  } catch {
+    throw new AgentError(silent ? "The research service stopped responding." : "The connection dropped.", false, true);
+  } finally {
+    clearTimeout(timer);
+  }
+  if (failure) throw failure;
+  if (!reply || !usage) throw new AgentError("The reply was cut off.", false, true);
+  return { ...(reply as { text: string; casual: boolean }), usage };
+}
 
 export interface AppConfig {
   /** This visitor can run live research. The sample always works. */
@@ -285,6 +417,12 @@ function streamRun(path: string, body: unknown, onView: (view: RunView) => void)
 
 export const api = {
   config: () => request<AppConfig>("/api/config"),
+  /** One message to the research agent; events arrive through `on` as they happen. */
+  agentChat,
+  getSession: (id: string) => request<AgentState & { run: RunView | null }>(`/api/sessions/${id}`),
+  /** Edited criteria: new weights rescore for free; changed criteria research again (one search). */
+  applyCriteria: (sessionId: string, icp: ICP, onView: (view: RunView) => void) =>
+    streamRun(`/api/sessions/${sessionId}/criteria`, { icp }, onView),
   generateIcp: (prompt: string, useDemo: boolean, discover = false, history: ChatMessage[] = [], sessionId?: string | null) =>
     request<{
       intent: Intent;

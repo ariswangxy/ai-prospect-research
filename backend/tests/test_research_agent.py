@@ -476,3 +476,74 @@ def test_chat_streams_the_table_as_it_fills(public, monkeypatch):
     runs = [e for e in out if e["type"] == "run"]
     assert runs and runs[-1]["view"]["icp"]["criteria"][0]["label"] == "Financial advisory firm"
     assert out[-2]["type"] == "state" and out[-2]["run_id"] == runs[-1]["view"]["id"]
+
+
+def test_the_session_is_saved_after_every_tool_so_a_cut_off_turn_keeps_its_work(tmp_path):
+    ctx, _ = make(tmp_path, said=())
+    saves = []
+    ctx.checkpoint = lambda: saves.append([m["text"] for m in ctx.session["messages"]])
+    agent = Agent([call("set_target", TARGET)], "Stopping.", "Stopping.", "Stopping.")  # sent back twice, then ends
+    run_turn(ctx.session, "Find advisory firms", ctx, client=agent)
+    assert saves[0] == ["Find advisory firms"] and len(saves) == 2  # the message, then after set_target
+
+
+def test_chat_pings_while_a_tool_is_slow(public, monkeypatch):
+    import time as _time
+    monkeypatch.setattr(api, "PING_SECONDS", 0.05)
+
+    def slow(session, message, ctx):
+        _time.sleep(0.3)
+        return "done"
+    monkeypatch.setattr(api, "run_turn", slow)
+    out = events(http.post("/api/chat", json={"message": "find advisory firms"}, headers=public()))
+    assert any(e["type"] == "ping" for e in out) and out[-1]["type"] == "done"
+
+
+def _session_with_results():
+    """A saved conversation whose table holds one researched company."""
+    from prospect.icp import build_icp
+    session = state.new_session()
+    icp = build_icp("advisory firms", [(c["label"], c["description"], c["weight"]) for c in CRITERIA])
+    run_id = api.store.create_run("p", icp, [{**api.new_company("https://acme.com"), "status": "done", "name": "Acme",
+                                              "answers": {c.id: {"status": "confirmed", "quote": "q", "source_url": "https://acme.com", "note": None}
+                                                          for c in icp.criteria[:1]}}], source="agent")
+    api.store.set_run_state(run_id, "done")
+    session.update(icp=icp.model_dump(), run_id=run_id, runs=[run_id])
+    state.save(api.store, session)
+    return session, icp
+
+
+def test_new_weights_rescore_the_table_for_free(public, monkeypatch):
+    session, icp = _session_with_results()
+    me = public()
+    heavier = icp.model_copy(deep=True)
+    heavier.criteria[0].weight, heavier.criteria[1].weight = 70, 0
+    views = events(http.post(f"/api/sessions/{session['id']}/criteria", json={"icp": heavier.model_dump()}, headers=me))
+    assert views[-1]["id"] == session["run_id"] and views[-1]["companies"][0]["score"] == 70
+    assert used(me) == {"search": 0, "message": 0}
+    assert http.get(f"/api/sessions/{session['id']}").json()["icp"]["criteria"][0]["weight"] == 70
+
+
+def test_changed_criteria_research_the_same_companies_again_as_one_search(public, monkeypatch):
+    session, icp = _session_with_results()
+    me = public()
+    researched = []
+    monkeypatch.setattr(api.researcher, "run", lambda run_id, icp, companies: (
+        researched.append([c["domain"] for c in companies]), api.store.set_run_state(run_id, "done")))
+    changed = icp.model_copy(deep=True)
+    changed.criteria[0].label = "Registered investment adviser"
+    views = events(http.post(f"/api/sessions/{session['id']}/criteria", json={"icp": changed.model_dump()}, headers=me))
+    assert researched == [["acme.com"]] and views[-1]["id"] != session["run_id"]
+    assert used(me) == {"search": 1, "message": 0}
+    saved = http.get(f"/api/sessions/{session['id']}").json()
+    assert saved["run_id"] == views[-1]["id"] and saved["runs"][0] == session["run_id"]
+
+
+def test_criteria_must_be_valid_and_belong_to_results(public):
+    session, icp = _session_with_results()
+    broken = icp.model_copy(deep=True)
+    broken.criteria[0].weight = 5
+    r = http.post(f"/api/sessions/{session['id']}/criteria", json={"icp": broken.model_dump()}, headers=public())
+    assert r.status_code == 422 and "100" in r.json()["detail"]
+    r = http.post("/api/sessions/0123456789abcdef/criteria", json={"icp": icp.model_dump()}, headers=public())
+    assert r.status_code == 404

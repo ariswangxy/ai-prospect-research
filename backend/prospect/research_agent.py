@@ -134,6 +134,7 @@ def run_turn(session, message, ctx, client=None, model=None):
     model = model or config.AGENT_MODEL
     policy, emit = ctx.policy, ctx.emit
     add_message(session, "user", message)
+    ctx.checkpoint()
     inputs = [{"role": m["role"], "content": m["text"]} for m in session["messages"][-20:]]
     instructions = INSTRUCTIONS + briefing(session, ctx.store)
     extra = {"temperature": 0.2} if model.startswith("gpt-4") else {}
@@ -175,6 +176,7 @@ def run_turn(session, message, ctx, client=None, model=None):
             ctx.trace.append({"tool": call.name, "args": args, **({"refused": refusal} if refusal else {}),
                               **({"error": result["error"]} if isinstance(result, dict) and "error" in result else {})})
             inputs.append({"type": "function_call_output", "call_id": call.call_id, "output": dumps(result)})
+            ctx.checkpoint()
     reply = _CONTROL.sub("", reply).strip() or "I couldn't finish that. Try again, or rephrase it."
     add_message(session, "assistant", reply)
     return reply

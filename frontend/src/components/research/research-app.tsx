@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Check, Download, FileUp, List, ListFilter, Loader2, Plus, RotateCcw, Search, X } from "lucide-react";
-import { accessCode, api, type Allowance, type AppConfig, type RunStream, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan } from "@/lib/api";
+import { AgentError, accessCode, api, type AgentState, type Allowance, type AppConfig, type RunStream, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan, type TurnUsage } from "@/lib/api";
 import { parseCsv, parseUrls } from "@/lib/input";
 import { localReply, quickIntent } from "@/lib/intent";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,13 @@ function setRunInUrl(id: string | null) {
   const url = new URL(window.location.href);
   if (id) url.searchParams.set("run", id);
   else url.searchParams.delete("run");
+  window.history.replaceState(null, "", url);
+}
+
+function setSessionInUrl(id: string | null) {
+  const url = new URL(window.location.href);
+  if (id) url.searchParams.set("session", id);
+  else url.searchParams.delete("session");
   window.history.replaceState(null, "", url);
 }
 
@@ -62,8 +69,18 @@ export function ResearchApp() {
   // The conversation before research starts: the request, and any clarifying questions.
   const [intro, setIntro] = useState<ChatMessage[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
+  // The research agent (POST /api/chat) holds the conversation for everything but the
+  // cached sample: what the server knows, the turn in flight and its live steps.
+  const [agentState, setAgentState] = useState<AgentState | null>(null);
+  const [agentBusy, setAgentBusy] = useState(false);
+  const [steps, setSteps] = useState<string[]>([]);
+  const [applying, setApplying] = useState(false);
+  const agentMode = companies?.kind !== "sample" && run?.source !== "cached_demo";
+  const talking = agentMode && (agentBusy || intro.some((m) => !m.local));
 
-  const phase = !icp ? "start" : !run ? "criteria" : run.state !== "done" ? "running" : "results";
+  const phase = talking
+    ? (agentBusy || applying ? "running" : "results")
+    : !icp ? "start" : !run ? "criteria" : run.state !== "done" ? "running" : "results";
 
   const showRun = useCallback((view: RunView) => {
     setRun(view);
@@ -86,7 +103,16 @@ export function ResearchApp() {
     const onHash = () => codeFromLink() && api.config().then(setConfig).catch(() => {});
     window.addEventListener("hashchange", onHash);
     api.config().then(setConfig).catch(() => setError("Couldn’t reach the research service. Refresh to try again."));
-    const id = new URL(window.location.href).searchParams.get("run");
+    const resume = new URL(window.location.href).searchParams.get("session");
+    if (resume)
+      api.getSession(resume).then((saved) => {
+        setSessionId(saved.id);
+        setAgentState(saved);
+        setIntro(saved.messages.map(({ role, text }) => ({ role, text })));
+        if (saved.icp) setIcp(saved.icp);
+        if (saved.run) setRun(saved.run);
+      }).catch(() => setSessionInUrl(null));
+    const id = resume ? null : new URL(window.location.href).searchParams.get("run");
     if (id)
       api.getRun(id).then((view) => {
         setCompanies(view.discovery
@@ -128,7 +154,97 @@ export function ResearchApp() {
   const thread = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     thread.current?.scrollTo({ top: thread.current.scrollHeight });
-  }, [phase, messages.length, intro.length, chatBusy, replying, icp?.criteria.length]);
+  }, [phase, messages.length, intro.length, chatBusy, replying, icp?.criteria.length, steps.length]);
+
+  // One message to the research agent: it researches, searches and scores on its own, and
+  // the table fills as companies are researched. Rate limits and spending are the server's.
+  const agentSend = async (text: string, retryIndex?: number) => {
+    if (agentBusy) return;
+    const urls = companies?.kind === "urls" ? companies.urls : [];
+    const message = urls.length ? `${text}\n\nWebsites: ${urls.join(", ")}` : text;
+    const before = retryIndex == null ? intro : intro.filter((_, i) => i !== retryIndex);
+    setIntro([...before, { role: "user", text: message }]);
+    setDraft("");
+    setError(null);
+    if (!config?.live) {
+      const reason = config?.live_blocked ?? "Live research isn’t available right now. Try the sample.";
+      setIntro([...before, { role: "user", text: message, failed: reason }]);
+      return;
+    }
+    if (urls.length) setCompanies(null);
+    const lines: string[] = [];
+    setSteps([]);
+    setAgentBusy(true);
+    streams.current += 1;
+    let session = sessionId;
+    try {
+      const reply = await api.agentChat(message, sessionId, {
+        session: (id) => {
+          session = id;
+          setSessionId(id);
+          setSessionInUrl(id);
+        },
+        progress: (line) => {
+          lines.push(line);
+          setSteps([...lines]);
+        },
+        run: (view) => {
+          lastStreamed.current = Date.now();
+          setRun(view);
+        },
+        state: (next) => {
+          setAgentState(next);
+          if (next.icp) setIcp(next.icp);
+        },
+      });
+      setIntro((m) => [...m, { role: "assistant", text: reply.text, steps: lines, usage: reply.casual ? undefined : reply.usage, local: reply.casual }]);
+    } catch (e) {
+      const err = e instanceof AgentError ? e : new AgentError((e as Error).message);
+      if (err.notSent) {
+        setIntro((m) => m.map((x, i) => (i === m.length - 1 && x.role === "user" ? { ...x, failed: humanize(err.message) } : x)));
+      } else {
+        // The turn started: the server kept what it finished. Show it, and say what happened.
+        if (lines.length) setIntro((m) => [...m, { role: "assistant", text: "", steps: lines }]);
+        const saved = session ? await api.getSession(session).catch(() => null) : null;
+        if (saved) {
+          setAgentState(saved);
+          if (saved.icp) setIcp(saved.icp);
+          if (saved.run) setRun(saved.run);
+        }
+        const kept = saved?.run?.companies.length ? " Results so far are in the table." : "";
+        // A limit (no credits, today's budget) won't clear by sending again: don't suggest it.
+        const again = err.status === 429 ? "" : " Send your message again to continue.";
+        setError(`${humanize(err.message)}${err.cutOff ? " The reply didn’t arrive." : ""}${kept}${again}`);
+      }
+    } finally {
+      streams.current -= 1;
+      setAgentBusy(false);
+      setSteps([]);
+    }
+  };
+
+  // Edited criteria apply without a confirmation step: new weights rescore the table,
+  // changed criteria research the same companies again (one search).
+  const applyCriteria = async (next: ICP) => {
+    if (!sessionId) return;
+    setApplying(true);
+    setError(null);
+    try {
+      const stream = api.applyCriteria(sessionId, next, onView);
+      streams.current += 1;
+      try {
+        await stream.done;
+      } finally {
+        streams.current -= 1;
+      }
+      setIcp(next);
+      setAgentState((s) => (s ? { ...s, icp: next } : s));
+    } catch (e) {
+      setError(humanize((e as Error).message));
+    } finally {
+      setApplying(false);
+    }
+  };
 
   const draftCriteria = async (text: string, chosen = companies, shown = intro, session = sessionId) => {
     const history = shown.filter((m) => !m.local); // casual exchanges never reach the planner
@@ -257,12 +373,14 @@ export function ResearchApp() {
   const submit = (text: string) => {
     // Greetings, thanks and noise get a short reply made here: nothing is sent or spent,
     // and the research on screen stays as it is.
-    const lastAsked = intro.filter((m) => !m.local).at(-1)?.role === "assistant";
-    const casual = phase !== "running" && quickIntent(text, phase !== "results" && lastAsked);
+    const last = intro.filter((m) => !m.local).at(-1);
+    // With the agent, a short reply ("yes", "the second one") answers its question when it asked one.
+    const lastAsked = last?.role === "assistant" && (!agentMode || last.text.trim().endsWith("?"));
+    const casual = phase !== "running" && quickIntent(text, (phase !== "results" || agentMode) && lastAsked);
     if (casual) {
       setDraft("");
-      const add = (m: ChatMessage) => (phase === "start" ? setIntro((x) => [...x, m]) : setMessages((x) => [...x, m]));
-      const after = phase === "results";
+      const add = (m: ChatMessage) => (phase === "start" || agentMode ? setIntro((x) => [...x, m]) : setMessages((x) => [...x, m]));
+      const after = agentMode ? !!run : phase === "results";
       add({ role: "user", text, local: true });
       const builtIn = () => add({ role: "assistant", text: localReply(text, casual, after), local: true });
       if (!config?.live) return builtIn(); // no access: answered here, nothing sent
@@ -273,11 +391,12 @@ export function ResearchApp() {
         .finally(() => setReplying(false));
       return;
     }
+    if (phase === "running") return;
+    if (agentMode) return agentSend(text);
     if (phase === "results") {
       setDraft("");
       return send(text);
     }
-    if (phase === "running") return;
     // Before research, a new message refines the description and redrafts the criteria.
     // When searching the web, the conversation so far travels with it instead.
     if (companies?.kind === "discover" || (!companies && phase === "start")) return draftCriteria(text);
@@ -341,6 +460,9 @@ export function ResearchApp() {
     setIntro([]);
     setSessionId(null);
     setRunInUrl(null);
+    setAgentState(null);
+    setSteps([]);
+    setSessionInUrl(null);
   };
 
   const selectedCompany = run?.companies.find((c) => c.domain === selected) ?? null;
@@ -393,9 +515,9 @@ export function ResearchApp() {
                   <p>Try the sample to see how research works. Live research is private and needs an access code.</p>
                 ) : (
                   <p>
-                    Describe the companies you want to find. {config?.live
-                      ? "I’ll search the web for them, or research websites you add."
-                      : "Add their websites and I’ll research them."} I’ll draft qualification criteria first.
+                    {config?.live
+                      ? "Tell me what you sell, or which companies you want to find. I’ll research it, find companies on the web (or the websites you add), and score them."
+                      : "Describe the companies you want to find and add their websites, or try the sample."}
                   </p>
                 )}
                 <button type="button" onClick={trySample} disabled={!config} className="mt-2 font-medium text-app-accent hover:underline disabled:opacity-50">
@@ -410,11 +532,20 @@ export function ResearchApp() {
 
             {intro.map((m, i) =>
               m.role === "user" ? (
-                <UserLine key={`intro-${i}`} text={m.text}
-                  note={i === intro.findIndex((x) => x.role === "user" && !x.local) ? companies?.label : undefined} />
+                <UserLine key={`intro-${i}`} text={m.text} failed={m.failed} onRetry={() => agentSend(m.text, i)}
+                  note={!agentMode && i === intro.findIndex((x) => x.role === "user" && !x.local) ? companies?.label : undefined} />
               ) : (
-                <p key={`intro-${i}`} className="mt-3 whitespace-pre-line text-app-ink">{m.text}</p>
+                <div key={`intro-${i}`} className="mt-3">
+                  {m.steps && m.steps.length > 0 && <Steps lines={m.steps} />}
+                  {m.text && <p className={cn("whitespace-pre-line text-app-ink", m.steps?.length && "mt-1.5")}>{m.text}</p>}
+                  {m.usage && <TurnReceipt usage={m.usage} />}
+                </div>
               ),
+            )}
+            {agentBusy && (steps.length ? <div className="mt-3"><Steps lines={steps} active /></div> : <Working text="Thinking" />)}
+            {agentMode && agentState?.icp && run && !agentBusy && (
+              <AgentCriteria key={run.id} state={agentState} icp={agentState.icp} run={run} applying={applying}
+                live={!!config?.live} onApply={applyCriteria} />
             )}
             {/* The request itself, unless the conversation above already shows it (web search mode). */}
             {asked && !intro.some((m) => m.role === "user" && !m.local) && <UserLine text={asked} note={companies?.label} />}
@@ -423,7 +554,7 @@ export function ResearchApp() {
               <Working text={intro.filter((m) => !m.local).length > 1 ? "Thinking" : "Drafting criteria"} />
             )}
 
-            {icp && (
+            {icp && !agentMode && (
               <div className="mt-4">
                 <p className="text-app-ink">{phase === "criteria" ? "Criteria from your description. Adjust them, then run research." : "Criteria"}</p>
                 {phase === "criteria" ? (
@@ -443,7 +574,7 @@ export function ResearchApp() {
               </div>
             )}
 
-            {run && (
+            {run && !agentMode && (
               <div className="mt-4">
                 {phase === "running" && run.discovery ? (
                   <DiscoveryProgress run={run} />
@@ -501,6 +632,7 @@ export function ResearchApp() {
             max={config?.max_companies ?? 20}
             onCompanies={setCompanies}
             note={config?.limits && phase !== "running" ? allowanceNote(config.limits) : null}
+            placeholder={talking ? (agentBusy ? "Researching…" : applying ? "Applying criteria…" : run ? "Refine, ask about these, or find more…" : "Reply…") : undefined}
             onSample={() => {
               setCompanies(sampleList());
               if (!draft.trim() && config && phase === "start") setDraft(config.demo.prompt);
@@ -721,6 +853,92 @@ function UsageLine({ run }: { run: RunView }) {
   );
 }
 
+/** The agent's steps for one turn, as the server reported them: live while it works,
+ * folded into one line once the reply is in. */
+function Steps({ lines, active = false }: { lines: string[]; active?: boolean }) {
+  const list = (
+    <ul className="flex flex-col gap-0.5 text-app-ink3" role={active ? "status" : undefined}>
+      {lines.map((line, i) => (
+        <li key={i} className="flex items-start gap-1.5">
+          {active && i === lines.length - 1
+            ? <Loader2 className="mt-[3px] size-3.5 shrink-0 motion-safe:animate-spin" />
+            : <Check className="mt-[3px] size-3.5 shrink-0" />}
+          <span className="min-w-0 break-words">{line}</span>
+        </li>
+      ))}
+    </ul>
+  );
+  if (active) return list;
+  return (
+    <details className="text-[12px] text-app-ink3">
+      <summary className="cursor-pointer hover:text-app-ink">{lines.length} {lines.length === 1 ? "step" : "steps"}</summary>
+      <div className="mt-1">{list}</div>
+    </details>
+  );
+}
+
+function TurnReceipt({ usage }: { usage: TurnUsage }) {
+  const parts = [
+    usage.calls ? `${usage.calls} AI ${usage.calls === 1 ? "call" : "calls"}` : null,
+    usage.web_searches ? `${usage.web_searches} web ${usage.web_searches === 1 ? "search" : "searches"}` : null,
+    `$${(usage.cost_usd ?? 0).toFixed(4)}`,
+    `${Math.round(usage.seconds)}s`,
+    usage.charged === "search" ? "counted as 1 search" : usage.charged === "message" ? "counted as 1 message" : null,
+  ].filter(Boolean);
+  return <p className="mt-1 text-[12px] tabular-nums text-app-ink3">{parts.join(" · ")}</p>;
+}
+
+/** What the agent is looking for and the criteria in use. Editing applies straight away:
+ * new weights rescore the table, changed criteria research the same companies again. */
+function AgentCriteria({ state, icp, run, applying, live, onApply }: {
+  state: AgentState; icp: ICP; run: RunView; applying: boolean; live: boolean; onApply: (icp: ICP) => void;
+}) {
+  const [draft, setDraft] = useState<ICP | null>(null);
+  const sameQuestions = (a: ICP, b: ICP) =>
+    a.criteria.length === b.criteria.length &&
+    a.criteria.every((c, i) => c.id === b.criteria[i].id && c.label === b.criteria[i].label && c.description === b.criteria[i].description);
+  const changed = !!draft && JSON.stringify(draft.criteria) !== JSON.stringify(icp.criteria);
+  const rescore = !!draft && sameQuestions(draft, icp);
+  const n = run.companies.length;
+  return (
+    <div className="mt-4">
+      {state.target && (
+        <p className="text-[12px] leading-5 text-app-ink3">
+          Looking for {state.target.segment}{state.target.location ? ` in ${state.target.location}` : ""}
+          {state.seller && <> · selling for {state.seller.company}</>}
+        </p>
+      )}
+      {state.assumptions.length > 0 && (
+        <p className="text-[12px] leading-5 text-app-ink3">Assuming: {state.assumptions.join("; ")}</p>
+      )}
+      {draft ? (
+        <>
+          <CriteriaEditor icp={draft} onChange={setDraft} />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Button variant="primary" disabled={!changed || !valid(draft) || applying || (!rescore && !live)}
+              onClick={() => { onApply(draft); setDraft(null); }}>
+              {rescore ? "Rescore" : `Research ${n} ${n === 1 ? "company" : "companies"} again`}
+            </Button>
+            <Button variant="ghost" onClick={() => setDraft(null)}>Cancel</Button>
+            <span className="text-[12px] text-app-ink3">
+              {rescore ? "Same criteria, new weights: free." : "Changed criteria: counts as 1 search."}
+            </span>
+          </div>
+        </>
+      ) : (
+        <p className="mt-1 text-[12px] leading-5 text-app-ink3">
+          {icp.criteria.map((c) => `${c.label} ${c.weight}`).join(" · ")}{" "}
+          <button type="button" onClick={() => setDraft(icp)} disabled={applying}
+            className="font-medium text-app-accent hover:underline disabled:opacity-50">
+            {applying ? "Applying…" : "Edit"}
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}
+
+
 function Working({ text }: { text: string }) {
   return (
     <p className="mt-3 inline-flex items-center gap-1.5 text-app-ink3" role="status">
@@ -864,11 +1082,12 @@ function Composer(props: {
   onCompanies: (c: Companies | null) => void;
   onSample: () => void;
   note?: string | null;
+  placeholder?: string;
 }) {
   const { phase, value, busy, companies } = props;
   const disabled = phase === "running";
   const canSend = !!value.trim() && !busy && !disabled;
-  const placeholder = {
+  const placeholder = props.placeholder ?? {
     start: "Describe your ideal customer…",
     criteria: "Refine the criteria…",
     running: "Researching…",

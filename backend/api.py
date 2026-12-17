@@ -22,8 +22,8 @@ from prospect.discovery import Discoverer, add_usage
 from prospect.intent import NO_ACTION, awaiting_answer, quick_intent, route_followup
 from prospect.strategist import next_turn
 from prospect.personas import default_persona, suggest_persona
-from prospect.icp import ICP, generate_icp, validate_icp
-from prospect.research import Researcher, TooManyCompanies, load_demo, prepare_companies, run_view
+from prospect.icp import ICP, criteria_hash, generate_icp, validate_icp
+from prospect.research import Researcher, TooManyCompanies, load_demo, new_company, prepare_companies, run_view
 from prospect.store import Store
 from prospect.tools import export_csv
 from prospect import state as sessions
@@ -295,6 +295,7 @@ class AgentChatRequest(BaseModel):
 
 
 GREETING_REPLY = "Hi! Tell me what you sell, or which organisations you'd like to find."
+PING_SECONDS = 10  # a long tool step (discovery, research) sends a ping at least this often
 
 
 def _ndjson(events):
@@ -313,7 +314,8 @@ def agent_chat(req: AgentChatRequest, request: Request):
         raise HTTPException(422, "Write a message.")
     session = sessions.load(store, req.session_id)
     history = [m for m in session["messages"] if m["role"] in ("user", "assistant")]
-    if quick_intent(text, awaiting_answer(history)) in NO_ACTION:
+    asked = bool(history) and history[-1]["role"] == "assistant" and history[-1]["text"].rstrip().endswith("?")
+    if quick_intent(text, asked) in NO_ACTION:  # "yes" answers a question; otherwise it's small talk
         return _ndjson([{"type": "session", "session_id": session["id"]}, *_casual(text, request, session)])
     require_live(request)
     unlimited = access.has_access(request)
@@ -325,7 +327,8 @@ def agent_chat(req: AgentChatRequest, request: Request):
 
     events = queue.Queue()
     ctx = ToolContext(store=store, session=session, policy=policy, client=OpenAI(), researcher=researcher,
-                      contacts=contact_researcher, emit=lambda t: events.put({"type": "progress", "text": t}))
+                      contacts=contact_researcher, emit=lambda t: events.put({"type": "progress", "text": t}),
+                      checkpoint=lambda: sessions.save(store, session))
     started = time.monotonic()
 
     def work():
@@ -344,12 +347,16 @@ def agent_chat(req: AgentChatRequest, request: Request):
     def stream():
         yield {"type": "session", "session_id": session["id"]}
         threading.Thread(target=work, daemon=True).start()
-        last_view = None
+        last_view, quiet = None, 0.0
         while True:
             try:
                 event = events.get(timeout=STREAM_INTERVAL)
+                quiet = 0.0
             except queue.Empty:
-                event = "tick"
+                event, quiet = "tick", quiet + STREAM_INTERVAL
+                if quiet >= PING_SECONDS:  # keeps proxies and the browser's inactivity timer from giving up
+                    quiet = 0.0
+                    yield {"type": "ping"}
             if session.get("run_id"):  # the table fills while the agent works
                 run = store.get_run(session["run_id"])
                 view = run_view(run, store) if run else None
@@ -381,6 +388,37 @@ def _casual(text, request, session):
             logging.warning("small talk failed: %s", openai_refusal(exc) or type(exc).__name__)
     yield {"type": "message", "text": reply or GREETING_REPLY, "casual": True}
     yield {"type": "done", "usage": {}, "seconds": 0, "charged": None}
+
+
+class CriteriaRequest(BaseModel):
+    icp: ICP
+
+
+@app.post("/api/sessions/{session_id}/criteria")
+def apply_criteria(session_id: str, req: CriteriaRequest, request: Request):
+    """Edited criteria for a conversation's results, streamed as run views (NDJSON).
+    New weights for the same criteria rescore the table in place: free, no AI. Changed,
+    added or removed criteria research the same companies again in a new table, charged
+    as one search (cached pages are reused). Later agent turns use the new criteria."""
+    found = store.get_session(session_id)
+    if not found or not found.get("run_id") or not (run := store.get_run(found["run_id"])):
+        raise HTTPException(404, "No results to apply criteria to.")
+    if problems := validate_icp(req.icp):
+        raise HTTPException(422, problems[0])
+    current = ICP.model_validate_json(run["icp"])
+    found["icp"] = req.icp.model_dump()
+    if criteria_hash(req.icp) == criteria_hash(current):
+        store.set_run_icp(run["id"], req.icp)
+        sessions.save(store, found)
+        return stream_run(run["id"])
+    require_live(request)
+    allowance(request, SEARCH)
+    companies = [new_company(c["url"]) for c in run["companies"]]
+    run_id = store.create_run(run["prompt"], req.icp, companies, source="agent")
+    found["run_id"] = run_id
+    found["runs"].append(run_id)
+    sessions.save(store, found)
+    return stream_run(run_id, lambda: researcher.run(run_id, req.icp, companies))
 
 
 @app.get("/api/sessions/{session_id}")

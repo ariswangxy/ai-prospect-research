@@ -38,7 +38,7 @@ npm install
 npm run dev                   # http://localhost:3010
 ```
 
-Tests: `cd backend && pytest` (254 tests, a few seconds, no network or API key needed).
+Tests: `cd backend && pytest` (262 tests, a few seconds, no network or API key needed).
 
 ## Deployment (one Vercel project)
 
@@ -128,11 +128,13 @@ Postgres too, set `TEST_DATABASE_URL`.
 
 The **chat agent** (`prospect/agent.py`) is one model with function calling and no framework. It can only call the three read-only tools, so follow-up questions never re-scrape or pay for re-extraction. Tool calls become UI actions: filter the table, open a company, download a CSV. Without an API key, a small keyword router calls the same tools for common questions.
 
-## The research agent (`POST /api/chat`, in progress)
+## The research agent (`POST /api/chat`)
 
 A single agent that takes one message ("I work at StepFun. Find me potential customers.") from the
-seller to a scored results table without stopping for confirmation. It runs next to the flow above;
-the UI doesn't use it yet.
+seller to a scored results table without stopping for confirmation. The UI uses it for every
+conversation except the cached sample, which keeps the free flow above. The older endpoints
+(`/api/icp`, `/api/agent`, `/api/runs/{id}/chat`) still work and are removed only after the agent
+has been verified live.
 
 ```
 POST /api/chat {session_id?, message}  ──►  NDJSON: session · progress · run (table) · message · state · done
@@ -167,8 +169,19 @@ state (sessions table)     messages, seller + sourced facts, target, criteria, r
   is sent back to work (at most twice).
 - **Follow-ups build on the state**: "try fintech instead" sets a new target and fills a new table;
   "add acme.com" researches that site against the current criteria.
+- **In the UI**: the agent's real tool events stream into the conversation as steps (folded into one
+  line once the reply is in), and the table fills as companies are found and researched. Each reply
+  shows what the turn cost and how it was counted. The conversation is kept on the server
+  (`?session=` in the address restores it after a reload). The criteria in use are shown under the
+  conversation and can be edited at any time: new weights rescore the table for free
+  (`POST /api/sessions/{id}/criteria`), changed criteria research the same companies again (one
+  search). Refused messages can be retried; a dropped or silent stream (45 s without an event; the
+  server pings every 10 s) or an OpenAI refusal (no credits) keeps the results saved so far.
 - **Live evaluation**: `cd backend && python -m evals.agent_evals [scenario ...] [--model NAME]` runs
   real conversations (real cost) and checks properties that must hold whatever the model decides.
+- **Offline UI tests**: `e2e/mock_backend.py` runs the real backend with OpenAI and the web faked
+  (a scripted agent, fake websites); `e2e/agent_ui.py` drives the real frontend in Chrome with
+  Playwright against it. See the header of each file for how to run them. Nothing is spent.
 
 ## What triggers research
 
@@ -280,7 +293,10 @@ backend/
   data/                   sample CSV, cached demo, page snapshot
   scripts/build_demo.py   rebuilds the demo; fails if any quote is unverified
   evals/agent_evals.py    live scenarios for the research agent (real API calls)
-  tests/                  254 tests (fake HTTP + fake OpenAI client)
+  tests/                  262 tests (fake HTTP + fake OpenAI client)
+e2e/
+  mock_backend.py         the real backend with OpenAI and websites faked (offline UI tests)
+  agent_ui.py             Playwright scenarios for the research UI against the mock backend
 frontend/
   src/components/research/
     research-app.tsx      split layout: conversation (criteria, progress, follow-ups,
