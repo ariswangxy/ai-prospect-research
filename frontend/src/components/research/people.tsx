@@ -80,7 +80,7 @@ export function PeopleTable({ contacts, selected, onSelect }: { contacts: Contac
           size: 104,
           minSize: 80,
           cell: ({ row }) => <EmailStatusText status={row.original.email_status} />,
-          meta: { title: "Verified: confirmed by a verification service. Published: shown on the company’s website." },
+          meta: { title: "Verified: confirmed by a verification service. Published: shown on a public page (not verified). Unavailable: no public address found; none is guessed." },
         }),
         col.accessor((c) => (c.linkedin ? 1 : 0), {
           id: "linkedin",
@@ -162,9 +162,17 @@ export function ContactPanel({ contact: c, onClose }: { contact: Contact; onClos
                   Published on <ExternalLink href={c.email_source_url} className="text-app-ink3">{hostPath(c.email_source_url)}</ExternalLink>
                 </p>
               )}
+              <p className="mt-1 text-[12px] text-app-ink3">
+                {c.email_status === "Verified"
+                  ? `Confirmed deliverable${c.email_provider ? ` by ${c.email_provider}` : ""}.`
+                  : c.email_status === "Published" ? "Shown publicly; not checked by a verification service." : null}
+              </p>
             </>
           ) : (
-            <p className="text-app-ink3">Not published on the company’s website.</p>
+            <>
+              <EmailStatusText status="Unavailable" />
+              <p className="mt-1 text-[12px] text-app-ink3">No public address found. None is guessed.</p>
+            </>
           )}
         </Section>
 

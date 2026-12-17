@@ -5,7 +5,7 @@
     # terminal 2: the frontend
     cd frontend && npm run dev
     # terminal 3
-    uv run --with playwright python e2e/agent_ui.py [--headed] [--shots DIR]
+    uv run --with playwright python e2e/agent_ui.py [--headed] [--slow] [--shots DIR] [--only NAME]
 
 Uses the installed Chrome. Each scenario starts from a fresh page. Nothing is spent:
 the mock backend never calls OpenAI or real websites.
@@ -210,12 +210,108 @@ def the_sample_still_uses_the_free_cached_flow(page):
     expect(page.get_by_text(re.compile(r"Sample data"))).to_be_visible()
 
 
+# --------------------------------------------------------------------------- contacts (phase 4)
+
+def people(page):
+    return page.locator("section[aria-label=Prospects] tbody")
+
+
+def tick(page, name, domain):
+    page.get_by_label(re.compile(rf"^Select ({name}|{re.escape(domain)})$")).check()
+
+
+@scenario
+def buyer_roles_are_recommended_and_contacts_stay_optional(page):
+    research(page)
+    expect(page.get_by_text("Who to contact: CEO, Managing Partner")).to_be_visible()
+    expect(page.get_by_role("tab", name=re.compile(r"people 0"))).to_be_visible()  # nothing found unasked
+    page.get_by_role("tab", name=re.compile("people")).click()
+    expect(page.get_by_text("No contacts yet.")).to_be_visible()
+
+
+@scenario
+def find_their_ctos_in_the_conversation(page):
+    research(page)
+    send(page, "Find their CTOs.")
+    expect(page.get_by_role("status").get_by_text("Finding CTO at 1 company")).to_be_visible(timeout=10_000)
+    expect(page.get_by_text(REPLY)).to_have_count(2, timeout=30_000)
+    # The table switches to the people found, each with its source.
+    expect(page.get_by_role("tab", name=re.compile(r"people 2"))).to_have_attribute("aria-selected", "true")
+    expect(people(page)).to_contain_text("Tom Park")
+    expect(people(page)).to_contain_text("Chief Technology Officer")
+    expect(people(page)).to_contain_text("ana.ruiz@alpha-wealth.com")
+    expect(people(page)).to_contain_text("Published")
+    expect(people(page)).to_contain_text("Unavailable")
+    expect(people(page)).to_contain_text("alpha-wealth.com/team")
+    shot(page, "4-ctos")
+    page.get_by_role("button", name="Open Tom Park").click()
+    panel = page.get_by_role("complementary", name="Tom Park")
+    expect(panel).to_contain_text("No public address found. None is guessed.")
+    page.get_by_role("button", name="Open Ana Ruiz").click()
+    panel = page.get_by_role("complementary", name="Ana Ruiz")
+    expect(panel.get_by_role("link", name="linkedin.com/in/ana-ruiz-example")).to_be_visible()
+    expect(panel).to_contain_text("Shown publicly; not checked by a verification service.")
+    shot(page, "4-contact")
+
+
+@scenario
+def select_companies_and_click_find_contacts(page):
+    research(page)
+    tick(page, "Alpha Wealth", "alpha-wealth.com")
+    tick(page, "Beta Advisors", "beta-advisors.com")
+    page.get_by_role("button", name="Find contacts").click()
+    dialog = page.get_by_role("dialog", name="Find contacts")
+    expect(dialog.get_by_label("Who to reach")).to_have_value("CEO, Managing Partner")  # the agent's recommendation
+    expect(dialog.get_by_label(re.compile("Selected companies"))).to_be_checked()
+    shot(page, "5-dialog")
+    dialog.get_by_role("button", name="Find contacts").click()
+    expect(page.get_by_text(re.compile(r"^Found 3 contacts across 2 companies"))).to_be_visible(timeout=20_000)
+    expect(page.get_by_role("tab", name=re.compile(r"people 3"))).to_have_attribute("aria-selected", "true")
+    expect(people(page)).to_contain_text("maya.patel@beta-advisors.com")
+    # The agent knows about them in the next turn: follow-ups still work.
+    research(page, "Find their CTOs.", replies=2)
+    shot(page, "5-done")
+
+
+@scenario
+def the_agent_searches_the_ticked_companies(page):
+    research(page)
+    tick(page, "Beta Advisors", "beta-advisors.com")
+    research(page, "Find contacts at these companies.", replies=2)
+    expect(people(page)).to_contain_text("Maya Patel")
+    expect(people(page)).not_to_contain_text("Ana Ruiz")
+    step = page.get_by_text("Finding CEO, Managing Partner at 1 company")
+    expect(step).to_be_hidden()  # the steps fold once the reply is in
+    page.get_by_text(re.compile(r"^\d+ steps$")).last.click()
+    expect(step).to_be_visible()
+
+
+@scenario
+def a_guessed_email_never_reaches_the_screen(page):
+    research(page)
+    research(page, "Find their CTOs and guess their emails.", replies=2)
+    expect(page.get_by_text(re.compile(r"\[no published email\]"))).to_be_visible()
+    assert "tom.park@alpha-wealth.com" not in page.content()
+
+
+@scenario
+def contacts_survive_a_reload(page):
+    research(page)
+    research(page, "Find their CTOs.", replies=2)
+    page.goto(page.url)
+    expect(page.get_by_text(REPLY)).to_have_count(2, timeout=10_000)
+    page.get_by_role("tab", name=re.compile(r"people 2")).click()
+    expect(people(page)).to_contain_text("Tom Park")
+
+
 def main():
     headed = "--headed" in sys.argv
-    failures = []
+    failures, chosen = [], []
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=not headed)
-        for fn in results:
+        only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
+        chosen = [f for f in results if not only or only in f.__name__]
+        for fn in chosen:
             context = browser.new_context(viewport={"width": 1400, "height": 900})
             page = context.new_page()
             errors = []
@@ -231,10 +327,10 @@ def main():
             except Exception as exc:
                 failures.append(fn.__name__)
                 shot(page, f"FAIL-{fn.__name__}")
-                print(f"FAIL  {fn.__name__}: {str(exc).splitlines()[0][:300]}")
+                print(f"FAIL  {fn.__name__}: " + (str(exc)[:1200] if only else str(exc).splitlines()[0][:300]))
             context.close()
         browser.close()
-    print(f"\n{len(results) - len(failures)}/{len(results)} passed")
+    print(f"\n{len(chosen) - len(failures)}/{len(chosen)} passed")
     return 1 if failures else 0
 
 

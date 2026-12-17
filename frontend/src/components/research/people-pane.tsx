@@ -11,7 +11,11 @@ type Scope = "all" | "high" | "selected";
 const control = "h-7 rounded-[5px] border border-app-line bg-transparent px-1.5 text-[13px] text-app-ink outline-none focus:border-app-accent/50";
 
 /** "Find contacts": who to reach (suggested from what you sell) and at which companies. */
-export function FindContacts({ run, checked, onFind }: { run: RunView; checked: Set<string>; onFind: (persona: string, scope: Scope) => Promise<void> }) {
+export function FindContacts({ run, checked, onFind, suggested }: {
+  run: RunView; checked: Set<string>; onFind: (persona: string, scope: Scope) => Promise<void>;
+  /** Roles already recommended (by the research agent): used instead of asking for a suggestion. */
+  suggested?: string;
+}) {
   const ok = run.companies.filter((c) => c.status === "done");
   const counts: Record<Scope, number> = {
     high: ok.filter((c) => c.fit === "High").length,
@@ -23,15 +27,16 @@ export function FindContacts({ run, checked, onFind }: { run: RunView; checked: 
   const [scope, setScope] = useState<Scope>("high");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const suggested = useRef(false);
+  const asked = useRef(false);
   const running = run.contacts_job?.state === "running";
 
   const show = () => {
     setScope(counts.selected ? "selected" : counts.high ? "high" : "all");
     setError(null);
     setOpen(true);
-    if (!suggested.current) {
-      suggested.current = true;
+    if (suggested) setPersona((p) => p || suggested);
+    else if (!asked.current) {
+      asked.current = true;
       api.persona(run.id).then((r) => setPersona((p) => p || r.persona)).catch(() => {});
     }
   };

@@ -38,7 +38,7 @@ npm install
 npm run dev                   # http://localhost:3010
 ```
 
-Tests: `cd backend && pytest` (262 tests, a few seconds, no network or API key needed).
+Tests: `cd backend && pytest` (269 tests, a few seconds, no network or API key needed).
 
 ## Deployment (one Vercel project)
 
@@ -167,6 +167,12 @@ state (sessions table)     messages, seller + sourced facts, target, criteria, r
   researched, and a time limit inside the host's function limit. The last call has no tools, so a
   turn always ends with a reply. A reply that asks permission, or a turn that stopped between stages,
   is sent back to work (at most twice).
+- **Contacts are optional and never guessed**: the target comes with recommended buyer roles (chosen in
+  the same model call, no extra cost), shown under the conversation and pre-filled in Find contacts.
+  "Find their CTOs" (or the button, with companies ticked) runs the contact pipeline below on the
+  companies named, ticked, or high-fit, one contact search per message, with each company's progress
+  streamed. Contacts found with the button are in the agent's briefing for the next message. Any email
+  address in a reply that the contact search didn't return is removed before the reply is shown.
 - **Follow-ups build on the state**: "try fintech instead" sets a new target and fills a new table;
   "add acme.com" researches that site against the current criteria.
 - **In the UI**: the agent's real tool events stream into the conversation as steps (folded into one
@@ -293,7 +299,7 @@ backend/
   data/                   sample CSV, cached demo, page snapshot
   scripts/build_demo.py   rebuilds the demo; fails if any quote is unverified
   evals/agent_evals.py    live scenarios for the research agent (real API calls)
-  tests/                  262 tests (fake HTTP + fake OpenAI client)
+  tests/                  269 tests (fake HTTP + fake OpenAI client)
 e2e/
   mock_backend.py         the real backend with OpenAI and websites faked (offline UI tests)
   agent_ui.py             Playwright scenarios for the research UI against the mock backend

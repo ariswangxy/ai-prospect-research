@@ -17,12 +17,14 @@ unchanged. A run belongs to one set of criteria: new criteria start a new run.
 """
 
 import json
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from typing import Callable
 
 from prospect import config
+from prospect.contacts import company_name
 from prospect.discovery import add_usage, confirm_candidates, same_org, search_companies
 from prospect.enrichment import _normalize
 from prospect.icp import ICP, build_icp
@@ -49,6 +51,7 @@ class ToolContext:
     changed: set = field(default_factory=set)  # parts of the session a tool changed
     trace: list = field(default_factory=list)  # every tool call this turn: {tool, args, refused | error}
     checkpoint: Callable = lambda: None  # saves the session; called after every tool, so a cut-off turn keeps its work
+    selected: list = field(default_factory=list)  # domains the user ticked in the table when sending this message
 
 
 def _short(url):
@@ -125,6 +128,7 @@ def set_target(ctx, args):
         session["run_id"] = None  # new criteria: the next companies go into a new results table
     session["icp"], session["target"] = icp.model_dump(), target
     session["assumptions"] = [a for a in args.get("assumptions") or [] if a.strip()][:6]
+    session["buyer_roles"] = _roles(args.get("buyer_roles"))
     ctx.changed.update({"target", "icp"})
     return {"icp": icp.model_dump(), "next": "discover_companies, or research_companies for websites the user gave"}
 
@@ -270,14 +274,66 @@ def _result(c):
 # find_contacts
 # ---------------------------------------------------------------------------
 
+def _roles(values):
+    return [r.strip()[:60] for r in values or [] if r and r.strip()][:5]
+
+
+def _fold(text):
+    return re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
+
+
+def contact_companies(ctx, view, args):
+    """(domains, how they were chosen). The companies the user named win, then the ones
+    ticked in the table, then fit (High by default, Medium when there's no High)."""
+    done = [c for c in view["companies"] if c["status"] == "done"]
+    named = [n for n in args.get("companies") or [] if n and n.strip()]
+    if named:
+        picked = [c for c in done if any(
+            same_org(c["domain"], domain_of(normalize_url(n))) if "." in n and " " not in n.strip()
+            else _fold(n) and (_fold(n) in _fold(c.get("name")) or _fold(c.get("name")) in _fold(n))
+            for n in named)]
+        return [c["domain"] for c in picked], "named"
+    if args.get("fit"):
+        return [c["domain"] for c in done if c["fit"] in args["fit"]], "fit " + ", ".join(args["fit"])
+    if ctx.selected:
+        return [c["domain"] for c in done if c["domain"] in set(ctx.selected)], "selected in the table"
+    high = [c["domain"] for c in done if c["fit"] == "High"]
+    return (high, "fit High") if high else ([c["domain"] for c in done if c["fit"] == "Medium"], "fit Medium")
+
+
+_CONTACT_STEPS = {"discovering": "Reading {name}’s team pages", "enriching": "Checking profiles at {name}",
+                  "no_people": "{name} lists no team publicly", "failed": "Couldn’t read {name}’s website"}
+
+
+def _follow_job(ctx, run_id, work):
+    """Run a contact job here, reporting each company's real progress as it happens."""
+    def on_status(domain, status):
+        name = ((ctx.store.get_contact_job(run_id) or {}).get("companies", {}).get(domain) or {}).get("name") or domain
+        if status == "done":
+            n = sum(x["domain"] == domain for x in ctx.store.contacts(run_id))
+            ctx.emit(f"{n} {'contact' if n == 1 else 'contacts'} at {name}" if n else f"No one matching at {name}")
+        elif status in _CONTACT_STEPS:
+            ctx.emit(_CONTACT_STEPS[status].format(name=name))
+
+    listeners = getattr(ctx.contacts, "listeners", None)
+    if listeners is not None:
+        listeners[run_id] = on_status
+    try:
+        work()
+    finally:
+        if listeners is not None:
+            listeners.pop(run_id, None)
+
+
 def find_contacts(ctx, args):
     run_id = ctx.session["run_id"]
     view = run_view(ctx.store.get_run(run_id), ctx.store)
-    fits = args.get("fit") or ["High"]
-    domains = [c["domain"] for c in view["companies"] if c["status"] == "done" and c["fit"] in fits]
+    domains, chosen = contact_companies(ctx, view, args)
     if not domains:
-        return {"error": f"No researched companies with fit {', '.join(fits)}."}
-    roles = [r.strip() for r in args.get("roles") or [] if r.strip()][:5]
+        return {"error": f"No researched companies match ({chosen}). Name companies from the results table, "
+                         "or research some first."}
+    domains = domains[: config.AGENT_MAX_CONTACT_COMPANIES]
+    roles = _roles(args.get("roles")) or ctx.session.get("buyer_roles") or []
     if not roles:
         return {"error": "Name the roles to look for."}
     previous = ctx.store.get_contact_job(run_id)
@@ -285,18 +341,24 @@ def find_contacts(ctx, args):
         return {"error": "Already finding contacts for these results."}
     ctx.emit(f"Finding {', '.join(roles)} at {len(domains)} {'company' if len(domains) == 1 else 'companies'}")
     job, work = ctx.contacts.begin(view, ", ".join(roles), domains, search_web=True)
-    work()
+    _follow_job(ctx, run_id, work)
     job = ctx.store.get_contact_job(run_id)
     u = job["usage"]
     ctx.policy.record({"calls": u.get("ai_calls", 0), "web_searches": u.get("web_searches", 0),
                        "cost_usd": round(u.get("cost_usd", 0) + u.get("email_cost_usd", 0), 6)})
     ctx.changed.add("run")
-    contacts = run_view(ctx.store.get_run(run_id), ctx.store)["contacts"]
-    return {"contacts": [{"company": c["company"], "name": c["name"], "title": c["title"],
+    contacts = [c for c in run_view(ctx.store.get_run(run_id), ctx.store)["contacts"] if c["domain"] in domains]
+    counts = {s: sum(c.get("email_status") == s for c in contacts) for s in ("Verified", "Published", "Unavailable")}
+    return {"companies": [company_name(c) for c in view["companies"] if c["domain"] in domains],
+            "chosen_by": chosen, "roles": roles,
+            "contacts": [{"company": c["company"], "name": c["name"], "title": c["title"],
                           "fit": c.get("persona_fit"), "email": c.get("email"), "email_status": c.get("email_status"),
-                          "source_url": c.get("source_url")} for c in contacts][:30],
+                          "linkedin": c.get("linkedin"), "source_url": c.get("source_url")} for c in contacts][:30],
+            "email_status_counts": counts,
             "summary": job.get("summary"),
-            "note": "Emails are only ever published addresses; none are guessed."}
+            "note": "Published: the address is shown on a public page. Verified: confirmed by a verification "
+                    "service" + ("" if job.get("verifier") else " (none is set up, so none are verified)") +
+                    ". Unavailable: no public address, and none is guessed. Mention only these addresses."}
 
 
 # ---------------------------------------------------------------------------
@@ -348,7 +410,10 @@ TOOLS = {
                                                        "or place. Never a vague quality like innovation or growth"},
                   "weight": {**_I, "description": "Relative importance, 5-60"}})},
               "assumptions": {"type": "array", "items": _S,
-                              "description": "What you assumed instead of asking"}})),
+                              "description": "What you assumed instead of asking"},
+              "buyer_roles": {"type": "array", "items": _S,
+                              "description": "2-4 job titles at such an organisation who would decide on or "
+                                             "champion buying the seller's offering, most likely first"}})),
     "discover_companies": (discover_companies,
         "Find real organisations matching the current target on the web and confirm their official websites. "
         "Adds them to the results table, unresearched.",
@@ -359,10 +424,14 @@ TOOLS = {
         "websites: sites the user gave; leave empty to research the companies discover_companies found.",
         _obj({"websites": {"type": "array", "items": _S}})),
     "find_contacts": (find_contacts,
-        "Find decision-makers at researched companies, from their own sites and public web pages, with "
-        "published work emails only. Only when the user asked for people or contacts.",
-        _obj({"roles": {"type": "array", "items": _S, "description": "Job titles to look for"},
-              "fit": _nullable({**_FITS, "description": "Which companies, by fit; default High"}),
+        "Find people at researched companies, from their own sites and public web pages: name, title, "
+        "LinkedIn and work email when published (never guessed). Only when the user asked for people or "
+        "contacts. Companies: those named, else the ones the user ticked in the table, else by fit (High).",
+        _obj({"roles": {"type": "array", "items": _S,
+                        "description": "Job titles the user asked for; empty for the recommended buyer roles"},
+              "companies": _nullable({"type": "array", "items": _S,
+                                      "description": "Names or domains from the results table, if the user named some"}),
+              "fit": _nullable({**_FITS, "description": "Only if the user asked by fit"}),
               "requested_by_user": {**_S, "description": "The user's own words asking for contacts"}})),
     "query_results": (query_results,
         "Look at the results table: filter by fit or score, or explain one company's score.",

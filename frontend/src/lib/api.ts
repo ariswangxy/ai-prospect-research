@@ -219,6 +219,8 @@ export interface AgentState {
   run_id: string | null;
   runs: string[];
   assumptions: string[];
+  /** Job titles the agent recommends contacting at the target (chosen with the target). */
+  buyer_roles?: string[];
   usage: UsagePart;
 }
 
@@ -249,8 +251,9 @@ export class AgentError extends Error {
 /** No event for this long (the server pings every 10 s during slow steps): give up. */
 export const AGENT_SILENCE_MS = 45_000;
 
+/** selected: companies ticked in the table, so "find their CTOs" means those. */
 async function agentChat(message: string, sessionId: string | null, on: AgentHandlers,
-  silenceMs = AGENT_SILENCE_MS): Promise<AgentReply> {
+  { selected = [], silenceMs = AGENT_SILENCE_MS }: { selected?: string[]; silenceMs?: number } = {}): Promise<AgentReply> {
   const code = accessCode.get();
   const abort = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -268,7 +271,7 @@ async function agentChat(message: string, sessionId: string | null, on: AgentHan
     res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(code ? { "X-Access-Code": code } : {}) },
-      body: JSON.stringify({ message, session_id: sessionId }),
+      body: JSON.stringify({ message, session_id: sessionId, selected }),
       signal: abort.signal,
     });
   } catch {

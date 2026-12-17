@@ -141,7 +141,8 @@ def test_contacts_only_when_the_user_asked(tmp_path):
     ctx.session["run_id"] = "r1"
     assert "only when the user asks" in ctx.policy.check("find_contacts", {"requested_by_user": "find decision makers"})
     assert ctx.policy.check("find_contacts", {"requested_by_user": "their CEOs"}) is None
-    assert ctx.policy.check("find_contacts", {"requested_by_user": "find the CEOs of advisory firms"}) is None
+    # One contact search per turn: a second is refused, so a turn can't multiply the cost.
+    assert "already searched" in ctx.policy.check("find_contacts", {"requested_by_user": "find the CEOs of advisory firms"})
 
 
 def test_per_turn_caps_and_time_limit(tmp_path, monkeypatch):
@@ -547,3 +548,117 @@ def test_criteria_must_be_valid_and_belong_to_results(public):
     assert r.status_code == 422 and "100" in r.json()["detail"]
     r = http.post("/api/sessions/0123456789abcdef/criteria", json={"icp": icp.model_dump()}, headers=public())
     assert r.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Contacts (phase 4)
+# ---------------------------------------------------------------------------
+
+TEAM = {
+    "https://acme.com": "<title>Acme Wealth</title><a href='/team'>Our Team</a><p>Acme Wealth is independent.</p>",
+    "https://acme.com/team": (
+        "<div class='card'><h3>Bob Lee</h3><p>Chief Executive Officer</p>"
+        "<a href='mailto:bob.lee@acme.com'>Email</a></div>"
+        "<div class='card'><h3>Jane Doe</h3><p>Chief Technology Officer</p></div>"
+        "<div class='card'><h3>Sam Roe</h3><p>Receptionist</p></div>"),
+}
+
+
+def with_results(tmp_path, said=("Find advisory firms",)):
+    """A session whose table has acme.com researched (High fit) and whose team page lists people."""
+    from tests.fakes import FakeSession
+    from prospect.scraper import PoliteFetcher
+    ctx, events = make(tmp_path, said=said)
+    site = FakeSession(TEAM)
+    ctx.contacts = ContactResearcher(ctx.store, fetcher_factory=lambda base: PoliteFetcher(
+        base, session=site, url_check=lambda u: None), ai_enabled=lambda: False)
+    toolkit.set_target(ctx, {**TARGET, "buyer_roles": ["CEO", "Managing Partner"]})
+    toolkit.research_companies(ctx, {"websites": ["acme.com"]})
+    events.clear()
+    return ctx, events
+
+
+def contacts_args(**kw):
+    return {"roles": [], "companies": None, "fit": None, "requested_by_user": "find contacts", **kw}
+
+
+def test_the_target_comes_with_recommended_buyer_roles(tmp_path):
+    ctx, _ = make(tmp_path)
+    toolkit.set_target(ctx, {**TARGET, "buyer_roles": [" CTO ", "", "VP Engineering"]})
+    assert ctx.session["buyer_roles"] == ["CTO", "VP Engineering"]
+    assert state.public_view(ctx.session)["buyer_roles"] == ["CTO", "VP Engineering"]
+    old = {k: v for k, v in state.new_session().items() if k != "buyer_roles"}  # saved before phase 4
+    assert state.public_view(old)["buyer_roles"] == []
+
+
+def test_find_their_ctos_reports_real_progress_and_never_guesses_an_email(tmp_path):
+    ctx, events = with_results(tmp_path)
+    out = toolkit.find_contacts(ctx, contacts_args(roles=["CTO"]))
+    jane = next(c for c in out["contacts"] if c["name"] == "Jane Doe")
+    assert jane["title"] == "Chief Technology Officer"
+    assert jane["email"] is None and jane["email_status"] == "Unavailable"  # nothing published: nothing guessed
+    assert out["chosen_by"] == "fit High" and out["roles"] == ["CTO"]
+    assert events[0] == "Finding CTO at 1 company"
+    assert "Reading Acme Wealth’s team pages" in events and any(e.endswith("at Acme Wealth") for e in events[1:])
+    assert "none is set up" in out["note"]
+    assert ctx.policy.counts["contacts"] == 0  # counted by the policy check, not the tool
+
+
+def test_without_roles_the_recommended_buyers_are_found_with_published_emails(tmp_path):
+    ctx, _ = with_results(tmp_path)
+    out = toolkit.find_contacts(ctx, contacts_args())
+    assert out["roles"] == ["CEO", "Managing Partner"]
+    bob = next(c for c in out["contacts"] if c["name"] == "Bob Lee")
+    assert bob["email"] == "bob.lee@acme.com" and bob["email_status"] == "Published"
+    assert out["email_status_counts"]["Published"] >= 1
+    stored = next(c for c in ctx.store.contacts(ctx.session["run_id"]) if c["name"] == "Bob Lee")
+    assert stored["email_source_url"] == "https://acme.com/team" and stored["source_url"] == "https://acme.com/team"
+    assert all(c["name"] != "Sam Roe" for c in out["contacts"])  # not a buying role
+
+
+def test_which_companies_named_then_ticked_then_fit():
+    view = {"companies": [{"domain": d, "name": n, "status": "done", "fit": f} for d, n, f in
+                          [("a.com", "Alpha Wealth", "High"), ("b.com", "Beta Advisors", "Medium"),
+                           ("c.com", "Gamma", "Low")]] + [{"domain": "d.com", "name": "D", "status": "failed", "fit": None}]}
+    ctx = SimpleNamespace(selected=["b.com", "c.com", "d.com"])
+    pick = lambda **a: toolkit.contact_companies(ctx, view, a)  # noqa: E731
+    assert pick(companies=["beta advisors", "a.com"]) == (["a.com", "b.com"], "named")
+    assert pick(fit=["Low"]) == (["c.com"], "fit Low")
+    assert pick() == (["b.com", "c.com"], "selected in the table")  # failed companies are never searched
+    ctx.selected = []
+    assert pick() == (["a.com"], "fit High")
+    view["companies"][0]["fit"] = "Low"
+    assert pick() == (["b.com"], "fit Medium")
+
+
+def test_a_reply_never_contains_an_email_the_tools_didnt_return(tmp_path):
+    ctx, _ = with_results(tmp_path)
+    toolkit.find_contacts(ctx, contacts_args())
+    agent = Agent("Bob Lee: bob.lee@acme.com (Published). Jane Doe: jane.doe@acme.com. You: me@mine.org")
+    reply = run_turn(ctx.session, "Find their CEOs. I'm me@mine.org", ctx, client=agent)
+    assert "bob.lee@acme.com" in reply and "me@mine.org" in reply
+    assert "jane.doe@acme.com" not in reply and "[no published email]" in reply
+
+
+def test_the_agent_sees_contacts_found_with_the_button_and_whats_ticked(tmp_path):
+    ctx, _ = with_results(tmp_path)
+    run = run_view(ctx.store.get_run(ctx.session["run_id"]), ctx.store)
+    _, work = ctx.contacts.begin(run, "CEO", ["acme.com"])  # what POST /api/runs/{id}/contacts does
+    work()
+    ctx.selected = ["acme.com"]
+    agent = Agent("Sure.")
+    run_turn(ctx.session, "Which of them have emails?", ctx, client=agent)
+    brief = agent.calls[0]["instructions"]
+    assert '"roles_searched": "CEO"' in brief and '"email": "bob.lee@acme.com"' in brief
+    assert '"ticked_in_table": [\n  "Acme Wealth"' in brief and '"buyer_roles"' in brief
+
+
+def test_chat_passes_the_ticked_companies_to_the_agent(public, monkeypatch):
+    seen = []
+
+    def fake_turn(session, message, ctx):
+        seen.append(ctx.selected)
+        return "ok"
+    monkeypatch.setattr(api, "run_turn", fake_turn)
+    events(http.post("/api/chat", json={"message": "find their CTOs", "selected": ["a.com", "b.com"]}, headers=public()))
+    assert seen == [["a.com", "b.com"]]

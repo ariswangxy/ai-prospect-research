@@ -15,7 +15,15 @@ Requests the fake agent understands (any wording around them):
   "... instead"                 new target (clinics), discover, research, reply
   "Websites: a.com, b.com"      research those websites
   "... credits ..."             like "I work at", then OpenAI refuses for lack of credits
+  "Find their CTOs" / "... contacts ..."
+                                find_contacts (CTO when named, else the recommended buyer roles);
+                                "... guess ..." makes the reply invent an address, which the
+                                backend must remove
   anything else                 a question back
+
+Team pages: Alpha Wealth lists a CEO (email published on the team page, LinkedIn on her
+profile), a CTO (no email anywhere) and an office manager; Beta Advisors lists a managing
+partner whose email and LinkedIn are on her profile page; the others list no team.
 """
 
 import json
@@ -50,15 +58,34 @@ config.DELAY_BETWEEN_REQUESTS = 0
 SLOW = float(os.getenv("MOCK_DELAY", "0.6"))  # seconds per fake model call
 
 
-def site(name, text):
+def site(name, text, extra=""):
     filler = " ".join([text] * 6)
-    return f"<title>{name}</title><h1>{name}</h1><p>{filler}</p>"
+    return f"<title>{name}</title><h1>{name}</h1><p>{filler}</p>{extra}"
+
+
+TEAM_LINK = "<a href='/team'>Our team</a>"
 
 
 SITES = {
     "https://northwind.ai": site("Northwind", "Northwind builds scheduling software for clinics and wealth managers."),
-    "https://alpha-wealth.com": site("Alpha Wealth", "Alpha Wealth is an independent advisory firm serving families."),
-    "https://beta-advisors.com": site("Beta Advisors", "Beta Advisors is an independent advisory firm for business owners."),
+    "https://alpha-wealth.com": site("Alpha Wealth", "Alpha Wealth is an independent advisory firm serving families.",
+                                     TEAM_LINK),
+    "https://alpha-wealth.com/team": (
+        "<div class='card'><h3>Ana Ruiz</h3><p>Chief Executive Officer</p>"
+        "<a href='mailto:ana.ruiz@alpha-wealth.com'>Email</a><a href='/team/ana-ruiz'>Profile</a></div>"
+        "<div class='card'><h3>Tom Park</h3><p>Chief Technology Officer</p></div>"
+        "<div class='card'><h3>Lee Chan</h3><p>Office Manager</p></div>"),
+    "https://alpha-wealth.com/team/ana-ruiz": (
+        "<h1>Ana Ruiz</h1><p>Ana Ruiz founded Alpha Wealth after twenty years in family wealth planning.</p>"
+        "<a href='https://www.linkedin.com/in/ana-ruiz-example'>LinkedIn</a>"),
+    "https://beta-advisors.com": site("Beta Advisors", "Beta Advisors is an independent advisory firm for business owners.",
+                                      TEAM_LINK),
+    "https://beta-advisors.com/team": (
+        "<div class='card'><h3>Maya Patel</h3><p>Managing Partner</p><a href='/team/maya-patel'>Profile</a></div>"),
+    "https://beta-advisors.com/team/maya-patel": (
+        "<h1>Maya Patel</h1><p>Maya Patel leads Beta Advisors and its work with business owners.</p>"
+        "<a href='mailto:maya.patel@beta-advisors.com'>maya.patel@beta-advisors.com</a>"
+        "<a href='https://www.linkedin.com/in/maya-patel-example'>LinkedIn</a>"),
     "https://gamma-capital.com": site("Gamma Capital", "Gamma Capital manages client portfolios."),
     "https://pine-clinic.com": site("Pine Clinic", "Pine Clinic is a family clinic with online booking."),
     "https://oak-health.com": site("Oak Health", "Oak Health runs three outpatient clinics."),
@@ -97,7 +124,11 @@ def target(kind, seller):
     segment = "independent advisory firms" if kind == "advisory" else "outpatient clinics"
     return {"seller": seller, "segment": segment, "location": None, "exclude": None,
             "why": "they schedule many client meetings", "criteria": CRITERIA[kind],
-            "assumptions": ["Location anywhere", "Up to 3 companies"]}
+            "assumptions": ["Location anywhere", "Up to 3 companies"],
+            "buyer_roles": ["CEO", "Managing Partner"] if kind == "advisory" else ["Practice Manager", "Medical Director"]}
+
+
+CONTACTS = re.compile(r"\b(find|get|show)\b.*\b(contacts?|ctos?|ceos?|people|decision.makers)\b", re.I)
 
 
 class FakeAgent:
@@ -112,7 +143,10 @@ class FakeAgent:
                    and m.get("type") == "function_call_output"]
         n = len(outputs)
         seller = re.search(r"\bI work at ([A-Z]\w+)", text)
-        if "Websites:" in text:
+        if CONTACTS.search(text) and not seller:
+            plan = [("find_contacts", {"roles": ["CTO"] if re.search(r"\bCTOs?\b", text) else [],
+                                       "companies": None, "fit": None, "requested_by_user": text})]
+        elif "Websites:" in text:
             sites = [w.strip() for w in text.split("Websites:")[1].split(",") if w.strip()]
             plan = [("set_target", target("clinics", None)), ("research_companies", {"websites": sites})]
         elif "instead" in text.lower():
@@ -136,11 +170,29 @@ class FakeAgent:
             return SimpleNamespace(output=[call(*plan[n], n)], output_text="", usage=usage(), model="gpt-4.1-mini")
         if "credits" in text:  # the research ran; the account runs dry before the reply
             raise QuotaError("You have no credits remaining.")
+        found = next((o for o in reversed(outputs) if "contacts" in o or "chosen_by" in o), None)
+        if found is not None or (outputs and "error" in outputs[-1] and plan[0][0] == "find_contacts"):
+            return SimpleNamespace(output=[], output_text=contacts_reply(found or outputs[-1], "guess" in text),
+                                   usage=usage(), model="gpt-4.1-mini")
         results = next((o["results"] for o in reversed(outputs) if "results" in o), [])
         lines = [f"{r.get('name') or r['domain']}: {r.get('fit')}, {r.get('score')}" for r in results]
         reply = ("Mock reply. " + (f"Researched {len(results)} companies.\n" + "\n".join(lines) if results
                                    else "Nothing to research."))
         return SimpleNamespace(output=[], output_text=reply, usage=usage(), model="gpt-4.1-mini")
+
+
+def contacts_reply(out, guess):
+    if "error" in out:
+        return f"Mock reply. Couldn't find contacts: {out['error']}"
+    lines = []
+    for c in out["contacts"]:
+        email = c["email"] or ("{}@{}".format(c["name"].lower().replace(" ", "."), "alpha-wealth.com") if guess
+                               else "no published email")
+        lines.append(f"{c['name']}, {c['title']} at {c['company']}: {email} ({c['email_status']})")
+    counts = out["email_status_counts"]
+    return (f"Mock reply. Found {len(out['contacts'])} people at {', '.join(out['companies'])}. "
+            f"{counts['Published']} published, {counts['Verified']} verified, {counts['Unavailable']} unavailable.\n"
+            + "\n".join(lines))
 
 
 class FakeTools:

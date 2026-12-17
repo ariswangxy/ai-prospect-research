@@ -31,6 +31,11 @@ def contact_id(domain, name):
     return hashlib.sha1(f"{domain}|{name_key(name)}".encode()).hexdigest()[:12]
 
 
+def company_name(company):
+    """The name research found, else the one discovery found it under, else its domain."""
+    return company.get("name") or (company.get("discovery") or {}).get("name") or company["domain"]
+
+
 def _base_url(company):
     u = urlparse(company["url"])
     return f"{u.scheme or 'https'}://{u.netloc or company['domain']}"
@@ -43,6 +48,7 @@ class ContactResearcher:
         self.fetcher_factory = fetcher_factory
         self.ai_enabled = ai_enabled
         self._lock = threading.Lock()
+        self.listeners = {}  # run_id -> fn(domain, status): told each time a company's status changes
 
     # --- job state ----------------------------------------------------------
     def _update(self, run_id, domain=None, usage=None, **fields):
@@ -55,7 +61,9 @@ class ContactResearcher:
             for key, value in (usage or {}).items():
                 job["usage"][key] = job["usage"].get(key, 0) + value
             self.store.put_contact_job(run_id, job)
-            return job
+        if domain and "status" in fields and (listener := self.listeners.get(run_id)):
+            listener(domain, fields["status"])
+        return job
 
     def running(self, run_id):
         job = self.store.get_contact_job(run_id)
@@ -80,7 +88,7 @@ class ContactResearcher:
             "persona": persona.strip(), "targets": parse_persona(persona), "state": "running",
             "per_company": per_company or config.CONTACTS_PER_COMPANY, "started_on": date.today().isoformat(),
             "started_at": time.time(),
-            "companies": {c["domain"]: {"name": c.get("name") or c["domain"], "status": "queued", "error": None,
+            "companies": {c["domain"]: {"name": company_name(c), "status": "queued", "error": None,
                                         "people_found": 0, "team_pages": [], "cached": False} for c in companies},
             "usage": {"pages_fetched": 0, "ai_calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0,
                       "email_lookups": 0, "email_cost_usd": 0.0},
@@ -140,7 +148,7 @@ class ContactResearcher:
             else:
                 self._update(run_id, domain, cached=True)
             people = [{**p, "id": contact_id(domain, p["name"])} for p in team["people"]
-                      if not works_elsewhere(p["title"], company.get("name") or "", domain)]
+                      if not works_elsewhere(p["title"], company_name(company), domain)]
             # The site names nobody in the target role: look for them on the open web.
             if search_web and targets and not any(classify_rules(p, targets)["relevance"] >= 75 for p in people) \
                     and allow_ai():
@@ -260,7 +268,7 @@ class ContactResearcher:
                 "reason", "basis", "bio", "bio_source_url", "bio_url", "linkedin", "linkedin_source_url",
                 "source_url", "evidence", "method")
         return {**{k: p.get(k) for k in keep}, "domain": company["domain"],
-                "company": company.get("name") or company["domain"], **email,
+                "company": company_name(company), **email,
                 "researched_on": date.today().isoformat()}
 
     # --- re-ranking without fetching -----------------------------------------
@@ -276,7 +284,7 @@ class ContactResearcher:
                 missing.append(company["domain"])
                 continue
             people = [self._with_profile({**p, "id": contact_id(company["domain"], p["name"])}, team) for p in team["people"]
-                      if not works_elsewhere(p["title"], company.get("name") or "", company["domain"])]
+                      if not works_elsewhere(p["title"], company_name(company), company["domain"])]
             ranked = rank(people, targets, per_company, relevant_only=True)
             contacts = [self._contact(company, p, find_work_email(p)) for p in ranked]
             self.store.replace_contacts(run["id"], company["domain"], contacts)

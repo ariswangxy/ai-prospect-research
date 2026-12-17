@@ -75,6 +75,8 @@ export function ResearchApp() {
   const [agentBusy, setAgentBusy] = useState(false);
   const [steps, setSteps] = useState<string[]>([]);
   const [applying, setApplying] = useState(false);
+  // A contact search started with the Find contacts button while talking to the agent.
+  const [buttonJob, setButtonJob] = useState(false);
   const agentMode = companies?.kind !== "sample" && run?.source !== "cached_demo";
   const talking = agentMode && (agentBusy || intro.some((m) => !m.local));
 
@@ -177,6 +179,8 @@ export function ResearchApp() {
     setAgentBusy(true);
     streams.current += 1;
     let session = sessionId;
+    const contactsBefore = run?.contacts.length ?? 0;
+    let contactsNow = contactsBefore;
     try {
       const reply = await api.agentChat(message, sessionId, {
         session: (id) => {
@@ -190,14 +194,16 @@ export function ResearchApp() {
         },
         run: (view) => {
           lastStreamed.current = Date.now();
+          contactsNow = view.contacts.length;
           setRun(view);
         },
         state: (next) => {
           setAgentState(next);
           if (next.icp) setIcp(next.icp);
         },
-      });
+      }, { selected: [...checked] });
       setIntro((m) => [...m, { role: "assistant", text: reply.text, steps: lines, usage: reply.casual ? undefined : reply.usage, local: reply.casual }]);
+      if (contactsNow !== contactsBefore) setView("people"); // the agent found contacts: show them
     } catch (e) {
       const err = e instanceof AgentError ? e : new AgentError((e as Error).message);
       if (err.notSent) {
@@ -434,8 +440,22 @@ export function ResearchApp() {
 
   const findContacts = async (persona: string, scope: "all" | "high" | "selected") => {
     if (!run) return;
-    await follow(api.findContacts(run.id, persona, scope, [...checked], onView));
+    const stream = api.findContacts(run.id, persona, scope, [...checked], onView, { searchWeb: agentMode });
+    await follow(stream);
     setContactsAt(messages.length);
+    if (!agentMode) return;
+    // Talking to the agent: the outcome joins the conversation (the agent sees it in its next turn).
+    setButtonJob(true);
+    stream.done
+      .then(() => api.getRun(run.id))
+      .then((view) => {
+        setRun(view);
+        const summary = view.contacts_job?.summary;
+        if (summary) setIntro((m) => [...m, { role: "assistant", text: summary, local: true }]);
+        if (view.contacts.length) setView("people");
+      })
+      .catch((e) => setError(humanize((e as Error).message)))
+      .finally(() => setButtonJob(false));
   };
 
   const restart = () => {
@@ -463,13 +483,14 @@ export function ResearchApp() {
     setAgentState(null);
     setSteps([]);
     setSessionInUrl(null);
+    setButtonJob(false);
   };
 
   const selectedCompany = run?.companies.find((c) => c.domain === selected) ?? null;
   const selectedContact = run?.contacts.find((c) => c.id === contact) ?? null;
   const job = run?.contacts_job ?? null;
   const jobAt = contactsAt ?? messages.length;
-  const contactsBlock = job && (
+  const contactsBlock = job && (!agentMode || buttonJob) && (
     <ContactsProgress key="contacts" job={job} onView={() => { setView("people"); setTab("prospects"); }} />
   );
   const researched = run?.companies.filter((c) => c.status !== "failed") ?? [];
@@ -679,6 +700,7 @@ export function ResearchApp() {
               })}
               job={job}
               onFindContacts={findContacts}
+              suggestedRoles={agentMode ? agentState?.buyer_roles : undefined}
               fit={fit}
               setFit={setFit}
               query={query}
@@ -910,6 +932,9 @@ function AgentCriteria({ state, icp, run, applying, live, onApply }: {
       )}
       {state.assumptions.length > 0 && (
         <p className="text-[12px] leading-5 text-app-ink3">Assuming: {state.assumptions.join("; ")}</p>
+      )}
+      {!!state.buyer_roles?.length && (
+        <p className="text-[12px] leading-5 text-app-ink3">Who to contact: {state.buyer_roles.join(", ")}</p>
       )}
       {draft ? (
         <>
@@ -1264,6 +1289,7 @@ function Prospects(props: {
   onCheck: (domain: string, on: boolean) => void;
   job: ContactsJob | null;
   onFindContacts: (persona: string, scope: "all" | "high" | "selected") => Promise<void>;
+  suggestedRoles?: string[];
   fit: FitFilter;
   setFit: (f: FitFilter) => void;
   query: string;
@@ -1325,7 +1351,7 @@ function Prospects(props: {
           </span>
         )}
         <span className="flex-1" />
-        <FindContacts run={run} checked={props.checked} onFind={props.onFindContacts} />
+        <FindContacts run={run} checked={props.checked} onFind={props.onFindContacts} suggested={props.suggestedRoles?.join(", ")} />
         <a href={api.exportUrl(run.id, filtered ? visible.map((c) => c.domain) : undefined)} className={cn(btn.base, btn.ghost, "-mr-1.5")}>
           <Download /> Export
         </a>

@@ -292,6 +292,7 @@ def create_run(req: RunRequest, request: Request):
 class AgentChatRequest(BaseModel):
     message: str
     session_id: str | None = None
+    selected: list[str] = []  # domains ticked in the results table ("find their CTOs")
 
 
 GREETING_REPLY = "Hi! Tell me what you sell, or which organisations you'd like to find."
@@ -328,7 +329,8 @@ def agent_chat(req: AgentChatRequest, request: Request):
     events = queue.Queue()
     ctx = ToolContext(store=store, session=session, policy=policy, client=OpenAI(), researcher=researcher,
                       contacts=contact_researcher, emit=lambda t: events.put({"type": "progress", "text": t}),
-                      checkpoint=lambda: sessions.save(store, session))
+                      checkpoint=lambda: sessions.save(store, session),
+                      selected=[d for d in req.selected if isinstance(d, str)][:50])
     started = time.monotonic()
 
     def work():

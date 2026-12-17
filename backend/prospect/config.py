@@ -99,6 +99,7 @@ AGENT_MAX_STEPS = int(os.getenv("AGENT_MAX_STEPS", "12"))           # model call
 AGENT_MAX_WEB_SEARCHES = int(os.getenv("AGENT_MAX_WEB_SEARCHES", "3"))  # the agent's own searches per turn
 AGENT_MAX_DISCOVERIES = int(os.getenv("AGENT_MAX_DISCOVERIES", "2"))    # discover_companies calls per turn
 AGENT_MAX_RESEARCHED = int(os.getenv("AGENT_MAX_RESEARCHED", "6"))      # companies researched per turn
+AGENT_MAX_CONTACT_COMPANIES = int(os.getenv("AGENT_MAX_CONTACT_COMPANIES", "6"))  # companies one find_contacts covers
 AGENT_MAX_SITE_READS = int(os.getenv("AGENT_MAX_SITE_READS", "5"))      # read_website calls per turn
 # Spending ceiling for one turn (USD): past it, no paid tool starts and the agent must reply.
 AGENT_MAX_TURN_USD = float(os.getenv("AGENT_MAX_TURN_USD", "0.20"))

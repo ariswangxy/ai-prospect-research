@@ -65,7 +65,7 @@ class Policy:
         self.spent = spent or (lambda: spent_today(store))
         self.started = clock()
         self.usage = {}
-        self.counts = {"steps": 0, "web_searches": 0, "reads": 0, "discoveries": 0, "researched": 0}
+        self.counts = {"steps": 0, "web_searches": 0, "reads": 0, "discoveries": 0, "researched": 0, "contacts": 0}
         self.charged = None  # MESSAGE or SEARCH once the turn is paid for
         self.targeted = False  # set_target was called this turn
         self.used = []         # tools allowed this turn, in order
@@ -140,7 +140,7 @@ class Policy:
         if reason is None:
             self.targeted = self.targeted or tool == "set_target"
             self.used.append(tool)
-            key = {"read_website": "reads", "discover_companies": "discoveries"}.get(tool)
+            key = {"read_website": "reads", "discover_companies": "discoveries", "find_contacts": "contacts"}.get(tool)
             if key:
                 self.counts[key] += 1
         return reason
@@ -207,6 +207,8 @@ class Policy:
                     "their words. Offer it instead.")
         if not self.session.get("run_id"):
             return "Research companies first."
+        if self.counts["contacts"]:
+            return "Contacts were already searched this turn: report them."
         return None
 
     # --- the reply ------------------------------------------------------------------
@@ -256,3 +258,14 @@ class Policy:
         self.session["usage"] = add_usage(dict(self.session.get("usage") or {}), usage)
         if ledger:
             record_spend(self.store, "agent", usage)
+
+
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+NO_EMAIL = "[no published email]"
+
+
+def ground_emails(text, known):
+    """Remove every email address the tools didn't return (or the user didn't write) from a
+    reply. A backstop: the instructions already forbid guessing, this makes it certain."""
+    known = {e.lower() for e in known}
+    return EMAIL.sub(lambda m: m.group(0) if m.group(0).lower() in known else NO_EMAIL, text or "")

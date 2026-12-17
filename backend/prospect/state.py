@@ -14,6 +14,8 @@ learned, and nobody can forge earlier turns:
     sources      web search result URLs seen in this session (facts may cite them)
     pages_read   pages the agent read with read_website (quotes on them are checkable)
     assumptions  what the agent assumed instead of asking
+    buyer_roles  job titles the agent recommends contacting at the target (no extra cost:
+                 chosen with the target)
     usage        totals for the whole session: calls, tokens, searches, cost
 """
 
@@ -28,7 +30,7 @@ MAX_SOURCES = 200
 def new_session(session_id=None):
     return {"id": session_id or uuid.uuid4().hex[:16], "created_at": time.time(), "messages": [],
             "seller": None, "target": None, "icp": None, "run_id": None, "runs": [],
-            "sources": [], "pages_read": [], "assumptions": [], "usage": {}}
+            "sources": [], "pages_read": [], "assumptions": [], "buyer_roles": [], "usage": {}}
 
 
 def load(store, session_id):
@@ -62,5 +64,6 @@ def user_texts(session):
 
 def public_view(session):
     """What the browser may see: everything but internal bookkeeping."""
-    return {k: session[k] for k in ("id", "messages", "seller", "target", "icp", "run_id", "runs",
+    view = {k: session[k] for k in ("id", "messages", "seller", "target", "icp", "run_id", "runs",
                                     "assumptions", "usage")}
+    return {**view, "buyer_roles": session.get("buyer_roles") or []}
