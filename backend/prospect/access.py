@@ -70,7 +70,13 @@ def spent_today(store):
     for run in store.runs_since(midnight):
         total += cost_report(run, store.get_meta(f"run:{run['id']}"), store.get_contact_job(run["id"]),
                              store.get_meta(f"chat:{run['id']}"))["total"].get("cost_usd", 0)
+    total += (store.get_meta(day_key("smalltalk")) or {}).get("cost_usd", 0)
     return round(total, 4)
+
+
+def day_key(kind):
+    """Spending not tied to a run, kept per UTC day."""
+    return f"spend:{kind}:{time.strftime('%Y-%m-%d', time.gmtime())}"
 
 
 def live_status(request, store):

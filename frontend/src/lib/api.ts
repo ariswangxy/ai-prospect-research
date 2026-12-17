@@ -162,6 +162,8 @@ export interface ChatMessage {
   mode?: "agent" | "offline" | "local";
   /** Client only: why this message got no answer. */
   failed?: string;
+  /** Client only: a casual exchange answered in the browser, never sent to the server. */
+  local?: boolean;
 }
 
 export interface Step {
@@ -301,6 +303,12 @@ export const api = {
     onView: (view: RunView) => void) =>
     streamRun("/api/runs", { prompt, icp, urls, use_demo: useDemo, plan_id: planId }, onView),
   getRun: (id: string) => request<RunView>(`/api/runs/${id}`),
+  /** A greeting or unclear message. reply is null without live access: show the built-in reply. */
+  smalltalk: (message: string, afterResearch: boolean) =>
+    request<{ reply: string | null; mode: "agent" | "local" }>("/api/smalltalk", {
+      method: "POST",
+      body: JSON.stringify({ message, after_research: afterResearch }),
+    }),
   chat: (id: string, message: string) =>
     request<{ reply: string; actions: ChatAction[]; mode: "agent" | "offline" | "local"; intent: Intent }>(`/api/runs/${id}/chat`, {
       method: "POST",

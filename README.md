@@ -38,7 +38,7 @@ npm install
 npm run dev                   # http://localhost:3010
 ```
 
-Tests: `cd backend && pytest` (178 tests, a few seconds, no network or API key needed).
+Tests: `cd backend && pytest` (182 tests, a few seconds, no network or API key needed).
 
 ## Deployment (one Vercel project)
 
@@ -117,7 +117,7 @@ Messages are routed by intent before anything is spent (`backend/prospect/intent
 
 | Message | What happens | Cost |
 |---|---|---|
-| Hi, Thanks, OK, test, asdfgh, empty | Nothing. The workspace stays as it is | $0, no request leaves the browser |
+| Hi, Thanks, OK, test, asdfgh | A short reply saying what to do next. With live access it comes from the model (one call, no tools, under 80 tokens); otherwise it is built in. Not used as research context | About $0.0001 with live access (counted in the daily limit), otherwise $0 |
 | "I sell software" | One question: "Who are you hoping to sell to?" | one small planning call |
 | "…to animal rescues" | Asks for a city or region, once | one small planning call |
 | "Find Chicago animal rescues" | Straight to criteria, then web discovery | planning + criteria |
@@ -198,7 +198,7 @@ backend/
     store.py              SQLite: runs, messages, contacts, caches
   data/                   sample CSV, cached demo, page snapshot
   scripts/build_demo.py   rebuilds the demo; fails if any quote is unverified
-  tests/                  178 tests (fake HTTP + fake OpenAI client)
+  tests/                  182 tests (fake HTTP + fake OpenAI client)
 frontend/
   src/components/research/
     research-app.tsx      split layout: conversation (criteria, progress, follow-ups,

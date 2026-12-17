@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { ArrowUp, Check, Download, FileUp, List, ListFilter, Loader2, Plus, RotateCcw, Search, X } from "lucide-react";
 import { accessCode, api, type AppConfig, type RunStream, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan } from "@/lib/api";
 import { parseCsv, parseUrls } from "@/lib/input";
-import { quickIntent } from "@/lib/intent";
+import { localReply, quickIntent } from "@/lib/intent";
 import { cn } from "@/lib/utils";
 import { CompanyPanel } from "./company-panel";
 import { Button, CompanyLogo, ErrorNote, btn, failureReason, field, sampleLabel } from "./parts";
@@ -45,6 +45,7 @@ export function ResearchApp() {
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatBusy, setChatBusy] = useState(false);
+  const [replying, setReplying] = useState(false); // a greeting is being answered
   const [agentFilter, setAgentFilter] = useState<{ label: string; domains: string[] } | null>(null);
   const [fit, setFit] = useState<FitFilter>("All");
   const [query, setQuery] = useState("");
@@ -114,9 +115,10 @@ export function ResearchApp() {
   const thread = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     thread.current?.scrollTo({ top: thread.current.scrollHeight });
-  }, [phase, messages.length, chatBusy, icp?.criteria.length]);
+  }, [phase, messages.length, intro.length, chatBusy, replying, icp?.criteria.length]);
 
-  const draftCriteria = async (text: string, chosen = companies, history = intro, session = sessionId) => {
+  const draftCriteria = async (text: string, chosen = companies, shown = intro, session = sessionId) => {
+    const history = shown.filter((m) => !m.local); // casual exchanges never reach the planner
     const awaiting = history.at(-1)?.role === "assistant";
     if (quickIntent(text, awaiting)) return setDraft(""); // greetings and noise: nothing happens
     // No websites added: find the companies on the web (needs the API key).
@@ -127,7 +129,7 @@ export function ResearchApp() {
       setCompanies(list);
     }
     const discover = list.kind === "discover";
-    const turns: ChatMessage[] = [...history, { role: "user", text }];
+    const turns: ChatMessage[] = [...shown, { role: "user", text }];
     if (discover) setIntro(turns);
     setDraft("");
     setBusy(true);
@@ -136,7 +138,7 @@ export function ResearchApp() {
       const result = await api.generateIcp(text, list.kind === "sample", discover, discover ? history : [], session);
       if (result.session_id) setSessionId(result.session_id);
       if (result.action === "none") {
-        setIntro(history);
+        setIntro(shown);
         return;
       }
       if (result.clarify) {
@@ -148,7 +150,7 @@ export function ResearchApp() {
       setIcp(result.icp);
       setAsked(result.prompt ?? text);
     } catch (e) {
-      if (discover) setIntro(history);
+      if (discover) setIntro(shown);
       setDraft(text);
       setError(humanize((e as Error).message));
     } finally {
@@ -233,6 +235,24 @@ export function ResearchApp() {
   };
 
   const submit = (text: string) => {
+    // Greetings, thanks and noise get a short reply made here: nothing is sent or spent,
+    // and the research on screen stays as it is.
+    const lastAsked = intro.filter((m) => !m.local).at(-1)?.role === "assistant";
+    const casual = phase !== "running" && quickIntent(text, phase !== "results" && lastAsked);
+    if (casual) {
+      setDraft("");
+      const add = (m: ChatMessage) => (phase === "start" ? setIntro((x) => [...x, m]) : setMessages((x) => [...x, m]));
+      const after = phase === "results";
+      add({ role: "user", text, local: true });
+      const builtIn = () => add({ role: "assistant", text: localReply(text, casual, after), local: true });
+      if (!config?.live) return builtIn(); // no access: answered here, nothing sent
+      setReplying(true);
+      api.smalltalk(text, after)
+        .then((r) => (r.reply ? add({ role: "assistant", text: r.reply, local: true, mode: "agent" }) : builtIn()))
+        .catch(builtIn)
+        .finally(() => setReplying(false));
+      return;
+    }
     if (phase === "results") {
       setDraft("");
       return send(text);
@@ -368,17 +388,20 @@ export function ResearchApp() {
               </div>
             )}
 
-            {intro.length > 0
-              ? intro.map((m, i) =>
-                  m.role === "user" ? (
-                    <UserLine key={`intro-${i}`} text={m.text} note={i === 0 ? companies?.label : undefined} />
-                  ) : (
-                    <p key={`intro-${i}`} className="mt-3 text-app-ink">{m.text}</p>
-                  ),
-                )
-              : asked && <UserLine text={asked} note={companies?.label} />}
+            {intro.map((m, i) =>
+              m.role === "user" ? (
+                <UserLine key={`intro-${i}`} text={m.text}
+                  note={i === intro.findIndex((x) => x.role === "user" && !x.local) ? companies?.label : undefined} />
+              ) : (
+                <p key={`intro-${i}`} className="mt-3 text-app-ink">{m.text}</p>
+              ),
+            )}
+            {/* The request itself, unless the conversation above already shows it (web search mode). */}
+            {asked && !intro.some((m) => m.role === "user" && !m.local) && <UserLine text={asked} note={companies?.label} />}
 
-            {busy && phase === "start" && <Working text={intro.length > 1 ? "Thinking" : "Drafting criteria"} />}
+            {busy && phase === "start" && (
+              <Working text={intro.filter((m) => !m.local).length > 1 ? "Thinking" : "Drafting criteria"} />
+            )}
 
             {icp && (
               <div className="mt-4">
@@ -435,9 +458,9 @@ export function ResearchApp() {
               ),
             ])}
             {jobAt >= messages.length && contactsBlock}
-            {chatBusy && (
+            {(chatBusy || replying) && (
               <div className="mt-3">
-                <Working text="Checking the research" />
+                <Working text={replying ? "Replying" : "Checking the research"} />
               </div>
             )}
 
@@ -452,7 +475,7 @@ export function ResearchApp() {
             phase={phase}
             value={draft}
             onChange={setDraft}
-            busy={busy || chatBusy}
+            busy={busy || chatBusy || replying}
             onSubmit={submit}
             companies={phase === "start" || phase === "criteria" ? companies : null}
             max={config?.max_companies ?? 20}

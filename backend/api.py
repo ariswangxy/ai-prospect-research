@@ -13,7 +13,8 @@ from openai import OpenAI
 from pydantic import BaseModel
 
 from prospect import agent, config
-from prospect.access import has_access, live_status, openai_refusal
+from prospect.access import day_key, has_access, live_status, openai_refusal
+from prospect.smalltalk import casual_reply
 from prospect.contacts import ContactResearcher, export_contacts_csv
 from prospect.discovery import Discoverer, add_usage, plan_search
 from prospect.intent import NO_ACTION, awaiting_answer, quick_intent, readiness, route_followup
@@ -66,6 +67,11 @@ def scope_domains(view, scope, domains=()):
 
 class ChatRequest(BaseModel):
     message: str
+
+
+class SmallTalkRequest(BaseModel):
+    message: str
+    after_research: bool = False
 
 
 def _same_text(a, b):
@@ -135,6 +141,22 @@ def _page_text(domain):
 def health():
     """Cheap check for the host's health probe and for waking a sleeping free instance."""
     return {"ok": True}
+
+
+@app.post("/api/smalltalk")
+def smalltalk(req: SmallTalkRequest, request: Request):
+    """A greeting, thanks or unclear message. With live access the model answers in a
+    sentence or two (counted toward today's spending); otherwise reply is null and the
+    browser shows its built-in reply. Never starts research."""
+    if not live_status(request, store)[0]:
+        return {"reply": None, "mode": "local"}
+    try:
+        reply, usage = casual_reply(req.message, req.after_research)
+    except Exception as exc:
+        logging.warning("small talk failed: %s", openai_refusal(exc) or type(exc).__name__)
+        return {"reply": None, "mode": "local"}
+    store.put_meta(day_key("smalltalk"), add_usage(store.get_meta(day_key("smalltalk")) or {}, usage))
+    return {"reply": reply or None, "mode": "agent", "usage": usage}
 
 
 @app.get("/api/config")

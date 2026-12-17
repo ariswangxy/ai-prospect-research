@@ -28,3 +28,22 @@ export function quickIntent(text: string, awaitingAnswer = false): "greeting" | 
   if (!awaitingAnswer && t.length < 3) return "invalid";
   return null;
 }
+
+const THANKS = /^(thanks?|thank you|thx|ty|cheers)\b/;
+
+/**
+ * The reply to a casual message, made in the browser: no request, no AI, no cost.
+ * `afterResearch`: results are on screen, so point at what can be done with them.
+ */
+export function localReply(text: string, intent: "greeting" | "invalid", afterResearch: boolean) {
+  const t = text.toLowerCase().trim();
+  if (intent === "invalid") {
+    return afterResearch
+      ? "I didn’t catch that. Try “Show high-fit companies” or “Find decision-makers at all high-fit companies”."
+      : "I didn’t catch that. Describe the companies you want to find, or try the sample.";
+  }
+  if (THANKS.test(t)) return "You’re welcome.";
+  return afterResearch
+    ? "Hi! Ask about these prospects, filter them, or find contacts."
+    : "Hi! Describe the companies you want to find, or try the sample.";
+}
