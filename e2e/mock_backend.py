@@ -157,7 +157,9 @@ class FakeAgent:
             name = seller.group(1)
             plan = [("read_website", {"url": f"{name.lower()}.ai"}),
                     ("save_seller", {"company": name, "website": f"{name.lower()}.ai", "summary": "Scheduling software",
-                                     "facts": [{"text": "Scheduling software for clinics and wealth managers",
+                                     "opportunities": [],
+                                     "facts": [{"category": "offering", "offering": "Scheduling software",
+                                                "text": "Scheduling software for clinics and wealth managers",
                                                 "source_url": f"https://{name.lower()}.ai",
                                                 "quote": "scheduling software for clinics and wealth managers"}]}),
                     ("set_target", target("advisory", name)),
@@ -245,7 +247,8 @@ api.researcher.client_factory = fake_openai
 api.researcher.scrape = scrape
 api.contact_researcher.client_factory = fake_openai
 api.contact_researcher.fetcher_factory = fetchers
-api.ToolContext = partial(ToolContext, fetcher_factory=fetchers, url_check=lambda u: None, scrape=scrape)
+api.ToolContext = partial(ToolContext, fetcher_factory=fetchers, url_check=lambda u: None, scrape=scrape,
+                          resolve=lambda host: False)  # a thin fake site never looks up real hosts
 api.casual_reply = lambda message, after, **k: ("Hi! (mock) Tell me what you sell.", {"cost_usd": 0.0})
 
 if __name__ == "__main__":

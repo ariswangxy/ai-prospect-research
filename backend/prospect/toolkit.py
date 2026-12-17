@@ -33,7 +33,7 @@ from prospect.safety import check_public_url, domain_of, normalize_url
 from prospect.scraper import PoliteFetcher, scrape_company
 from prospect.state import remember
 from prospect.tools import explain_score, filter_prospects
-from prospect.website import page_texts, read_website
+from prospect.website import company_named, page_texts, read_website
 
 
 @dataclass
@@ -48,6 +48,7 @@ class ToolContext:
     fetcher_factory: Callable = PoliteFetcher
     url_check: Callable = check_public_url
     scrape: Callable = scrape_company
+    resolve: Callable = None  # does a host exist (DNS); None: really look it up
     changed: set = field(default_factory=set)  # parts of the session a tool changed
     trace: list = field(default_factory=list)  # every tool call this turn: {tool, args, refused | error}
     checkpoint: Callable = lambda: None  # saves the session; called after every tool, so a cut-off turn keeps its work
@@ -76,7 +77,8 @@ _FITS = {"type": "array", "items": {"type": "string", "enum": ["High", "Medium",
 def read_website_tool(ctx, args):
     url = args["url"]
     ctx.emit(f"Reading {_short(url)}")
-    result = read_website(url, ctx.store, scrape=ctx.scrape, fetcher_factory=ctx.fetcher_factory)
+    result = read_website(url, ctx.store, scrape=ctx.scrape, fetcher_factory=ctx.fetcher_factory,
+                          resolve=ctx.resolve)
     remember(ctx.session, "pages_read", [p["url"] for p in result.get("pages", [])] +
              ([result["url"]] if result.get("text") else []))
     return result
@@ -86,29 +88,103 @@ def read_website_tool(ctx, args):
 # save_seller
 # ---------------------------------------------------------------------------
 
+# What a seller profile records about the company. Facts come from sources; opportunities
+# are the agent's inferences and are kept apart, labelled as such.
+CATEGORIES = {
+    "offering": "a distinct product or service, by name",
+    "capability": "what an offering can do",
+    "use_case": "what customers use it for, as the source states",
+    "business_model": "how it charges or sells: pricing, plans, licensing, channels",
+    "value_proposition": "the benefit it claims over alternatives",
+    "customer": "a named customer or a kind of customer it serves",
+    "partner": "a named partner, reseller or integration",
+    "market": "a country, region or language it serves",
+}
+MAX_FACTS = 40
+MAX_OPPORTUNITIES = 8
+
+
+def _same_source(url, seen):
+    url = url.rstrip("/")
+    return any(url == normalize_url(u).rstrip("/") for u in seen)
+
+
 def save_seller(ctx, args):
-    """Keep only facts whose source the agent actually saw this session. A fact is
-    'verified' when its quote is on a page it read; otherwise it rests on a search result."""
+    """Record or extend the seller's profile. A fact is kept only if its source was read or
+    seen in a search this conversation; it is 'verified' when its quote is on a page that was
+    read, and otherwise rests on a search result. Opportunities are inferences, kept only when
+    they build on a saved fact. Saving the same seller again adds to its profile."""
     read, seen = ctx.session["pages_read"], ctx.session["sources"]
-    facts, rejected = [], []
+    company = args["company"].strip()
+    old = ctx.session.get("seller") or {}
+    same = bool(old) and (company_named(company, [old.get("company", "")]) or
+                          company_named(old.get("company", ""), [company]))
+    facts = list(old.get("facts") or []) if same else []
+    known = {_normalize(f["text"]) for f in facts}
+    added, rejected = 0, []
     for fact in args.get("facts") or []:
+        text = (fact.get("text") or "").strip()
         src = normalize_url(fact.get("source_url") or "")
-        from_page = any(src.rstrip("/") == normalize_url(u).rstrip("/") for u in read)
-        from_search = any(src.rstrip("/") == normalize_url(u).rstrip("/") for u in seen)
+        from_page, from_search = _same_source(src, read), _same_source(src, seen)
+        if not text:
+            continue
         if not (from_page or from_search):
-            rejected.append({"text": fact.get("text"), "reason": "Source not read or found in this conversation"})
+            rejected.append({"text": text, "reason": "Source not read or found in this conversation"})
             continue
         quote = _normalize(fact.get("quote") or "")
         verified = bool(quote) and from_page and any(quote in _normalize(t) for t in page_texts(src, ctx.store))
-        facts.append({"text": fact["text"], "source_url": src, "verified": verified})
+        category = fact.get("category") if fact.get("category") in CATEGORIES else "offering"
+        entry = {"text": text, "category": category, "offering": (fact.get("offering") or "").strip() or None,
+                 "source_url": src, "quote": fact.get("quote") if verified else None, "verified": verified}
+        if _normalize(text) in known:  # said again: keep the better-supported version
+            facts = [entry if _normalize(f["text"]) == _normalize(text) and verified and not f["verified"] else f
+                     for f in facts]
+            continue
+        if len(facts) >= MAX_FACTS:
+            rejected.append({"text": text, "reason": f"The profile already has {MAX_FACTS} facts"})
+            continue
+        facts.append(entry)
+        known.add(_normalize(text))
+        added += 1
     if not facts:
         return {"error": "No fact had a source seen in this conversation. Read the website or search first.",
                 "rejected": rejected}
-    website = normalize_url(args.get("website") or "") or None
-    ctx.session["seller"] = {"company": args["company"].strip(), "website": website,
-                             "summary": args.get("summary") or "", "facts": facts}
+
+    basis = {_normalize(f["text"]) for f in facts} | {_normalize(f["offering"]) for f in facts if f["offering"]}
+    opportunities = list(old.get("opportunities") or []) if same else []
+    for opp in args.get("opportunities") or []:
+        application = (opp.get("application") or "").strip()
+        based_on = [b.strip() for b in opp.get("based_on") or [] if b and b.strip()]
+        grounded = [b for b in based_on if any(_normalize(b) in k or k in _normalize(b) for k in basis if k)]
+        if not application:
+            continue
+        if not grounded:
+            rejected.append({"opportunity": application,
+                             "reason": "based_on must name saved facts or offerings it builds on"})
+            continue
+        if any(_normalize(o["application"]) == _normalize(application) for o in opportunities):
+            continue
+        opportunities.append({"application": application, "rationale": (opp.get("rationale") or "").strip(),
+                              "based_on": grounded, "inferred": True})
+    opportunities = opportunities[:MAX_OPPORTUNITIES]
+
+    website = normalize_url(args.get("website") or "") or (old.get("website") if same else None)
+    summary = (args.get("summary") or "").strip() or (old.get("summary") if same else "") or ""
+    ctx.session["seller"] = {"company": company, "website": website, "summary": summary,
+                             "facts": facts, "opportunities": opportunities}
     ctx.changed.add("seller")
-    return {"saved": ctx.session["seller"], "rejected": rejected}
+    coverage = {c: sum(f["category"] == c for f in facts) for c in CATEGORIES}
+    gaps = [c for c, n in coverage.items() if not n]
+    out = {"saved": {"company": company, "facts": len(facts), "added": added,
+                     "verified": sum(f["verified"] for f in facts), "opportunities": len(opportunities)},
+           "offerings": sorted({f["offering"] or f["text"] for f in facts if f["category"] == "offering"})[:15],
+           "coverage": coverage, "rejected": rejected}
+    if gaps:
+        out["gaps"] = gaps
+        out["next"] = ("Nothing saved yet about: " + ", ".join(gaps) + ". If site reads are left and a page "
+                       "likely covers them (pricing, docs, customers, partners), read it and save again; "
+                       "otherwise leave them unknown. Never fill a gap from memory.")
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -388,15 +464,28 @@ TOOLS = {
         "page. Only for the seller's own site or a site the user wrote.",
         _obj({"url": {**_S, "description": "Domain or page URL"}})),
     "save_seller": (save_seller,
-        "Record what the seller (the company the user sells for) offers, from pages you read or search "
-        "results you saw in this conversation. Each fact cites its source; quote the page when you can.",
+        "Record what the seller (the company the user sells for) is and sells, from pages you read or search "
+        "results you saw in this conversation: every distinct product or service, not only the one its "
+        "headline or a news story stresses. Each fact cites its source; quote the page when you can. "
+        "opportunities are your own inferences, kept apart from facts. Calling it again for the same seller "
+        "adds to the profile.",
         _obj({"company": {**_S, "description": "The seller's name as the user gave it"},
               "website": _nullable({**_S, "description": "The seller's own domain"}),
-              "summary": {**_S, "description": "What it sells and to whom, one or two sentences"},
+              "summary": {**_S, "description": "What it offers across all its products and how it makes money, "
+                                              "one or two sentences. Facts only: no target market of your own"},
               "facts": {"type": "array", "items": _obj({
-                  "text": {**_S, "description": "One fact about the offering"},
+                  "category": {"type": "string", "enum": list(CATEGORIES),
+                               "description": "; ".join(f"{k}: {v}" for k, v in CATEGORIES.items())},
+                  "text": {**_S, "description": "One fact, as the source states it"},
+                  "offering": _nullable({**_S, "description": "The product or service it is about, if one"}),
                   "source_url": {**_S, "description": "The page or search result it comes from"},
-                  "quote": _nullable({**_S, "description": "Exact words from that page, if it was read"})})}})),
+                  "quote": _nullable({**_S, "description": "Exact words from that page, if it was read"})})},
+              "opportunities": {"type": "array", "items": _obj({
+                  "application": {**_S, "description": "A kind of commercial use or buyer the offerings could "
+                                                      "serve (your inference)"},
+                  "rationale": {**_S, "description": "Why, from the facts"},
+                  "based_on": {"type": "array", "items": _S,
+                               "description": "The saved offerings or facts it builds on, by name or text"}})}})),
     "set_target": (set_target,
         "Choose whom to look for: one concrete kind of organisation, and 2-6 weighted criteria that its own "
         "website can confirm. Replaces the current target; new criteria start a new results table.",
