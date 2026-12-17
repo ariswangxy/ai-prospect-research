@@ -1,0 +1,126 @@
+# Architecture and data flow
+
+State of branch `refactor/single-agent` (phases 1-4). One research agent handles each
+conversation end to end: it reads about the seller, sets the target and criteria,
+discovers companies, researches and scores them, and finds contacts when asked. Policy
+code that does not use an LLM decides what each tool call may do and what it costs. The
+older flow is still in place and still serves the cached sample. It will be removed in
+phase 5, once the agent has been verified live.
+
+## Components
+
+```
+ Browser (Next.js, port 3010 locally / Vercel "frontend" service)
+ ┌──────────────────────────────────────────────────────────────────────────┐
+ │ research-app.tsx: conversation pane            │ results pane            │
+ │  composer, live steps, replies + cost receipts │  Companies | People     │
+ │  "Who to contact", criteria · Edit             │  tick rows, Find        │
+ │                                                │  contacts, Export       │
+ │ lib/api.ts: agentChat (NDJSON, 45 s silence timeout), getSession,       │
+ │             applyCriteria, findContacts, persona, exports               │
+ └───────────────┬──────────────────────────────────────────────────────────┘
+                 │ /api/*  (Next rewrite locally; Vercel routes /api to the backend service)
+ ┌───────────────▼──────────────────────────────────────────────────────────┐
+ │ FastAPI api.py (port 8010 / Vercel "backend" service, maxDuration 300 s) │
+ │                                                                          │
+ │  POST /api/chat ────────► research_agent.run_turn ◄── state.py (session) │
+ │   message, session_id,       │  loop: model call → tool calls → …       │
+ │   selected domains           │  briefing = seller, target, criteria,    │
+ │   streams: session,          │  results, contacts, ticked rows          │
+ │   progress, run, ping,       ▼                                          │
+ │   message, state, done   policy.Policy (no LLM) ── checks every call,   │
+ │                              │  charges allowances, caps the turn,      │
+ │                              │  daily cap, ground_emails(reply)         │
+ │                              ▼                                          │
+ │                          toolkit.py tools:                              │
+ │                           read_website ─► website.py ─► scraper         │
+ │                           save_seller     (facts must cite pages seen)  │
+ │                           set_target  ─► icp.build_icp (+ buyer_roles)  │
+ │                           discover_companies ─► discovery.search +      │
+ │                                                 confirm_candidates      │
+ │                           research_companies ─► research.Researcher     │
+ │                                                 scrape → enrich → score │
+ │                           find_contacts ─► contacts.ContactResearcher   │
+ │                           query_results ─► tools.filter / explain       │
+ │                                                                          │
+ │  POST /api/sessions/{id}/criteria   rescore (free) or re-research       │
+ │  GET  /api/sessions/{id}            resume after reload                 │
+ │  POST /api/runs/{id}/contacts       Find contacts button (streams run)  │
+ │  GET  /api/runs/{id}/persona        role suggestion (legacy UI)         │
+ │  GET  /api/runs/{id}, *.csv         polling, exports                    │
+ │  legacy: /api/icp, /api/runs, /api/runs/{id}/chat, /retry, /smalltalk   │
+ └──────┬──────────────────────────────┬───────────────────────────────────┘
+        │                              │
+ ┌──────▼──────────┐   ┌───────────────▼──────────────┐   ┌───────────────────┐
+ │ OpenAI          │   │ Public websites               │   │ Store             │
+ │ Responses API   │   │ PoliteFetcher: robots.txt,    │   │ SQLite locally,   │
+ │ gpt-4.1-mini    │   │ public IPs only, crawl delay, │   │ Neon Postgres on  │
+ │ + web_search    │   │ 10 s timeout, no logins,      │   │ Vercel            │
+ │ (max_tool_calls │   │ LinkedIn never fetched        │   │ sessions, runs,   │
+ │ on every call)  │   └───────────────────────────────┘   │ caches, contacts, │
+ └─────────────────┘                                       │ allowances, spend │
+                                                           └───────────────────┘
+```
+
+Who decides what:
+
+| Layer | Decides | LLM? |
+|---|---|---|
+| `research_agent.py` | which tool next, what to say | yes (agent model) |
+| `policy.py` | whether a call may run, what it costs, when the turn stops, which emails a reply may contain | no |
+| `toolkit.py` + pipeline modules | how the work is done; each fact is checked against its source | only inside specific tools (search, extraction, people classification) |
+| `api.py` | access, streaming, sessions, endpoints | no |
+
+## Data flow: one message to a qualified table
+
+Example: *"I work at Northwind. Find me potential customers."*
+
+1. **Browser → `/api/chat`.** The browser sends `{message, session_id, selected}`, where `selected` is the domains ticked in the table. Greetings and noise are answered without the agent, charged as small talk. Everything else needs live access (`require_live`: API key, public allowance or access code, today's spend under the cap).
+2. **Charge the turn.** `Policy.begin()` takes one *message* from the visitor's allowance (429 if none are left). The session loads from the `sessions` table, or a new one starts, and the user message is saved at once (a checkpoint).
+3. **Agent loop** (`run_turn`). Each model call gets the instructions, the briefing (what earlier turns established) and the tool specs. While no seller or target is known, it also gets OpenAI `web_search`, capped by `max_tool_calls`. The loop runs for at most 12 steps, the turn's time limit, and $0.20.
+4. **Seller.** `read_website` may read only sites whose name the user wrote (or the saved seller's site), through the polite scraper. `save_seller` keeps a fact only if its source URL was read or appeared in a search this session. A fact is marked *verified* when its quote is on the page.
+5. **Target.** `set_target` is refused until a seller the user named is saved. It produces one segment, 2-6 weighted criteria (normalised to 100), look-alikes to exclude, assumptions, and **buyer_roles** (2-4 titles to contact). New criteria start a new results table (a *run*).
+6. **Discovery** (first paid tool). The policy turns the message into one *search*; the message is refunded. `search_companies` runs one or two web-search calls (≤3 searches each) returning candidates. `confirm_candidates` fetches each candidate's homepage. It rejects directories and social sites, pages that don't show the organisation's name, look-alikes, the seller itself and companies already found. Confirmed companies go into the run and appear in the table straight away (the stream polls the run every second).
+7. **Research.** For each company, 4 in parallel: cache check → `scrape_company` (up to 4 pages: home, about, services, team) → `enrich_company` (one model call, structured output). Every *confirmed* or *rejected* answer needs a quote, and Python checks the quote is on the cited page, else it becomes *unknown*. → `score_company` (deterministic: points = weights of confirmed criteria; *Needs review* when unknowns could change the tier). Scrapes are cached 7 days per domain; answers per domain and criteria (so new weights rescore for free).
+8. **Reply.** The agent writes the reply from tool results. `policy.review` sends it back to work at most twice: for a permission question, a workflow stopped half-way, or a discovery that found nothing. Control characters are stripped, and any email address the tools didn't return is replaced by `[no published email]`.
+9. **Stream end.** The final `state` (session view, including `buyer_roles`) and `done` (usage, seconds, what was charged) events. The session is saved after every tool, so a cut-off turn keeps its work.
+
+## Data flow: contacts (optional)
+
+Started either by a message (*"Find their CTOs."* → `find_contacts`) or by the **Find contacts** button (`POST /api/runs/{id}/contacts`). Both cost one *search*.
+
+1. **Which companies.** In the agent: the ones the user named, else those ticked in the table, else High fit (Medium if there is no High), at most 6. With the button: High fit, all, or the selection.
+2. **Which roles.** The ones the user asked for, else the target's `buyer_roles` (the button is pre-filled with them).
+3. **People** (`ContactResearcher`, per company, 4 in parallel):
+   - **Team pages:** candidate URLs from the homepage's links, then common paths. At most 3 pages and 6 attempts, cached 7 days. People come from JSON-LD and name/title pairs; a model reads the page only if that finds nobody.
+   - **Web fallback**, when the site names no one in the target role: one web-search call (≤2 searches). A person is kept only if the source page loads and shows both their name and title. LinkedIn and other restricted sites are never fetched.
+   - **Ranking:** by title rules, then one classification call (Decision-maker / Influencer / Other); *Other* is dropped. The top 3 per company are kept.
+   - **Profiles:** up to 6 bio pages per company give the bio, published emails and LinkedIn links.
+4. **Emails** (`email_waterfall.find_work_email`): first an address published on the team page, then one on the profile page. No address is ever constructed or guessed.
+   - **Published:** shown on a public page, with its source.
+   - **Verified:** only from a verification service. None is configured, so none are verified.
+   - **Unavailable:** nothing published.
+5. **Progress and results.** Each status change goes to the agent's progress stream ("Reading X's team pages", "2 contacts at X"). Contacts are stored per run (`run_contacts`) and appear in the People tab, and the agent's briefing includes them for follow-ups.
+
+Each contact row: name, title, company, persona fit and reason (labelled inferred), work email + status + source, LinkedIn + where it was linked from, source page, research date. It can be exported as CSV.
+
+## Other flows
+
+- **Edit criteria** (`POST /api/sessions/{id}/criteria`): the same criteria with new weights rescore in place, for free. Changed criteria research the same companies again in a new run, costing one search (cached pages are reused).
+- **Reload**: `?session=` → `GET /api/sessions/{id}` restores the conversation, the criteria and the table.
+- **Sample**: the cached demo through the legacy `/api/icp` + `/api/runs`. It never calls OpenAI.
+
+## Where cost is controlled
+
+| Control | Where | Value (env-overridable) |
+|---|---|---|
+| Live access (key, public allowance or code, daily cap) | `access.live_status` | `MAX_DAILY_SPEND_USD` 2.00 |
+| Visitor allowances per IP per UTC day | `limits.py` | searches 3, messages 10, small talk 20 |
+| One end-to-end request = one search | `Policy._charge_search` | |
+| Turn: model calls, own searches, reads, discoveries, researched, contact companies, seconds, USD | `Policy` + `config` | 12, 3, 5, 2, 6, 6, 270 s, $0.20 |
+| Searches inside one model call | `max_tool_calls` | discovery 3, people 2, strategist 2, agent = turn's remaining |
+| Contact job AI calls | `contacts.py` | 40 per run |
+| Running work reserves budget | `access.spent_today` | $0.10 per running search |
+| Spend ledger | runs (research, contacts) + daily keys (agent, planning, small talk, persona) | estimates from token counts |
+
+See `docs/PRODUCTION_READINESS.md` for the review of these controls and their remaining gaps.
