@@ -24,7 +24,7 @@ def req(host="203.0.113.9", code=None, forwarded=None):
 @pytest.fixture
 def key(monkeypatch):
     monkeypatch.setattr(api.config, "openai_enabled", lambda: True)
-    monkeypatch.setattr(api, "plan_search", lambda *a, **k: pytest.fail("OpenAI called"))
+    monkeypatch.setattr(api, "next_turn", lambda *a, **k: pytest.fail("OpenAI called"))
     monkeypatch.setattr(api, "generate_icp", lambda *a, **k: pytest.fail("OpenAI called"))
     monkeypatch.setattr(agent, "OpenAI", lambda *a, **k: pytest.fail("OpenAI called"))
 
@@ -116,7 +116,7 @@ def test_openai_spend_limit_refusals_become_plain_messages(monkeypatch):
 
     monkeypatch.setattr(api.config, "openai_enabled", lambda: True)
     monkeypatch.setattr("prospect.access.has_access", lambda request: True)
-    monkeypatch.setattr(api, "plan_search", lambda *a, **k: (_ for _ in ()).throw(LimitError("429")))
+    monkeypatch.setattr(api, "next_turn", lambda *a, **k: (_ for _ in ()).throw(LimitError("429")))
     r = client.post("/api/icp", json={"prompt": "Find dental clinics in Austin", "discover": True})
     assert r.status_code == 429 and "spending limit" in r.json()["detail"]
 

@@ -34,9 +34,9 @@ def fetchers():
     return lambda base: PoliteFetcher(base, session=session, url_check=lambda u: None)
 
 
-def cand(name, site, found="https://example.org/list"):
+def cand(name, site, found="https://example.org/list", excluded=False):
     return {"name": name, "official_website": site, "city": "Chicago", "why_it_matches": "Runs a foster program",
-            "found_on": found}
+            "found_on": found, "kind": "robotics software vendor" if excluded else "advisory firm", "excluded": excluded}
 
 
 class RoutingClient:

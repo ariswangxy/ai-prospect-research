@@ -17,8 +17,9 @@ from prospect.access import live_status, openai_refusal, public_open, record_spe
 from prospect.limits import MESSAGE, SEARCH, SMALLTALK
 from prospect.smalltalk import casual_reply
 from prospect.contacts import ContactResearcher, export_contacts_csv
-from prospect.discovery import Discoverer, add_usage, plan_search
-from prospect.intent import NO_ACTION, awaiting_answer, quick_intent, readiness, route_followup
+from prospect.discovery import Discoverer, add_usage
+from prospect.intent import NO_ACTION, awaiting_answer, quick_intent, route_followup
+from prospect.strategist import next_turn
 from prospect.personas import default_persona, suggest_persona
 from prospect.icp import ICP, generate_icp, validate_icp
 from prospect.research import Researcher, TooManyCompanies, load_demo, prepare_companies, run_view
@@ -212,19 +213,23 @@ def create_icp(req: ICPRequest, request: Request):
             return {"intent": "company_qualification", "icp": icp.model_dump(), "source": "generated"}
         session_id = req.session_id or uuid.uuid4().hex[:12]
         spent = store.get_meta(f"session:{session_id}") or {}
-        plan, usage = plan_search(req.prompt, history=history)
+        brief = store.get_meta(f"brief:{session_id}") or {}
+        turn, usage = next_turn(req.prompt, history, brief, store=store)
         record_spend(store, "planning", usage)
         spent = add_usage(dict(spent), usage)
-        intent, question = readiness(plan, history)
-        if question:
-            store.put_meta(f"session:{session_id}", spent)
-            return {"intent": intent, "clarify": question, "session_id": session_id, "usage": spent}
+        store.put_meta(f"session:{session_id}", spent)
+        store.put_meta(f"brief:{session_id}", {"seller": turn["seller"],
+                                               "segments": turn["segments"] or brief.get("segments") or []})
+        if turn["action"] != "search":  # a recommendation or a question: the conversation goes on
+            intent = "product_exploration" if turn["action"] == "recommend" else "research_clarification"
+            return {"intent": intent, "clarify": turn["message"], "session_id": session_id, "usage": spent}
+        plan = turn["plan"]
         criteria_usage = {}
         icp = generate_icp(plan["request"], usage_out=criteria_usage)
         record_spend(store, "planning", criteria_usage)
         spent = add_usage(spent, criteria_usage)
         plan_id = discoverer.save_plan(plan, spent)
-        return {"intent": intent, "icp": icp.model_dump(), "source": "generated", "plan": plan, "plan_id": plan_id,
+        return {"intent": "company_discovery", "icp": icp.model_dump(), "source": "generated", "plan": plan, "plan_id": plan_id,
                 "prompt": plan["request"], "session_id": session_id, "usage": spent}
     except Exception as exc:
         refund()  # nothing came of it: the message doesn't count

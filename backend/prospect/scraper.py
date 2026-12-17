@@ -5,6 +5,7 @@ strip them down to readable text, and keep track of where each piece of text
 came from so the AI can cite its sources later.
 """
 
+import re
 import time
 from dataclasses import dataclass, field
 from urllib.parse import urljoin, urlparse
@@ -31,6 +32,7 @@ class ScrapeResult:
     pages: list = field(default_factory=list)
     error: str = None  # set when the site could not be scraped at all
     favicon: str = None
+    links: list = field(default_factory=list)  # other pages on the site (for reading on demand)
 
     @property
     def ok(self):
@@ -88,6 +90,23 @@ def link_score(path, link_text, keywords):
     return None
 
 
+_BORING = re.compile(r"/(legal|privacy|cookie|terms|login|log-in|sign-?in|sign-?up|cart|checkout|account|wp-|tag/|"
+                     r"author/|feed)|\.(pdf|jpe?g|png|gif|svg|zip)$")
+
+
+def site_links(html, base_url, limit=40):
+    """Other pages on the same site, in page order, without legal, login and file links."""
+    soup = BeautifulSoup(html, "html.parser")
+    seen, links = set(), []
+    for a in soup.find_all("a", href=True):
+        url = urljoin(base_url + "/", a["href"]).split("#")[0].split("?")[0].rstrip("/")
+        if (url.startswith("http") and same_site(url, base_url) and url != base_url.rstrip("/")
+                and url not in seen and not _BORING.search(urlparse(url).path.lower())):
+            seen.add(url)
+            links.append(url)
+    return links[:limit]
+
+
 def find_relevant_links(html, base_url):
     """Pick the best internal link for each page type (about, services, team).
 
@@ -118,6 +137,17 @@ def find_relevant_links(html, base_url):
 # ---------------------------------------------------------------------------
 # Polite fetching: robots.txt + rate limiting
 # ---------------------------------------------------------------------------
+
+def decode_html(response, content_type=""):
+    """The page's text. Without a charset in the header, requests assumes Latin-1, which
+    garbles UTF-8 pages ("â" for "—"); most such pages are UTF-8, so try that first."""
+    if "charset" in content_type.lower() or not isinstance(getattr(response, "content", None), bytes):
+        return response.text
+    try:
+        return response.content.decode("utf-8")
+    except UnicodeDecodeError:
+        return response.content.decode(response.apparent_encoding or "latin-1", errors="replace")
+
 
 class PoliteFetcher:
     """Fetches pages from one website while respecting robots.txt and a delay."""
@@ -160,9 +190,10 @@ class PoliteFetcher:
         response.raise_for_status()
         if response.url.rstrip("/") != url.rstrip("/"):
             self.url_check(response.url)  # a redirect must also land on a public site
-        if "html" not in response.headers.get("Content-Type", "html"):
+        content_type = response.headers.get("Content-Type", "html")
+        if "html" not in content_type:
             raise ValueError(f"Not an HTML page: {url}")
-        return response.text, response.url.rstrip("/")
+        return decode_html(response, content_type), response.url.rstrip("/")
 
 
 # ---------------------------------------------------------------------------
@@ -200,6 +231,7 @@ def scrape_company(url, session=None, url_check=check_public_url):
     result.error = None
     result.favicon = find_favicon(html, final_url)
     result.pages.append(Page(final_url, "homepage", page_title(html), clean_text(html)))
+    result.links = site_links(html, final_url)
 
     # 2. Discover and fetch about / services / team pages.
     links = find_relevant_links(html, final_url)

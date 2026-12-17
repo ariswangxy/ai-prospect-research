@@ -413,7 +413,7 @@ export function ResearchApp() {
                 <UserLine key={`intro-${i}`} text={m.text}
                   note={i === intro.findIndex((x) => x.role === "user" && !x.local) ? companies?.label : undefined} />
               ) : (
-                <p key={`intro-${i}`} className="mt-3 text-app-ink">{m.text}</p>
+                <p key={`intro-${i}`} className="mt-3 whitespace-pre-line text-app-ink">{m.text}</p>
               ),
             )}
             {/* The request itself, unless the conversation above already shows it (web search mode). */}

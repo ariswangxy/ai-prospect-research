@@ -38,7 +38,7 @@ npm install
 npm run dev                   # http://localhost:3010
 ```
 
-Tests: `cd backend && pytest` (199 tests, a few seconds, no network or API key needed).
+Tests: `cd backend && pytest` (224 tests, a few seconds, no network or API key needed).
 
 ## Deployment (one Vercel project)
 
@@ -130,33 +130,49 @@ The **chat agent** (`prospect/agent.py`) is one model with function calling and 
 
 ## What triggers research
 
-Messages are routed by intent before anything is spent (`backend/prospect/intent.py`):
+Greetings and filters are handled before anything is spent (`backend/prospect/intent.py`); the rest goes to a model:
 
 | Message | What happens | Cost |
 |---|---|---|
 | Hi, Thanks, OK, test, asdfgh | A short reply saying what to do next. With live access it comes from the model (one call, no tools, under 80 tokens); otherwise, or past 20 a day, it is built in. Not used as research context | About $0.0001 with live access (counted in the daily cap), otherwise $0 |
-| "I sell software" | One question: "Who are you hoping to sell to?" | one small planning call |
-| "…to animal rescues" | Asks for a city or region, once | one small planning call |
-| "Find Chicago animal rescues" | Straight to criteria, then web discovery | planning + criteria |
+| "for company Augmentus.tech" | The strategist reads the seller's site (and its most telling pages) and recommends 2 to 4 segments with decision-makers and buying signals | about $0.006 |
+| "You tell me", "I'm not sure", "recommend something" | Picks the strongest segment and says why, or explains what it needs, never the same question twice | about $0.002 |
+| "Yes", "the aerospace one", "Find Chicago animal rescues" | Straight to criteria, then web discovery | about $0.002 + criteria |
 | "Show high-fit companies" | Filters the table locally | $0 |
 | "Export results" | CSV download | $0 |
 | "Find their foster coordinators" | Contact discovery on this run | contact research only |
 | Other questions about results | Chat agent, using the research already done | tracked as "Follow-up questions" |
 
-Whether to ask or research is decided in code from fields the planning call extracts, so a
-clarifying question costs no extra call. Short replies such as "Chicago" or "3" answer the last
-question. Contacts are researched only when the request asks for people. Starting the same research
-twice returns the run already started.
+Before research, every message (other than a greeting with no question pending) goes to the
+strategist (`backend/prospect/strategist.py`), a model turn that sees the whole conversation and
+what it has learned about the seller, and decides for itself whether to recommend segments, ask, or
+search. There's no decision tree. What the code enforces around it:
+
+- It reads only websites the user wrote (and pages on them), through the same polite scraper as
+  research (robots.txt, public sites only, cached). It can't pick a seller the user didn't name. If
+  the seller's site can't be read, it may use one web search.
+- What it learned about the seller and the segments it recommended are kept for the conversation,
+  so later turns don't read the site again.
+- A search excludes the seller's own website, and names look-alikes that aren't buyers (the seller's
+  competitors, integrators). Discovery drops candidates the search flags as such, and checks each
+  remaining candidate's homepage for them before research (about $0.0005 a company).
+- Contacts are researched only when the user asked for people: the model must quote the user's words,
+  and the code checks the quote against what the user wrote.
+
+Starting the same research twice returns the run already started.
 
 ## Finding companies on the web
 
 With an OpenAI key set, you can describe the companies you want without adding any websites:
 
-1. One structured call reads the request: what you sell, which organisations, where, and whom to contact.
+1. The strategist works out who to look for over the conversation, from your request or your website,
+   and writes the search: who the buyers are, where, whom to contact, and look-alikes to leave out.
 2. Criteria are drafted from the request and stay editable. People to contact never become criteria.
 3. The Responses API's built-in web search finds candidates. If it returns too few, it searches once more.
 4. Each official website is confirmed by loading it. It must be public, not a directory or social
-   network, and show the organisation's name. Rejected results are listed with the reason.
+   network, show the organisation's name, and not be the seller's own site. When the search names
+   look-alikes (competitors, integrators), a short check of the homepage rejects them. Rejected results
+   are listed with the reason.
 5. The usual pipeline runs next: read pages, extract cited answers, score, find decision-makers.
 6. If a company's site names nobody in the target role, one web search looks for them elsewhere.
    A person is kept only if their source page loads and shows both their name and their title.
@@ -211,11 +227,12 @@ backend/
     personas.py           persona parsing, seniority and department, decision-maker ranking
     email_waterfall.py    pluggable email providers, verifier hook, budget
     contacts.py           contact job orchestration, progress, summary, contact CSV
+    strategist.py         the conversation before research: recommend segments, ask, or search
     agent.py              chat agent (function calling) + offline router
     store.py              SQLite: runs, messages, contacts, caches
   data/                   sample CSV, cached demo, page snapshot
   scripts/build_demo.py   rebuilds the demo; fails if any quote is unverified
-  tests/                  199 tests (fake HTTP + fake OpenAI client)
+  tests/                  224 tests (fake HTTP + fake OpenAI client)
 frontend/
   src/components/research/
     research-app.tsx      split layout: conversation (criteria, progress, follow-ups,

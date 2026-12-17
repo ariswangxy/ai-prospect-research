@@ -21,11 +21,12 @@ function nonsense(w: string) {
 export function quickIntent(text: string, awaitingAnswer = false): "greeting" | "invalid" | null {
   const t = text.toLowerCase().replace(/[^\w\s'&-]/g, " ").replace(/\s+/g, " ").trim();
   if (!t) return "invalid";
+  // A reply to the assistant ("yes", "sure", "you tell me") is for the AI to interpret.
+  if (awaitingAnswer) return null;
   if (GREETING.test(t)) return "greeting";
   const words = t.match(/[a-z]+/g) ?? [];
   if (words.length && words.length <= 3 && words.every(nonsense)) return "invalid";
-  if (!/[a-z]/.test(t)) return awaitingAnswer && /^\d{1,3}$/.test(t) ? null : "invalid";
-  if (!awaitingAnswer && t.length < 3) return "invalid";
+  if (!/[a-z]/.test(t) || t.length < 3) return "invalid";
   return null;
 }
 

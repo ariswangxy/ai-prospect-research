@@ -8,16 +8,22 @@ from api import app
 from prospect import agent
 from prospect.icp import DEFAULT_ICP
 from tests.helpers import start_run
-from prospect.intent import ASK_CUSTOMER, ASK_LOCATION, quick_intent, readiness, route_followup
+from prospect.intent import quick_intent, route_followup
 
 client = TestClient(app)
 DEMO_PROMPT = client.get("/api/config").json()["demo"]["prompt"]
 
 
+def turn(action, message="", plan=None, seller=None, segments=()):
+    """What prospect.strategist.next_turn returns."""
+    return {"action": action, "message": message, "seller": seller, "segments": list(segments),
+            "search": None, "plan": plan}
+
+
 def plan(**fields):
-    base = {"product": "AI companion app", "customer_type": None, "location": None, "asked_to_find": False,
+    base = {"product": "AI companion app", "customer_type": None, "location": None, "asked_to_find": True,
             "wants_contacts": False, "target_roles": [], "requested_count": None, "request": "", "search_query": "",
-            "segment": "", "count": 3}
+            "segment": "", "count": 3, "exclude_domains": []}
     return {**base, **fields}
 
 
@@ -62,7 +68,7 @@ def test_short_replies_count_as_answers_after_a_question(text):
 
 @pytest.mark.parametrize("text", ["Hi", "Thanks", "asdfgh"])
 def test_before_research_casual_messages_cost_nothing(paid, monkeypatch, text):
-    monkeypatch.setattr(api, "plan_search", lambda *a, **k: pytest.fail("planning call made"))
+    monkeypatch.setattr(api, "next_turn", lambda *a, **k: pytest.fail("strategist called"))
     r = client.post("/api/icp", json={"prompt": text, "discover": True}).json()
     assert r["action"] == "none" and "icp" not in r and paid == []
 
@@ -76,51 +82,58 @@ def test_after_research_casual_messages_change_nothing(paid, demo_run, text):
     assert after["messages"] == before["messages"] and after["companies"] == before["companies"] and paid == []
 
 
-# --- 2. Incomplete requests: one short question, no search ------------------------------
+# --- 2. Before research the strategist decides: recommend, ask or search ------------------
 
-def test_i_sell_software_asks_who_to_sell_to(paid, monkeypatch):
-    monkeypatch.setattr(api, "plan_search", lambda *a, **k: (plan(product="software"), {"calls": 1, "cost_usd": 0.0002}))
+@pytest.mark.parametrize("text", ["yes", "sure", "no", "you tell me", "I'm not sure", "ok"])
+def test_after_a_question_every_reply_goes_to_the_strategist(text):
+    assert quick_intent(text, awaiting_answer=True) is None
+
+
+def test_a_recommendation_continues_the_conversation(paid, monkeypatch):
+    seller = {"company": "Augmentus", "website": "augmentus.tech", "offering": "AI robot programming",
+              "use_cases": ["welding"], "sources": ["https://augmentus.tech"]}
+    segments = [{"name": "aerospace coating shops", "why": "w", "decision_makers": ["Head of automation"],
+                 "buying_signals": ["new lines"]}]
+    monkeypatch.setattr(api, "next_turn", lambda *a, **k: (
+        turn("recommend", "Augmentus programs robots...\n- Aerospace coating shops", seller=seller, segments=segments),
+        {"calls": 2, "cost_usd": 0.003}))
     monkeypatch.setattr(api, "generate_icp", lambda *a, **k: pytest.fail("criteria drafted"))
-    r = client.post("/api/icp", json={"prompt": "I sell software", "discover": True}).json()
-    assert r["intent"] == "product_exploration" and r["clarify"] == ASK_CUSTOMER and "icp" not in r
-    assert r["usage"]["cost_usd"] == 0.0002  # the one planning call is tracked
+    r = client.post("/api/icp", json={"prompt": "for company Augmentus.tech", "discover": True}).json()
+    assert r["intent"] == "product_exploration" and r["clarify"].startswith("Augmentus programs robots") and "icp" not in r
+    assert r["usage"]["cost_usd"] == 0.003  # tracked
+    # What was learned about the seller is kept for the rest of the conversation.
+    assert api.store.get_meta(f"brief:{r['session_id']}") == {"seller": seller, "segments": segments}
 
 
-def test_customer_without_place_asks_where_once():
-    p = plan(customer_type="animal rescues")
-    assert readiness(p, []) == ("research_clarification", ASK_LOCATION)
-    answered = [{"role": "user", "text": "I sell to animal rescues"}, {"role": "assistant", "text": ASK_LOCATION}]
-    assert readiness(p, answered) == ("company_discovery", None)  # "anywhere" or unclear: don't ask again
-    assert readiness(plan(customer_type="animal rescues", asked_to_find=True), []) == ("company_discovery", None)
+def test_the_conversation_and_what_was_learned_reach_the_next_turn(paid, monkeypatch):
+    seen = []
 
+    def fake(message, history, brief, **k):
+        seen.append((message, history, brief))
+        if len(seen) == 1:
+            return turn("recommend", "Try aerospace shops?", seller={"company": "A", "website": "a.tech"},
+                        segments=[{"name": "aerospace shops"}]), {"calls": 1, "cost_usd": 0.001}
+        return turn("search", "Looking for aerospace shops.", plan=plan(customer_type="aerospace shops",
+                    request="Find aerospace shops for A's robot software", exclude_domains=["a.tech"])), {"calls": 1}
 
-def test_answer_to_a_question_continues_the_same_request(paid, monkeypatch):
-    seen = {}
-
-    def fake_plan(prompt, history=(), **k):
-        seen["history"] = history
-        return plan(customer_type="animal rescues", location="Chicago",
-                    request="Find animal rescues in Chicago"), {"calls": 1, "cost_usd": 0.0002}
-
-    monkeypatch.setattr(api, "plan_search", fake_plan)
-    monkeypatch.setattr(api, "generate_icp", lambda text, usage_out=None, **k: (
-        usage_out.update(calls=1, cost_usd=0.0003), DEFAULT_ICP)[1] if usage_out is not None else DEFAULT_ICP)
-    first = client.post("/api/icp", json={"prompt": "I sell my app to animal rescues", "discover": True,
-                                          "session_id": "s1"}).json()
-    history = [{"role": "user", "text": "I sell my app to animal rescues"}, {"role": "assistant", "text": ASK_LOCATION}]
-    r = client.post("/api/icp", json={"prompt": "Chicago", "discover": True, "history": history,
-                                      "session_id": "s1"}).json()
-    assert seen["history"] == history and r["intent"] == "company_discovery" and r["plan_id"]
-    assert r["prompt"] == "Find animal rescues in Chicago"
-    assert r["usage"]["calls"] >= 2 and first.get("icp") is not None  # the fake is ready on the first turn too
+    monkeypatch.setattr(api, "next_turn", fake)
+    monkeypatch.setattr(api, "generate_icp", lambda text, usage_out=None, **k: DEFAULT_ICP)
+    first = client.post("/api/icp", json={"prompt": "for a.tech", "discover": True}).json()
+    history = [{"role": "user", "text": "for a.tech"}, {"role": "assistant", "text": first["clarify"]}]
+    r = client.post("/api/icp", json={"prompt": "yes", "discover": True, "history": history,
+                                      "session_id": first["session_id"]}).json()
+    assert seen[1][0] == "yes" and seen[1][1] == history
+    assert seen[1][2]["seller"]["website"] == "a.tech" and seen[1][2]["segments"] == [{"name": "aerospace shops"}]
+    assert r["intent"] == "company_discovery" and r["plan_id"] and r["prompt"] == "Find aerospace shops for A's robot software"
+    assert r["usage"]["calls"] == 2  # both turns counted toward the run's planning cost
 
 
 # --- 3./4. Actionable requests and results-phase routing --------------------------------
 
 def test_find_chicago_animal_rescues_goes_straight_to_discovery(paid, monkeypatch):
-    monkeypatch.setattr(api, "plan_search", lambda *a, **k: (
-        plan(customer_type="animal rescues", location="Chicago", asked_to_find=True,
-             request="Find Chicago animal rescues"), {"calls": 1}))
+    monkeypatch.setattr(api, "next_turn", lambda *a, **k: (
+        turn("search", "Looking.", plan=plan(customer_type="animal rescues", location="Chicago",
+                                             request="Find Chicago animal rescues")), {"calls": 1}))
     monkeypatch.setattr(api, "generate_icp", lambda *a, **k: DEFAULT_ICP)
     r = client.post("/api/icp", json={"prompt": "Find Chicago animal rescues", "discover": True}).json()
     assert r["intent"] == "company_discovery" and "clarify" not in r and r["plan_id"]

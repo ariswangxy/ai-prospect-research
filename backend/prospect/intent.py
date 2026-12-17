@@ -4,9 +4,8 @@ Cheapest first:
   1. Local rules ($0): empty, greetings, acknowledgements and gibberish do nothing;
      filters, exports and contact or company searches over existing results are
      recognised by pattern and run without an AI call.
-  2. Before research, readiness is judged in code from the fields the planning call
-     extracts (see discovery.plan_search), so asking a clarifying question costs no
-     extra call.
+  2. Before research, every other message goes to the strategist (prospect/strategist.py),
+     which decides whether to recommend segments, ask, or search.
   3. Anything else about existing results goes to the chat agent.
 
 Intents: greeting, invalid, product_exploration, research_clarification, company_discovery,
@@ -49,18 +48,18 @@ def is_gibberish(text):
 
 def quick_intent(text, awaiting_answer=False):
     """Local check, no API call. Returns 'greeting', 'invalid', or None (needs more routing).
-    awaiting_answer: the last assistant message asked a question, so short replies such as
-    'Chicago' or '3' are answers, not noise."""
+    awaiting_answer: the last assistant message asked a question, so whatever comes back
+    ("yes", "sure", "you tell me", "3") is an answer for the model to interpret."""
     t = _clean(text)
     if not t:
         return "invalid"
+    if awaiting_answer:
+        return None
     if _GREETING.fullmatch(t):
         return "greeting"
     if is_gibberish(t):
         return "invalid"
-    if not re.search(r"[a-z]", t):
-        return None if awaiting_answer and re.fullmatch(r"\d{1,3}", t) else "invalid"
-    if not awaiting_answer and len(t) < 3:
+    if not re.search(r"[a-z]", t) or len(t) < 3:
         return "invalid"
     return None
 
@@ -109,24 +108,11 @@ def route_followup(text):
     return "follow_up", {}
 
 
-# --- Before research: is the request ready to research? -----------------------------------
-
-ASK_CUSTOMER = "Who are you hoping to sell to?"
-ASK_LOCATION = "Any particular city or region? Or say “anywhere”."
-
-
-def readiness(plan, history):
-    """Decide in code whether to research or ask one short question.
-    plan: fields from discovery.plan_search. history: earlier [{role, text}] turns.
-    Returns (intent, question or None)."""
-    asked = [m["text"] for m in history if m["role"] == "assistant"]
-    if not plan.get("customer_type"):
-        return "product_exploration", ASK_CUSTOMER
-    # Ask where only when the user hasn't asked us to search yet, and only once.
-    if not plan.get("location") and not plan.get("asked_to_find") and ASK_LOCATION not in asked:
-        return "research_clarification", ASK_LOCATION
-    return "company_discovery", None
+# --- Before research ------------------------------------------------------------------
+# Whether a request is ready to research, what to recommend and what to ask is decided by
+# the strategist model (prospect/strategist.py), not here.
 
 
 def awaiting_answer(history):
-    return bool(history) and history[-1]["role"] == "assistant" and history[-1]["text"].rstrip().endswith(("?", "”.", "\"."))
+    """The assistant spoke last, so the next message is a reply to it."""
+    return bool(history) and history[-1]["role"] == "assistant"
