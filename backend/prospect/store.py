@@ -34,6 +34,7 @@ TABLES = {
     "contact_jobs": ("run_id TEXT, data TEXT", "run_id"),
     "run_contacts": ("run_id TEXT, id TEXT, domain TEXT, position INTEGER, data TEXT, seq {seq}", "run_id, id"),
     "research_cache": ("domain TEXT, criteria_hash TEXT, created_at {real}, data TEXT", "domain, criteria_hash"),
+    "visitor_usage": ("day TEXT, visitor TEXT, kind TEXT, n INTEGER", "day, visitor, kind"),
 }
 DIALECT = {
     "sqlite": {"real": "REAL", "serial": "INTEGER PRIMARY KEY AUTOINCREMENT", "seq": "INTEGER"},
@@ -59,6 +60,7 @@ class Store:
         self._lock = threading.RLock()
         self._conn = None
         self._used = 0.0
+        self._pruned = None
         with self._db() as db:
             for statement in schema(self.dialect):
                 db.execute(statement)
@@ -233,6 +235,31 @@ class Store:
     def put_meta(self, key, data):
         with self._db() as db:
             db.execute(self._upsert("meta", ("key", "data"), "key"), (key, json.dumps(data)))
+
+    # --- visitor allowances -----------------------------------------------
+    def take_allowance(self, day, visitor, kind, limit):
+        """Use one of `limit` for this visitor today, atomically. False if none are left."""
+        if limit <= 0:
+            return False
+        with self._db() as db:
+            row = db.execute(
+                "INSERT INTO visitor_usage (day, visitor, kind, n) VALUES (?, ?, ?, 1) "
+                "ON CONFLICT (day, visitor, kind) DO UPDATE SET n = visitor_usage.n + 1 "
+                "WHERE visitor_usage.n < ? RETURNING n", (day, visitor, kind, limit)).fetchone()
+            if row and self._pruned != day:  # first use of a new day: drop older days
+                db.execute("DELETE FROM visitor_usage WHERE day < ?", (day,))
+                self._pruned = day
+        return row is not None
+
+    def refund_allowance(self, day, visitor, kind):
+        with self._db() as db:
+            db.execute("UPDATE visitor_usage SET n = n - 1 WHERE day = ? AND visitor = ? AND kind = ? AND n > 0",
+                       (day, visitor, kind))
+
+    def allowances_used(self, day, visitor):
+        with self._db() as db:
+            rows = db.execute("SELECT kind, n FROM visitor_usage WHERE day = ? AND visitor = ?", (day, visitor)).fetchall()
+        return {r["kind"]: r["n"] for r in rows}
 
     # --- contacts ---------------------------------------------------------
     def get_team(self, domain):

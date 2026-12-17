@@ -1,4 +1,5 @@
-"""Only visitors with access can spend OpenAI credit; the cached demo stays public."""
+"""Who can spend OpenAI credit; the cached demo stays free for everyone. Visitor
+allowances are in test_limits.py."""
 
 from types import SimpleNamespace
 
@@ -50,8 +51,14 @@ def test_with_a_code_everyone_needs_it(monkeypatch):
     assert not access.has_access(req(code="wrong")) and not access.has_access(req("127.0.0.1"))
 
 
-def test_demo_is_public_and_live_routes_refuse_strangers(key, monkeypatch):
+def close_to_public(monkeypatch):
+    for name in ("PUBLIC_DAILY_SEARCHES", "PUBLIC_DAILY_MESSAGES", "PUBLIC_DAILY_SMALLTALK"):
+        monkeypatch.setattr(api.config, name, 0)
+
+
+def test_closed_to_the_public_the_demo_works_and_live_routes_refuse_strangers(key, monkeypatch):
     monkeypatch.setenv("LIVE_ACCESS_CODE", "open-sesame")
+    close_to_public(monkeypatch)
     cfg = client.get("/api/config").json()
     assert cfg["live"] is False and cfg["access_required"] is True
 

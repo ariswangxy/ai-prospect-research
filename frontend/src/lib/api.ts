@@ -188,6 +188,8 @@ export interface RunView {
   costs: Costs;
 }
 
+export type Allowance = { limit: number; used: number };
+
 export interface AppConfig {
   /** This visitor can run live research. The sample always works. */
   live: boolean;
@@ -195,6 +197,8 @@ export interface AppConfig {
   live_blocked: string | null;
   /** Live research exists here but needs an access code. */
   access_required: boolean;
+  /** This visitor's free daily allowance; null when unlimited (access code holders). */
+  limits: { search: Allowance; message: Allowance } | null;
   openai_enabled: boolean;
   max_companies: number;
   max_discovered: number;

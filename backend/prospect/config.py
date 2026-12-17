@@ -43,6 +43,17 @@ MAX_RUN_SECONDS = int(os.getenv("MAX_RUN_SECONDS", "295"))
 # --- Spending guard ----------------------------------------------------------
 # Live research stops for the day (UTC) once estimated spend reaches this.
 MAX_DAILY_SPEND_USD = float(os.getenv("MAX_DAILY_SPEND_USD", "2.00"))
+# A search still running counts as at least this much, so searches started together
+# can't all slip under the cap before any of them has recorded its cost.
+RESERVE_PER_SEARCH_USD = float(os.getenv("RESERVE_PER_SEARCH_USD", "0.10"))
+
+# --- Free daily allowance per visitor (public demo) --------------------------
+# Visitors without the access code get these per UTC day, counted by IP address
+# (stored only as a keyed hash). Set searches and messages to 0 to close live research
+# to everyone but code holders. The access code, if set, bypasses these limits.
+PUBLIC_DAILY_SEARCHES = int(os.getenv("PUBLIC_DAILY_SEARCHES", "3"))    # new searches, contact searches, retries
+PUBLIC_DAILY_MESSAGES = int(os.getenv("PUBLIC_DAILY_MESSAGES", "10"))   # messages answered by the AI
+PUBLIC_DAILY_SMALLTALK = int(os.getenv("PUBLIC_DAILY_SMALLTALK", "20")) # AI replies to greetings; then built-in
 
 # --- Contact discovery -----------------------------------------------------
 CONTACTS_PER_COMPANY = 3          # contacts returned per company by default

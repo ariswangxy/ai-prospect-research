@@ -12,8 +12,9 @@ from fastapi.responses import Response, StreamingResponse
 from openai import OpenAI
 from pydantic import BaseModel
 
-from prospect import agent, config
-from prospect.access import day_key, has_access, live_status, openai_refusal
+from prospect import access, agent, config, limits
+from prospect.access import live_status, openai_refusal, public_open, record_spend
+from prospect.limits import MESSAGE, SEARCH, SMALLTALK
 from prospect.smalltalk import casual_reply
 from prospect.contacts import ContactResearcher, export_contacts_csv
 from prospect.discovery import Discoverer, add_usage, plan_search
@@ -132,6 +133,17 @@ def require_live(request):
         raise HTTPException(code, reason)
 
 
+def allowance(request, kind):
+    """Use one of this visitor's free daily `kind` (code holders aren't limited).
+    Returns a function that gives it back; raises 429 when none are left."""
+    if access.has_access(request):
+        return lambda: None
+    refund = limits.take(store, request, kind)
+    if refund is None:
+        raise HTTPException(429, limits.message(kind))
+    return refund
+
+
 def _page_text(domain):
     cached = store.get_scrape(domain, allow_stale=True) or {}
     return " ".join(p["text"] for p in cached.get("pages", []))
@@ -150,12 +162,14 @@ def smalltalk(req: SmallTalkRequest, request: Request):
     browser shows its built-in reply. Never starts research."""
     if not live_status(request, store)[0]:
         return {"reply": None, "mode": "local"}
+    if not access.has_access(request) and limits.take(store, request, SMALLTALK) is None:
+        return {"reply": None, "mode": "local"}  # past the day's AI greetings: the built-in reply
     try:
         reply, usage = casual_reply(req.message, req.after_research)
     except Exception as exc:
         logging.warning("small talk failed: %s", openai_refusal(exc) or type(exc).__name__)
         return {"reply": None, "mode": "local"}
-    store.put_meta(day_key("smalltalk"), add_usage(store.get_meta(day_key("smalltalk")) or {}, usage))
+    record_spend(store, "smalltalk", usage)
     return {"reply": reply or None, "mode": "agent", "usage": usage}
 
 
@@ -167,7 +181,9 @@ def get_config(request: Request):
         # Whether this visitor can run live research; the sample always works.
         "live": live,
         "live_blocked": reason,
-        "access_required": config.openai_enabled() and not has_access(request),
+        "access_required": config.openai_enabled() and not access.has_access(request) and not public_open(),
+        # This visitor's free allowance today; null for code holders (no limits).
+        "limits": None if access.has_access(request) or not live else limits.remaining(store, request),
         "openai_enabled": config.openai_enabled(),
         "max_companies": config.MAX_COMPANIES_PER_RUN,
         "max_discovered": config.MAX_DISCOVERED_COMPANIES,
@@ -187,12 +203,17 @@ def create_icp(req: ICPRequest, request: Request):
     if req.use_demo and _same_text(req.prompt, demo["prompt"]):
         return {"intent": "company_qualification", "icp": demo["icp"], "source": "cached_demo"}
     require_live(request)
+    refund = allowance(request, MESSAGE)
     try:
         if not req.discover:  # the user supplied websites: qualify those
-            return {"intent": "company_qualification", "icp": generate_icp(req.prompt).model_dump(), "source": "generated"}
+            criteria_usage = {}
+            icp = generate_icp(req.prompt, usage_out=criteria_usage)
+            record_spend(store, "planning", criteria_usage)
+            return {"intent": "company_qualification", "icp": icp.model_dump(), "source": "generated"}
         session_id = req.session_id or uuid.uuid4().hex[:12]
         spent = store.get_meta(f"session:{session_id}") or {}
         plan, usage = plan_search(req.prompt, history=history)
+        record_spend(store, "planning", usage)
         spent = add_usage(dict(spent), usage)
         intent, question = readiness(plan, history)
         if question:
@@ -200,11 +221,13 @@ def create_icp(req: ICPRequest, request: Request):
             return {"intent": intent, "clarify": question, "session_id": session_id, "usage": spent}
         criteria_usage = {}
         icp = generate_icp(plan["request"], usage_out=criteria_usage)
+        record_spend(store, "planning", criteria_usage)
         spent = add_usage(spent, criteria_usage)
         plan_id = discoverer.save_plan(plan, spent)
         return {"intent": intent, "icp": icp.model_dump(), "source": "generated", "plan": plan, "plan_id": plan_id,
                 "prompt": plan["request"], "session_id": session_id, "usage": spent}
     except Exception as exc:
+        refund()  # nothing came of it: the message doesn't count
         if refusal := openai_refusal(exc):
             raise HTTPException(429, refusal)
         raise HTTPException(502, f"Couldn't generate criteria: {exc}")
@@ -226,10 +249,14 @@ def create_run(req: RunRequest, request: Request):
             req.urls = [c["domain"] for c in load_demo()["companies"]]
     require_live(request)
     if req.plan_id and not req.urls:
+        refund = allowance(request, SEARCH)
         try:
             run_id, new = discoverer.create(req.prompt, req.icp, req.plan_id)
         except ValueError as exc:
+            refund()
             raise HTTPException(422, str(exc))
+        if not new:
+            refund()  # following a search already counted
         return stream_run(run_id, (lambda: discoverer._run(run_id, req.icp)) if new else None)
     try:
         companies = prepare_companies(req.urls)
@@ -241,6 +268,7 @@ def create_run(req: RunRequest, request: Request):
     previous = store.get_meta(key)
     if previous and (run := store.get_run(previous["run_id"])) and run["state"] != "done":
         return stream_run(previous["run_id"])  # follow the run already under way
+    allowance(request, SEARCH)
     run_id = researcher.create(req.prompt, req.icp, companies)
     store.put_meta(key, {"run_id": run_id})
     return stream_run(run_id, lambda: researcher.run(run_id, req.icp, companies))
@@ -267,6 +295,8 @@ def chat(run_id: str, req: ChatRequest, request: Request):
         return {"reply": "", "actions": [], "mode": "local", "intent": intent}
     if intent != "follow_up":
         result = {"reply": agent.local_reply(ctx, intent, args), "actions": ctx.actions, "mode": "local"}
+    elif live and not access.has_access(request) and limits.take(store, request, MESSAGE) is None:
+        result = {"reply": limits.message(MESSAGE), "actions": [], "mode": "local"}
     else:
         history = [m for m in view["messages"] if m["role"] in ("user", "assistant")]
         try:
@@ -290,6 +320,7 @@ def retry_company(run_id: str, domain: str, request: Request):
     if not any(c["domain"] == domain for c in view["companies"]):
         raise HTTPException(404, "Company not found in this run")
     require_live(request)
+    allowance(request, SEARCH)
     icp = ICP.model_validate(view["icp"])
     return stream_run(run_id, lambda: researcher.retry(run_id, domain, icp, background=False))
 
@@ -298,9 +329,12 @@ def retry_company(run_id: str, domain: str, request: Request):
 def persona_suggestion(run_id: str, request: Request):
     """Titles to look for, suggested from what the user sells."""
     view = _get_view(run_id)
-    if live_status(request, store)[0]:
+    search = limits.remaining(store, request)[SEARCH]
+    searches_left = access.has_access(request) or search["used"] < search["limit"]
+    if live_status(request, store)[0] and searches_left:
         try:
-            text, _ = suggest_persona(view["prompt"], OpenAI())
+            text, usage = suggest_persona(view["prompt"], OpenAI())
+            record_spend(store, "persona", usage)
             if text:
                 return {"persona": text, "source": "ai"}
         except Exception:
@@ -320,6 +354,7 @@ def find_contacts(run_id: str, req: ContactsRequest, request: Request):
     domains = scope_domains(view, req.scope, req.domains)
     if not domains:
         raise HTTPException(422, "No companies match. Pick another set of companies.")
+    allowance(request, SEARCH)
     _, work = contact_researcher.begin(view, req.persona, domains, req.per_company, search_web=req.search_web)
     return stream_run(run_id, work)
 

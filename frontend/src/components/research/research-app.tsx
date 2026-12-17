@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Check, Download, FileUp, List, ListFilter, Loader2, Plus, RotateCcw, Search, X } from "lucide-react";
-import { accessCode, api, type AppConfig, type RunStream, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan } from "@/lib/api";
+import { accessCode, api, type Allowance, type AppConfig, type RunStream, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan } from "@/lib/api";
 import { parseCsv, parseUrls } from "@/lib/input";
 import { localReply, quickIntent } from "@/lib/intent";
 import { cn } from "@/lib/utils";
@@ -73,6 +73,18 @@ export function ResearchApp() {
   }, []);
 
   useEffect(() => {
+    // The owner's access code can arrive as #access=CODE: kept in this browser, and
+    // never sent to the server as part of the address.
+    const codeFromLink = () => {
+      const code = new URLSearchParams(window.location.hash.slice(1)).get("access");
+      if (!code) return false;
+      accessCode.set(code);
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      return true;
+    };
+    codeFromLink();
+    const onHash = () => codeFromLink() && api.config().then(setConfig).catch(() => {});
+    window.addEventListener("hashchange", onHash);
     api.config().then(setConfig).catch(() => setError("Couldn’t reach the research service. Refresh to try again."));
     const id = new URL(window.location.href).searchParams.get("run");
     if (id)
@@ -82,6 +94,7 @@ export function ResearchApp() {
           : { kind: "urls", urls: [], label: `${view.companies.length} companies` });
         showRun(view);
       }).catch(() => setRunInUrl(null));
+    return () => window.removeEventListener("hashchange", onHash);
   }, [showRun]);
 
   // Progress arrives on the streaming request doing the work. Polling is the fallback:
@@ -157,6 +170,13 @@ export function ResearchApp() {
       setBusy(false);
     }
   };
+
+  // Keep the free allowance shown under the input current once each piece of work ends.
+  const idle = !busy && !chatBusy && !retrying && phase !== "running" && run?.contacts_job?.state !== "running";
+  const limited = !!config?.limits;
+  useEffect(() => {
+    if (idle && limited) api.config().then(setConfig).catch(() => {});
+  }, [idle, limited]);
 
   const sampleList = (): Companies | null =>
     config ? { kind: "sample", urls: [], label: `${config.demo.domains.length} sample companies` } : null;
@@ -480,6 +500,7 @@ export function ResearchApp() {
             companies={phase === "start" || phase === "criteria" ? companies : null}
             max={config?.max_companies ?? 20}
             onCompanies={setCompanies}
+            note={config?.limits && phase !== "running" ? allowanceNote(config.limits) : null}
             onSample={() => {
               setCompanies(sampleList());
               if (!draft.trim() && config && phase === "start") setDraft(config.demo.prompt);
@@ -842,6 +863,7 @@ function Composer(props: {
   max: number;
   onCompanies: (c: Companies | null) => void;
   onSample: () => void;
+  note?: string | null;
 }) {
   const { phase, value, busy, companies } = props;
   const disabled = phase === "running";
@@ -906,8 +928,15 @@ function Composer(props: {
           </button>
         </div>
       </div>
+      {props.note && <p className="px-1 pt-1.5 text-[11px] text-app-ink3">{props.note}</p>}
     </form>
   );
+}
+
+function allowanceNote({ search, message }: NonNullable<AppConfig["limits"]>) {
+  const left = (a: Allowance) => Math.max(0, a.limit - a.used);
+  const s = left(search), m = left(message);
+  return `Free today: ${s} ${s === 1 ? "search" : "searches"} and ${m} ${m === 1 ? "message" : "messages"} left`;
 }
 
 function AddCompanies({ max, onAdd, onSample }: { max: number; onAdd: (urls: string[], source: string) => void; onSample: () => void }) {

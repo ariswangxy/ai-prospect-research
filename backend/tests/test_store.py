@@ -94,3 +94,19 @@ def test_postgres_reconnects_after_the_connection_drops():
     s._conn.close()  # e.g. Neon closing an idle connection
     s.put_meta("after", {"ok": 2})
     assert s.get_meta("after") == {"ok": 2}
+
+
+def test_visitor_allowances_are_atomic(store):
+    import threading
+    results = []
+    threads = [threading.Thread(target=lambda: results.append(store.take_allowance("2026-12-17", "v", "search", 3)))
+               for _ in range(10)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert results.count(True) == 3 and store.allowances_used("2026-12-17", "v") == {"search": 3}
+    store.refund_allowance("2026-12-17", "v", "search")
+    assert store.take_allowance("2026-12-17", "v", "search", 3) is True
+    assert store.take_allowance("2026-12-18", "v", "search", 3) is True  # a new day clears the old one
+    assert store.allowances_used("2026-12-17", "v") == {}

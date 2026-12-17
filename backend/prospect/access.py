@@ -1,18 +1,19 @@
 """Who may spend OpenAI credit.
 
-The cached demo is public and never calls OpenAI. Anything that does (drafting
-criteria, research, retries, contact discovery, the chat agent) is "live" and needs:
+The cached sample is free and never calls OpenAI. Anything that does (drafting
+criteria, research, retries, contact discovery, the chat agent, greetings) is "live":
 
-  1. OPENAI_API_KEY set on the server;
-  2. access: the X-Access-Code header matching LIVE_ACCESS_CODE, or, when no code is
-     configured, a request from this machine (local development only, so a deployment
-     without a code is closed by default);
-  3. today's spend (UTC) under MAX_DAILY_SPEND_USD, a backstop if the code leaks.
+  1. OPENAI_API_KEY must be set on the server;
+  2. anyone may use it within a free daily allowance (prospect/limits.py), unless the
+     allowances are set to 0. Holders of LIVE_ACCESS_CODE (the X-Access-Code header),
+     and requests from this machine when no code is set, aren't limited;
+  3. today's estimated spend (UTC) must be under MAX_DAILY_SPEND_USD, for everyone.
 
-The daily total is read from the database. On hosts with temporary storage (Render's
-free tier) it starts again from zero after every restart, redeploy or spin-down, so the
-durable cap is OpenAI's own hard spend limit on the project or key. When OpenAI refuses
-for that reason, openai_refusal() turns the error into a plain message.
+Counts and spending live in the database. On Vercel the public allowance needs
+DATABASE_URL: without it every instance would keep its own counts in /tmp and forget
+them on restart, so a deployment with no database stays closed to the public.
+If OpenAI refuses because of the project's own spend limit, openai_refusal() turns the
+error into a plain message.
 """
 
 import hmac
@@ -25,7 +26,7 @@ LOOPBACK = {"127.0.0.1", "::1"}
 
 NO_KEY = "Live research isn't set up yet. Use the sample to explore."
 NEEDS_CODE = "Live research needs an access code. Use the sample to explore."
-OVER_BUDGET = "Today's live research budget is used up. Try again tomorrow, or use the sample."
+OVER_BUDGET = "Today's free demo budget is used up. Try the sample, or come back tomorrow."
 
 
 SPEND_LIMIT = "The OpenAI spending limit for this project has been reached. Use the sample to explore."
@@ -62,28 +63,54 @@ def has_access(request):
     return request.client is not None and request.client.host in LOOPBACK and all(h in LOOPBACK for h in hops)
 
 
-def spent_today(store):
-    """Estimated cost of every run started since midnight UTC."""
+def public_open():
+    """Whether visitors without a code get the free allowance."""
+    from prospect.limits import limits
+    if os.getenv("VERCEL") and not config.DATABASE_URL:
+        return False  # counts in per-instance /tmp files wouldn't hold
+    return any(limits().values())
+
+
+def spent_today(store, now=None):
+    """Estimated cost of everything since midnight UTC: runs (research, contacts,
+    follow-up questions) plus planning, greetings and persona suggestions. A run or
+    contact search still under way counts as at least RESERVE_PER_SEARCH_USD."""
     from prospect.discovery import cost_report
-    midnight = time.time() - time.time() % 86400
+    now = now or time.time()
+    midnight = now - now % 86400
+    recent = config.MAX_RUN_SECONDS + 60  # older unfinished work was interrupted
     total = 0.0
     for run in store.runs_since(midnight):
-        total += cost_report(run, store.get_meta(f"run:{run['id']}"), store.get_contact_job(run["id"]),
-                             store.get_meta(f"chat:{run['id']}"))["total"].get("cost_usd", 0)
-    total += (store.get_meta(day_key("smalltalk")) or {}).get("cost_usd", 0)
+        job = store.get_contact_job(run["id"])
+        report = cost_report(run, store.get_meta(f"run:{run['id']}"), job, store.get_meta(f"chat:{run['id']}"))
+        cost = report["total"].get("cost_usd", 0) - report["parts"].get("Planning", {}).get("cost_usd", 0)
+        running = (run["state"] != "done" and now - run["created_at"] < recent) or (
+            job and job["state"] == "running" and now - job.get("started_at", now) < recent)
+        total += max(cost, config.RESERVE_PER_SEARCH_USD) if running else cost
+    for kind in LEDGER:
+        total += (store.get_meta(day_key(kind, now)) or {}).get("cost_usd", 0)
     return round(total, 4)
 
 
-def day_key(kind):
+LEDGER = ("planning", "smalltalk", "persona")  # spending not tied to a run
+
+
+def day_key(kind, now=None):
     """Spending not tied to a run, kept per UTC day."""
-    return f"spend:{kind}:{time.strftime('%Y-%m-%d', time.gmtime())}"
+    return f"spend:{kind}:{time.strftime('%Y-%m-%d', time.gmtime(now))}"
+
+
+def record_spend(store, kind, usage):
+    from prospect.discovery import add_usage
+    if usage and usage.get("cost_usd"):
+        store.put_meta(day_key(kind), add_usage(store.get_meta(day_key(kind)) or {}, usage))
 
 
 def live_status(request, store):
     """(allowed, reason shown to the user when not allowed)."""
     if not config.openai_enabled():
         return False, NO_KEY
-    if not has_access(request):
+    if not has_access(request) and not public_open():
         return False, NEEDS_CODE
     if spent_today(store) >= config.MAX_DAILY_SPEND_USD:
         return False, OVER_BUDGET

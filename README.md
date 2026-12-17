@@ -38,7 +38,7 @@ npm install
 npm run dev                   # http://localhost:3010
 ```
 
-Tests: `cd backend && pytest` (182 tests, a few seconds, no network or API key needed).
+Tests: `cd backend && pytest` (199 tests, a few seconds, no network or API key needed).
 
 ## Deployment (one Vercel project)
 
@@ -53,9 +53,10 @@ Browser ──> Vercel ──/api/*──> backend service (FastAPI, api:app) �
 - **No background jobs.** Research, discovery, retries and contact searches run inside the request
   that starts them. The response is a stream of the run's progress (NDJSON, one run view per line), so
   the work finishes before the function does. Each request must finish within 300 s (the Hobby limit).
-- **Postgres in production, SQLite locally.** Vercel functions share no disk, so runs, caches and the
-  daily spending total live in Postgres when `DATABASE_URL` is set. Without it, the backend falls back to
-  a temporary SQLite file in `/tmp`: the sample still works, but history isn't kept.
+- **Postgres in production, SQLite locally.** Vercel functions share no disk, so runs, caches, visitor
+  allowances and the daily spending total live in Postgres when `DATABASE_URL` is set. Without it, the
+  backend falls back to a temporary SQLite file in `/tmp`: the sample still works, but history isn't kept
+  and live research stays closed to the public (counts kept per instance wouldn't hold).
 - **Interrupted work.** If a stream ends early (tab closed, time limit), the unfinished part is shown as
   interrupted and can be retried.
 
@@ -64,16 +65,32 @@ Browser ──> Vercel ──/api/*──> backend service (FastAPI, api:app) �
 | Variable | Required | Purpose |
 |---|---|---|
 | `OPENAI_API_KEY` | for live research | Without it, only the sample works. Server-side only |
-| `LIVE_ACCESS_CODE` | for live research | Visitors enter it to run live research. On Vercel there is no live research without it |
 | `DATABASE_URL` | yes | Set automatically by the Neon integration (Storage → Neon). `POSTGRES_URL` also works |
-| `MAX_DAILY_SPEND_USD` | no (default 2.00) | Live research stops for the day (UTC) at this estimated spend |
+| `MAX_DAILY_SPEND_USD` | no (default 2.00) | Live AI stops for everyone for the day (UTC) at this estimated spend |
+| `PUBLIC_DAILY_SEARCHES`, `PUBLIC_DAILY_MESSAGES` | no (defaults 3, 10) | Free allowance per visitor per day. Set both to 0 for code holders only |
+| `LIVE_ACCESS_CODE` | no | Your own unlimited access: open the site once as `https://…/#access=CODE` |
+| `VISITOR_SALT` | no | A random string for hashing visitor addresses (defaults to one derived from the key) |
 | `OPENAI_MODEL`, `MAX_DISCOVERED_COMPANIES`, `MAX_RUN_SECONDS` | no | Defaults: `gpt-4.1-mini`, 3, 295 |
 
-Set a hard monthly spend limit on the OpenAI project or key as well. OpenAI enforces it even if the
-in-app estimate is off.
+**Public demo limits** (`backend/prospect/limits.py`, `backend/prospect/access.py`)
 
-The cached sample is public and never calls OpenAI. Drafting criteria, research, retries, contact
-discovery and the chat agent need the access code; filtering, exports and offline answers don't.
+Anyone can try live research without a code, within a free daily allowance:
+
+| Per visitor, per UTC day | Counts | Free and unlimited |
+|---|---|---|
+| 3 searches | a web search for companies, research on added websites, a contact search, a retry | the sample, viewing results |
+| 10 messages | each message the AI answers: describing companies, answers to its questions, follow-up questions | filters, exports, greetings (an AI reply for the first 20 a day, then a built-in one) |
+
+- A visitor is an IP address (an IPv6 /64 counts as one), stored only as a keyed hash that changes daily.
+  Vercel sets the address headers itself, so they can't be forged. Counts are taken atomically in
+  Postgres, so parallel requests can't exceed them.
+- When an allowance is used up the visitor sees a plain message ("You've used today's 3 free searches…"),
+  and the input shows what's left ("Free today: 2 searches and 9 messages left").
+- **Daily spending cap, for everyone:** live AI stops for the day once estimated spend reaches
+  `MAX_DAILY_SPEND_USD`. A search still running counts as at least $0.10, so many searches started at once
+  can't all slip under the cap. This is what stops someone rotating IP addresses.
+- **Outside the app:** keep auto-recharge off in OpenAI billing and load a small prepaid balance, so
+  OpenAI can never charge more than that even if the estimate is off.
 
 **Local development** is unchanged: run FastAPI on :8010 and `npm run dev` on :3010 (Next forwards `/api`
 to FastAPI locally). Tests: `pip install -r requirements-dev.txt && pytest`. To run the store tests against
@@ -117,7 +134,7 @@ Messages are routed by intent before anything is spent (`backend/prospect/intent
 
 | Message | What happens | Cost |
 |---|---|---|
-| Hi, Thanks, OK, test, asdfgh | A short reply saying what to do next. With live access it comes from the model (one call, no tools, under 80 tokens); otherwise it is built in. Not used as research context | About $0.0001 with live access (counted in the daily limit), otherwise $0 |
+| Hi, Thanks, OK, test, asdfgh | A short reply saying what to do next. With live access it comes from the model (one call, no tools, under 80 tokens); otherwise, or past 20 a day, it is built in. Not used as research context | About $0.0001 with live access (counted in the daily cap), otherwise $0 |
 | "I sell software" | One question: "Who are you hoping to sell to?" | one small planning call |
 | "…to animal rescues" | Asks for a city or region, once | one small planning call |
 | "Find Chicago animal rescues" | Straight to criteria, then web discovery | planning + criteria |
@@ -198,7 +215,7 @@ backend/
     store.py              SQLite: runs, messages, contacts, caches
   data/                   sample CSV, cached demo, page snapshot
   scripts/build_demo.py   rebuilds the demo; fails if any quote is unverified
-  tests/                  182 tests (fake HTTP + fake OpenAI client)
+  tests/                  199 tests (fake HTTP + fake OpenAI client)
 frontend/
   src/components/research/
     research-app.tsx      split layout: conversation (criteria, progress, follow-ups,
