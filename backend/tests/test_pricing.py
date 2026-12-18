@@ -118,8 +118,7 @@ def test_a_turn_with_sol_orchestrating_and_mini_extracting(tmp_path, monkeypatch
     ctx.session["seller"] = {"company": "Seller", "website": "https://seller.com", "summary": "", "facts": []}
     agent = SolAgent(
         [searched("Seller planning software", "https://news.example/seller"), call("set_target", TARGET)],
-        [call("discover_companies", {"search_query": "advisory firms", "count": 1})],
-        [call("research_companies", {"websites": []})],
+        [call("discover_companies", {"search_query": "advisory firms", "count": 1})],  # finds and researches
         "Acme Wealth: High, 100.")
     ctx.session["seller"] = None  # the agent's own web search is for an unsaved seller
     ctx.policy.begin()

@@ -78,8 +78,9 @@ class ContactResearcher:
             work()
         return self.store.get_contact_job(run["id"])
 
-    def begin(self, run, persona, domains, per_company=None, search_web=False):
-        """Record a contact job. Returns (job, work): call work() to do it."""
+    def begin(self, run, persona, domains, per_company=None, search_web=False, wrap=None):
+        """Record a contact job. Returns (job, work): call work() to do it. wrap(client): e.g. to
+        record each AI call (prospect/telemetry.py)."""
         companies = [c for c in run["companies"] if c["domain"] in domains and c["status"] == "done"]
         companies = companies[: config.MAX_COMPANIES_PER_RUN]
         if not companies:
@@ -105,16 +106,18 @@ class ContactResearcher:
                 prior[key] = round(prior.get(key, 0) + value, 6)
             job["prior_usage"] = prior
         self.store.put_contact_job(run["id"], job)
-        args = (run["id"], companies, job["targets"], job["per_company"], run.get("prompt", ""), search_web)
+        args = (run["id"], companies, job["targets"], job["per_company"], run.get("prompt", ""), search_web, wrap)
         return job, lambda: self._run(*args)
 
-    def _run(self, run_id, companies, targets, per_company, context, search_web=False):
+    def _run(self, run_id, companies, targets, per_company, context, search_web=False, wrap=None):
         client = None
         if self.ai_enabled():
             try:
                 client = self.client_factory()
             except Exception:
                 client = None
+        if client is not None and wrap:
+            client = wrap(client)
         budget = Budget()
         ai_calls = {"left": config.MAX_AI_CONTACT_CALLS_PER_RUN}
         with ThreadPoolExecutor(max_workers=config.PARALLEL_COMPANIES) as pool:

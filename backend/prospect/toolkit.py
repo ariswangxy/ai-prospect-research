@@ -7,7 +7,7 @@ policy (prospect/policy.py) has already approved the call when a tool runs.
     read_website        prospect.website            the seller's pages
     save_seller         state                       what the seller offers, with sources
     set_target          prospect.icp.build_icp      1-3 distinct segments, each with weighted criteria
-    discover_companies  discovery.search_companies + confirm_candidates
+    discover_companies  discovery.search_companies + confirm_candidates, then research (one call)
     research_companies  research.Researcher         scrape -> enrich (quotes checked) -> score
     find_contacts       contacts.ContactResearcher  team pages, web, persona ranking, emails
     query_results       tools.filter_prospects / explain_score
@@ -20,20 +20,23 @@ work on the segment they name (state.use_segment), the first one by default.
 
 import json
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from typing import Callable
 
 from prospect import config
+from prospect import seller_cache
 from prospect.contacts import company_name
-from prospect.discovery import add_usage, confirm_candidates, same_org, search_companies
+from prospect.discovery import SPARE, add_usage, confirm_candidates, same_org, search_companies
 from prospect.enrichment import _normalize
 from prospect.icp import ICP, build_icp
 from prospect.research import TooManyCompanies, prepare_companies, run_view
 from prospect.safety import check_public_url, domain_of, normalize_url
 from prospect.scraper import PoliteFetcher, scrape_company
 from prospect.state import SEGMENT_KEYS, find_segment, remember, sync_segment, use_segment
+from prospect.telemetry import CallLog, Traced
 from prospect.tools import explain_score, filter_prospects
 from prospect.website import company_named, owned_sites, page_texts, read_website, site_root
 
@@ -55,6 +58,12 @@ class ToolContext:
     trace: list = field(default_factory=list)  # every tool call this turn: {tool, args, refused | error}
     checkpoint: Callable = lambda: None  # saves the session; called after every tool, so a cut-off turn keeps its work
     selected: list = field(default_factory=list)  # domains the user ticked in the table when sending this message
+    calls: CallLog = field(default_factory=CallLog)  # every model and tool call this turn (prospect/telemetry.py)
+
+
+def traced(ctx, client):
+    """A client recorded as part of the tool call ctx serves (see run_turn)."""
+    return Traced(client, ctx.calls, tool=getattr(ctx.client, "tool", None), call_id=getattr(ctx.client, "call_id", None))
 
 
 def _short(url):
@@ -106,11 +115,26 @@ def read_website_tool(ctx, args):
     ctx.emit(f"Reading {_short(url)}")
     result = read_website(url, ctx.store, scrape=ctx.scrape, fetcher_factory=ctx.fetcher_factory,
                           resolve=ctx.resolve)
-    remember(ctx.session, "pages_read", [p["url"] for p in result.get("pages", [])] +
-             ([result["url"]] if result.get("text") else []))
-    ctx.session.setdefault("owner_links", [])  # sessions saved before it existed
-    remember(ctx.session, "owner_links", result.pop("owner_links", []))
+    with _SESSION_WRITE:  # reads of different sites may run at once
+        remember(ctx.session, "pages_read", [p["url"] for p in result.get("pages", [])] +
+                 ([result["url"]] if result.get("text") else []))
+        ctx.session.setdefault("owner_links", [])  # sessions saved before it existed
+        remember(ctx.session, "owner_links", result.pop("owner_links", []))
     return result
+
+
+_SESSION_WRITE = threading.Lock()
+
+# Tools that only read (or write their own keys under _SESSION_WRITE), so the calls of one model
+# response may run at once. concurrency_key: calls with the same key still run one after another
+# (two reads of one site keep its one-request-at-a-time politeness).
+CONCURRENT = {"read_website", "query_results"}
+
+
+def concurrency_key(name, args):
+    if name == "read_website":
+        return "site:" + (site_root(domain_of(normalize_url(args.get("url") or ""))) or "")
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -208,8 +232,10 @@ def save_seller(ctx, args):
 
     summary = (args.get("summary") or "").strip() or (old.get("summary") if same else "") or ""
     ctx.session["seller"] = {"company": company, "website": website, "summary": summary,
-                             "facts": facts, "opportunities": opportunities}
+                             "facts": facts, "opportunities": opportunities,
+                             **({"cached_at": old["cached_at"]} if same and old.get("cached_at") else {})}
     ctx.changed.add("seller")
+    seller_cache.put(ctx.store, ctx.session["seller"])  # its verified facts only, for later sessions
     coverage = {c: sum(f["category"] == c for f in facts) for c in CATEGORIES}
     gaps = [c for c, n in coverage.items() if not n]
     out = {"saved": {"company": company, "facts": len(facts), "added": added,
@@ -309,6 +335,9 @@ def set_target(ctx, args):
     results table. The first is the one in use. Replaces the current segments; a segment set
     again with the same criteria keeps its table."""
     session = ctx.session
+    if seller_cache.take_offer(session, (args.get("seller") or "").strip()):
+        ctx.changed.add("seller")
+        ctx.emit(f"Using the saved profile of {session['seller']['company']}")
     drafts = [args] + [d for d in args.get("other_segments") or [] if isinstance(d, dict)][:MAX_SEGMENTS - 1]
     if problems := _segment_problems(drafts, session.get("seller")):
         return {"error": " ".join(problems)}
@@ -421,14 +450,19 @@ def discover_companies(ctx, args):
     if companies:
         ctx.store.add_companies(run_id, companies)
         ctx.changed.add("run")
-    return {
+    out = {
         "found": [{"name": c["discovery"]["name"], "domain": c["domain"], "why": c["discovery"]["why"],
                    "found_on": c["discovery"]["found_on"]} for c in companies],
         "rejected": [{"name": e["name"], "website": e["website"], "reason": e["result"]}
-                     for e in log if e["result"] != "Verified"],
-        "next": "research_companies to qualify them" if companies else
-                "Nothing checked out: try a different search_query once, or tell the user.",
+                     for e in log if e["result"] not in ("Verified", SPARE)],
     }
+    researched = _research_queued(ctx, run_id, icp) if companies else None  # discovery and research in one call
+    if researched:
+        out.update(researched, next="Reply with these results.")
+    else:
+        out["next"] = ("Nothing checked out: try a different search_query once, or tell the user." if not companies
+                       else "No budget left to research them this message: say so, and offer to continue.")
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -440,7 +474,6 @@ def research_companies(ctx, args):
     session = ctx.session
     icp = ICP.model_validate(session["icp"])
     run_id = _run(ctx)
-    room = ctx.policy.research_room()
     websites = [w for w in args.get("websites") or [] if w.strip()]
     if websites:
         try:
@@ -452,16 +485,22 @@ def research_companies(ctx, args):
         if fresh:
             ctx.store.add_companies(run_id, fresh)
             ctx.changed.add("run")
+    out = _research_queued(ctx, run_id, icp)
+    return out or {"error": "Nothing new to research: give websites, or discover companies first."}
+
+
+def _research_queued(ctx, run_id, icp):
+    """Research and score the run's queued companies (as many as the turn allows), 4 at a time.
+    Returns {results, table}, or None when nothing was queued."""
     run = ctx.store.get_run(run_id)
     queued = [c for c in run["companies"] if c["status"] == "queued"][:min(
-        room, _affordable(ctx, config.RESERVE_PER_RESEARCHED_USD))]
+        ctx.policy.research_room(), _affordable(ctx, config.RESERVE_PER_RESEARCHED_USD))]
     if not queued:
-        return {"error": "Nothing new to research: give websites, or discover companies first."}
-
+        return None
     meta = ctx.store.get_meta(f"run:{run_id}")
     ctx.store.put_meta(f"run:{run_id}", {**meta, "active_since": time.time(), "finished_at": None})
     ctx.store.set_run_state(run_id, "running")
-    before = (run.get("usage") or {}).get("cost_usd", 0)
+    before = dict(run.get("usage") or {})
     ctx.emit(f"Researching {len(queued)} {'company' if len(queued) == 1 else 'companies'}")
     try:
         with ThreadPoolExecutor(max_workers=config.PARALLEL_COMPANIES) as pool:
@@ -475,7 +514,9 @@ def research_companies(ctx, args):
         ctx.store.put_meta(f"run:{run_id}", {**meta, "finished_at": time.time()})
     ctx.policy.researched(len(queued))
     run = ctx.store.get_run(run_id)
-    ctx.policy.record({"cost_usd": round((run.get("usage") or {}).get("cost_usd", 0) - before, 6)})
+    after = run.get("usage") or {}  # every enrichment call, so the turn's call counter includes them
+    ctx.policy.record({k: round(v - before.get(k, 0), 6) for k, v in after.items()
+                       if isinstance(v, (int, float)) and v != before.get(k, 0)})
     ctx.changed.add("run")
     view = run_view(run, ctx.store)
     done = {c["domain"] for c in queued}
@@ -569,7 +610,8 @@ def find_contacts(ctx, args):
     if previous and previous.get("state") == "running":
         return {"error": "Already finding contacts for these results."}
     ctx.emit(f"Finding {', '.join(roles)} at {len(domains)} {'company' if len(domains) == 1 else 'companies'}")
-    job, work = ctx.contacts.begin(view, ", ".join(roles), domains, search_web=True)
+    job, work = ctx.contacts.begin(view, ", ".join(roles), domains, search_web=True,
+                                   wrap=lambda client: traced(ctx, client))
     _follow_job(ctx, run_id, work)
     job = ctx.store.get_contact_job(run_id)
     u = job["usage"]
@@ -627,7 +669,8 @@ TOOLS = {
                   "text": {**_S, "description": "One fact, as the source states it"},
                   "offering": _nullable({**_S, "description": "The product or service it is about, if one"}),
                   "source_url": {**_S, "description": "The page or search result it comes from"},
-                  "quote": _nullable({**_S, "description": "Exact words from that page, if it was read"})})},
+                  "quote": _nullable({**_S, "description": "Exact words from that page, if it was read: the "
+                                                         "shortest span that proves the fact, at most 20 words"})})},
               "opportunities": {"type": "array", "items": _obj({
                   "application": {**_S, "description": "A kind of commercial use or buyer the offerings could "
                                                       "serve (your inference)"},
@@ -651,14 +694,16 @@ TOOLS = {
               "assumptions": {"type": "array", "items": _S,
                               "description": "What you assumed instead of asking"}})),
     "discover_companies": (discover_companies,
-        "Find real organisations matching a segment on the web and confirm their official websites. "
-        "Adds them to that segment's results table, unresearched.",
+        "Find real organisations matching a segment on the web, confirm their official websites, and research "
+        "and score them against the segment's criteria (quotes from their websites), all in one call. Fills "
+        "that segment's results table and returns the scored results.",
         _obj({"search_query": {**_S, "description": "A web search that finds such organisations"},
               "count": _nullable({**_I, "description": f"How many, up to {config.MAX_DISCOVERED_COMPANIES}"}),
               "segment": _SEGMENT_NAME})),
     "research_companies": (research_companies,
         "Research and score companies against a segment's criteria, with quotes from their websites. "
-        "websites: sites the user gave; leave empty to research the companies discover_companies found.",
+        "websites: sites the user gave; leave empty to finish companies discovered but not yet researched "
+        "(discover_companies researches what it finds itself).",
         _obj({"websites": {"type": "array", "items": _S}, "segment": _SEGMENT_NAME})),
     "find_contacts": (find_contacts,
         "Find people at researched companies, from their own sites and public web pages: name, title, "

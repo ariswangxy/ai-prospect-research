@@ -128,7 +128,6 @@ def searched(stepfun):
     """Segment 1 discovered (acme.com), segment 2 given a website to research (beta.com)."""
     toolkit.set_target(stepfun, targets(AGENTS, DEVICES, CONTACT))
     toolkit.discover_companies(stepfun, {"search_query": "agent startups", "count": 1, "segment": None})
-    toolkit.research_companies(stepfun, {"websites": [], "segment": None})
     toolkit.research_companies(stepfun, {"websites": ["beta.com"], "segment": "Smart home device makers"})
     return stepfun
 
@@ -213,6 +212,7 @@ def test_an_unknown_segment_is_refused_before_anything_is_spent(stepfun):
 
 def test_discovery_for_extra_segments_counts_toward_the_turns_discoveries(stepfun):
     ctx = searched(stepfun)
+    state.add_message(ctx.session, "user", "Search all three segments.")  # several asked for
     for name in (CONTACT["segment"], DEVICES["segment"]):
         args = {"search_query": "q", "count": 1, "segment": name}
         if ctx.policy.check("discover_companies", args) is None:
@@ -276,8 +276,7 @@ def test_sol_runs_a_turn_across_two_segments(tmp_path, monkeypatch):
     from tests.test_pricing import SOL, SolAgent
     from tests.test_research_agent import call, make
     monkeypatch.setattr(config, "AGENT_MODEL", SOL)
-    ctx, _ = make(tmp_path, said=["I work at StepFun. Find me potential customers."],
-                  candidates=[cand("Acme Wealth", "acme.com")])
+    ctx, _ = make(tmp_path, said=[], candidates=[cand("Acme Wealth", "acme.com")])
     ctx.session["seller"] = {"company": "StepFun", "website": "https://stepfun.com", "summary": "", "opportunities": [],
                              "facts": [{"text": t, "category": "offering", "offering": o, "source_url": "https://stepfun.com",
                                         "quote": None, "verified": False}
@@ -286,13 +285,12 @@ def test_sol_runs_a_turn_across_two_segments(tmp_path, monkeypatch):
     agent = SolAgent(
         [call("set_target", targets(AGENTS, DEVICES))],
         [call("discover_companies", {"search_query": "agent startups", "count": 1, "segment": None})],
-        [call("research_companies", {"websites": [], "segment": None})],
         [call("research_companies", {"websites": ["beta.com"], "segment": DEVICES["segment"]})],
         "Two segments: developer tool startups (1 found), smart home device makers (1 researched).")
     ctx.policy.begin()
-    reply = run_turn(ctx.session, "I work at StepFun. Find me potential customers.", ctx, client=agent)
+    reply = run_turn(ctx.session, "I work at StepFun. Find customers in both segments.", ctx, client=agent)
     assert reply.startswith("Two segments")
-    assert [t.get("refused") or t.get("error") for t in ctx.trace if "tool" in t] == [None] * 4
+    assert [t.get("refused") or t.get("error") for t in ctx.trace if "tool" in t] == [None] * 3
     first, second = ctx.session["segments"]
     assert domains(ctx.store, first["run_id"]) == ["acme.com"] and domains(ctx.store, second["run_id"]) == ["beta.com"]
     assert {c["model"] for c in agent.calls} == {SOL} and not any("temperature" in c for c in agent.calls)

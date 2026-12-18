@@ -234,16 +234,16 @@ def test_set_target_normalises_weights_and_new_criteria_start_a_new_table(tmp_pa
     assert ctx.session["run_id"] is None and ctx.session["target"]["segment"] == "hospitals"
 
 
-def test_discover_then_research_fills_the_table_with_evidence(tmp_path):
+def test_discovery_finds_confirms_and_researches_in_one_call(tmp_path):
     ctx, events = make(tmp_path, candidates=[cand("Acme Wealth", "acme.com"), cand("Gone", "gone.org")])
     ctx.session["seller"] = {"company": "Seller", "website": "https://seller.com"}
     toolkit.set_target(ctx, TARGET)
-    found = toolkit.discover_companies(ctx, {"search_query": "advisory firms", "count": 2})
-    assert [c["domain"] for c in found["found"]] == ["acme.com"]
-    assert found["rejected"][0]["reason"].startswith("Website didn't load")
+    out = toolkit.discover_companies(ctx, {"search_query": "advisory firms", "count": 2})
+    assert [c["domain"] for c in out["found"]] == ["acme.com"]
+    assert out["rejected"][0]["reason"].startswith("Website didn't load")
     meta = ctx.store.get_meta(f"run:{ctx.session['run_id']}")
     assert meta["usage"]["search"]["cost_usd"] > 0  # stored with the run, so the daily cap counts it
-    out = toolkit.research_companies(ctx, {"websites": []})
+    assert "error" in toolkit.research_companies(ctx, {"websites": []})  # nothing left: already researched
     acme = out["results"][0]
     assert acme["fit"] == "High" and acme["confirmed"][0]["quote"]
     assert "Searching the web for wealth managers for affluent families" in events

@@ -160,8 +160,7 @@ class FakeAgent:
             plan = [("set_target", target("clinics", None)), ("research_companies", {"websites": sites})]
         elif "instead" in text.lower():
             plan = [("set_target", target("clinics", None)),
-                    ("discover_companies", {"search_query": "outpatient clinics", "count": 3}),
-                    ("research_companies", {"websites": []})]
+                    ("discover_companies", {"search_query": "outpatient clinics", "count": 3})]
         elif seller:
             name = seller.group(1)
             plan = [("read_website", {"url": f"{name.lower()}.ai"}),
@@ -176,8 +175,7 @@ class FakeAgent:
                                                 "source_url": f"https://{name.lower()}.ai", "quote": None}]}),
                     ("set_target", target("advisory", name, [("clinics", "Patient reminders",
                                                               "fewer missed appointments")])),
-                    ("discover_companies", {"search_query": "independent advisory firms", "count": 3}),
-                    ("research_companies", {"websites": []})]
+                    ("discover_companies", {"search_query": "independent advisory firms", "count": 3})]
         else:
             return SimpleNamespace(output=[], output_text="Which company do you sell for, or what kind of companies "
                                                           "should I find?", usage=usage(), model="gpt-4.1-mini")
