@@ -82,16 +82,7 @@ export function CompanyPanel(props: {
               <Metric label="Coverage" value={`${c.coverage}%`} />
               <Metric label="Fit" value={<FitText company={c} />} />
             </dl>
-            {c.fit === "Needs review" && (
-              <p className="mt-2 text-[12px] text-app-ink3">
-                {c.breakdown.some((b) => b.required && b.status !== "rejected" && b.strength !== "direct")
-                  ? "A required criterion isn’t stated plainly on the website yet."
-                  : "The unknown criteria could change the fit."}
-              </p>
-            )}
-            {c.fit === "Low" && c.breakdown.some((b) => b.required && b.status === "rejected") && (
-              <p className="mt-2 text-[12px] text-app-ink3">A required criterion is rejected.</p>
-            )}
+            {c.explanation && <p className="mt-2 text-[12px] leading-[18px] text-app-ink3">{c.explanation}</p>}
 
             <h3 className="mt-6 text-[12px] text-app-ink3">Qualification</h3>
             <ul className="mt-1">
@@ -179,9 +170,13 @@ function Criterion({ item: b, open, onToggle }: { item: BreakdownItem; open: boo
               Implied, not stated: {b.required ? "a required criterion needs a direct statement" : "half points"}.
             </p>
           )}
+          {b.status === "rejected" && (
+            <p className="mb-1.5 text-[12px] text-app-ink3">The website shows it isn’t met.</p>
+          )}
           {b.quote ? (
             <>
               <blockquote className="border-l-2 border-app-line pl-2.5 text-app-ink2">“{b.quote}”</blockquote>
+              {b.reading && <p className="mt-1.5 text-[12px] text-app-ink3">Read as: {b.reading}</p>}
               {b.source_url && (
                 <a
                   href={b.source_url}
@@ -193,6 +188,15 @@ function Criterion({ item: b, open, onToggle }: { item: BreakdownItem; open: boo
                   <ArrowUpRight className="size-3 shrink-0" />
                 </a>
               )}
+            </>
+          ) : b.set_aside ? (
+            <>
+              <p className="mb-1.5 text-[12px] text-app-ink3">
+                No evidence. Set aside{b.set_aside.by === "agent" ? " on review" : ""}, as it doesn’t show this
+                criterion{b.set_aside.reason && b.set_aside.by === "agent" ? `: ${b.set_aside.reason}` : ""}.
+              </p>
+              <blockquote className="border-l-2 border-app-line pl-2.5 text-app-ink3 line-through decoration-app-ink3/40">“{b.set_aside.quote}”</blockquote>
+              {b.set_aside.reading && <p className="mt-1.5 text-[12px] text-app-ink3">Read as: {b.set_aside.reading}</p>}
             </>
           ) : (
             <p className="text-[12px] text-app-ink3">{b.note ?? "Not found on the pages read."}</p>

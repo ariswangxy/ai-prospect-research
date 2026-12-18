@@ -47,7 +47,7 @@ PAID = {"discover_companies", "research_companies", "find_contacts"}
 _ASKS_PERMISSION = re.compile(r"\b(would you like me to|do you want me to|shall i|should i (proceed|go ahead|continue)|"
                               r"want me to (proceed|go ahead|continue|start)|let me know if you('d| would) like me to)\b",
                               re.I)
-FREE = {"read_website", "save_seller", "set_target", "query_results"}
+FREE = {"read_website", "save_seller", "set_target", "query_results", "set_aside_evidence"}
 # Once a free message's budget is used, the agent may still finish what paid work needs (save the
 # seller, set the target) and start it, for at most GRACE_STEPS model calls; then it replies.
 TO_PAID_WORK = {"save_seller", "set_target"}
@@ -315,6 +315,9 @@ class Policy:
 
     def _check_query_results(self, args):
         return None if self.session.get("run_id") else "There are no results yet."
+
+    def _check_set_aside_evidence(self, args):
+        return self._check_query_results(args)
 
     def _unknown_segment(self, args):
         name = (args.get("segment") or "").strip()

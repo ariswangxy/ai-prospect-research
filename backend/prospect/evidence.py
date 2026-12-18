@@ -60,6 +60,11 @@ _CUES = [
 _LOW = re.compile(r"^(careers?|jobs|join-us|hiring|contact|contact-us|support|help|faq|status|press|"
                   r"media|newsroom|events?-calendar|login|signin|sign-in|signup|sign-up|register|"
                   r"account|cart|shop|store|download|downloads)$")
+_JOBS = re.compile(r"^(careers?|jobs|join-us|hiring)$")
+# A criterion about hiring or staffing (any industry) finds its evidence on jobs pages, which
+# are otherwise read last: its terms include the words those links use.
+_HIRING = {"hiring", "hire", "hires", "recruit", "recruiting", "vacancy", "vacancies", "opening", "openings",
+           "job", "jobs", "career", "careers", "staffing", "staffed"}
 _POSTS = re.compile(r"^(blog|blogs|news|articles?|insights|resources|posts?|updates|changelog)$")
 
 BASE = 0.5              # any ordinary page beats none on a small site
@@ -85,8 +90,10 @@ def criterion_terms(criteria):
     """{criterion id: (weight, {stems})} from each criterion's label and description."""
     out = {}
     for c in criteria:
-        stems = {_stem(w) for w in _words(f"{c.label} {c.description}")
-                 if w not in _STOP and len(w) >= 3 and not w.isdigit()}
+        words = _words(f"{c.label} {c.description}")
+        stems = {_stem(w) for w in words if w not in _STOP and len(w) >= 3 and not w.isdigit()}
+        if _HIRING & set(words):
+            stems |= {_stem(w) for w in ("careers", "jobs", "join", "hiring")}
         out[c.id] = (c.weight, stems - {""})
     return out
 
@@ -140,6 +147,9 @@ def rank_links(links, criteria, n, read=(), follow_up=False):
         stems = _link_stems(url, text)
         hits = {cid: weight for cid, (weight, want) in terms.items() if stems & want}
         bonus, kind = _cue(url)
+        if hits and bonus < 0 and _JOBS.match((_segments(url) or [""])[0]) and \
+                any(_stem("jobs") in terms[cid][1] for cid in hits):
+            bonus = 0.0  # a jobs page is the evidence for a hiring criterion
         depth = max(0, len(_segments(url)) - 1)
         pool.append((url, kind, hits, bonus - 0.4 * depth))
 

@@ -96,8 +96,11 @@ def explain_score(companies, company):
     return {
         "name": c["name"], "domain": c["domain"], "score": c["score"], "coverage": c.get("coverage"), "fit": c["fit"],
         "review_status": c["review_status"], "explanation": c["explanation"],
-        "criteria": [{"label": b["label"], "status": b["status"], "points": b["points"], "weight": b["weight"],
-                      "quote": b["quote"], "source_url": b["source_url"]} for b in c["breakdown"]],
+        "ceiling": c.get("ceiling"),
+        "criteria": [{"label": b["label"], "status": b["status"], "evidence": b.get("evidence"), "points": b["points"],
+                      "weight": b["weight"], "required": b.get("required"), "basis": b.get("basis"),
+                      "quote": b["quote"], "reading": b.get("reading"), "source_url": b["source_url"],
+                      **({"set_aside": b["set_aside"]} if b.get("set_aside") else {})} for b in c["breakdown"]],
     }
 
 

@@ -1,11 +1,24 @@
 """Tool: score_company() - deterministic scoring with the approved criteria.
 
-No AI here: points are the weights of confirmed criteria, so every score can
-be explained line by line. Fit and coverage are kept apart: coverage is how
-much of the ICP (by weight) the website answered either way. Unknown is never
-treated as a "no": when the unknowns could change the tier, the fit is
-"Needs review" instead of a guess.
+No AI here: points are the weights of confirmed criteria, so every score can be explained
+line by line. Three numbers are kept apart:
+
+  score     the qualification points the evidence earns (direct: full, indirect: half);
+  coverage  how much of the ICP (by weight) has evidence either way, the confidence in it;
+  ceiling   the score if every criterion still missing evidence were confirmed.
+
+Each criterion's evidence is direct, indirect, contradicts (the site shows the company
+doesn't meet it) or missing. Missing is never treated as a "no": when it could change the
+tier, the fit is "Needs review" instead of a guess. A passage the extractor (or the agent, on
+review) judged not to show the criterion counts as missing and is listed as set aside.
 """
+
+
+# How missing signals affect the fit once every required criterion is confirmed. "settle": the
+# fit is the score's tier, and missing evidence only means Needs review when it would otherwise be
+# Low. "review" (the rule before, kept for criteria with no required ones): Needs review whenever
+# missing evidence could change the tier. evals/scoring_eval.py measures both.
+MISSING_SIGNALS = "settle"
 
 
 def fit_tier(score, icp):
@@ -22,94 +35,149 @@ def _join(labels):
     return ", ".join(labels[:-1]) + " and " + labels[-1]
 
 
-def _points(criterion, status, strength):
+def _kind(status, strength):
+    if status == "confirmed":
+        return strength or "direct"
+    return "contradicts" if status == "rejected" else "missing"
+
+
+def _points(criterion, evidence):
     """Points and the reason for them, for one criterion."""
     w = criterion.weight
-    if status == "confirmed" and strength == "indirect":
+    if evidence == "indirect":
         if criterion.required:
             return 0, "required, but the evidence only implies it: needs a direct statement"
         return w // 2, "indirect evidence: half points"
-    if status == "confirmed":
+    if evidence == "direct":
         return w, "confirmed"
-    return 0, "rejected" if status == "rejected" else "unknown"
+    return 0, "contradicted by the site" if evidence == "contradicts" else "no evidence"
+
+
+def _tier(points, icp, need_shown, has_need):
+    """The tier of a score; High also needs direct evidence of the need, when the ICP names one."""
+    tier = fit_tier(points, icp)
+    return "Medium" if tier == "High" and has_need and not need_shown else tier
 
 
 def score_company(company, icp):
     """Score one researched company dict. Returns the fields the UI needs.
 
     Points: a criterion confirmed directly earns its weight; confirmed only indirectly, half
-    its weight (rounded down), or nothing if it is required; rejected or unknown, nothing.
-    Fit: a rejected required criterion means Low. A required criterion not confirmed directly
-    means Needs review. Otherwise the tier of the score, or Needs review when the unknown
-    criteria could still change it. Research from before evidence strength existed counts as
-    direct, and an ICP without required criteria scores as it always did."""
+    its weight (rounded down), or nothing if it is required; contradicted or missing, nothing.
+    Fit:
+      - a contradicted required criterion: Low;
+      - a required criterion not confirmed directly: Needs review;
+      - otherwise the tier of the score, except that High needs a need criterion confirmed
+        directly (fit alone makes Medium), and Needs review when the evidence so far is Low but
+        the missing criteria could lift it (MISSING_SIGNALS). Criteria with no required ones:
+        Needs review whenever the missing criteria could change the tier, as before.
+    Research from before evidence strength existed counts as direct, and an ICP without required
+    criteria or need/fit basis scores as it always did."""
     if company.get("status") == "failed":
-        return {"score": None, "coverage": None, "fit": "Failed", "review_status": "failed", "breakdown": [], "missing": [],
+        return {"score": None, "coverage": None, "ceiling": None, "fit": "Failed", "review_status": "failed",
+                "breakdown": [], "missing": [],
                 "explanation": f"Couldn't research this company: {company.get('error') or 'website unavailable'}."}
     if company.get("status") != "done":
-        return {"score": None, "coverage": None, "fit": None, "review_status": "pending", "breakdown": [], "missing": [],
-                "explanation": ""}
+        return {"score": None, "coverage": None, "ceiling": None, "fit": None, "review_status": "pending",
+                "breakdown": [], "missing": [], "explanation": ""}
 
     answers = company.get("answers") or {}
     breakdown = []
     for c in icp.criteria:
         a = answers.get(c.id) or {"status": "unknown", "quote": None, "source_url": None, "note": None}
         strength = (a.get("strength") or "direct") if a["status"] == "confirmed" else None
-        points, reason = _points(c, a["status"], strength)
+        evidence = _kind(a["status"], strength)
+        points, reason = _points(c, evidence)
         breakdown.append({
             "criterion_id": c.id, "label": c.label, "weight": c.weight, "status": a["status"],
             "points": points, "quote": a.get("quote"), "source_url": a.get("source_url"), "note": a.get("note"),
-            "required": c.required, "basis": c.basis, "strength": strength, "reason": reason,
+            "required": c.required, "basis": c.basis, "strength": strength, "evidence": evidence, "reason": reason,
+            "reading": a.get("reading"), "context": a.get("context"), "set_aside": a.get("set_aside"),
         })
 
     score = sum(b["points"] for b in breakdown)
     total = sum(b["weight"] for b in breakdown) or 1
-    unknown_points = sum(b["weight"] for b in breakdown if b["status"] == "unknown")
-    coverage = round(100 * (total - unknown_points) / total)
+    missing_weight = sum(b["weight"] for b in breakdown if b["evidence"] == "missing")
+    coverage = round(100 * (total - missing_weight) / total)
+    ceiling = score + missing_weight
     required = [b for b in breakdown if b["required"]]
-    failed_gate = [b for b in required if b["status"] == "rejected"]
-    open_gate = [b for b in required if b["status"] != "rejected" and b["strength"] != "direct"]
-    settled = fit_tier(score, icp)
+    failed_gate = [b for b in required if b["evidence"] == "contradicts"]
+    open_gate = [b for b in required if b["evidence"] in ("missing", "indirect")]
+    need = [b for b in breakdown if b["basis"] == "need"]
+    need_shown = any(b["evidence"] == "direct" for b in need)
+    need_possible = need_shown or any(b["evidence"] == "missing" for b in need)
+    settled = _tier(score, icp, need_shown, bool(need))
+    best = _tier(ceiling, icp, need_possible, bool(need))
     if failed_gate:
         fit, needs_review = "Low", False
     elif open_gate:
         fit, needs_review = "Needs review", True
+    elif MISSING_SIGNALS == "settle" and required:
+        # Every required criterion is confirmed: the fit is what the evidence shows. Missing
+        # signals may still raise it (the explanation says which), but never make it Low.
+        needs_review = settled == "Low" and best != "Low"
+        fit = "Needs review" if needs_review else settled
     else:
-        needs_review = fit_tier(score + unknown_points, icp) != settled
+        needs_review = best != settled
         fit = "Needs review" if needs_review else settled
 
-    confirmed = [b["label"] for b in breakdown if b["status"] == "confirmed" and b["strength"] == "direct"]
-    implied = [b["label"] for b in breakdown if b["status"] == "confirmed" and b["strength"] == "indirect"]
-    rejected = [b["label"] for b in breakdown if b["status"] == "rejected"]
-    missing = [b["label"] for b in breakdown if b["status"] == "unknown"]
+    explanation = _explain(breakdown, fit, settled, best, score, coverage, ceiling, failed_gate, open_gate,
+                           need, need_shown, icp)
+    return {"score": score, "coverage": coverage, "ceiling": ceiling, "fit": fit,
+            "missing_could_change": best != settled,
+            "review_status": "needs_review" if needs_review else "complete",
+            "breakdown": breakdown, "missing": [b["label"] for b in breakdown if b["evidence"] == "missing"],
+            "explanation": explanation}
+
+
+def _explain(breakdown, fit, settled, best, score, coverage, ceiling, failed_gate, open_gate, need, need_shown, icp):
+    """Why the company got its fit and score, and what evidence is missing, in plain sentences."""
+    numbers = f"Score {score}, from evidence on {coverage}% of the criteria (by weight)."
     if failed_gate:
-        parts = [f"Low fit: required {_join([_quoted(b) for b in failed_gate])} "
-                 f"{'is' if len(failed_gate) == 1 else 'are'} rejected. {score} points, {coverage}% coverage."]
+        head = (f"Low fit: the site contradicts required {_join([_quoted(b) for b in failed_gate])}.")
     elif open_gate:
-        unknown_gate = [b["label"] for b in open_gate if b["status"] == "unknown"]
-        implied_gate = [b["label"] for b in open_gate if b["status"] == "confirmed"]
-        why = ([f"required {_join(unknown_gate)} {'is' if len(unknown_gate) == 1 else 'are'} unknown"] if unknown_gate else []) + \
-              ([f"required {_join(implied_gate)} {'has' if len(implied_gate) == 1 else 'have'} only indirect evidence"]
+        unknown_gate = [b["label"] for b in open_gate if b["evidence"] == "missing"]
+        implied_gate = [b["label"] for b in open_gate if b["evidence"] == "indirect"]
+        why = ([f"required {_join(unknown_gate)} {'has' if len(unknown_gate) == 1 else 'have'} no evidence"]
+               if unknown_gate else []) + \
+              ([f"required {_join(implied_gate)} {'is' if len(implied_gate) == 1 else 'are'} only implied"]
                if implied_gate else [])
-        parts = [f"Needs review: {' and '.join(why)}. {score} points, {coverage}% coverage."]
-    elif needs_review:
-        parts = [f"{score} verified points, {coverage}% coverage. The missing criteria could change the fit."]
+        head = f"Needs review: {' and '.join(why)}."
+    elif fit == "Needs review":
+        head = f"Needs review: {settled} on the evidence so far, but the missing criteria could make it {best}."
+    elif need and settled == "Medium" and fit_tier(score, icp) == "High" and not need_shown:
+        head = "Medium fit: it fits, but no need criterion is confirmed directly, so it can't be High."
     else:
-        parts = [f"{settled} fit: {score} verified points, {coverage}% coverage."]
+        head = f"{fit} fit."
+    parts = [head, numbers]
+    required = [b for b in breakdown if b["required"]]
     if required and not failed_gate and not open_gate:
         parts.append(f"Required criteria confirmed directly: {_join([b['label'] for b in required])}.")
-    if confirmed:
-        parts.append(f"Confirmed: {_join(confirmed)}.")
-    if implied:
-        parts.append(f"Implied only (half points, or none if required): {_join(implied)}.")
-    if rejected:
-        parts.append(f"Rejected: {_join(rejected)}.")
-    if missing:
-        parts.append(f"Unknown: {_join(missing)}.")
 
-    return {"score": score, "coverage": coverage, "fit": fit,
-            "review_status": "needs_review" if needs_review else "complete",
-            "breakdown": breakdown, "missing": missing, "explanation": " ".join(parts)}
+    if need:
+        need_points = sum(b["points"] for b in need)
+        need_weight = sum(b["weight"] for b in need)
+        fit_items = [b for b in breakdown if b["basis"] == "fit"]
+        parts.append(f"Need {need_points} of {need_weight} points"
+                     + (f", fit {sum(b['points'] for b in fit_items)} of {sum(b['weight'] for b in fit_items)}."
+                        if fit_items else "."))
+
+    by = lambda kind: [b for b in breakdown if b["evidence"] == kind]  # noqa: E731
+    if by("direct"):
+        parts.append(f"Confirmed: {_join([b['label'] for b in by('direct')])}.")
+    if by("indirect"):
+        parts.append(f"Implied only (half points, none if required): {_join([b['label'] for b in by('indirect')])}.")
+    if by("contradicts") and not failed_gate:
+        parts.append(f"Contradicted: {_join([_quoted(b) for b in by('contradicts')])}.")
+    aside = [b for b in breakdown if b["evidence"] == "missing" and b.get("set_aside")]
+    if aside:
+        parts.append("Set aside, as it doesn't show the criterion: "
+                     + _join([f"{b['label']} (“{b['set_aside']['quote']}”)" for b in aside]) + ".")
+    missing = by("missing")
+    if missing:
+        parts.append(f"No evidence yet: {_join([b['label'] for b in missing])}"
+                     + (f" (up to {ceiling - score} more points)." if ceiling > score else "."))
+    return " ".join(parts)
 
 
 def _quoted(b):

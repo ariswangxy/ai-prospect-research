@@ -80,7 +80,8 @@ export function DataTable<T extends RowData>(props: {
     columns,
     data,
     getRowId: (row) => rowId(row),
-    state: { sorting },
+    // A sort on a column not shown yet (scores before research ends) waits until it is.
+    state: { sorting: sorting.filter((s) => columnIds(columns).has(s.id)) },
     onSortingChange: setSorting,
     enableSortingRemoval: false,
     columnResizeMode: "onChange",
@@ -207,4 +208,19 @@ export function DataTable<T extends RowData>(props: {
       </tbody>
     </table>
   );
+}
+
+
+/** Every column id in a (possibly grouped) column list. */
+function columnIds(defs: readonly unknown[]): Set<string> {
+  const ids = new Set<string>();
+  const walk = (list: readonly unknown[]) => {
+    for (const d of list as { id?: string; accessorKey?: string; columns?: unknown[] }[]) {
+      const id = d.id ?? d.accessorKey;
+      if (id) ids.add(String(id));
+      if (d.columns) walk(d.columns);
+    }
+  };
+  walk(defs);
+  return ids;
 }

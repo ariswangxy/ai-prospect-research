@@ -37,10 +37,17 @@ _CRITERION = re.compile(r"^- ([a-z0-9_]+): ", re.M)
 
 class OfflineExtractor:
     """Stands in for the OpenAI client in research: responses.parse answers from the evidence
-    sentences of the fixtures, found in the pages of the prompt (quotes copied from the page)."""
+    sentences of the fixtures, found in the pages of the prompt (quotes copied from the page).
 
-    def __init__(self, evidence):
-        self.evidence = evidence  # {criterion id: [(status, sentence)]}
+    mode "careful" reads as the extraction instructions ask: indirect evidence is marked
+    indirect, and a passage that only shares the criterion's words ("unrelated" in the fixtures)
+    is answered unknown with its quote and reading kept. mode "naive" reads as the production
+    runs of 2026-12-18 did: everything found counts as direct confirmation, including passages
+    that only share the words (rejections are kept)."""
+
+    def __init__(self, evidence, mode="careful"):
+        self.evidence = evidence  # {criterion id: [(status, sentence[, strength])]}
+        self.mode = mode
         self.calls = []
         self.responses = SimpleNamespace(parse=self._parse)
 
@@ -50,7 +57,7 @@ class OfflineExtractor:
         pages = self._pages(data)
         answers = [self._answer(cid, pages) for cid in ids]
         tokens_in = (len(instructions) + len(input)) // 4
-        tokens_out = 40 + 45 * len(ids)
+        tokens_out = 40 + (45 if self.mode == "naive" else 65) * len(ids)  # a reading is about 20 tokens
         self.calls.append({"format": text_format.__name__, "criteria": ids, "pages": [u for u, _ in pages],
                            "cost_usd": estimate_cost(tokens_in, tokens_out, model)})
         if text_format is FollowUpResearch:
@@ -72,10 +79,15 @@ class OfflineExtractor:
             for url, text in pages:
                 at = text.lower().find(sentence.lower())
                 if at >= 0:
+                    evidence = Evidence(quote=text[at:at + len(sentence)], source_url=url)
+                    if self.mode == "naive":
+                        status, strength = ("rejected", []) if status == "rejected" else ("confirmed", ["direct"])
+                    if status == "unrelated":
+                        return CriterionAnswer(criterion_id=cid, status="unknown", evidence=evidence,
+                                               reading="a passage that shares the words, not the meaning")
                     extra = {"strength": (strength or ["direct"])[0] if status == "confirmed" else None} \
                         if "strength" in CriterionAnswer.model_fields else {}
-                    return CriterionAnswer(criterion_id=cid, status=status, **extra,
-                                           evidence=Evidence(quote=text[at:at + len(sentence)], source_url=url))
+                    return CriterionAnswer(criterion_id=cid, status=status, **extra, evidence=evidence)
         return CriterionAnswer(criterion_id=cid, status="unknown", evidence=None)
 
 
@@ -89,7 +101,7 @@ def _evidence(segment):
     return out
 
 
-def run_segment(segment, version, store_dir, keep_companies=False):
+def run_segment(segment, version, store_dir, keep_companies=False, mode="careful"):
     """Research every prospect of a segment with one version. Returns per-company rows
     (with the researched company itself under "company" if keep_companies)."""
     pages = {}
@@ -103,7 +115,7 @@ def run_segment(segment, version, store_dir, keep_companies=False):
         scrape = lambda url, **kw: scrape_company(url, session=session, url_check=no_check, **kw)  # noqa: E731
     Path(store_dir).mkdir(parents=True, exist_ok=True)
     store = Store(Path(store_dir) / f"{version}.db")
-    extractor = OfflineExtractor(_evidence(segment))
+    extractor = OfflineExtractor(_evidence(segment), mode)
     researcher = Researcher(store, scrape=scrape,
                             fetcher_factory=lambda origin: PoliteFetcher(origin, session=session, url_check=no_check))
     icp = segment["icp"]
