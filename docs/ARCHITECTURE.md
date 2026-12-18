@@ -101,17 +101,19 @@ Started either by a message (*"Find their CTOs."* → `find_contacts`) or by the
 1. **Which companies.** In the agent: the ones the user named, else those ticked in the table, else High fit (Medium if there is no High), at most 6. With the button: High fit, all, or the selection.
 2. **Which roles.** The ones the user asked for, else the target's `buyer_roles` (the button is pre-filled with them).
 3. **People** (`ContactResearcher`, per company, 4 in parallel):
-   - **Team pages:** candidate URLs from the homepage's links, then common paths. At most 3 pages and 6 attempts, cached 7 days. People come from JSON-LD and name/title pairs; a model reads the page only if that finds nobody.
+   - **Team pages:** the pages the homepage links to; if they name nobody, the pages the site's sitemap lists (robots.txt names the sitemaps, else `/sitemap.xml`; at most 4 files, article and product lists skipped, never a page in another language); then common paths (only those the sitemap lists, when it lists pages). At most 3 pages and 6 attempts. A listing's further pages (`rel=next`, *Next*, `?page=N`, `/page/N`) are followed, at most 4, stopping when a page repeats. People come from JSON-LD and name/title pairs (a title broken across lines is joined); quotes and testimonial blocks are removed first, and a page that mostly names people at other companies (customer quotes, a partner directory) is skipped. A model reads the page only if that finds nobody. Reads are cached 7 days (`TEAM_VERSION`: reads by an earlier version are redone); a read cut off by a timeout or a server error isn't cached.
+   - **Current staff only:** a title naming another employer (*CEO at Box*, *CEO, Engaging.io*; not *VP, Engineering* or the company's own name), a former, retired or emeritus role, or a partner-program entry (*Gold Partner*) is left out.
    - **Web fallback**, when the site names no one in the target role: one web-search call (≤2 searches). A person is kept only if the source page loads and shows both their name and title. LinkedIn and other restricted sites are never fetched.
-   - **Ranking:** by title rules, then one classification call (Decision-maker / Influencer / Other); *Other* is dropped. The top 3 per company are kept.
-   - **Profiles:** up to 6 bio pages per company give the bio, published emails and LinkedIn links.
+   - **Ranking:** by title rules, then one classification call (Decision-maker / Influencer / Other); *Other* is dropped. The top 3 per company are kept. In the rules, board, advisory-board and investor roles are *Other*, and so is an executive in people, marketing or client service unless the roles asked for include that function.
+   - **Profiles:** up to 6 bio pages per company, 3 at a time (each its own fetcher; the site's robots.txt and pacing are shared, so it still gets one request per delay), give the bio, published emails and LinkedIn links. A profile the listing doesn't link is found in the sitemap by the person's name.
+   - **Time:** each company has `CONTACT_COMPANY_SECONDS` (40); after that nothing more is fetched and what was read is used.
 4. **Emails** (`email_waterfall.find_work_email`): first an address published on the team page, then one on the profile page. No address is ever constructed or guessed.
    - **Published:** shown on a public page, with its source.
    - **Verified:** only from a verification service. None is configured, so none are verified.
    - **Unavailable:** nothing published.
-5. **Progress and results.** Each status change goes to the agent's progress stream ("Reading X's team pages", "2 contacts at X"). Contacts are stored per run (`run_contacts`) and appear in the People tab, and the agent's briefing includes them for follow-ups.
+5. **Progress and results.** Each status change goes to the agent's progress stream ("Reading X's team pages", "2 contacts at X"). Contacts are stored per run (`run_contacts`), so each segment has its own, and appear in the People tab; the agent's briefing includes them for follow-ups. A search that can't read a site (an error, or no team page found this time) keeps the contacts an earlier search found there. The summary (chat), the agent's `found` / `in_people_table`, the People tab and its CSV all count the same stored rows: the summary names the segment, says which contacts were kept, and gives the table's total when earlier searches add to it.
 
-Each contact row: name, title, company, persona fit and reason (labelled inferred), work email + status + source, LinkedIn + where it was linked from, source page, research date. It can be exported as CSV.
+Each contact row: name, title, company, persona fit and reason (labelled inferred), work email + status + source, LinkedIn + where it was linked from, source page, research date. It can be exported as CSV (all rows, or the table's filtered rows), with the segment.
 
 ## Other flows
 

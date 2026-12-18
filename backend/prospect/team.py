@@ -19,7 +19,7 @@ personal email addresses.
 import json
 import re
 import unicodedata
-from urllib.parse import urljoin, urlparse
+from urllib.parse import parse_qsl, urljoin, urlparse
 
 from bs4 import BeautifulSoup
 from pydantic import BaseModel
@@ -50,6 +50,12 @@ TEAM_TEXTS = [{"leadership", "our leadership", "leadership team", "executives", 
 
 def candidate_team_urls(home_html, base_url):
     """Team-page candidates: links the homepage offers first, then common paths."""
+    linked, fixed = team_candidates(home_html, base_url)
+    return linked + fixed
+
+
+def team_candidates(home_html, base_url):
+    """(team pages the homepage links to, best first; common paths it doesn't link)."""
     soup = BeautifulSoup(home_html, "html.parser")
     scored = {}
     for a in soup.find_all("a", href=True):
@@ -75,20 +81,55 @@ def candidate_team_urls(home_html, base_url):
                 break
     found = [u for u, _ in sorted(scored.items(), key=lambda kv: kv[1])]
     root = base_url.rstrip("/")
-    for path in TEAM_PATHS:
-        if root + path not in found:
-            found.append(root + path)
-    return found
+    return found, [root + path for path in TEAM_PATHS if root + path not in found]
+
+
+# Words of a function, team or region, not an employer: "VP, Engineering", "Director, Business
+# Development", "Head of Sales - EMEA".
+FUNCTION_WORDS = set("""
+engineering sales marketing operations finance financial product products technology business development
+wealth management tax legal research design people hr human resources growth partnership partnerships strategy
+client clients service services investment investments planning advisory compliance data ai ml security it
+infrastructure platform customer customers success support revenue brand communications content talent
+recruiting americas america europe emea apac asia pacific north south east west global international us usa uk
+canada region regional national enterprise commercial retail institutional family office private and of the
+""".split())
+_EMPLOYER_TAIL = re.compile(r"(?:,|\s+at\s+|\s*@\s*|\s+[-–—|]\s+)\s*([^,@|–—]+?)\s*$", re.IGNORECASE)
 
 
 def works_elsewhere(title, company_name, domain):
-    """'CEO, Engaging.io' on HubSpot's board page names another employer."""
-    m = re.search(r",\s*([^,]+)$", title)
+    """A title that names another employer: 'CEO, Engaging.io' on HubSpot's board page, or
+    'CEO at Box' in a customer quote on a vendor's site. A function or region after the comma
+    ('VP, Engineering') or the company's own name ('CTO - Path Robotics') isn't one."""
+    m = _EMPLOYER_TAIL.search(title)
     if not m or _TITLE_RE.search(m.group(1)) or _ACRONYM_RE.search(m.group(1)):
         return False
-    tail = set(re.findall(r"[a-z0-9]+", _fold(m.group(1))))
+    words = re.findall(r"[a-z0-9]+", _fold(m.group(1)))
+    if not words or all(w in FUNCTION_WORDS for w in words):
+        return False
     own = set(re.findall(r"[a-z0-9]+", _fold(f"{company_name} {domain.split('.')[0]}"))) - {"the", "inc", "llc"}
-    return not (tail & own)
+    return not (set(words) & own) and not any(w in _fold(domain) for w in words if len(w) > 3)
+
+
+_PARTNER_TIER = re.compile(r"\b(gold|silver|platinum|bronze|diamond|certified|premier|elite|registered|authori[sz]ed|"
+                           r"preferred|official|select|referral|reseller|implementation|integration|technology|solution)"
+                           r"\b[\w\s]*\bpartners?$", re.IGNORECASE)
+
+
+def is_partner_listing(title, company_name):
+    """'Gold Retell Partner', 'Certified Partner': a partner-program entry, not someone on staff."""
+    own = re.escape(_fold(company_name).split()[0]) if company_name.strip() else None
+    return bool(_PARTNER_TIER.search(title or "")
+                or (own and re.fullmatch(rf"(\w+\s+)?{own}\s+partners?", _fold(title or "").strip())))
+
+
+_FORMER = re.compile(r"\b(former(ly)?|retired|emerit(us|a)|past (president|chair\w*|ceo)|in memoriam)\b|\bex-",
+                     re.IGNORECASE)
+
+
+def is_former(title):
+    """'Chairman Emeritus', 'Former CEO', 'Retired Partner': no longer in the role."""
+    return bool(_FORMER.search(title or ""))
 
 
 # ---------------------------------------------------------------------------
@@ -115,6 +156,8 @@ schedule call find all filter location by and of for in us executive committee p
 institutional asset succession corporate personal see search women welcome privacy policy terms estate insurance
 strategy solutions center resources events back top next previous menu close open skip content our story mission
 values culture join today learn podcast blog video videos webinar subscribe login portal client-login
+ai automation automations chat bot bots agent agents agency digital labs solutions tech technologies studio media
+consulting systems voice software ventures inc llc ltd gmbh co corp
 """.split())
 PARTICLES = {"de", "da", "di", "van", "von", "der", "den", "du", "del", "della", "la", "le", "st.", "bin", "al"}
 CREDENTIAL_ONLY = re.compile(r"^[\s,|®™*]*((CFP|CFA|CPA|JD|MBA|CPWA|CRPC|ChFC|CLU|CIMA|CEPA|EA|AIF|RICP|FPQP|"
@@ -169,9 +212,32 @@ def looks_like_title(line):
 # Extraction
 # ---------------------------------------------------------------------------
 
+# Customer quotes, testimonials, reviews and logo walls name people at other companies.
+_QUOTE_CLASS = re.compile(r"^(.*[-_])?(testimonials?|quotes?|reviews?|customers?|case-stud(y|ies)|"
+                          r"(client|success|customer)-stor(y|ies)|logos?)([-_].*)?$", re.IGNORECASE)
+
+
+def _is_quote_block(tag):
+    if tag.name in ("html", "body", "main") or not getattr(tag, "attrs", None):
+        return False
+    names = list(tag.get("class") or []) + ([tag["id"]] if isinstance(tag.get("id"), str) else [])
+    return any(_QUOTE_CLASS.match(n) for n in names)
+
+
+def drop_quotes(soup):
+    """Remove quotes and testimonial blocks, so the people they name aren't read as staff."""
+    for tag in soup.find_all(["blockquote", "q"]):
+        tag.decompose()
+    for tag in soup.find_all(_is_quote_block):
+        if not getattr(tag, "decomposed", False):
+            tag.decompose()
+    return soup
+
+
 def _lines(soup):
     for tag in soup(["script", "style", "noscript", "svg", "nav", "footer", "form", "iframe", "template"]):
         tag.decompose()
+    drop_quotes(soup)
     for header in soup.find_all("header"):  # site banners, not card headers
         if header.find("nav") or header.get("role") == "banner":
             header.decompose()
@@ -239,6 +305,28 @@ def new_person(name, title, source_url, method, name_line=None, title_line=None)
     }
 
 
+def continued_title(lines, j):
+    """A title the page breaks across lines: 'Vice President,' / 'Head of Architecture', or
+    'Chief AI Officer & GM,' / 'NiCE' / 'Cognigy'. Only a title ending in a comma or '&' goes on;
+    then single words (a brand: 'NiCE' / 'Cognigy') may follow. At most four more lines."""
+    title = lines[j]
+    for k in range(j + 1, min(j + 5, len(lines))):
+        nxt = lines[k].strip()
+        open_end = title.rstrip().endswith((",", "&"))
+        if not nxt or looks_like_name(nxt) or len(title) + len(nxt) > 90:
+            break
+        if re.fullmatch(r"[,&|•·\-–—]+", nxt):
+            if nxt in (",", "&"):
+                title = title.rstrip() + nxt  # 'Head of Architecture' / ',' / 'NiCE': the comma goes on
+            continue
+        if open_end or (k > j + 1 and len(nxt) <= 20 and len(nxt.split()) == 1 and not _TITLE_RE.search(nxt)
+                        and title != lines[j]):
+            title = f"{title.rstrip()} {nxt}"
+        else:
+            break
+    return re.sub(r"[\s,&]+$", "", title)
+
+
 def extract_people(html, page_url, company_domain):
     """People listed on one page: JSON-LD first, then name/title line pairs."""
     soup = BeautifulSoup(html, "html.parser")
@@ -276,7 +364,8 @@ def extract_people(html, page_url, company_domain):
         if j < len(lines) and looks_like_title(lines[j]):
             key = name_key(line)
             if key not in people:
-                people[key] = new_person(line, lines[j], page_url, "page structure", name_line=line, title_line=lines[j])
+                title = continued_title(lines, j)
+                people[key] = new_person(line, title, page_url, "page structure", name_line=line, title_line=title)
 
     # Profile pages and published emails, matched to each person by name.
     for key, p in people.items():
@@ -380,3 +469,118 @@ def merge_people(groups):
             by_alias[a] = key
     return list(merged.values())
 
+
+
+# ---------------------------------------------------------------------------
+# More pages: pagination and sitemaps
+# ---------------------------------------------------------------------------
+
+_NEXT_TEXTS = {"next", "next page", "next ›", "next »", "›", "»", "→", "load more", "show more", "more team",
+               "view more", "see more"}
+
+
+def next_page_urls(html, page_url):
+    """Further pages of a team listing, on the same site: rel=next, a "Next" or "Load more" link,
+    or ?page=N and /page/N links under the same path. Best first."""
+    soup = BeautifulSoup(html, "html.parser")
+    path = urlparse(page_url).path.rstrip("/")
+    found = []
+
+    def add(href):
+        url = urljoin(page_url + "/", href).split("#")[0].rstrip("/")
+        if url.startswith("http") and same_site(url, page_url) and url != page_url.rstrip("/") and url not in found:
+            found.append(url)
+
+    for tag in soup.find_all(["link", "a"], rel=True, href=True):
+        if "next" in [r.lower() for r in tag.get("rel") or []]:
+            add(tag["href"])
+    for a in soup.find_all("a", href=True):
+        text = a.get_text(" ", strip=True).lower()
+        target = urlparse(urljoin(page_url + "/", a["href"]))
+        paged = re.search(r"(^|&)(page|paged|p)=\d+", target.query) or re.search(r"/page/\d+/?$", target.path)
+        if text in _NEXT_TEXTS or (paged and target.path.rstrip("/").startswith(path or "/")):
+            add(a["href"])
+    return found
+
+
+def sitemap_locs(xml):
+    """The URLs a sitemap or sitemap index lists."""
+    return [u.strip() for u in re.findall(r"<loc>\s*(?:<!\[CDATA\[)?\s*([^<\s\]]+)", xml or "")]
+
+
+_CHILD_SKIP = re.compile(r"post|blog|news|article|product|category|tag|author|webinar|podcast|event|video|image|"
+                         r"press|resource|glossary|faq|job|career|location|store|shop", re.IGNORECASE)
+_CHILD_PREFER = re.compile(r"page|team|people|staff|member|leader|about|company|person|profile|bio", re.IGNORECASE)
+
+
+def sitemap_children(urls):
+    """Child sitemaps of an index, those likely to list team pages first; never post or product lists."""
+    kids = [u for u in urls if re.search(r"\.xml$", urlparse(u).path, re.IGNORECASE)]
+    kids = [u for u in kids if not _CHILD_SKIP.search(urlparse(u).path.rsplit("/", 1)[-1])
+            or _CHILD_PREFER.search(urlparse(u).path.rsplit("/", 1)[-1])]
+    return sorted(kids, key=lambda u: 0 if _CHILD_PREFER.search(urlparse(u).path.rsplit("/", 1)[-1]) else 1)
+
+
+# Sections that hold articles, products or customer stories, never the team.
+_SKIP_SECTIONS = {"blog", "blogs", "news", "resources", "resource", "articles", "article", "insights", "press",
+                  "podcast", "podcasts", "webinar", "webinars", "events", "careers", "jobs", "knowledge-hub",
+                  "category", "categories", "tag", "tags", "author", "case-studies", "customers", "customer-stories",
+                  "products", "product", "solutions", "integrations", "docs", "help", "support", "lp", "learn",
+                  "glossary", "faq", "use-cases", "industries", "partners-program", "legal", "privacy"}
+_LANGUAGE = re.compile(r"^[a-z]{2}(-[a-z]{2})?$")
+_TEAM_PAGE = re.compile(r"^(our-|meet-(the-|our-)?)?(senior-|executive-|global-|company-)?"
+                        r"(leadership|management|executives?|team|people|founders|partners|principals|staff)"
+                        r"(-team|-members)?$")
+_BIO_PARENTS = {"team", "our-team", "people", "our-people", "leadership", "staff", "advisors", "our-advisors",
+                "bio", "bios", "team-members", "professionals", "person", "profile", "profiles", "executives",
+                "management", "attorneys", "partners"}
+
+
+def _segments(url):
+    return [s for s in urlparse(url).path.lower().split("/") if s]
+
+
+def sitemap_team_pages(urls, base_url):
+    """Team and leadership pages a sitemap lists, strongest first: /senior-leadership-team,
+    /why-choose-us/team, ?department=leadership. Never an article, a careers page or a copy of
+    the site in another language."""
+    scored = {}
+    for url in urls:
+        if not same_site(url, base_url):
+            continue
+        segs = _segments(url)
+        query = [v.lower() for _, v in parse_qsl(urlparse(url).query)]
+        if (segs and _LANGUAGE.match(segs[0])) or any(s in _SKIP_SECTIONS for s in segs) or len(segs) > 3:
+            continue
+        names = ([segs[-1]] if segs else []) + query
+        for name in names:
+            if name in TEAM_SLUGS[0] or ("leadership" in name and _TEAM_PAGE.match(name)):
+                rank = 0
+            elif name in TEAM_SLUGS[1] or _TEAM_PAGE.match(name):
+                rank = 1
+            elif name in TEAM_SLUGS[2]:
+                rank = 2
+            else:
+                continue
+            clean = url.split("#")[0].rstrip("/")
+            scored[clean] = min(scored.get(clean, (9, 9)), (rank, len(segs)))
+    return [u for u, _ in sorted(scored.items(), key=lambda kv: kv[1])]
+
+
+def sitemap_bio_urls(urls, base_url):
+    """Individual profile pages a sitemap lists: /team/jane-doe, /people/jane-doe-cfp."""
+    out = []
+    for url in urls:
+        segs = _segments(url)
+        if same_site(url, base_url) and 2 <= len(segs) <= 3 and segs[-2] in _BIO_PARENTS \
+                and re.fullmatch(r"[a-z][a-z0-9\-]{3,80}", segs[-1]) and "-" in segs[-1]:
+            out.append(url.split("#")[0].split("?")[0].rstrip("/"))
+    return out
+
+
+def match_bio_url(person, bio_urls):
+    """The profile page whose address holds this person's first and last name, if exactly one does."""
+    key = name_key(person["name"])
+    first, last = key.split("-")[0], key.split("-")[-1]
+    hits = [u for u in bio_urls if first in _segments(u)[-1].split("-") and last in _segments(u)[-1].split("-")]
+    return hits[0] if len(hits) == 1 else None

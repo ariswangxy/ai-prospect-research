@@ -587,7 +587,8 @@ def find_contacts(run_id: str, req: ContactsRequest, request: Request):
 def export_contacts(run_id: str, ids: str | None = Query(None)):
     view = _get_view(run_id)
     selected = [i for i in ids.split(",") if i] if ids else None
-    return Response(export_contacts_csv(view["contacts"], selected), media_type="text/csv",
+    return Response(export_contacts_csv(view["contacts"], selected, (view.get("icp") or {}).get("summary")),
+                    media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="contacts.csv"'})
 
 
