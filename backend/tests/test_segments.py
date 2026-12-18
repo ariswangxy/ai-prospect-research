@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 import api
 from prospect import config, state, toolkit
 from prospect.policy import OVER_BUDGET
-from prospect.research_agent import briefing
+from prospect.research_agent import briefing, run_turn
 from tests.test_discovery import RoutingClient, cand, fetchers
 from tests.test_seller_research import profiled
 
@@ -235,3 +235,66 @@ def test_discovery_for_another_segment_stops_at_the_daily_cap(stepfun):
     stepfun.policy.spent = lambda: config.MAX_DAILY_SPEND_USD
     assert stepfun.policy.check("discover_companies", {"search_query": "q", "count": 1,
                                                        "segment": DEVICES["segment"]}) == OVER_BUDGET
+
+
+# ---------------------------------------------------------------------------
+# gpt-6.2-sol as the agent model (AGENT_MODEL in production)
+# ---------------------------------------------------------------------------
+
+_STRICT_KEYS = {"type", "properties", "required", "additionalProperties", "items", "description", "enum"}
+_TYPES = {"string", "integer", "number", "boolean", "array", "object", "null"}
+
+
+def _strict_problems(schema, path="$"):
+    """Where a schema breaks the rules of strict function calling: every object closed and
+    every property required (optional ones nullable), and only supported keywords."""
+    problems = [f"{path}: unsupported {k}" for k in set(schema) - _STRICT_KEYS]
+    types = schema.get("type")
+    if not set(types if isinstance(types, list) else [types]) <= _TYPES:
+        problems.append(f"{path}: type {types}")
+    if "object" in (types if isinstance(types, list) else [types]):
+        if schema.get("additionalProperties") is not False:
+            problems.append(f"{path}: additionalProperties must be false")
+        if set(schema.get("required") or []) != set(schema.get("properties") or {}):
+            problems.append(f"{path}: every property must be required")
+        for name, sub in (schema.get("properties") or {}).items():
+            problems += _strict_problems(sub, f"{path}.{name}")
+    if "items" in schema:
+        problems += _strict_problems(schema["items"], f"{path}[]")
+    return problems
+
+
+def test_every_tool_schema_meets_strict_function_calling():
+    tools = toolkit.specs()
+    assert all(t["strict"] is True for t in tools)
+    assert [p for t in tools for p in _strict_problems(t["parameters"], t["name"])] == []
+    nested = next(t for t in tools if t["name"] == "set_target")["parameters"]["properties"]["other_segments"]
+    assert nested["items"]["additionalProperties"] is False  # the segments inside set_target too
+
+
+def test_sol_runs_a_turn_across_two_segments(tmp_path, monkeypatch):
+    from tests.test_pricing import SOL, SolAgent
+    from tests.test_research_agent import call, make
+    monkeypatch.setattr(config, "AGENT_MODEL", SOL)
+    ctx, _ = make(tmp_path, said=["I work at StepFun. Find me potential customers."],
+                  candidates=[cand("Acme Wealth", "acme.com")])
+    ctx.session["seller"] = {"company": "StepFun", "website": "https://stepfun.com", "summary": "", "opportunities": [],
+                             "facts": [{"text": t, "category": "offering", "offering": o, "source_url": "https://stepfun.com",
+                                        "quote": None, "verified": False}
+                                       for t, o in (("Step 5 model API", "Step 5"),
+                                                    ("Real-time voice models", "StepAudio 3 Realtime"))]}
+    agent = SolAgent(
+        [call("set_target", targets(AGENTS, DEVICES))],
+        [call("discover_companies", {"search_query": "agent startups", "count": 1, "segment": None})],
+        [call("research_companies", {"websites": [], "segment": None})],
+        [call("research_companies", {"websites": ["beta.com"], "segment": DEVICES["segment"]})],
+        "Two segments: developer tool startups (1 found), smart home device makers (1 researched).")
+    ctx.policy.begin()
+    reply = run_turn(ctx.session, "I work at StepFun. Find me potential customers.", ctx, client=agent)
+    assert reply.startswith("Two segments")
+    assert [t.get("refused") or t.get("error") for t in ctx.trace if "tool" in t] == [None] * 4
+    first, second = ctx.session["segments"]
+    assert domains(ctx.store, first["run_id"]) == ["acme.com"] and domains(ctx.store, second["run_id"]) == ["beta.com"]
+    assert {c["model"] for c in agent.calls} == {SOL} and not any("temperature" in c for c in agent.calls)
+    assert {c["model"] for c in ctx.client.calls} == {config.OPENAI_MODEL}  # extraction stays on mini
+    assert 0 < ctx.policy.spent_usd() <= config.AGENT_MAX_TURN_USD

@@ -132,7 +132,8 @@ Rules for every phase:
 | 2.6 | The user switches segments in the UI, for free, and the choice survives a reload | ✅ `test_the_user_switches_segments_for_free`, e2e `each_customer_segment_has_its_own_table` |
 | 2.7 | Budget: discovery for extra segments stays within the turn's discoveries, the turn budget and the daily cap | ✅ `test_discovery_for_extra_segments_counts_toward_the_turns_discoveries`, `test_discovery_for_another_segment_stops_at_the_turn_budget`, `test_discovery_for_another_segment_stops_at_the_daily_cap` |
 | 2.8 | One segment still works as before (a single-offering seller, or one kind asked for) | ✅ `test_one_segment_still_works_as_before`, all earlier agent tests |
-| 2.9 | Live: a real model proposes distinct segments for StepFun | ⏳ Not run (no paid calls yet) |
+| 2.9 | Works with gpt-6.2-sol as `AGENT_MODEL` (production): every tool schema, nested segments included, meets strict function calling; a Sol turn fills two segments' tables, sends no temperature, and keeps extraction on `OPENAI_MODEL` | ✅ `test_every_tool_schema_meets_strict_function_calling`, `test_sol_runs_a_turn_across_two_segments` (offline, faked model) |
+| 2.10 | Live: a real model proposes distinct segments for StepFun | ⏳ Not run (no paid calls yet) |
 
 ### Implementation
 - **`backend/prospect/toolkit.py`:**
@@ -151,6 +152,7 @@ Rules for every phase:
 - The restatement check is by words, so a criterion that restates the segment in other words ("Phone maker" for "smartphone brands") gets through. An AI check would cost a call per target.
 - "Never merge industries" is in the instructions only. A segment named "banks and insurers" isn't refused by code, because "and" also appears in single kinds ("research and development labs").
 - Within one message, only the turn's caps limit how many segments are searched. Usually the first is searched and the others are offered.
+- With gpt-6.2-sol, a research turn is estimated at $0.08–0.25 against the $0.20 turn budget (`docs/PRODUCTION_READINESS.md`), so a second segment will rarely be searched in the same message. The user can ask for it in the next one.
 
 ---
 
