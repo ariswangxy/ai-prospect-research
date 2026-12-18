@@ -24,7 +24,7 @@ from openai import OpenAI
 from pydantic import BaseModel, Field
 
 from prospect import config
-from prospect.enrichment import estimate_cost
+from prospect.pricing import usage_of as _usage_of
 from prospect.research import new_company
 from prospect.safety import UnsafeURLError, check_public_url, domain_of, normalize_url
 from prospect.scraper import PoliteFetcher, clean_text, page_title
@@ -41,11 +41,9 @@ DIRECTORY_DOMAINS = {
 }
 
 
-def usage_of(response, searches=0):
-    u = response.usage
-    fee = searches * config.WEB_SEARCH_PRICE_PER_CALL
-    return {"calls": 1, "web_searches": searches, "input_tokens": u.input_tokens, "output_tokens": u.output_tokens,
-            "cost_usd": round(estimate_cost(u.input_tokens, u.output_tokens, getattr(response, "model", None)) + fee, 6)}
+def usage_of(response, searches=0, model=None):
+    """Tokens and USD for one response (prospect/pricing.py); model: the one requested."""
+    return _usage_of(response, model or config.OPENAI_MODEL, searches)
 
 
 def add_usage(total, part):

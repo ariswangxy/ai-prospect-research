@@ -7,7 +7,7 @@ browser. One short call with no tools, so it can't start research or spend more.
 from openai import OpenAI
 
 from prospect import config
-from prospect.enrichment import estimate_cost
+from prospect.pricing import usage_of
 
 INSTRUCTIONS = """You are the assistant in a prospect research tool that finds and qualifies companies
 for a salesperson. {kind} Reply in at most two short sentences, under 30 words in total:
@@ -40,7 +40,6 @@ def casual_reply(message, after_research, client=None, model=None, kind="greetin
         model=model or config.OPENAI_MODEL,
         instructions=INSTRUCTIONS.format(kind=what, answer=answer, next=NEXT["after" if after_research else "before"]),
         input=message[:500], temperature=0.3, max_output_tokens=80)
-    u = response.usage
-    usage = {"calls": 1, "input_tokens": u.input_tokens, "output_tokens": u.output_tokens,
-             "cost_usd": round(estimate_cost(u.input_tokens, u.output_tokens), 6)}
+    usage = usage_of(response, model or config.OPENAI_MODEL)
+    del usage["web_searches"]
     return response.output_text.strip(), usage

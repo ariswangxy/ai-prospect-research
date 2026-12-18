@@ -206,7 +206,7 @@ def run_turn(session, message, ctx, client=None, model=None):
         for q in queries:
             emit(f"Searched the web for “{q}”")
         remember(session, "sources", sources)
-        policy.model_call(usage_of(response, searches=n))
+        policy.model_call(usage_of(response, searches=n, model=model))
         calls = [o for o in response.output if getattr(o, "type", "") == "function_call"]
         if not calls:
             reply = response.output_text or ""

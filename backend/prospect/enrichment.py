@@ -19,6 +19,7 @@ from openai import OpenAI
 from pydantic import BaseModel, Field
 
 from prospect import config
+from prospect.pricing import usage_of
 
 
 class Evidence(BaseModel):
@@ -123,16 +124,6 @@ def verify_research(research, pages, icp):
     return answers
 
 
-def estimate_cost(input_tokens, output_tokens, model=None):
-    """USD for one call. model: the model the response reports (dated names like
-    'gpt-4.1-2025-04-14' match their base name); unknown models use the default prices."""
-    prices = (config.PRICE_PER_1M_INPUT_TOKENS, config.PRICE_PER_1M_OUTPUT_TOKENS)
-    if isinstance(model, str):
-        base = re.sub(r"-\d{4}-\d{2}-\d{2}$", "", model)
-        prices = config.MODEL_PRICES.get(base, prices)
-    return (input_tokens * prices[0] + output_tokens * prices[1]) / 1_000_000
-
-
 def enrich_company(pages, icp, client=None, model=None):
     """Tool: scraped pages + ICP -> (profile dict, answers dict, usage dict)."""
     client = client or OpenAI()
@@ -149,10 +140,6 @@ def enrich_company(pages, icp, client=None, model=None):
 
     answers = verify_research(research, pages, icp)
     profile = research.model_dump(exclude={"answers"})
-    usage = {
-        "calls": 1,
-        "input_tokens": response.usage.input_tokens,
-        "output_tokens": response.usage.output_tokens,
-        "cost_usd": estimate_cost(response.usage.input_tokens, response.usage.output_tokens),
-    }
+    usage = usage_of(response, model or config.OPENAI_MODEL)
+    del usage["web_searches"]
     return profile, answers, usage

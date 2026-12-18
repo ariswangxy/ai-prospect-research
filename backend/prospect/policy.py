@@ -147,7 +147,7 @@ class Policy:
     def searches_left(self):
         """The agent's own web searches this turn: by count, and by what the budget still covers
         (each search is billed per call plus its search-content tokens)."""
-        from prospect.enrichment import estimate_cost
+        from prospect.pricing import estimate_cost
         per_search = config.WEB_SEARCH_PRICE_PER_CALL + estimate_cost(8000, 0, config.AGENT_MODEL)
         affordable = int(max(0.0, self.budget() - self.spent_usd()) // per_search)
         return max(0, min(config.AGENT_MAX_WEB_SEARCHES - self.counts["web_searches"], affordable))
