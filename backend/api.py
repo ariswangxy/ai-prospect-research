@@ -423,6 +423,25 @@ def apply_criteria(session_id: str, req: CriteriaRequest, request: Request):
     return stream_run(run_id, lambda: researcher.run(run_id, req.icp, companies))
 
 
+class SegmentRequest(BaseModel):
+    index: int
+
+
+@app.post("/api/sessions/{session_id}/segment")
+def use_segment(session_id: str, req: SegmentRequest):
+    """Show another of the conversation's customer segments: its criteria and results table.
+    Free (no AI); later agent turns start from it."""
+    found = store.get_session(session_id)
+    if not found:
+        raise HTTPException(404, "Conversation not found")
+    if not 0 <= req.index < len(found.get("segments") or []):
+        raise HTTPException(422, "No such segment.")
+    sessions.use_segment(found, req.index)
+    sessions.save(store, found)
+    run = store.get_run(found["run_id"]) if found.get("run_id") else None
+    return {**sessions.public_view(found), "run": run_view(run, store) if run else None}
+
+
 @app.get("/api/sessions/{session_id}")
 def get_session(session_id: str):
     """A conversation with the research agent, to resume it after a reload."""

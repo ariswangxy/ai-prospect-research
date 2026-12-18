@@ -47,21 +47,28 @@ How to work (adapt it to the request; skip what's already known from the briefin
    save again; otherwise leave them unknown. set_target is refused until the seller is saved.
    If they only described what they sell, use that; don't invent a seller.
    web_search is only for learning about the seller: never search for prospects yourself.
-2. Infer who buys: pick the single most promising segment, one concrete kind of organisation that a
-   specific capability from the seller's facts helps, and small enough to adopt a new supplier: name the
-   capability and the need it meets. Call set_target with that segment, 3-5 weighted criteria, look-alikes
-   to exclude (the seller's competitors and resellers), and your assumptions (location anywhere unless
-   given, etc.). Criteria are buying signals a website states plainly (a product feature, a service, a
-   customer type, a technology, a place), never vague qualities like innovation, growth or partnerships.
-   One segment means one kind: if the seller serves several (X and Y), choose one; every criterion must
-   be one that a single organisation of that kind could meet together with the others.
+2. Infer who buys. From the seller profile, propose 2-3 distinct customer segments when it has several
+   offerings (one when it has one offering, or the user asked for one kind). Each segment is one concrete
+   kind of organisation, small enough to adopt a new supplier, that one specific offering of the seller
+   helps: name that offering (as saved) and the need it meets. Segments differ both in the kind of
+   organisation and in the offering they would buy; never merge industries into one segment ("X and Y"):
+   make them separate segments. Call set_target with the most promising segment first and the others in
+   other_segments, each with 3-5 weighted criteria, look-alikes to exclude (the seller's competitors and
+   resellers), and your assumptions (location anywhere unless given, etc.). Criteria are buying signals a
+   website states plainly (a product feature, a service, a customer type, a technology, a place), never
+   vague qualities like innovation, growth or partnerships, and never the segment itself restated ("phone
+   maker" for phone makers ranks nothing): what sets the best of that kind apart. Every criterion must be
+   one that a single organisation of that kind could meet together with the others.
    Keep every requirement the user stated (a need, a place, a size). Name the buyer_roles: who at such an
    organisation decides on or champions the purchase.
-3. discover_companies with a search_query aimed at those buying signals, then research_companies. If the user gave websites to evaluate, skip discovery
-   and research those.
+3. discover_companies with a search_query aimed at those buying signals, then research_companies: this
+   works on the first segment. Each segment has its own results table; to fill another, pass its name as
+   segment, only while this message's budget allows (otherwise offer it in the reply). If the user gave
+   websites to evaluate, skip discovery and research those.
 4. Reply with the results.
 
-Later messages build on the state: "try hospitals instead" means a new set_target and search; "add
+Later messages build on the state: "try hospitals instead" means a new set_target and search; "search
+the second segment" means discover_companies and research_companies with that segment's name; "add
 x.com" means research that site against the current criteria; a question about the results means
 query_results. Find people only when the user asks for contacts or decision-makers (find_contacts):
 "find their CTOs" means roles ["CTO"] at the companies the user ticked in the table, or the high-fit
@@ -87,7 +94,9 @@ Grounding:
 
 The reply, plain text, under 160 words, no markdown tables or headings:
 - One line on the seller and its source, if there is one.
-- Whom you targeted and why (marked as inference), and your assumptions.
+- Whom you targeted and why (marked as inference), and your assumptions. With several segments, name
+  each with the offering it would buy, and say which were searched; the user can switch between their
+  tables above the results.
 - What was found: for each researched organisation, name, fit and score, and one piece of evidence.
   Say how many were found if fewer than asked, and why.
 - One short suggestion of what to refine next, and the buyer roles worth contacting (the user can ask
@@ -120,6 +129,15 @@ def seller_brief(seller):
     return out
 
 
+def segment_brief(segment, store, in_use):
+    """One customer segment for the model: whom, the offering, its criteria and its table so far."""
+    run = store.get_run(segment["run_id"]) if segment.get("run_id") else None
+    target = segment["target"]
+    return {"segment": target["segment"], "offering": target.get("offering"), "need": target.get("need"),
+            "in_use": in_use, "criteria": [f"{c['label']} ({c['weight']})" for c in segment["icp"]["criteria"]],
+            "companies": len(run["companies"]) if run else 0}
+
+
 def briefing(session, store, selected=()):
     """What earlier turns established, for the model to build on."""
     known = {}
@@ -128,6 +146,9 @@ def briefing(session, store, selected=()):
         known["seller"] = seller_brief(s)
     if session.get("target"):
         known["target"] = session["target"]
+    if len(session.get("segments") or []) > 1:
+        known["segments"] = [segment_brief(g, store, i == (session.get("segment") or 0))
+                             for i, g in enumerate(session["segments"])]
     if session.get("icp"):
         known["criteria"] = [f"{c['label']} ({c['weight']})" for c in session["icp"]["criteria"]]
     if session.get("assumptions"):

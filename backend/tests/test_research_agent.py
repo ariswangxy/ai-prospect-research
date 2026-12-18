@@ -24,7 +24,7 @@ from tests.test_discovery import RoutingClient, cand, fetchers
 CRITERIA = [{"label": "Financial advisory firm", "description": "Gives financial advice", "weight": 40},
             {"label": "Independent firm", "description": "Independently owned", "weight": 30},
             {"label": "Serves HNW individuals and families", "description": "Wealthy clients", "weight": 30}]
-TARGET = {"seller": None, "segment": "independent financial advisory firms", "location": None, "exclude": None,
+TARGET = {"seller": None, "segment": "wealth managers for affluent families", "location": None, "exclude": None,
           "why": "they need planning software", "criteria": CRITERIA, "assumptions": ["Location anywhere"]}
 
 
@@ -246,7 +246,7 @@ def test_discover_then_research_fills_the_table_with_evidence(tmp_path):
     out = toolkit.research_companies(ctx, {"websites": []})
     acme = out["results"][0]
     assert acme["fit"] == "High" and acme["confirmed"][0]["quote"]
-    assert "Searching the web for independent financial advisory firms" in events
+    assert "Searching the web for wealth managers for affluent families" in events
     assert ctx.policy.counts["researched"] == 1
 
 

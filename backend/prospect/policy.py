@@ -34,7 +34,7 @@ from prospect.access import OVER_BUDGET, record_spend, spent_today
 from prospect.discovery import add_usage, same_org
 from prospect.limits import MESSAGE, SEARCH, message as limit_message
 from prospect.safety import domain_of, normalize_url
-from prospect.state import user_texts
+from prospect.state import find_segment, user_texts
 from prospect.website import company_named, mentioned_domains, name_matches, said
 
 PAID = {"discover_companies", "research_companies", "find_contacts"}
@@ -220,6 +220,8 @@ class Policy:
                     "then call set_target again.")
         if not (args.get("segment") or "").strip():
             return "Name one kind of organisation to look for."
+        if len([d for d in args.get("other_segments") or [] if isinstance(d, dict)]) > 2:
+            return "At most 3 segments: the first and 2 others."
         if not args.get("criteria"):
             return "Give 2 to 6 criteria."
         return None
@@ -227,9 +229,18 @@ class Policy:
     def _check_query_results(self, args):
         return None if self.session.get("run_id") else "There are no results yet."
 
+    def _unknown_segment(self, args):
+        name = (args.get("segment") or "").strip()
+        if name and find_segment(self.session, name) is None:
+            names = [g["target"]["segment"] for g in self.session.get("segments") or []]
+            return f"No segment is named {name!r}. The segments are: {'; '.join(names) or 'none yet'}."
+        return None
+
     def _check_discover_companies(self, args):
         if not self.session.get("icp") or not self.session.get("target"):
             return "Call set_target first: discovery needs a segment and criteria."
+        if reason := self._unknown_segment(args):
+            return reason
         if self.counts["discoveries"] >= config.AGENT_MAX_DISCOVERIES:
             return "No more discovery this turn: report what was found, and offer to search again."
         if self.counts["researched"] >= config.AGENT_MAX_RESEARCHED:
@@ -239,6 +250,8 @@ class Policy:
     def _check_research_companies(self, args):
         if not self.session.get("icp"):
             return "Call set_target first: research needs criteria to score against."
+        if reason := self._unknown_segment(args):
+            return reason
         if self.counts["researched"] >= config.AGENT_MAX_RESEARCHED:
             return f"Up to {config.AGENT_MAX_RESEARCHED} companies are researched per message: report these first."
         return None

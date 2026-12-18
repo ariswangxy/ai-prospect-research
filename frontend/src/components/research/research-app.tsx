@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Check, Download, FileUp, List, ListFilter, Loader2, Plus, RotateCcw, Search, X } from "lucide-react";
-import { AgentError, accessCode, api, type AgentState, type Allowance, type AppConfig, type RunStream, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan, type TurnUsage } from "@/lib/api";
+import { AgentError, accessCode, api, type AgentState, type Target, type Allowance, type AppConfig, type RunStream, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan, type TurnUsage } from "@/lib/api";
 import { parseCsv, parseUrls } from "@/lib/input";
 import { localReply, quickIntent } from "@/lib/intent";
 import { cn } from "@/lib/utils";
@@ -433,6 +433,31 @@ export function ResearchApp() {
     setContact(null);
     setSelected(domain);
   };
+
+  // Another customer segment: its criteria and its own results table. Free, no AI.
+  const [switching, setSwitching] = useState(false);
+  const switchSegment = async (index: number) => {
+    if (!sessionId || agentBusy || applying || switching || index === agentState?.segment) return;
+    setSwitching(true);
+    setError(null);
+    try {
+      const next = await api.switchSegment(sessionId, index);
+      setAgentState(next);
+      if (next.icp) setIcp(next.icp);
+      setRun(next.run);
+      setChecked(new Set());
+      setSelected(null);
+      setContact(null);
+      setAgentFilter(null);
+      setPeopleFilter(null);
+      setView("companies");
+    } catch (e) {
+      setError(humanize((e as Error).message));
+    } finally {
+      setSwitching(false);
+    }
+  };
+  const segments = agentMode ? agentState?.segments ?? [] : [];
   const openContact = (id: string | null) => {
     setSelected(null);
     setContact(id);
@@ -663,6 +688,10 @@ export function ResearchApp() {
 
         {/* ------------------------------------------------ prospects */}
         <section aria-label="Prospects" className={cn("flex min-h-0 min-w-0 flex-1 flex-col", tab !== "prospects" && "max-md:hidden")}>
+          {segments.length > 1 && (
+            <SegmentTabs segments={segments} active={agentState?.segment ?? 0} disabled={agentBusy || applying || switching}
+              onSelect={switchSegment} />
+          )}
           {run && phase === "results" && (
             <div role="tablist" aria-label="Table" className="flex shrink-0 items-center gap-4 border-b border-app-line px-4">
               {(["companies", "people"] as const).map((v) => (
@@ -714,8 +743,13 @@ export function ResearchApp() {
               retryError={retryError}
             />
           ) : (
-            <div className="flex flex-1 items-center justify-center px-6 text-app-ink3">
-              {companies?.kind === "urls" ? `${companies.urls.length} companies ready to research.` : "Prospects appear here after research."}
+            <div className="flex flex-1 items-center justify-center px-6 text-center text-app-ink3">
+              {segments.length > 1 && agentState?.target ? (
+                <p className="max-w-sm text-[13px] leading-5">
+                  “{agentState.target.segment}” hasn’t been searched yet. Ask the agent to search it.
+                  {agentState.icp && <span className="mt-1 block text-[12px]">Criteria: {agentState.icp.criteria.map((c) => `${c.label} ${c.weight}`).join(" · ")}</span>}
+                </p>
+              ) : companies?.kind === "urls" ? `${companies.urls.length} companies ready to research.` : "Prospects appear here after research."}
             </div>
           )}
         </section>
@@ -908,6 +942,35 @@ function TurnReceipt({ usage }: { usage: TurnUsage }) {
     usage.charged === "search" ? "counted as 1 search" : usage.charged === "message" ? "counted as 1 message" : null,
   ].filter(Boolean);
   return <p className="mt-1 text-[12px] tabular-nums text-app-ink3">{parts.join(" · ")}</p>;
+}
+
+/** The customer segments the agent proposed: one results table each. */
+function SegmentTabs({ segments, active, disabled, onSelect }: {
+  segments: (Target & { run_id: string | null })[]; active: number; disabled: boolean; onSelect: (index: number) => void;
+}) {
+  return (
+    <div role="tablist" aria-label="Customer segments" className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-app-line px-4 py-2">
+      {segments.map((g, i) => (
+        <button
+          key={g.segment}
+          role="tab"
+          type="button"
+          aria-selected={i === active}
+          disabled={disabled}
+          onClick={() => onSelect(i)}
+          className={cn(
+            "flex min-w-0 max-w-[16rem] shrink-0 flex-col items-start rounded-md border px-2.5 py-1 text-left disabled:opacity-60",
+            i === active ? "border-app-ink bg-app-ink/5" : "border-app-line hover:border-app-ink3",
+          )}
+        >
+          <span className="w-full truncate text-[12px] font-medium text-app-ink">{g.segment}</span>
+          <span className="w-full truncate text-[11px] text-app-ink3">
+            {g.offering ?? "Segment " + (i + 1)}{g.run_id ? "" : " · not searched"}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /** What the agent is looking for and the criteria in use. Editing applies straight away:
