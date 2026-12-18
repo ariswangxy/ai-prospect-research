@@ -27,7 +27,9 @@ from prospect.scraper import PoliteFetcher, scrape_company
 
 # Part of the research cache key: research cached by an earlier extraction (which matched words
 # rather than judging meaning) isn't reused for new runs. Runs that already hold it keep it.
-EXTRACTION_VERSION = ":meaning"
+# ":strength": research cached before strength was required, whose unclassified answers were
+# stored as direct, isn't reused either.
+EXTRACTION_VERSION = ":meaning:strength"
 DEMO_FILE = config.BACKEND_DIR / "data" / "demo_research.json"
 DEMO_PAGES_FILE = config.BACKEND_DIR / "data" / "demo_pages_snapshot.json"
 

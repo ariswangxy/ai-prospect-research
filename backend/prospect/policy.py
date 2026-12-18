@@ -127,6 +127,7 @@ class Policy:
         self.saved_at = None   # (reads, web searches) when save_seller last ran this turn
         self.search_left = search_left
         self.no_search = False  # set by begin(): this visitor can't start research this turn
+        self.retry_refused = None  # why the last retry_discovery said no, for the user
         self.lock = threading.RLock()
         self.held = 0.0  # worst-case cost of research under way, not yet recorded (hold/release)
         self.searching = 0  # discovery searches under way (their cost isn't recorded until they end)
@@ -406,13 +407,26 @@ class Policy:
     def retry_discovery(self):
         """Take the turn's next discovery for a retry inside discover_companies, atomically: only if
         the turn has one left, its budget covers a discovery and a researched company, there's time
-        and the daily cap isn't reached. True if taken."""
-        if (self.no_search or self.counts["discoveries"] >= config.AGENT_MAX_DISCOVERIES
-                or self.room_usd() < config.RESERVE_PER_DISCOVERY_CALL_USD + config.RESERVE_PER_RESEARCHED_USD
-                or self.time_left() < RETRY_SECONDS or self.spent() >= config.MAX_DAILY_SPEND_USD):
+        and the daily cap isn't reached. True if taken; otherwise retry_refused says why."""
+        self.retry_refused = self._retry_refusal()
+        if self.retry_refused:
             return False
         self.counts["discoveries"] += 1
         return True
+
+    def _retry_refusal(self):
+        """Why a second search can't run now, in words for the user, or None if it can."""
+        if self.no_search:
+            return "web search is off for this message"
+        if self.counts["discoveries"] >= config.AGENT_MAX_DISCOVERIES:
+            return f"this message already used its {config.AGENT_MAX_DISCOVERIES} searches"
+        if self.spent() >= config.MAX_DAILY_SPEND_USD:
+            return "today's spending cap is reached"
+        if self.room_usd() < config.RESERVE_PER_DISCOVERY_CALL_USD + config.RESERVE_PER_RESEARCHED_USD:
+            return "this message's spending limit doesn't cover another search"
+        if self.time_left() < RETRY_SECONDS:
+            return "not enough time was left in this message for another search"
+        return None
 
     def research_room(self):
         return max(0, config.AGENT_MAX_RESEARCHED - self.counts["researched"])

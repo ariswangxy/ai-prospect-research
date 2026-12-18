@@ -37,8 +37,19 @@ def _join(labels):
 
 def _kind(status, strength):
     if status == "confirmed":
-        return strength or "direct"
+        return strength
     return "contradicts" if status == "rejected" else "missing"
+
+
+def strength_of(answer):
+    """A confirmed answer's strength. Answers from before evidence strength existed have no
+    "strength" key at all and count as direct, as they always did. An answer that has the key
+    but no value was never classified: it counts as indirect, never as direct."""
+    if answer.get("status") != "confirmed":
+        return None
+    if "strength" not in answer:
+        return "direct"
+    return answer["strength"] if answer["strength"] in ("direct", "indirect") else "indirect"
 
 
 def _points(criterion, evidence):
@@ -71,7 +82,8 @@ def score_company(company, icp):
         directly (fit alone makes Medium), and Needs review when the evidence so far is Low but
         the missing criteria could lift it (MISSING_SIGNALS). Criteria with no required ones:
         Needs review whenever the missing criteria could change the tier, as before.
-    Research from before evidence strength existed counts as direct, and an ICP without required
+    Research from before evidence strength existed counts as direct (an answer with an empty
+    strength counts as indirect), and an ICP without required
     criteria or need/fit basis scores as it always did."""
     if company.get("status") == "failed":
         return {"score": None, "coverage": None, "ceiling": None, "fit": "Failed", "review_status": "failed",
@@ -85,13 +97,18 @@ def score_company(company, icp):
     breakdown = []
     for c in icp.criteria:
         a = answers.get(c.id) or {"status": "unknown", "quote": None, "source_url": None, "note": None}
-        strength = (a.get("strength") or "direct") if a["status"] == "confirmed" else None
+        strength = strength_of(a)
         evidence = _kind(a["status"], strength)
         points, reason = _points(c, evidence)
+        unclassified = bool(a["status"] == "confirmed" and (a.get("strength_note") or (
+            "strength" in a and a["strength"] not in ("direct", "indirect"))))
+        if unclassified:
+            reason = "evidence strength wasn't classified: " + reason
         breakdown.append({
             "criterion_id": c.id, "label": c.label, "weight": c.weight, "status": a["status"],
             "points": points, "quote": a.get("quote"), "source_url": a.get("source_url"), "note": a.get("note"),
             "required": c.required, "basis": c.basis, "strength": strength, "evidence": evidence, "reason": reason,
+            "unclassified": unclassified,
             "reading": a.get("reading"), "context": a.get("context"), "set_aside": a.get("set_aside"),
         })
 

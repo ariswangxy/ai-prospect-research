@@ -173,7 +173,8 @@ function Criterion({ item: b, open, onToggle }: { item: BreakdownItem; open: boo
         <div className="pb-3 pl-6">
           {b.strength === "indirect" && (
             <p className="mb-1.5 text-[12px] text-app-ink3">
-              Implied, not stated: {b.required ? "a required criterion needs a direct statement" : "half points"}.
+              {b.unclassified ? "Not classified as stated or implied, so counted as implied" : "Implied, not stated"}:{" "}
+              {b.required ? "a required criterion needs a direct statement" : "half points"}.
             </p>
           )}
           {b.status === "rejected" && (

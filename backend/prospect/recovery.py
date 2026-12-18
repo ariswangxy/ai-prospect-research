@@ -91,6 +91,9 @@ def results_reply(session, store, problem=None):
         lines.append(f"- [{name}](https://{c['domain']}): {c.get('fit')}, score {c.get('score')}{coverage}")
     if len(ranked) > LISTED:
         lines.append(f"- and {len(ranked) - LISTED} more in the table")
+    funnel = (store.get_meta(f"run:{view['id']}") or {}).get("funnel") or []
+    if funnel and funnel[-1].get("short_reason"):
+        lines.append(f"Fewer companies than asked for: {funnel[-1]['short_reason']}.")
     if failed:
         lines.append(f"{_plural(len(failed), 'website', 'websites')} couldn't be read.")
     if waiting:

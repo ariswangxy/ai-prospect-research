@@ -8,7 +8,7 @@ import pytest
 
 from evals.scoring_eval import evaluate, score_v1
 from prospect import toolkit
-from prospect.enrichment import CompanyResearch, CriterionAnswer, Evidence, verify_research
+from prospect.enrichment import UNCLASSIFIED, CompanyResearch, CriterionAnswer, Evidence, verify_research
 from prospect.icp import ICP, build_icp, cap_weights, criteria_hash
 from prospect.scoring import score_company
 from prospect.scraper import Page
@@ -119,18 +119,19 @@ def test_research_from_before_scores_exactly_as_it_did(statuses):
     assert (new["score"], new["coverage"], new["fit"]) == (old["score"], old["coverage"], old["fit"])
 
 
-def test_extraction_records_strength_and_older_answers_count_as_direct():
+def test_extraction_records_strength_and_never_assumes_direct():
     page = Page("https://x.example", "homepage", "X", "We have twelve branches. Visit our locations.")
     research = CompanyResearch(company_name=None, industry=None, overview=None, products_and_services=[],
                                target_customers=None, employee_count=None, employee_count_text=None, employee_evidence=None,
                                answers=[CriterionAnswer(criterion_id="a", status="confirmed", strength="indirect",
                                                         evidence=Evidence(quote="Visit our locations", source_url=page.url)),
-                                        CriterionAnswer(criterion_id="b", status="confirmed",  # an older answer
+                                        CriterionAnswer(criterion_id="b", status="confirmed",  # strength left out
                                                         evidence=Evidence(quote="twelve branches", source_url=page.url)),
                                         CriterionAnswer(criterion_id="c", status="rejected", strength="direct",
                                                         evidence=Evidence(quote="We have twelve", source_url=page.url))])
     answers = verify_research(research, [page], LEGACY)
-    assert [answers[c]["strength"] for c in "abcd"] == ["indirect", "direct", None, None]
+    assert [answers[c]["strength"] for c in "abcd"] == ["indirect", "indirect", None, None]
+    assert answers["b"]["strength_note"] == UNCLASSIFIED and "strength_note" not in answers["a"]
 
 
 # ---------------------------------------------------------------------------

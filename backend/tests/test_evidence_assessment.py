@@ -37,7 +37,7 @@ def done(**answers):
     def one(v):
         status, *rest = v if isinstance(v, tuple) else (v,)
         return {"status": status, "quote": "q" if status != "unknown" else None, "source_url": None, "note": None,
-                "strength": rest[0] if rest else None}
+                "strength": rest[0] if rest else ("direct" if status == "confirmed" else None)}
     return {"status": "done", "answers": {k: one(v) for k, v in answers.items()}}
 
 
