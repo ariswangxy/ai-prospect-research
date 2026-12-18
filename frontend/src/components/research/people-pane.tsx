@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Loader2, Search, Users, X } from "lucide-react";
 import { api, type EmailStatus, type RunView } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { TableScroller } from "./data-table";
 import { Button, btn } from "./parts";
 import { PeopleTable } from "./people";
 
@@ -189,10 +190,10 @@ export function PeoplePane(props: {
           <Download /> Export
         </a>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto">
+      <TableScroller label="People table">
         <PeopleTable contacts={visible} selected={props.selected} onSelect={props.onSelect} />
         {visible.length === 0 && <p className="px-4 py-4 text-app-ink3">No people match.</p>}
-      </div>
+      </TableScroller>
     </>
   );
 }

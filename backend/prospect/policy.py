@@ -41,7 +41,7 @@ from prospect.discovery import add_usage, same_org
 from prospect.limits import MESSAGE, SEARCH, message as limit_message
 from prospect.safety import domain_of, normalize_url
 from prospect.state import find_segment, user_texts
-from prospect.website import company_named, mentioned_domains, name_matches, said
+from prospect.website import company_named, mentioned_domains, name_matches, said, site_root
 
 PAID = {"discover_companies", "research_companies", "find_contacts"}
 _ASKS_PERMISSION = re.compile(r"\b(would you like me to|do you want me to|shall i|should i (proceed|go ahead|continue)|"
@@ -52,6 +52,7 @@ FREE = {"read_website", "save_seller", "set_target", "query_results"}
 # seller, set the target) and start it, for at most GRACE_STEPS model calls; then it replies.
 TO_PAID_WORK = {"save_seller", "set_target"}
 GRACE_STEPS = 3
+RETRY_SECONDS = 60  # a discovery retry (search, checks, research) needs about this long
 # Free tools that only prepare research (the seller, the target): not offered to a visitor
 # who has no search left, since the research they lead to can't start.
 RESEARCH_PREP = {"read_website", "save_seller", "set_target"}
@@ -380,6 +381,18 @@ class Policy:
         return reason
 
     @_locked
+    def retry_discovery(self):
+        """Take the turn's next discovery for a retry inside discover_companies, atomically: only if
+        the turn has one left, its budget covers a discovery and a researched company, there's time
+        and the daily cap isn't reached. True if taken."""
+        if (self.no_search or self.counts["discoveries"] >= config.AGENT_MAX_DISCOVERIES
+                or self.room_usd() < config.RESERVE_PER_DISCOVERY_CALL_USD + config.RESERVE_PER_RESEARCHED_USD
+                or self.time_left() < RETRY_SECONDS or self.spent() >= config.MAX_DAILY_SPEND_USD):
+            return False
+        self.counts["discoveries"] += 1
+        return True
+
+    @_locked
     def researched(self, n):
         self.counts["researched"] += n
 
@@ -408,6 +421,29 @@ class Policy:
 
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 NO_EMAIL = "[no published email]"
+
+
+LINK = re.compile(r"\[([^\]\n]{1,200})\]\((https?://[^\s)]+)\)|(?<![\w/(])(https?://[^\s)\]>\"']+)")
+
+
+def ground_links(text, known_sites):
+    """Keep links only to sites this conversation's tools saw (or the user wrote): a Markdown link
+    to any other site becomes its label, a bare address its plain domain (the page doesn't make
+    that clickable). A backstop against made-up URLs, like ground_emails for addresses."""
+    roots = {site_root(d) for d in known_sites if d}
+
+    def known(url):
+        root = site_root(domain_of(url))
+        return bool(root) and root in roots
+
+    def fix(m):
+        label, url, bare = m.group(1), m.group(2), m.group(3)
+        if bare:
+            trail = re.search(r"[.,;:!?]+$", bare)  # sentence punctuation isn't part of the address
+            core = bare[:trail.start()] if trail else bare
+            return (core if known(core) else domain_of(core)) + (trail.group(0) if trail else "")
+        return m.group(0) if known(url) else label
+    return LINK.sub(fix, text or "")
 
 
 def ground_emails(text, known):

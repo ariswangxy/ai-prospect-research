@@ -40,12 +40,12 @@ export function ProspectTable(props: {
               className="size-3.5 accent-app-accent"
             />
           ),
-          meta: { noSort: true },
+          meta: { noSort: true, pin: true },
         }),
         col.accessor((c) => c.name ?? c.domain, {
           id: "company",
           header: "Company",
-          size: 280,
+          size: 240,
           minSize: 140,
           cell: ({ row }) => {
             const c = row.original;
@@ -78,7 +78,7 @@ export function ProspectTable(props: {
         col.accessor((c) => FIT_RANK[c.fit ?? ""] ?? 0, {
           id: "fit",
           header: "Fit",
-          size: 112,
+          size: 104,
           minSize: 72,
           cell: ({ row }) => <FitText company={row.original} />,
         }),
@@ -105,7 +105,7 @@ export function ProspectTable(props: {
             {
               id: `c_${cr.id}`,
               header: cr.label,
-              size: 132,
+              size: 116,
               minSize: 56,
               cell: ({ row }) => (
                 <CriterionIcon status={row.original.breakdown.find((b) => b.criterion_id === cr.id)?.status ?? null} label={cr.label} />
@@ -117,7 +117,7 @@ export function ProspectTable(props: {
         col.accessor((c) => c.profile?.industry ?? "", {
           id: "industry",
           header: "Industry",
-          size: 180,
+          size: 160,
           minSize: 80,
           cell: ({ row }) => <span className="truncate text-app-ink2">{row.original.profile?.industry ?? "–"}</span>,
         }),

@@ -29,7 +29,7 @@ from typing import Callable
 from prospect import config
 from prospect import seller_cache
 from prospect.contacts import company_name
-from prospect.discovery import SPARE, add_usage, confirm_candidates, same_org, search_companies
+from prospect.discovery import SPARE, add_usage, confirm_candidates, funnel, same_org, search_companies
 from prospect.enrichment import _normalize
 from prospect.icp import ICP, build_icp
 from prospect.research import TooManyCompanies, prepare_companies, run_view
@@ -430,17 +430,28 @@ def discover_companies(ctx, args):
     plan = {"segment": icp.summary, "search_query": args.get("search_query") or icp.summary,
             "exclude": target.get("exclude"), "count": count, "exclude_domains": [seller_site] if seller_site else []}
     ctx.emit(f"Searching the web for {icp.summary}")
-    # A second search call (when the first finds too few) only if the budget covers both.
-    second = _affordable(ctx, config.RESERVE_PER_DISCOVERY_CALL_USD) >= 2
-    candidates, sources, usage = search_companies(plan, icp.criteria, ctx.client, second=second)
-    remember(session, "sources", sources)
-    ctx.emit(f"Checking {len(candidates)} candidate websites")
+    # One search pass; a second only if too few companies check out (below), within the turn's limits.
+    candidates, sources, usage = search_companies(plan, icp.criteria, ctx.client, second=False)
     run_id = _run(ctx)
-    companies, log, check_usage = confirm_candidates(
-        candidates, plan, ctx.client, ctx.fetcher_factory, ctx.url_check, skip_domains=_session_domains(ctx),
-        on_result=lambda e: e["result"] == "Verified" and ctx.emit(f"Confirmed {_short(e['website'])}"))
-    usage = add_usage(dict(usage), check_usage)
-    ctx.policy.record(usage)  # stored with the run below, which the daily cap reads
+    companies, log, usage = _confirm(ctx, plan, candidates, usage, _session_domains(ctx))
+    ctx.policy.record(usage)  # before deciding on a retry, which needs what's left
+    retried = False
+    if len(companies) < min(MIN_VERIFIED, count) and ctx.policy.retry_discovery():
+        # Too few checked out: search once more with other terms, skipping everything already tried.
+        retried = True
+        ctx.emit(f"{len(companies)} checked out: searching again with other terms")
+        again = {**plan, "retry": True, "count": count - len(companies)}
+        tried = {domain_of(normalize_url(c.get("official_website") or "")) for c in candidates}
+        more, more_sources, more_usage = search_companies(again, icp.criteria, ctx.client, second=False,
+                                                          exclude=[c["name"] for c in candidates])
+        more = [c for c in more if domain_of(normalize_url(c.get("official_website") or "")) not in tried]
+        found, more_log, more_usage = _confirm(ctx, again, more, more_usage,
+                                               [*_session_domains(ctx), *(c["domain"] for c in companies)])
+        ctx.policy.record(more_usage)
+        usage = add_usage(dict(usage), more_usage)
+        companies, log, sources = companies + found, log + more_log, sources + [
+            s for s in more_sources if s not in sources]
+    remember(session, "sources", sources)  # the usage is stored with the run below, which the daily cap reads
     meta = ctx.store.get_meta(f"run:{run_id}")
     meta["candidates"] += log
     meta["sources"] = (meta["sources"] + [s for s in sources if s not in meta["sources"]])[:40]
@@ -457,12 +468,34 @@ def discover_companies(ctx, args):
                      for e in log if e["result"] not in ("Verified", SPARE)],
     }
     researched = _research_queued(ctx, run_id, icp) if companies else None  # discovery and research in one call
+    steps = funnel(log)
+    steps.update(discovery_passes=2 if retried else 1, researched=len((researched or {}).get("results") or []),
+                 qualified=sum(r.get("fit") in QUALIFIED for r in (researched or {}).get("results") or []))
+    out["funnel"] = steps
+    meta = ctx.store.get_meta(f"run:{run_id}")
+    ctx.store.put_meta(f"run:{run_id}", {**meta, "funnel": meta.get("funnel", []) + [steps]})
+    ctx.calls.note("discovery", {"segment": icp.summary, **steps})
     if researched:
-        out.update(researched, next="Reply with these results.")
+        out.update(researched, next="Reply with these results." if len(companies) >= MIN_VERIFIED else (
+            f"Only {len(companies)} checked out{' after two searches' if retried else ''}. Report them, and say "
+            "why the others were rejected (see rejected); never add companies that weren't confirmed."))
     else:
         out["next"] = ("Nothing checked out: try a different search_query once, or tell the user." if not companies
                        else "No budget left to research them this message: say so, and offer to continue.")
     return out
+
+
+MIN_VERIFIED = 3  # fewer confirmed than this: discover_companies searches again, if the turn allows
+QUALIFIED = ("High", "Medium")
+
+
+def _confirm(ctx, plan, candidates, usage, skip):
+    """Check candidates' websites (confirm_candidates), adding the checks' cost to usage."""
+    ctx.emit(f"Checking {len(candidates)} candidate websites")
+    companies, log, check_usage = confirm_candidates(
+        candidates, plan, ctx.client, ctx.fetcher_factory, ctx.url_check, skip_domains=skip,
+        on_result=lambda e: e["result"] == "Verified" and ctx.emit(f"Confirmed {_short(e['website'])}"))
+    return companies, log, add_usage(dict(usage), check_usage)
 
 
 # ---------------------------------------------------------------------------

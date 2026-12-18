@@ -7,10 +7,12 @@ import { parseCsv, parseUrls } from "@/lib/input";
 import { localReply, quickIntent } from "@/lib/intent";
 import { cn } from "@/lib/utils";
 import { CompanyPanel } from "./company-panel";
+import { TableScroller } from "./data-table";
 import { Button, CompanyLogo, ErrorNote, btn, failureReason, field, sampleLabel } from "./parts";
 import { ContactPanel } from "./people";
 import { FindContacts, PeoplePane } from "./people-pane";
 import { ProspectTable } from "./prospect-grid";
+import { RichText } from "./rich-text";
 
 type Companies = { kind: "sample" | "urls" | "discover"; urls: string[]; label: string };
 type FitFilter = "All" | "High" | "Medium" | "Low" | "Needs review";
@@ -583,7 +585,7 @@ export function ResearchApp() {
               ) : (
                 <div key={`intro-${i}`} className="mt-3">
                   {m.steps && m.steps.length > 0 && <Steps lines={m.steps} />}
-                  {m.text && <p className={cn("whitespace-pre-line text-app-ink", m.steps?.length && "mt-1.5")}>{m.text}</p>}
+                  {m.text && <RichText text={m.text} className={cn("text-app-ink", m.steps?.length && "mt-1.5")} />}
                   {m.usage && <TurnReceipt usage={m.usage} />}
                 </div>
               ),
@@ -649,7 +651,7 @@ export function ResearchApp() {
                 <UserLine key={i} text={m.text} failed={m.failed} onRetry={() => resend(i)} />
               ) : (
                 <div key={i} className="mt-3">
-                  <p className="whitespace-pre-wrap text-app-ink">{m.text}</p>
+                  <RichText text={m.text} className="text-app-ink" />
                   <Receipts actions={m.actions} run={run} onView={() => setTab("prospects")} />
                 </div>
               ),
@@ -949,7 +951,7 @@ function SegmentTabs({ segments, active, disabled, onSelect }: {
   segments: (Target & { run_id: string | null })[]; active: number; disabled: boolean; onSelect: (index: number) => void;
 }) {
   return (
-    <div role="tablist" aria-label="Customer segments" className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-app-line px-4 py-2">
+    <div role="tablist" aria-label="Customer segments" className="flex shrink-0 flex-wrap gap-1.5 border-b border-app-line px-4 py-2">
       {segments.map((g, i) => (
         <button
           key={g.segment}
@@ -959,7 +961,7 @@ function SegmentTabs({ segments, active, disabled, onSelect }: {
           disabled={disabled}
           onClick={() => onSelect(i)}
           className={cn(
-            "flex min-w-0 max-w-[16rem] shrink-0 flex-col items-start rounded-md border px-2.5 py-1 text-left disabled:opacity-60",
+            "flex min-w-0 max-w-full flex-col items-start rounded-md border px-2.5 py-1 text-left disabled:opacity-60 sm:max-w-[16rem]",
             i === active ? "border-app-ink bg-app-ink/5" : "border-app-line hover:border-app-ink3",
           )}
         >
@@ -1420,7 +1422,7 @@ function Prospects(props: {
         </a>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      <TableScroller label="Prospects table">
         <ProspectTable
           companies={visible}
           criteria={run.icp.criteria}
@@ -1469,7 +1471,7 @@ function Prospects(props: {
             </ul>
           </div>
         )}
-      </div>
+      </TableScroller>
     </>
   );
 }

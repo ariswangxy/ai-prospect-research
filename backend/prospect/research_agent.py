@@ -25,11 +25,13 @@ from openai import OpenAI
 
 from prospect import config, seller_cache
 from prospect.discovery import usage_of
-from prospect.policy import EMAIL, ground_emails
+from prospect.policy import EMAIL, ground_emails, ground_links
 from prospect.research import run_view
+from prospect.safety import domain_of, normalize_url
 from prospect.state import add_message, remember
 from prospect.telemetry import Traced
 from prospect.toolkit import CONCURRENT, concurrency_key, dumps, run_tool, specs
+from prospect.website import mentioned_domains
 
 TURN_LOGS = 5  # breakdowns of the last turns kept with the session (internal, never sent to the browser)
 # One JSON line per turn on stderr (the host's logs): which models and tools a turn used, at what cost.
@@ -108,13 +110,16 @@ Grounding:
   (those prove the use case; look for more organisations like them). Add a location criterion only if the
   user gave a place.
 
-The reply, plain text, under 160 words, no markdown tables or headings:
+The reply, under 160 words: plain sentences and short "- " lists, **bold** sparingly, links as
+[name](https://address) only to addresses the tools returned; no tables or headings:
 - One line on the seller and its source, if there is one.
 - Whom you targeted and why (marked as inference), and your assumptions. With several segments, name
   each with the offering it would buy, say which was searched, and offer the others: the user can ask
   for them, and switch between their tables above the results.
 - What was found: for each researched organisation, name, fit and score, and one piece of evidence.
-  Say how many were found if fewer than asked, and why.
+  Say how many were found if fewer than asked, and why (the rejected reasons: competitors excluded,
+  websites that didn't load or didn't name the organisation). Never fill the list with organisations the
+  tools didn't confirm.
 - One short suggestion of what to refine next, and the buyer roles worth contacting (the user can ask
   you to find them, or tick companies and use Find contacts).
 After find_contacts, report instead: how many people at which companies, how many emails are published or
@@ -292,6 +297,7 @@ def run_turn(session, message, ctx, client=None, model=None):
                     drop_page_texts(inputs)
                 ctx.checkpoint()
     reply = ground_emails(_CONTROL.sub("", reply).strip(), known_emails(session, ctx.store))
+    reply = ground_links(reply, known_sites(session, ctx.store))
     reply = reply or "I couldn't finish that. Try again, or rephrase it."
     add_message(session, "assistant", reply)
     keep_breakdown(session, ctx)
@@ -400,8 +406,26 @@ def keep_breakdown(session, ctx):
     summary = ctx.calls.summary()
     session["turn_logs"] = (session.get("turn_logs") or [])[-(TURN_LOGS - 1):] + [summary]
     turn_log.info("agent turn %s", json.dumps({k: summary[k] for k in (
-        "calls", "cost_usd", "seconds", "agent_model_seconds", "tool_seconds", "by_stage", "by_model", "tools")}))
+        "calls", "cost_usd", "seconds", "agent_model_seconds", "tool_seconds", "by_stage", "by_model", "tools",
+        "discovery") if k in summary}))
 
+
+
+def known_sites(session, store):
+    """Sites a reply may link to: those the tools read, searched or returned this conversation,
+    and any the user wrote."""
+    urls = list(session.get("sources") or []) + list(session.get("pages_read") or [])
+    urls += [part for link in session.get("owner_links") or [] for part in link.split("<")]  # "acme.ai<acme.com"
+    seller = session.get("seller") or {}
+    urls += [seller.get("website") or ""] + [f.get("source_url") or "" for f in seller.get("facts") or []]
+    for run_id in session.get("runs") or []:
+        run = store.get_run(run_id)
+        view = run_view(run, store) if run else None
+        for c in (view or {}).get("companies", []):
+            urls += [c["domain"]] + [b.get("source_url") or "" for b in c.get("breakdown") or []]
+        urls += [e.get("found_on") or "" for e in ((view or {}).get("discovery") or {}).get("candidates") or []]
+    sites = {domain_of(normalize_url(u)) for u in urls if u}
+    return sites | mentioned_domains([m["text"] for m in session["messages"] if m["role"] == "user"])
 
 
 def known_emails(session, store):
