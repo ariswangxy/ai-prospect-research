@@ -74,7 +74,12 @@ How to work (adapt it to the request; skip what's already known from the briefin
    website states plainly (a product feature, a service, a customer type, a technology, a place), never
    vague qualities like innovation, growth or partnerships, and never the segment itself restated ("phone
    maker" for phone makers ranks nothing): what sets the best of that kind apart. Every criterion must be
-   one that a single organisation of that kind could meet together with the others.
+   one that a single organisation of that kind could meet together with the others. None weighs over 40.
+   Mark 1-2 criteria required: those an organisation can't be a buyer without (a look-alike that fails one
+   scores Low; one its website doesn't state plainly is left for review). The rest are signals. Give each
+   a basis: "need" when it shows the organisation has the problem the offering solves (volume, pain,
+   demand), "fit" when it shows it can buy and use it (its kind, size, technology). At least one need:
+   criteria that only describe the kind make every company found score the same.
    Keep every requirement the user stated (a need, a place, a size). Name the buyer_roles: who at such an
    organisation decides on or champions the purchase.
 3. discover_companies with a search_query aimed at those buying signals: it finds, confirms and researches

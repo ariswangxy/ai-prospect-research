@@ -10,6 +10,9 @@ export interface Criterion {
   label: string;
   description: string;
   weight: number;
+  /** A gate: kept as is when the user edits the criteria. Absent in older research. */
+  required?: boolean;
+  basis?: "need" | "fit" | null;
 }
 
 export interface ICP {
@@ -28,6 +31,14 @@ export interface BreakdownItem {
   quote: string | null;
   source_url: string | null;
   note: string | null;
+  /** Required criteria gate the fit: rejected means Low, not confirmed directly means Needs review. Absent in older research. */
+  required?: boolean;
+  /** Customer need (has the problem) or product fit (can buy and use it). */
+  basis?: "need" | "fit" | null;
+  /** For confirmed: direct (stated) or indirect (implied: half points, none if required). */
+  strength?: "direct" | "indirect" | null;
+  /** Why it earned its points, in words. */
+  reason?: string;
 }
 
 export interface Profile {

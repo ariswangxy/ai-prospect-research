@@ -31,6 +31,8 @@ class CriterionAnswer(BaseModel):
     criterion_id: str
     status: Literal["confirmed", "rejected", "unknown"]
     evidence: Optional[Evidence] = Field(description="Required for confirmed/rejected, null for unknown")
+    strength: Optional[Literal["direct", "indirect"]] = Field(
+        default=None, description="For confirmed: direct if the quote states it, indirect if it only implies it")
 
 
 class CompanyResearch(BaseModel):
@@ -58,6 +60,11 @@ Rules:
   - "unknown": the text doesn't say. Prefer unknown over guessing.
 - Confirmed and rejected answers MUST include a short quote (under 25 words) copied
   word-for-word from the text, and the URL of the page it came from.
+- For confirmed, give the strength of the quote:
+  - "direct": it states the criterion about this company in plain words ("We have 12 branches").
+  - "indirect": it only implies it: a related fact, a plural without a count, a hint
+    ("visit any of our locations" for "three or more locations"). When unsure, indirect.
+  Null for rejected and unknown.
 """
 
 
@@ -109,10 +116,11 @@ def verify_research(research, pages, icp):
     answers = {}
     for criterion in icp.criteria:
         a = by_id.get(criterion.id)
-        entry = {"status": "unknown", "quote": None, "source_url": None, "note": None}
+        entry = {"status": "unknown", "quote": None, "source_url": None, "note": None, "strength": None}
         if a and a.status != "unknown":
             if quote_is_supported(a.evidence, pages):
-                entry.update(status=a.status, quote=a.evidence.quote, source_url=a.evidence.source_url)
+                entry.update(status=a.status, quote=a.evidence.quote, source_url=a.evidence.source_url,
+                             strength=(a.strength or "direct") if a.status == "confirmed" else None)
             else:
                 entry["note"] = "AI answer discarded: its quote wasn't found on the cited page"
         answers[criterion.id] = entry

@@ -318,8 +318,9 @@ def test_evidence_collection_finds_more_without_changing_scoring(monkeypatch):
     assert after["est_cost_usd"] <= before["est_cost_usd"] * 1.5  # a few follow-ups, not a second pass each
     rows = {r["domain"]: r for r in result["after"]["rows"]}
     assert rows["artly.ai"]["fit"] == "High" and rows["harborcrown.example"]["fit"] == "High"
-    # What evidence alone can't fix is left for the scoring work: a rejected must-have still
-    # scores Medium today, and a hard-to-find page stays "Needs review" rather than a guess.
+    # What evidence alone can't fix: without required criteria a rejected must-have scores
+    # Medium, and a hard-to-find page stays "Needs review" rather than a guess. With them
+    # (evals/scoring_eval.py, tests/test_qualification_scoring.py) Forgebots is Low.
     assert rows["forgebots.example"]["fit"] == "Medium" and rows["bayview.example"]["fit"] == "Needs review"
 
 

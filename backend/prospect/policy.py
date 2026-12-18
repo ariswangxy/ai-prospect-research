@@ -310,7 +310,7 @@ class Policy:
         if len([d for d in args.get("other_segments") or [] if isinstance(d, dict)]) > 2:
             return "At most 3 segments: the first and 2 others."
         if not args.get("criteria"):
-            return "Give 2 to 6 criteria."
+            return "Give 3 to 5 criteria."
         return None
 
     def _check_query_results(self, args):

@@ -21,9 +21,12 @@ from prospect.toolkit import ToolContext, specs
 from tests.helpers import PAGES, fake_scrape
 from tests.test_discovery import RoutingClient, cand, fetchers
 
-CRITERIA = [{"label": "Financial advisory firm", "description": "Gives financial advice", "weight": 40},
-            {"label": "Independent firm", "description": "Independently owned", "weight": 30},
-            {"label": "Serves HNW individuals and families", "description": "Wealthy clients", "weight": 30}]
+CRITERIA = [{"label": "Financial advisory firm", "description": "Gives financial advice", "weight": 40,
+             "required": True, "basis": "fit"},
+            {"label": "Independent firm", "description": "Independently owned", "weight": 30,
+             "required": False, "basis": "fit"},
+            {"label": "Serves HNW individuals and families", "description": "Wealthy clients", "weight": 30,
+             "required": False, "basis": "need"}]
 TARGET = {"seller": None, "segment": "wealth managers for affluent families", "location": None, "exclude": None,
           "why": "they need planning software", "criteria": CRITERIA, "assumptions": ["Location anywhere"]}
 
