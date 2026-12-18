@@ -72,6 +72,7 @@ Browser ──> Vercel ──/api/*──> backend service (FastAPI, api:app) �
 | `VISITOR_SALT` | no | A random string for hashing visitor addresses (defaults to one derived from the key) |
 | `OPENAI_MODEL`, `MAX_DISCOVERED_COMPANIES`, `MAX_RUN_SECONDS` | no | Defaults: `gpt-4.1-mini`, 10 (companies per segment search), 295 |
 | `AGENT_MAX_RESEARCHED` | no | Companies researched per message, across segments (default 10). Research stops earlier if the $0.20 message budget runs out |
+| `FOLLOW_UP_PAGES`, `RESERVE_PER_FOLLOW_UP_USD` | no | Follow-up research for "Needs review" companies: pages read at most (default 2) and the budget held for it (default $0.003). A follow-up runs only when the message's budget covers it after the companies still to find and research |
 | `AGENT_MODEL` | no | The research agent's model (orchestration, seller research, segments and criteria, replies). Defaults to `OPENAI_MODEL`. Must have a price in `MODEL_PRICES` (gpt-6.2-sol, gpt-4.1, gpt-4.1-mini) or `MODEL_PRICES_JSON`, or live research stays off |
 | `AGENT_REASONING_EFFORT` | no | Reasoning effort sent to a reasoning agent model (gpt-5 and later; never to gpt-4 models). Default `low`, which keeps billed reasoning tokens down for tool orchestration. Empty sends none (the model's default) |
 | `SELLER_CACHE_DAYS` | no | Days a verified seller profile is reused by later sessions that name the same company or website (default 7; 0 turns it off). Only the company, website and facts verified on its own site are stored, never the summary, inferred opportunities or anything the user wrote. "Refresh the seller profile" researches it again |
@@ -123,8 +124,9 @@ Postgres too, set `TEST_DATABASE_URL`.
 | Tool | What it does | Where |
 |---|---|---|
 | `generate_icp` | Plain English → 4–6 weighted criteria (Python normalizes weights to 100) | `prospect/icp.py` |
-| `scrape_company` | Homepage + best About / Services / Team pages; robots.txt, rate limits, public-only URLs | `prospect/scraper.py` |
+| `scrape_company` | Homepage + 3 pages chosen for the criteria (product, pricing, docs, customers... matching the criteria's words, including the owner's docs subdomain), cached page by page; robots.txt, rate limits, public-only URLs | `prospect/scraper.py`, `prospect/evidence.py` |
 | `enrich_company` | One structured-output call per company: profile + confirmed / rejected / unknown per criterion, each with a quote and URL | `prospect/enrichment.py` |
+| follow-up | A "Needs review" company in the agent's research gets up to 2 more pages chosen for its unknown criteria and one small call on those only; it can only fill unknowns, never change an answer. Skipped when the message's budget or time can't spare it | `prospect/research.py`, `prospect/policy.py` |
 | `score_company` | Points = weights of confirmed criteria; tiers High ≥ 80, Medium ≥ 50 | `prospect/scoring.py` |
 | `filter_prospects` | Filter / sort stored results (score, fit, criterion, phrase on the website, headcount) | `prospect/tools.py` |
 | `explain_score` | The evidence behind one company's score | `prospect/tools.py` |
@@ -283,6 +285,7 @@ backend/
   prospect/
     icp.py                criteria model, default ICP, generate_icp
     scraper.py            polite scraping + link discovery
+    evidence.py           which pages research reads (chosen for the criteria) + page-level cache
     safety.py             public-URL checks (SSRF protection)
     enrichment.py         structured extraction + quote verification
     scoring.py            deterministic scoring + explanations

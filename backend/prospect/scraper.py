@@ -34,6 +34,8 @@ class ScrapeResult:
     favicon: str = None
     links: list = field(default_factory=list)  # other pages on the site (for reading on demand)
     hosts: list = field(default_factory=list)  # other websites its pages link to
+    link_texts: list = field(default_factory=list)  # [url, link text]: the homepage's links, for choosing pages
+    page_hosts: list = field(default_factory=list)  # the websites each page links to, page by page
 
     @property
     def ok(self):
@@ -105,6 +107,29 @@ def site_links(html, base_url, limit=40):
                 and url not in seen and not _BORING.search(urlparse(url).path.lower())):
             seen.add(url)
             links.append(url)
+    return links[:limit]
+
+
+# Subdomains of the site's owner where products are documented: their pages can be read too.
+EVIDENCE_SUBDOMAINS = ("docs", "developers", "developer", "dev", "api", "platform", "help")
+
+
+def page_links(html, base_url, limit=80):
+    """[url, link text] for the homepage's links worth reading: same site, or the owner's docs or
+    developer subdomain (docs.acme.com for acme.com); no legal, login or file links."""
+    from prospect.website import same_owner  # website imports this module
+
+    soup = BeautifulSoup(html, "html.parser")
+    base_host = (urlparse(base_url).hostname or "").lower().removeprefix("www.")
+    seen, links = {base_url.rstrip("/")}, []
+    for a in soup.find_all("a", href=True):
+        url = urljoin(base_url + "/", a["href"]).split("#")[0].split("?")[0].rstrip("/")
+        host = (urlparse(url).hostname or "").lower().removeprefix("www.")
+        own = same_site(url, base_url) or (host.split(".")[0] in EVIDENCE_SUBDOMAINS and same_owner(host, base_host))
+        if (url.startswith("http") and own and url not in seen
+                and not _BORING.search(urlparse(url).path.lower())):
+            seen.add(url)
+            links.append([url, " ".join(a.get_text(" ", strip=True).split())[:80]])
     return links[:limit]
 
 
@@ -213,8 +238,11 @@ class PoliteFetcher:
 # Main entry point
 # ---------------------------------------------------------------------------
 
-def scrape_company(url, session=None, url_check=check_public_url):
-    """Scrape a company's homepage plus up to 3 relevant internal pages."""
+def scrape_company(url, session=None, url_check=check_public_url, pick=None):
+    """Scrape a company's homepage plus up to 3 relevant internal pages.
+
+    pick([url, link text] list) -> [(kind, url)] chooses those pages (evidence.pick_pages chooses
+    them for a segment's criteria); without it, the about, services and team pages."""
     url = normalize_url(url)
     result = ScrapeResult(input_url=url)
     if not url:
@@ -246,14 +274,32 @@ def scrape_company(url, session=None, url_check=check_public_url):
     result.pages.append(Page(final_url, "homepage", page_title(html), clean_text(html)))
     result.links = site_links(html, final_url)
     result.hosts = linked_hosts(html, final_url)
+    result.link_texts = page_links(html, final_url)
+    result.page_hosts = [list(result.hosts)]
 
-    # 2. Discover and fetch about / services / team pages.
-    links = find_relevant_links(html, final_url)
-    for kind, link in list(links.items())[: config.MAX_PAGES - 1]:
+    # 2. Fetch the chosen pages: by default about / services / team.
+    chosen = (pick(result.link_texts) if pick else list(find_relevant_links(html, final_url).items()))
+    fetchers = {_origin(final_url): fetcher}
+    for kind, link in chosen:
+        if len(result.pages) >= config.MAX_PAGES:
+            break  # the pick may list spares, for pages that fail or repeat one already read
         try:
-            sub_html, sub_url = fetcher.get(link)
-            result.pages.append(Page(sub_url, kind, page_title(sub_html), clean_text(sub_html)))
-            result.hosts += [h for h in linked_hosts(sub_html, sub_url) if h not in result.hosts]
+            origin = _origin(link)
+            if origin not in fetchers:  # the owner's docs subdomain: its own robots.txt and delay
+                fetchers[origin] = PoliteFetcher(origin, session=session, url_check=url_check)
+            sub_html, sub_url = fetchers[origin].get(link)
+            text = clean_text(sub_html)
+            if not text.strip() or sub_url.rstrip("/") in {p.url.rstrip("/") for p in result.pages}:
+                continue  # empty, or two links redirecting to one page
+            result.pages.append(Page(sub_url, kind, page_title(sub_html), text))
+            hosts = linked_hosts(sub_html, sub_url)
+            result.page_hosts.append(hosts)
+            result.hosts += [h for h in hosts if h not in result.hosts]
         except Exception:
             continue  # one broken subpage should not sink the whole company
     return result
+
+
+def _origin(url):
+    parsed = urlparse(url)
+    return f"{parsed.scheme}://{parsed.netloc}"

@@ -2,7 +2,7 @@
 
 How the single research agent gets from "a list of look-alike companies" to "prospects worth contacting, and why". Each phase keeps the architecture as it is: one agent, the seven tools (`read_website`, `save_seller`, `set_target`, `discover_companies`, `research_companies`, `find_contacts`, `query_results`), the policy layer, the budget limits and the current UI. Each phase changes instructions, schemas and code only where it must.
 
-**Status:** Phase 0 done · Phase 1 done (offline, review findings fixed; live check pending) · Phase 2 done (offline) · Performance pass done (offline; live measurement pending) · Phases 3–6 not started
+**Status:** Phase 0 done · Phase 1 done (offline, review findings fixed; live check pending) · Phase 2 done (offline) · Performance pass done (offline; live measurement pending) · Discovery yield done · Evidence collection done (offline) · Qualification scoring next · Phases 3–6 not started
 
 | Phase | Goal | Status |
 |---|---|---|
@@ -10,6 +10,9 @@ How the single research agent gets from "a list of look-alike companies" to "pro
 | 1 | Comprehensive seller research | ✅ Implemented and tested offline, review findings fixed; live check pending |
 | 2 | Distinct customer segments (multiple ICPs) | ✅ Implemented and tested offline |
 | 2b | Performance: under 60 s and $0.10 per standard research request | ✅ Implemented and tested offline; live measurement pending |
+| 2c, 2d | Discovery yield; ten companies per segment | ✅ Implemented and tested offline |
+| 2e | Evidence collection: pages chosen for the criteria, page cache, targeted follow-up (qualification PR 1) | ✅ Implemented and tested offline |
+| 2f | Qualification quality: required vs. signal, need vs. fit, evidence strength, scoring and explanations (qualification PR 2) | ⏳ Next |
 | 3 | Fit vs. intent scoring, with evidence-backed signals | ⏳ Not started |
 | 4 | Commercial relevance: exclude existing customers, partners and unreachable giants | ⏳ Not started |
 | 5 | Diagnosis-driven refinement within budget | ⏳ Not started |
@@ -311,6 +314,85 @@ A test of the verification step against 16 real AI-startup sites passed 14; the 
 ### Known limitations
 - **Not measured live.** Whether 10 arrive depends on the live search and on how many sites can be read (bot walls). This needs a paid run.
 - **The legacy non-agent "find companies" flow** also uses `MAX_DISCOVERED_COMPANIES`, so it now looks for up to 10 too. It has no per-message budget, only the daily cap; at about $0.003 per company plus the search, a run stays around $0.05–0.08.
+
+---
+
+## Phase 2e: Evidence collection (qualification PR 1) ✅ Implemented (offline)
+
+**Goal:** read the pages where each criterion's evidence is, and take a second look when the evidence isn't enough, without changing scoring, discovery, the hybrid models or the spending limits. Scoring changes (required vs. signal criteria, need vs. fit, evidence strength) are PR 2.
+
+**Audit finding it fixes:** research read the homepage plus "about", "services" and "team" pages found by fixed keywords written for advisory firms. Artly AI's homepage matched none of them, so only the homepage was read. "Meet" matched casinos' Meetings pages, and "team" matched careers pages. Pricing, docs and customer pages were never chosen.
+
+### Implementation
+- **Pages chosen for the criteria (`prospect/evidence.py`, no AI):**
+  - Each homepage link is scored by the words of the criteria it matches (weighted by the criterion's weight) plus general evidence cues: product, pricing, docs, customers, integrations, use cases, about.
+  - Careers, contact, legal and old posts come last.
+  - Pages are picked one at a time, preferring criteria and sections not yet covered.
+  - The owner's docs or developer subdomain counts too (`docs.acme.com`), read with its own robots.txt.
+  - Two spare links stand in for pages that fail or redirect to one already read.
+  - The agent's `read_website` keeps the old choice.
+- **Page-level cache:**
+  - Every page read is stored on its own, in the shape `read_website` already uses for a single page, and the site record keeps the homepage's links.
+  - A second segment, a follow-up or the agent reuses those pages, and only new pages are fetched.
+  - The agent's quote checks see research's pages too. Retry still re-reads everything.
+- **Targeted follow-up:**
+  - Only for a company that would be "Needs review", and only if an unread page matches one of its unknown criteria.
+  - Up to `FOLLOW_UP_PAGES` (2) pages chosen for those criteria, then one small `gpt-4.1-mini` call covering only those criteria and pages (`FollowUpResearch`, logged as stage `follow_up`).
+  - It can only turn unknown into confirmed or rejected, with a quote verified on those pages. Earlier answers are never changed.
+  - The company records what was done (`follow_up`: pages, criteria, resolved, or why it was skipped).
+- **Budget (`Policy.take_follow_up`):**
+  - A follow-up holds `RESERVE_PER_FOLLOW_UP_USD` ($0.003) until the batch's real cost is recorded, like research.
+  - It runs only when the turn can spare that after a search under way (its discovery reserve) and the companies found but not yet researched.
+  - It also needs 30 s left and the daily cap not reached.
+  - Otherwise the company stays "Needs review". The legacy pipeline and Retry don't follow up.
+
+### Measured offline (`backend/evals/qualification_eval.py`)
+- **Fixtures** (`evals/qualification_fixtures.py`): 11 prospects in 3 segments.
+  - StepFun → AI agent startups.
+  - StepFun → robotics companies, with Artly AI as a prospect: verbatim excerpts of its public pages, read 2026-12-18.
+  - Artly AI selling Bartender Bot → casino resorts.
+  - Fictional prospects use `.example` domains.
+- **Method:** the real pipeline runs, with only the model replaced by an extractor that answers when a page containing the evidence sentence was read.
+
+| Metric | Before | After |
+|---|---|---|
+| Evidence coverage (mean) | 19% | 75% |
+| Distinct scores | 5 | 6 |
+| Companies sharing a score in their segment | 82% | 0% |
+| Needs review | 100% | 27% |
+| Agreement with expected tier | 0% | 64% |
+| Pages read per company | 2.3 | 4.3 |
+| AI calls (11 companies) | 11 | 13 |
+| Estimated extraction cost | $0.0059 | $0.0068 |
+
+- **Fixed by better evidence:**
+  - Artly AI as a robotics prospect: Needs review → High. Robot School, Research and Applications are now read.
+  - Harbor Crown: Needs review → High, with a follow-up reading its Shows and mobile ordering pages.
+  - Quill: Needs review → High, with a follow-up reading its Enterprise usage page.
+- **Not fixed (left for PR 2 scoring):**
+  - Forgebots stays Medium, though it clearly rejects natural-language control (the must-have).
+  - Pine Hollow and Brightdesk stay "Needs review", though their missing evidence would only matter if a must-have were met.
+- **Not fixed (a limit of evidence collection):** Bayview's evidence sits behind links whose words say nothing ("Experiences", "The Stage"), so it stays "Needs review" rather than a guess.
+- **Real sites (free page reads, no AI), with the agent-startup criteria:** research now reads Lindy's docs and pricing instead of `/product/meetings`, Vapi's docs and pricing instead of only `/customers`, Relevance AI's customers, docs and pricing instead of `/careers`, and Artly's Robot School, Research and Applications instead of nothing.
+
+### Tests
+`tests/test_evidence.py`:
+- pages chosen for the criteria;
+- spread across criteria and sections;
+- the docs subdomain with its own robots.txt;
+- the default choice unchanged;
+- spares for broken pages;
+- pages shared between segments;
+- Retry re-reads;
+- follow-up only for "Needs review", never overturning an answer, quotes checked, skipped without budget or a matching page, and switchable off;
+- `take_follow_up` keeps the shares of a search under way and of companies waiting, plus time and the daily cap;
+- the agent's research holds and releases follow-up budget;
+- the before/after regression on the fixtures.
+
+### Known limitations
+- **The fixtures were written alongside the page picker.** They show the mechanism works and guard against regressions; they don't prove the gain on real sites. A paid live run (with approval) would measure that.
+- **Link words only:** evidence behind vague links ("Experiences") isn't found. A follow-up needs a link that matches a missing criterion.
+- **Reading more pages costs a little more per company** (up to 4 pages of 6,000 characters, as before, but now more often all 4): about $0.003–0.004 instead of about $0.002–0.003, still within the $0.006 worst case held per company.
 
 ---
 

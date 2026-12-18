@@ -129,6 +129,7 @@ class Policy:
         self.no_search = False  # set by begin(): this visitor can't start research this turn
         self.lock = threading.RLock()
         self.held = 0.0  # worst-case cost of research under way, not yet recorded (hold/release)
+        self.searching = 0  # discovery searches under way (their cost isn't recorded until they end)
         self._refund = lambda: None
 
     # --- charging -------------------------------------------------------------
@@ -408,6 +409,21 @@ class Policy:
 
     def research_room(self):
         return max(0, config.AGENT_MAX_RESEARCHED - self.counts["researched"])
+
+    @_locked
+    def take_follow_up(self, waiting=0):
+        """Hold one follow-up's worst-case cost, atomically, if the turn can spare it: finding and
+        researching companies come first, so what a search under way and the `waiting` companies
+        (found, not yet researched) may cost stays out of reach. Also needs time and the daily cap.
+        True if held: release it with the research (see release)."""
+        keep = (config.RESERVE_PER_RESEARCHED_USD * min(waiting, self.research_room())
+                + (config.RESERVE_PER_DISCOVERY_CALL_USD if self.searching else 0))
+        if (self.room_usd() - keep < config.RESERVE_PER_FOLLOW_UP_USD
+                or self.time_left() < config.FOLLOW_UP_SECONDS or self.spent() >= config.MAX_DAILY_SPEND_USD):
+            return False
+        self.held += config.RESERVE_PER_FOLLOW_UP_USD
+        self.counts["follow_ups"] = self.counts.get("follow_ups", 0) + 1
+        return True
 
     # --- accounting ---------------------------------------------------------------
     @_locked

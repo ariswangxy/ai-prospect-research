@@ -1,6 +1,7 @@
 """The research pipeline, orchestrated in plain Python.
 
-For each company:  cache check -> scrape_company -> enrich_company -> (score on read)
+For each company:  cache check -> evidence.collect (homepage + pages chosen for the criteria)
+-> enrich_company -> [follow-up for a "Needs review" company] -> (score on read)
 
 The LLM is only called inside enrich_company. Everything else is
 deterministic code, so progress shown to the user is real progress: each
@@ -17,10 +18,12 @@ from openai import OpenAI
 
 from prospect import config
 from prospect.enrichment import enrich_company
+from prospect.enrichment import follow_up as follow_up_answers
+from prospect.evidence import SPARES, Fetchers, collect, fetch_pages, follow_up_links, remember
 from prospect.icp import ICP, criteria_hash
 from prospect.safety import UnsafeURLError, check_public_url, domain_of, normalize_url
 from prospect.scoring import score_company
-from prospect.scraper import Page, scrape_company
+from prospect.scraper import PoliteFetcher, scrape_company
 
 DEMO_FILE = config.BACKEND_DIR / "data" / "demo_research.json"
 DEMO_PAGES_FILE = config.BACKEND_DIR / "data" / "demo_pages_snapshot.json"
@@ -58,10 +61,11 @@ def prepare_companies(urls, url_check=check_public_url):
 
 
 class Researcher:
-    def __init__(self, store, client_factory=OpenAI, scrape=scrape_company):
+    def __init__(self, store, client_factory=OpenAI, scrape=scrape_company, fetcher_factory=PoliteFetcher):
         self.store = store
         self.client_factory = client_factory
         self.scrape = scrape
+        self.fetcher_factory = fetcher_factory  # for pages a cached site still needs, and follow-ups
 
     # --- live runs --------------------------------------------------------
     def create(self, prompt, icp, companies):
@@ -107,7 +111,10 @@ class Researcher:
         else:
             work()
 
-    def _research_one(self, run_id, company, icp, client, fresh=False):
+    def _research_one(self, run_id, company, icp, client, fresh=False, follow_up=None):
+        """Read the pages the criteria call for, extract and check the answers, and, when the
+        company would be "Needs review" and follow_up() grants the budget, take a second look
+        at its unknown criteria (see _follow_up). follow_up: None for no follow-up."""
         domain, update = company["domain"], lambda **f: self.store.update_company(run_id, company["domain"], **f)
         key = criteria_hash(icp)
         try:
@@ -117,29 +124,50 @@ class Researcher:
                 return
 
             update(status="scraping")
-            scraped = None if fresh else self.store.get_scrape(domain)
-            if scraped is None:
-                result = self.scrape(company["url"])
-                if not result.ok:
-                    update(status="failed", error=result.error)
-                    return
-                scraped = {"favicon": result.favicon,
-                           "pages": [{"url": p.url, "kind": p.kind, "title": p.title, "text": p.text} for p in result.pages]}
-                self.store.put_scrape(domain, scraped)
-            pages = [Page(**p) for p in scraped["pages"]]
+            fetchers = Fetchers(self.fetcher_factory)
+            site, pages = collect(company["url"], icp.criteria, self.store, self.scrape, fetchers, fresh=fresh)
+            if site is None:
+                update(status="failed", error=pages)
+                return
 
-            update(status="extracting", favicon=scraped["favicon"], pages=[{"kind": p.kind, "url": p.url} for p in pages])
+            update(status="extracting", favicon=site["favicon"], pages=_sources(pages))
             if client is None:
                 raise RuntimeError("live research isn't set up")
             profile, answers, usage = enrich_company(pages, icp, client=client)
             self.store.add_usage(run_id, usage)
-            research = {"name": profile.get("company_name") or domain, "favicon": scraped["favicon"],
-                        "profile": profile, "answers": answers, "pages": [{"kind": p.kind, "url": p.url} for p in pages]}
+            looked = None
+            if follow_up is not None:
+                answers, pages, looked = self._follow_up(run_id, domain, site, pages, answers, icp, client,
+                                                         follow_up, fetchers)
+            research = {"name": profile.get("company_name") or domain, "favicon": site["favicon"],
+                        "profile": profile, "answers": answers, "pages": _sources(pages), "follow_up": looked}
             self.store.put_research(domain, key, research)
             update(**research, status="done")
         except Exception as exc:
             from prospect.access import describe_error
             update(status="failed", error=f"Research failed: {describe_error(exc)}")
+
+    def _follow_up(self, run_id, domain, site, pages, answers, icp, client, allowed, fetchers):
+        """A second look for a company whose unknown criteria could change its fit: up to
+        FOLLOW_UP_PAGES unread pages chosen for those criteria, and one small call on them only.
+        Returns (answers, pages, what was done); answers already given are never changed."""
+        if (config.FOLLOW_UP_PAGES <= 0
+                or score_company({"status": "done", "answers": answers}, icp)["review_status"] != "needs_review"):
+            return answers, pages, None
+        unknown = [c for c in icp.criteria if (answers.get(c.id) or {}).get("status", "unknown") == "unknown"]
+        info = {"criteria": [c.id for c in unknown], "pages": [], "resolved": []}
+        wanted = follow_up_links(site, unknown, read=[p.url for p in pages], n=config.FOLLOW_UP_PAGES + SPARES)
+        if not wanted:
+            return answers, pages, {**info, "skipped": "No unread page on the site matches the missing criteria"}
+        if not allowed():
+            return answers, pages, {**info, "skipped": "Not enough budget or time left this turn"}
+        more, _ = fetch_pages(wanted, self.store, fetchers, limit=config.FOLLOW_UP_PAGES)
+        if not more:
+            return answers, pages, {**info, "skipped": "The pages chosen couldn't be read"}
+        answers, resolved, usage = follow_up_answers(more, icp, unknown, answers, client)
+        self.store.add_usage(run_id, usage)
+        remember(self.store, domain, site, more)
+        return answers, pages + more, {**info, "pages": [p.url for p in more], "resolved": resolved}
 
     # --- cached demo ------------------------------------------------------
     def start_demo(self, prompt, icp):
@@ -158,6 +186,10 @@ class Researcher:
                                        researched_on=demo["researched_on"])
         self.store.set_run_state(run_id, "done")
         return run_id
+
+
+def _sources(pages):
+    return [{"kind": p.kind, "url": p.url} for p in pages]
 
 
 def load_demo():

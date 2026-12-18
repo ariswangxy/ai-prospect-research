@@ -208,8 +208,8 @@ def test_contacts_are_only_researched_when_asked(tmp_path):
     from prospect.store import Store
     store = Store(tmp_path / "d.db")
     c = RoutingClient([cand("Acme Wealth", "acme.com")])
-    researcher = Researcher(store, client_factory=lambda: c, scrape=lambda url: scrape_company(
-        url, session=FakeSession(SITES), url_check=lambda u: None))
+    researcher = Researcher(store, client_factory=lambda: c, scrape=lambda url, **kw: scrape_company(
+        url, session=FakeSession(SITES), url_check=lambda u: None, **kw))
     disc = Discoverer(store, researcher, ContactResearcher(store, client_factory=lambda: c, fetcher_factory=fetchers()),
                       client_factory=lambda: c, fetcher_factory=fetchers(), url_check=lambda u: None)
     rid = disc.start("p", DEFAULT_ICP, disc.save_plan({**PLAN, "wants_contacts": False}, {}), background=False)

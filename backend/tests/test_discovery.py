@@ -86,8 +86,8 @@ def test_end_to_end_discovery_research_and_contacts(tmp_path):
     client = RoutingClient([cand("Facebook Page", "facebook.com/acme"), cand("Acme Wealth", "https://acme.com"),
                             cand("Acme Again", "acme.com"), cand("Other", "other.org")])
     researcher = Researcher(store, client_factory=lambda: client,
-                            scrape=lambda url: __import__("prospect.scraper", fromlist=["scrape_company"]).scrape_company(
-                                url, session=FakeSession(SITES), url_check=lambda u: None))
+                            scrape=lambda url, **kw: __import__("prospect.scraper", fromlist=["scrape_company"]).scrape_company(
+                                url, session=FakeSession(SITES), url_check=lambda u: None, **kw))
     contacts = ContactResearcher(store, client_factory=lambda: client, fetcher_factory=fetchers(), ai_enabled=lambda: False)
     disc = Discoverer(store, researcher, contacts, client_factory=lambda: client, fetcher_factory=fetchers(),
                       url_check=lambda u: None)

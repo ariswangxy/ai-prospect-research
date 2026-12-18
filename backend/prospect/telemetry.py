@@ -21,7 +21,7 @@ from prospect.pricing import usage_of
 # What a call was for, from the structured output it asks for.
 STAGES = {
     "_Candidates": "discovery_search", "_Kinds": "competitor_check", "_Kind": "competitor_check",
-    "CompanyResearch": "enrichment", "_AIPeople": "contact_extraction", "_WebPeople": "people_search",
+    "CompanyResearch": "enrichment", "FollowUpResearch": "follow_up", "_AIPeople": "contact_extraction", "_WebPeople": "people_search",
     "_Judgements": "persona_ranking", "_Suggestion": "persona_suggestion", "_DraftICP": "icp",
 }
 TOKEN_KEYS = ("input_tokens", "cached_tokens", "output_tokens", "reasoning_tokens", "web_searches", "cost_usd")

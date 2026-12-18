@@ -47,7 +47,7 @@ class FakeClient:
                                usage=SimpleNamespace(input_tokens=3000, output_tokens=600))
 
 
-def fake_scrape(url):
+def fake_scrape(url, **_):
     if "down" in url:
         return ScrapeResult(url, error="Website returned HTTP 403")
     return ScrapeResult(url, pages=PAGES, favicon="https://acme.com/favicon.ico")
