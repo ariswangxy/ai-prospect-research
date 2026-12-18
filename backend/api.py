@@ -324,7 +324,8 @@ def agent_chat(req: AgentChatRequest, request: Request):
         return _ndjson([{"type": "session", "session_id": session["id"]}, *_casual(text, request, session)])
     require_live(request)
     unlimited = access.has_access(request)
-    policy = Policy(store, session, allowance=None if unlimited else (lambda kind: limits.take(store, request, kind)))
+    policy = Policy(store, session, allowance=None if unlimited else (lambda kind: limits.take(store, request, kind)),
+                    search_left=None if unlimited else (lambda: limits.has_left(store, request, limits.SEARCH)))
     try:
         policy.begin()
     except LimitReached as exc:
