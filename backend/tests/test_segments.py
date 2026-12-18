@@ -20,8 +20,8 @@ from tests.test_discovery import RoutingClient, cand, fetchers
 from tests.test_seller_research import profiled
 
 
-def C(label, description, weight):  # noqa: N802
-    return {"label": label, "description": description, "weight": weight}
+def C(label, description, weight, required=False, basis="fit"):  # noqa: N802
+    return {"label": label, "description": description, "weight": weight, "required": required, "basis": basis}
 
 
 def segment(name, offering, need, criteria, roles=("CTO",)):
@@ -30,15 +30,17 @@ def segment(name, offering, need, criteria, roles=("CTO",)):
 
 
 AGENTS = segment("developer tool startups building AI agents", "Step 5", "a cheaper frontier model for agentic tasks",
-                 [C("Ships an AI agent feature", "Its product includes an AI agent", 40),
+                 [C("Ships an AI agent feature", "Its product includes an AI agent", 40, True, "need"),
                   C("Developer-facing product", "Sells to software developers", 30),
                   C("Publishes API docs", "Has public API documentation", 30)])
 DEVICES = segment("smart home device makers", "StepAudio 3 Realtime", "real-time voice control for IoT hardware",
-                  [C("Voice-controlled products", "Its devices take voice commands", 50),
-                   C("Own companion app", "Ships its own mobile app for its devices", 50)], roles=("VP Product",))
+                  [C("Voice-controlled products", "Its devices take voice commands", 40, True, "need"),
+                   C("Own companion app", "Ships its own mobile app for its devices", 30),
+                   C("Sells in China", "Sells its devices in China", 30)], roles=("VP Product",))
 CONTACT = segment("contact center software vendors", "StepAudio 3 ASR", "accurate call transcription",
-                  [C("Call transcription feature", "Transcribes customer calls", 50),
-                   C("Serves regulated industries", "Names finance, health or legal customers", 50)])
+                  [C("Call transcription feature", "Transcribes customer calls", 40, True, "need"),
+                   C("Serves regulated industries", "Names finance, health or legal customers", 30, False, "need"),
+                   C("Offers an API", "Has a public API", 30)])
 
 
 def targets(first=AGENTS, *others, **extra):
@@ -65,7 +67,7 @@ def test_a_multi_product_seller_gets_segments_that_differ_in_kind_and_offering(s
     assert [g["target"]["segment"] for g in segments] == [AGENTS["segment"], DEVICES["segment"], CONTACT["segment"]]
     assert len({g["target"]["offering"] for g in segments}) == 3          # each buys a different offering
     assert len({g["icp"]["summary"] for g in segments}) == 3              # and is a different kind
-    assert [c["label"] for c in segments[1]["icp"]["criteria"]] == ["Voice-controlled products", "Own companion app"]
+    assert [c["label"] for c in segments[1]["icp"]["criteria"]] == ["Voice-controlled products", "Own companion app", "Sells in China"]
     assert segments[1]["buyer_roles"] == ["VP Product"] and segments[1]["target"]["need"].startswith("real-time")
     # The first is the one in use: everything that works on "the target" sees it.
     assert stepfun.session["segment"] == 0 and stepfun.session["target"]["segment"] == AGENTS["segment"]
@@ -145,7 +147,7 @@ def test_each_segment_fills_its_own_results_table(stepfun):
     assert ctx.session["segment"] == 1 and ctx.session["run_id"] == second["run_id"]
     icp = ctx.store.get_run(second["run_id"])["icp"]
     icp = json.loads(icp) if isinstance(icp, str) else icp
-    assert [c["label"] for c in icp["criteria"]] == ["Voice-controlled products", "Own companion app"]
+    assert [c["label"] for c in icp["criteria"]] == ["Voice-controlled products", "Own companion app", "Sells in China"]
     assert ctx.session["runs"] == [first["run_id"], second["run_id"]]
 
 
@@ -160,7 +162,7 @@ def test_a_company_already_found_for_one_segment_is_not_found_again_for_another(
 def test_setting_the_same_segments_again_keeps_their_tables(stepfun):
     ctx = searched(stepfun)
     runs = [g["run_id"] for g in ctx.session["segments"]]
-    changed = {**DEVICES, "criteria": DEVICES["criteria"][:1] + [C("Matter support", "Supports Matter", 50)]}
+    changed = {**DEVICES, "criteria": DEVICES["criteria"][:2] + [C("Matter support", "Supports Matter", 30)]}
     toolkit.set_target(ctx, targets(AGENTS, changed, CONTACT))
     assert [g["run_id"] for g in ctx.session["segments"]] == [runs[0], None, None]  # new criteria: a new table
     assert ctx.session["segment"] == 0 and ctx.session["run_id"] == runs[0]

@@ -66,7 +66,7 @@ def one_message_researches_end_to_end(page):
     expect(rows(page)).to_have_count(3)
     expect(page.get_by_text(re.compile(r"counted as 1 search"))).to_be_visible()
     expect(page.get_by_text("Looking for advisory practices for business owners · selling for Northwind")).to_be_visible()
-    expect(page.get_by_text(re.compile(r"Independent advisory firm 60 · Serves families 40"))).to_be_visible()
+    expect(page.get_by_text(re.compile(r"Independent advisory firm 40 · Serves families 40"))).to_be_visible()
     assert "session=" in page.url
     # The steps fold into one line once the reply is in.
     expect(page.get_by_text(re.compile(r"^\d+ steps$"))).to_be_visible()
@@ -83,14 +83,14 @@ def each_customer_segment_has_its_own_table(page):
     expect(tabs.nth(1)).to_contain_text("Patient reminders · not searched")
     tabs.nth(1).click()
     expect(page.get_by_text(re.compile(r"outpatient clinics. hasn.t been searched yet"))).to_be_visible()
-    expect(page.get_by_text(re.compile(r"Criteria: Runs clinics 60 · Online booking 40"))).to_be_visible()
+    expect(page.get_by_text(re.compile(r"Criteria: Runs clinics 40 · Online booking 40"))).to_be_visible()
     expect(rows(page)).to_have_count(0)
     shot(page, "segment-2")
     page.goto(page.url)  # the segment in use is kept with the conversation
     expect(tabs.nth(1)).to_have_attribute("aria-selected", "true", timeout=10_000)
     tabs.nth(0).click()
     expect(rows(page)).to_have_count(3)
-    expect(page.get_by_text(re.compile(r"Independent advisory firm 60 · Serves families 40"))).to_be_visible()
+    expect(page.get_by_text(re.compile(r"Independent advisory firm 40 · Serves families 40"))).to_be_visible()
 
 
 @scenario
@@ -101,7 +101,7 @@ def a_reload_restores_the_conversation_and_table(page):
     expect(page.get_by_text(REPLY)).to_be_visible(timeout=10_000)
     expect(page.get_by_text("I work at Northwind. Find me potential customers.")).to_be_visible()
     expect(rows(page)).to_have_count(3)
-    expect(page.get_by_text(re.compile(r"Independent advisory firm 60"))).to_be_visible()
+    expect(page.get_by_text(re.compile(r"Independent advisory firm 40"))).to_be_visible()
 
 
 @scenario
@@ -110,10 +110,10 @@ def new_weights_rescore_without_research(page):
     before = page.locator("section[aria-label=Prospects] tbody").inner_text()
     page.get_by_role("button", name="Edit").click()
     page.get_by_label("Weight for Independent advisory firm").fill("20")
-    page.get_by_label("Weight for Serves families").fill("80")
+    page.get_by_label("Weight for Serves families").fill("60")
     expect(page.get_by_text("Same criteria, new weights: free.")).to_be_visible()
     page.get_by_role("button", name="Rescore").click()
-    expect(page.get_by_text(re.compile(r"Independent advisory firm 20 · Serves families 80"))).to_be_visible(timeout=10_000)
+    expect(page.get_by_text(re.compile(r"Independent advisory firm 20 · Serves families 60"))).to_be_visible(timeout=10_000)
     expect(rows(page)).to_have_count(3)
     page.wait_for_timeout(500)
     assert page.locator("section[aria-label=Prospects] tbody").inner_text() != before, "scores should change"
@@ -126,7 +126,7 @@ def changed_criteria_research_the_same_companies_again(page):
     page.get_by_label("Criterion").first.fill("Independent advisory practice")
     expect(page.get_by_text("Changed criteria: counts as 1 search.")).to_be_visible()
     page.get_by_role("button", name="Research 3 companies again").click()
-    expect(page.get_by_text(re.compile(r"Independent advisory practice 60"))).to_be_visible(timeout=20_000)
+    expect(page.get_by_text(re.compile(r"Independent advisory practice 40"))).to_be_visible(timeout=20_000)
     expect(rows(page)).to_have_count(3)
     expect(page.locator("section[aria-label=Prospects]")).to_contain_text("Independent advisory practice")
 
@@ -136,7 +136,7 @@ def follow_ups_build_on_the_conversation(page):
     research(page)
     research(page, "Try clinics instead.", replies=2)
     expect(page.locator("section[aria-label=Prospects]")).to_contain_text("pine-clinic.com")
-    expect(page.get_by_text(re.compile(r"Runs clinics 60"))).to_be_visible()
+    expect(page.get_by_text(re.compile(r"Runs clinics 40"))).to_be_visible()
     expect(page.get_by_text(re.compile(r"counted as 1 search"))).to_have_count(2)
     shot(page, "5-follow-up")
 

@@ -2,12 +2,19 @@
 
 Tool: generate_icp() turns a plain-English description into editable criteria.
 The model drafts them; Python enforces the rules (3-6 criteria, integer
-weights that total exactly 100, stable ids).
+weights that total exactly 100, none over 40% when there are three or more,
+stable ids).
+
+A criterion is required (an organisation can't be a buyer without it) or a signal (it
+makes one a better prospect), and its basis is the customer's need (it has the problem the
+offering solves) or the product's fit (it can buy and use the offering). Research made
+before these existed reads as all signals with no basis, and scores as it did.
 """
 
 import hashlib
 import json
 import re
+from typing import Literal, Optional
 
 from openai import OpenAI
 from pydantic import BaseModel, Field
@@ -20,6 +27,8 @@ class Criterion(BaseModel):
     label: str
     description: str = Field(description="What evidence on a company website would confirm this")
     weight: int
+    required: bool = False  # a gate: rejected means Low fit, not directly confirmed means Needs review
+    basis: Optional[Literal["need", "fit"]] = None  # customer need or product fit; None in older research
 
 
 class ICP(BaseModel):
@@ -62,17 +71,50 @@ def normalize_weights(weights):
     return result
 
 
+MAX_WEIGHT = 40  # no criterion carries more than 40% of the score, when there are three or more
+
+
+def cap_weights(weights, cap=MAX_WEIGHT):
+    """normalize_weights, then no weight above `cap`: the excess goes to the others in proportion
+    to their weights. Leaves weights as normalize_weights gives them when the cap can't be met
+    (fewer than three criteria)."""
+    result = normalize_weights(weights)
+    if len(result) * cap < 100 or max(result, default=0) <= cap:
+        return result
+    raw = [max(0, w) for w in weights]
+    if not sum(raw):
+        raw = [1] * len(raw)
+    shares, fixed = [r * 100 / sum(raw) for r in raw], set()
+    while over := [i for i, s in enumerate(shares) if s > cap and i not in fixed]:
+        fixed.update(over)
+        rest = [i for i in range(len(shares)) if i not in fixed]
+        left, base = 100 - cap * len(fixed), sum(raw[i] for i in rest)
+        for i in fixed:
+            shares[i] = cap
+        for i in rest:
+            shares[i] = left * (raw[i] / base if base else 1 / len(rest))
+    out = [int(s) for s in shares]
+    for i in sorted((i for i in range(len(out)) if out[i] < cap), key=lambda i: out[i] - shares[i])[: 100 - sum(out)]:
+        out[i] += 1
+    return out
+
+
 def build_icp(summary, drafts):
-    """Make a valid ICP from (label, description, weight) drafts."""
+    """Make a valid ICP from drafts: (label, description, weight), optionally followed by
+    required and basis."""
     drafts = [d for d in drafts if d[0].strip()][:6]
-    weights = normalize_weights([d[2] for d in drafts])
+    weights = cap_weights([d[2] for d in drafts])
     criteria, seen = [], set()
-    for (label, description, _), weight in zip(drafts, weights):
+    for draft, weight in zip(drafts, weights):
+        label, description = draft[0], draft[1]
+        required = bool(draft[3]) if len(draft) > 3 else False
+        basis = draft[4] if len(draft) > 4 and draft[4] in ("need", "fit") else None
         cid = slugify(label)
         while cid in seen:
             cid += "_2"
         seen.add(cid)
-        criteria.append(Criterion(id=cid, label=label.strip(), description=description.strip(), weight=weight))
+        criteria.append(Criterion(id=cid, label=label.strip(), description=description.strip(), weight=weight,
+                                  required=required, basis=basis))
     return ICP(summary=summary.strip(), criteria=criteria)
 
 

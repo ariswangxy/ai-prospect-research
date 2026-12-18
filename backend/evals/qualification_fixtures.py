@@ -12,6 +12,9 @@ scraper (robots.txt respected): lines copied word for word, some pages cut short
 reworded or added. Test data only:
 the product doesn't use this file.
 
+Each segment marks its required criteria (all others are signals) and each criterion's basis,
+"need" or "fit", as set_target asks for them; scoring versions before those existed ignore both.
+
 Each criterion lists, per prospect, the sentence on its site that confirms or rejects it
 ("evidence"): the offline extractor (evals/qualification_eval.py) answers from those, and
 only when a page containing the sentence was read, so it measures what evidence collection
@@ -61,6 +64,8 @@ AGENTS = {
     "name": "StepFun → developer tool startups building AI agents",
     "seller": "StepFun", "offering": "Step 5", "need": "a cheaper frontier model for agentic tasks",
     "criteria": AGENT_CRITERIA, "icp": _icp("developer tool startups building AI agents", AGENT_CRITERIA),
+    "required": {"builds_agents"},
+    "basis": {"builds_agents": "need", "usage_pricing": "need", "developer_api": "fit", "multilingual": "fit"},
     "prospects": [
         {"domain": "lumenagents.example", "expected": "High",
          "evidence": {"builds_agents": ("confirmed", "Lumen builds AI agents that complete multi-step tasks"),
@@ -141,6 +146,8 @@ ROBOTICS = {
     "name": "StepFun → robotics companies (Artly AI as a prospect)",
     "seller": "StepFun", "offering": "StepAudio 3 Realtime", "need": "natural-language and voice control for robots",
     "criteria": ROBOT_CRITERIA, "icp": _icp("robotics companies building embodied AI", ROBOT_CRITERIA),
+    "required": {"builds_robots", "language_control"},
+    "basis": {"builds_robots": "fit", "language_control": "need", "foundation_models": "fit", "live_deployments": "fit"},
     "prospects": [
         {"domain": "artly.ai", "url": _ARTLY, "expected": "High",
          "evidence": {"builds_robots": ("confirmed", "our robots perform precise, repeatable actions at commercial scale"),
@@ -208,6 +215,8 @@ CASINOS = {
     "name": "Artly AI → casino resorts (Bartender Bot)",
     "seller": "Artly AI", "offering": "Bartender Bot", "need": "consistent, high-volume cocktail service with fewer bartenders",
     "criteria": CASINO_CRITERIA, "icp": _icp("casino resorts", CASINO_CRITERIA),
+    "required": {"bars_lounges"},
+    "basis": {"bars_lounges": "need", "entertainment_venue": "fit", "guest_automation": "fit", "high_volume": "need"},
     "prospects": [
         {"domain": "silvermesa.example", "expected": "High",
          "evidence": {"bars_lounges": ("confirmed", "eight bars and lounges"),

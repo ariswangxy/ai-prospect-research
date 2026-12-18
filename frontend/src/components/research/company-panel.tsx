@@ -83,7 +83,14 @@ export function CompanyPanel(props: {
               <Metric label="Fit" value={<FitText company={c} />} />
             </dl>
             {c.fit === "Needs review" && (
-              <p className="mt-2 text-[12px] text-app-ink3">The unknown criteria could change the fit.</p>
+              <p className="mt-2 text-[12px] text-app-ink3">
+                {c.breakdown.some((b) => b.required && b.status !== "rejected" && b.strength !== "direct")
+                  ? "A required criterion isn’t stated plainly on the website yet."
+                  : "The unknown criteria could change the fit."}
+              </p>
+            )}
+            {c.fit === "Low" && c.breakdown.some((b) => b.required && b.status === "rejected") && (
+              <p className="mt-2 text-[12px] text-app-ink3">A required criterion is rejected.</p>
             )}
 
             <h3 className="mt-6 text-[12px] text-app-ink3">Qualification</h3>
@@ -156,7 +163,10 @@ function Criterion({ item: b, open, onToggle }: { item: BreakdownItem; open: boo
         <span className="flex w-3.5 justify-center">
           <CriterionIcon status={b.status} label={b.label} />
         </span>
-        <span className="min-w-0 flex-1 truncate">{b.label}</span>
+        <span className="min-w-0 flex-1 truncate">
+          {b.label}
+          {b.required && <span className="ml-1.5 text-[11px] text-app-ink3">required</span>}
+        </span>
         <span className="text-[12px] text-app-ink3">
           {b.points}/{b.weight}
         </span>
@@ -164,6 +174,11 @@ function Criterion({ item: b, open, onToggle }: { item: BreakdownItem; open: boo
       </button>
       {open && (
         <div className="pb-3 pl-6">
+          {b.strength === "indirect" && (
+            <p className="mb-1.5 text-[12px] text-app-ink3">
+              Implied, not stated: {b.required ? "a required criterion needs a direct statement" : "half points"}.
+            </p>
+          )}
           {b.quote ? (
             <>
               <blockquote className="border-l-2 border-app-line pl-2.5 text-app-ink2">“{b.quote}”</blockquote>

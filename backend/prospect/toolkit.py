@@ -97,7 +97,13 @@ _SEGMENT = {
         "description": {**_S, "description": "What the company's own website must plainly state to confirm it: "
                                             "a product, service, customer type, technology or place. Never a "
                                             "vague quality like innovation or growth"},
-        "weight": {**_I, "description": "Relative importance, 5-60"}})},
+        "weight": {**_I, "description": "Relative importance, 5-40 (no criterion gets more than 40%)"},
+        "required": {"type": "boolean", "description": "True if an organisation can't be a buyer without it "
+                                                       "(1 or 2 per segment). False for a signal that makes it a "
+                                                       "better prospect"},
+        "basis": {"type": "string", "enum": ["need", "fit"],
+                  "description": "need: shows it has the problem the offering solves (volume, pain, demand). "
+                                 "fit: shows it can buy and use the offering (its kind, size, technology, channel)"}})},
     "buyer_roles": {"type": "array", "items": _S,
                     "description": "2-4 job titles at such an organisation who would decide on or champion "
                                    "buying the seller's offering, most likely first"},
@@ -259,6 +265,7 @@ def save_seller(ctx, args):
 # ---------------------------------------------------------------------------
 
 MAX_SEGMENTS = 3
+MIN_CRITERIA, MAX_CRITERIA, MAX_REQUIRED = 3, 5, 2
 _FILLER = {"a", "an", "the", "and", "or", "of", "for", "in", "on", "with", "to", "that", "who", "which", "their",
            "its", "by", "at", "as", "is", "are", "be", "has", "have"}
 
@@ -304,13 +311,24 @@ def _segment_problems(drafts, seller):
         if not name:
             problems.append("Every segment needs one kind of organisation.")
             continue
-        if not d.get("criteria"):
-            problems.append(f"'{name}' needs 2 to 6 criteria.")
-        same = [c.get("label") for c in d.get("criteria") or [] if restates(c.get("label"), name)]
+        criteria = [c for c in d.get("criteria") or [] if (c.get("label") or "").strip()]
+        if not MIN_CRITERIA <= len(criteria) <= MAX_CRITERIA:
+            problems.append(f"'{name}' needs {MIN_CRITERIA} to {MAX_CRITERIA} criteria (it has {len(criteria)}).")
+        # A required criterion may confirm the kind itself: discovery can find look-alikes (a
+        # broker-dealer among independent advisers). As a signal it would only add points to all.
+        same = [c.get("label") for c in criteria if restates(c.get("label"), name) and not c.get("required")]
         if same:
             problems.append(f"{', '.join(same)} only restate{'s' if len(same) == 1 else ''} '{name}': every "
                             "organisation found would meet it. Use what sets the best of them apart that their "
-                            "website states (a product, service, customer type or technology).")
+                            "website states (a product, service, customer type or technology), or mark it "
+                            "required if it is the gate that look-alikes fail.")
+        required = [c for c in criteria if c.get("required")]
+        if criteria and not 1 <= len(required) <= MAX_REQUIRED:
+            problems.append(f"'{name}': mark 1 to {MAX_REQUIRED} criteria required, the ones an organisation can't "
+                            f"be a buyer without (it has {len(required)}).")
+        if criteria and not any(c.get("basis") == "need" for c in criteria):
+            problems.append(f"'{name}': no criterion shows the need for the offering. Add one with basis 'need': "
+                            "evidence on their website that they have the problem it solves.")
         if offering and offerings and not _offered(offering, seller):
             problems.append(f"'{offering}' isn't among the seller's saved offerings ({'; '.join(offerings[:12])}). "
                             f"Name the one '{name}' would buy.")
@@ -349,7 +367,8 @@ def set_target(ctx, args):
     for d in drafts:
         name = d["segment"].strip()
         summary = name + (f" in {location}" if location and location.lower() not in name.lower() else "")
-        icp = build_icp(summary, [(c["label"], c.get("description") or "", c.get("weight") or 10)
+        icp = build_icp(summary, [(c["label"], c.get("description") or "", c.get("weight") or 10,
+                                   bool(c.get("required")), c.get("basis"))
                                   for c in d.get("criteria") or []]).model_dump()
         target = {"segment": name, "offering": (d.get("offering") or "").strip() or None,
                   "need": (d.get("need") or "").strip() or None, "location": location,

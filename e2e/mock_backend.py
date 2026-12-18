@@ -113,10 +113,18 @@ def call(name, args, n):
 
 
 CRITERIA = {
-    "advisory": [{"label": "Independent advisory firm", "description": "Says it is an independent advisory firm", "weight": 60},
-                 {"label": "Serves families", "description": "Serves families or business owners", "weight": 40}],
-    "clinics": [{"label": "Runs clinics", "description": "Operates one or more clinics", "weight": 60},
-                {"label": "Online booking", "description": "Mentions online booking", "weight": 40}],
+    "advisory": [{"label": "Independent advisory firm", "description": "Says it is an independent advisory firm",
+                  "weight": 40, "required": True, "basis": "fit"},
+                 {"label": "Serves families", "description": "Serves families or business owners", "weight": 40,
+                  "required": False, "basis": "need"},
+                 {"label": "Wealth planning", "description": "Offers wealth planning", "weight": 20,
+                  "required": False, "basis": "need"}],
+    "clinics": [{"label": "Runs clinics", "description": "Operates one or more clinics", "weight": 40,
+                 "required": True, "basis": "fit"},
+                {"label": "Online booking", "description": "Mentions online booking", "weight": 40,
+                 "required": False, "basis": "need"},
+                {"label": "Accepts insurance", "description": "Accepts insurance", "weight": 20,
+                 "required": False, "basis": "fit"}],
 }
 
 

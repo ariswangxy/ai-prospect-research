@@ -68,11 +68,13 @@ class OfflineExtractor:
         return [(parts[i], parts[i + 1]) for i in range(1, len(parts) - 1, 2)]
 
     def _answer(self, cid, pages):
-        for status, sentence in self.evidence.get(cid, []):
+        for status, sentence, *strength in self.evidence.get(cid, []):
             for url, text in pages:
                 at = text.lower().find(sentence.lower())
                 if at >= 0:
-                    return CriterionAnswer(criterion_id=cid, status=status,
+                    extra = {"strength": (strength or ["direct"])[0] if status == "confirmed" else None} \
+                        if "strength" in CriterionAnswer.model_fields else {}
+                    return CriterionAnswer(criterion_id=cid, status=status, **extra,
                                            evidence=Evidence(quote=text[at:at + len(sentence)], source_url=url))
         return CriterionAnswer(criterion_id=cid, status="unknown", evidence=None)
 
@@ -81,14 +83,15 @@ def _evidence(segment):
     ids = criterion_ids(segment)
     out = {}
     for p in segment["prospects"]:
-        for key, (status, sentence) in p["evidence"].items():
-            if key in ids:  # a segment may be cut down to some of its criteria
-                out.setdefault(ids[key], []).append((status, sentence))
+        for key, answer in p["evidence"].items():
+            if key in ids:  # a segment may be cut down to some of its criteria (or have other ones)
+                out.setdefault(ids[key], []).append(tuple(answer))
     return out
 
 
-def run_segment(segment, version, store_dir):
-    """Research every prospect of a segment with one version. Returns per-company rows."""
+def run_segment(segment, version, store_dir, keep_companies=False):
+    """Research every prospect of a segment with one version. Returns per-company rows
+    (with the researched company itself under "company" if keep_companies)."""
     pages = {}
     for p in segment["prospects"]:
         pages.update(p["site"])
@@ -119,7 +122,8 @@ def run_segment(segment, version, store_dir):
                      "score": s["score"], "coverage": s["coverage"], "pages": [x["url"] for x in c.get("pages") or []],
                      "follow_up": c.get("follow_up"), "calls": len(calls),
                      "cost_usd": round(sum(k["cost_usd"] for k in calls), 6),
-                     "statuses": {b["criterion_id"]: b["status"] for b in s["breakdown"]}})
+                     "statuses": {b["criterion_id"]: b["status"] for b in s["breakdown"]},
+                     **({"company": c} if keep_companies else {})})
     return rows
 
 

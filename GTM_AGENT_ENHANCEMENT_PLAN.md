@@ -2,7 +2,7 @@
 
 How the single research agent gets from "a list of look-alike companies" to "prospects worth contacting, and why". Each phase keeps the architecture as it is: one agent, the seven tools (`read_website`, `save_seller`, `set_target`, `discover_companies`, `research_companies`, `find_contacts`, `query_results`), the policy layer, the budget limits and the current UI. Each phase changes instructions, schemas and code only where it must.
 
-**Status:** Phase 0 done · Phase 1 done (offline, review findings fixed; live check pending) · Phase 2 done (offline) · Performance pass done (offline; live measurement pending) · Discovery yield done · Evidence collection done (offline) · Qualification scoring next · Phases 3–6 not started
+**Status:** Phase 0 done · Phase 1 done (offline, review findings fixed; live check pending) · Phase 2 done (offline) · Performance pass done (offline; live measurement pending) · Discovery yield done · Evidence collection done (offline) · Qualification scoring done (offline, PR open) · Phases 3–6 not started
 
 | Phase | Goal | Status |
 |---|---|---|
@@ -12,7 +12,7 @@ How the single research agent gets from "a list of look-alike companies" to "pro
 | 2b | Performance: under 60 s and $0.10 per standard research request | ✅ Implemented and tested offline; live measurement pending |
 | 2c, 2d | Discovery yield; ten companies per segment | ✅ Implemented and tested offline |
 | 2e | Evidence collection: pages chosen for the criteria, page cache, targeted follow-up (qualification PR 1) | ✅ Implemented and tested offline |
-| 2f | Qualification quality: required vs. signal, need vs. fit, evidence strength, scoring and explanations (qualification PR 2) | ⏳ Next |
+| 2f | Qualification quality: required vs. signal, need vs. fit, evidence strength, scoring and explanations (qualification PR 2) | ✅ Implemented and tested offline; PR open |
 | 3 | Fit vs. intent scoring, with evidence-backed signals | ⏳ Not started |
 | 4 | Commercial relevance: exclude existing customers, partners and unreachable giants | ⏳ Not started |
 | 5 | Diagnosis-driven refinement within budget | ⏳ Not started |
@@ -396,11 +396,108 @@ A test of the verification step against 16 real AI-startup sites passed 14; the 
 
 ---
 
+## Phase 2f: Qualification scoring (qualification PR 2) ✅ Implemented (offline)
+
+**Goal:** scores that separate commercially relevant prospects from look-alikes, with every point explained, and research made earlier scoring exactly as it did. Evidence collection, discovery, the hybrid models, quote verification and the spending limits are unchanged. Buying intent is not part of this (Phase 3).
+
+### Investigation: the Wealth.com run (10 companies, 4 at exactly 100)
+- **The criteria made ties certain.** Its scores (Acanto 40, NRACPA 25, EP Wealth 75, Analog 65, Bull Run 35) imply 3 criteria weighted 40/35/25: "Estate plan review", "Attorney coordination" and one cut off at "Bu…". Three yes/no criteria allow at most 2³ = 8 distinct scores, so 10 companies had to share some.
+- **The criteria described the kind, not the need.** Estate plan review and attorney coordination are what almost every RIA that offers planning says, so they saturate: every firm that is a good example of the segment scores 100. None asks whether the firm has the problem Wealth.com's software solves (many high-net-worth clients with estates to plan, a team that delivers it at scale), and none is a gate. A broker-dealer's advisers or a two-person practice for clients just starting out meet all three just as well.
+- **Unknown criteria sent most companies to review** (6 of 10 "Needs review"), because any unknown weight that could change the tier meant review.
+- **Reconstructed offline** (`evals/scoring_fixtures.py`, invented RIAs): with the production criteria and main's scoring, a broker-dealer firm (Maple Street) and a two-advisor practice (Oakmont) score 100 and High, while three strong firms are "Needs review" at 75 because the third criterion's page wasn't read. Agreement with an analyst's tiers: 0 of 9.
+- **Conclusion:** scoring alone can't fix it (same criteria with the new scoring: 1 of 9). It takes criteria that gate on what a buyer must be and measure need, which is what set_target now requires, plus scoring that respects them: 8 of 9.
+
+### Implementation
+- **Criteria (`prospect/icp.py`):**
+  - Each criterion is `required` (a gate) or a signal, and has a `basis`: `need` (shows it has the problem the offering solves) or `fit` (shows it can buy and use it).
+  - Weights are capped at 40% when there are three or more criteria, with the excess shared in proportion.
+  - Neither field changes `criteria_hash`, so marking a criterion required rescores cached research without researching again.
+  - ICPs saved earlier load as all signals with no basis.
+- **set_target (`prospect/toolkit.py`):**
+  - Every criterion must carry `required` and `basis` (strict schema).
+  - A segment is refused unless it has 3–5 criteria, 1–2 required ones and at least one `need`.
+  - A criterion that restates the segment is allowed only as a required gate (it catches look-alikes, e.g. "Independent RIA"); as a signal it is still refused.
+  - Instructions explain the rules (`prospect/research_agent.py`, step 2).
+- **Evidence strength (`prospect/enrichment.py`):**
+  - The extractor marks each confirmed answer `direct` (the quote states it) or `indirect` (it only implies it; when unsure, indirect).
+  - Quote verification is unchanged. Earlier answers have no strength and count as direct.
+- **Scoring (`prospect/scoring.py`, deterministic, no AI):**
+  - Direct evidence earns full points. Indirect earns half (rounded down) for a signal, and nothing for a required criterion.
+  - Fit:
+    - a rejected required criterion → **Low**, whatever the score;
+    - a required criterion not confirmed directly (unknown, or only implied) → **Needs review**;
+    - otherwise the tier of the score, and "Needs review" only when unknown signals could still change it (as before).
+  - Each breakdown line carries `required`, `basis`, `strength` and a `reason`. The explanation names the gate that decided the fit, with its quote, and lists implied criteria separately.
+- **UI (layout unchanged):**
+  - The company panel marks required criteria and explains implied evidence when a criterion is opened. It also says why a company needs review or is Low because of a gate.
+  - Editing criteria keeps `required` and `basis`; criteria the user adds are signals. The user may still set any weight.
+
+### Measured offline (`backend/evals/scoring_eval.py`)
+- **Method:**
+  - Each segment's prospects are researched once with the real pipeline, with the model replaced by the offline extractor.
+  - The same companies are then scored with main's scoring (frozen in the eval) and with the new scoring, so only scoring differs.
+- **Holdout:**
+  - Two invented sellers and segments: Rotawise (shift scheduling) → restaurant groups, and Sentrylab (phishing training) → credit unions.
+  - Their expected tiers were committed (`46c92a9`) before any scoring code changed, and were not used to adjust it.
+
+| Metric | Tuning before | Tuning after | Holdout before | Holdout after |
+|---|---|---|---|---|
+| Companies | 29 | 29 | 10 | 10 |
+| Evidence coverage (mean) | 79.0% | 79.0% | 83.5% | 83.5% |
+| Distinct scores | 10 | 12 | 6 | 7 |
+| Companies sharing a score in their segment | 38% | 31% | 30% | 20% |
+| Companies at exactly 100 | 8 | 7 | 0 | 0 |
+| Needs review | 45% | 28% | 30% | 40% |
+| Agreement with expected tier | 41% | 62% | 50% | 70% |
+| Low fits | 0 | 6 | 0 | 2 |
+
+The tuning set is StepFun → agent startups, StepFun → robotics (Artly AI), Artly AI → casino resorts, and Wealth.com → RIAs with the production criteria and with criteria under the new rules.
+
+- **Fixed:**
+  - Forgebots (rejects natural-language control, the must-have): Medium → Low.
+  - Pine Hollow (no bar): Needs review → Low.
+  - Maple Street (a broker-dealer's advisers), with the new criteria: Needs review → Low.
+  - Harvest State Bank (a bank, not a credit union): Medium → Low.
+  - Copper Kettle (locations implied, never counted): High 90 → Needs review.
+- **By segment:**
+  - Wealth.com with the new criteria: 56% → 89% agreement, Needs review 44% → 11%.
+  - Wealth.com with the production criteria: 0% → 11%. Scoring alone doesn't fix bad criteria.
+- **Holdout Needs review went up (30% → 40%):**
+  - Lakeshore Federal says "member-owned financial cooperative" but never "credit union", so the required gate is only implied: Needs review, where an analyst would say High.
+  - Two companies (Saltwater, Pioneer Teachers) stay in review because unknown signals could still lift them a tier, the rule kept from before.
+  - Dropping that rule when every required criterion is confirmed would raise holdout agreement. It was found on the holdout, so it isn't adopted here: it needs a fresh holdout to test.
+- **Ties that remain are real:** companies that meet every criterion directly (Harborline and Bluefin, both 100) are equal on the evidence asked for. Separating them needs more criteria or intent signals (Phase 3), not arithmetic.
+
+### Tests
+`tests/test_qualification_scoring.py` (100 cases):
+- full, half and no points;
+- rounding;
+- each gate rule;
+- every combination of 4 legacy criteria scores exactly as main's scoring did (81 cases);
+- older answers count as direct;
+- the weight cap;
+- required and basis don't trigger new research;
+- set_target refuses 2 or 6 criteria, no or 3 required, and no need criterion;
+- weights capped;
+- a restating gate allowed;
+- the schema;
+- the before/after evaluation as a regression guard.
+
+The mock backend and e2e moved to three criteria (40/40/20) with a required one.
+
+### Known limitations
+- **The fixtures were written by the same author as the rules,** and the expected tiers are one analyst's judgement. The holdout was fixed first and not tuned on, but it is small (10 companies). A paid live run, with approval, would measure real models and sites.
+- **Strength comes from the model.** Whether it marks "implied" consistently is untested until a live run. The instruction says to prefer indirect when unsure, which leans toward review.
+- **Required gates are strict:** a site that only implies a required criterion (Lakeshore) goes to review rather than High.
+- **Old sessions keep their old criteria** (no required gates) until new criteria are set.
+
+---
+
 ## Phase 3: Fit vs. intent scoring, with evidence-backed signals ⏳ Not started
 
 ### Requirements
 - Two kinds of criteria:
-  - **fit:** what the organisation is; required criteria act as gates;
+  - **fit:** what the organisation is; required criteria act as gates (**done in Phase 2f**);
   - **intent:** signals that it needs the offering now, such as hiring, launches, migrations or public statements.
 - A separate intent score.
 - Signals are quoted from discovery pages, plus news and careers pages.
