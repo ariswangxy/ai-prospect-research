@@ -25,7 +25,7 @@ from openai import OpenAI
 
 from prospect import config, seller_cache
 from prospect.discovery import usage_of
-from prospect.policy import EMAIL, PAID, TO_PAID_WORK, ground_emails
+from prospect.policy import EMAIL, ground_emails
 from prospect.research import run_view
 from prospect.state import add_message, remember
 from prospect.telemetry import Traced
@@ -225,6 +225,16 @@ def _searches(response):
 _CONTROL = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|[\x00-\x08\x0b-\x1f\x7f]")
 
 
+NO_SEARCH_LEFT = """
+
+This visitor has used today's free searches, so no new research can start this message: no
+reading or saving the seller, no target, no discovery, research or contacts. Answer what you can
+from the results table and the conversation above (questions about the results, the scores, the
+criteria, how the tool works). If they asked for new research, say in a sentence or two that
+today's free searches are used up and it is available again tomorrow (UTC), or that they can try
+the sample. Don't research or guess companies yourself."""
+
+
 def run_turn(session, message, ctx, client=None, model=None):
     """One user message, handled end to end. ctx: a toolkit.ToolContext for this session,
     whose policy has already charged the turn (policy.begin()). Returns the reply text;
@@ -237,6 +247,8 @@ def run_turn(session, message, ctx, client=None, model=None):
     ctx.checkpoint()
     inputs = [{"role": m["role"], "content": m["text"]} for m in session["messages"][-20:]]
     instructions = INSTRUCTIONS + briefing(session, ctx.store, ctx.selected)
+    if policy.no_search:
+        instructions += NO_SEARCH_LEFT
     extra = model_options(model)
     reply = ""
     while policy.may_call_model():
@@ -246,7 +258,7 @@ def run_turn(session, message, ctx, client=None, model=None):
         if paid_only:  # a few steps to reach paid work, then the reply
             policy.grace_steps += 1
         search = not last and not paid_only and policy.may_search_web() and policy.searches_left() > 0
-        tools = [] if last else specs(PAID | TO_PAID_WORK if paid_only else None) + ([WEB_SEARCH] if search else [])
+        tools = [] if last else specs(policy.tool_names()) + ([WEB_SEARCH] if search else [])
         if last:
             inputs.append({"role": "developer", "content": "No more tools: reply now with what you have."})
         response = client.responses.create(

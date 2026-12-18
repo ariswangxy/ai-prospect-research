@@ -9,7 +9,11 @@ Charging (visitor allowances, prospect/limits.py):
   - the first paid tool in a turn (discover_companies, research_companies, find_contacts)
     costs one search instead: the message is given back, and the rest of that turn's
     paid tools are covered, so one end-to-end request is one search;
-  - code holders aren't limited (allowance=None).
+  - code holders aren't limited (allowance=None);
+  - a visitor with no search left today (search_left() is False when the turn begins) gets
+    no research at all that turn: no reading or saving the seller, no target, no paid tool,
+    no web search and no grace steps. The agent answers from what is already known (the
+    results table, the conversation), so a request it can't finish costs one short call.
 
 Spending: every model call and tool reports its usage through record(). The agent's own
 calls go to the daily ledger (kind "agent"); tool costs are already stored with the run
@@ -48,6 +52,11 @@ FREE = {"read_website", "save_seller", "set_target", "query_results"}
 # seller, set the target) and start it, for at most GRACE_STEPS model calls; then it replies.
 TO_PAID_WORK = {"save_seller", "set_target"}
 GRACE_STEPS = 3
+# Free tools that only prepare research (the seller, the target): not offered to a visitor
+# who has no search left, since the research they lead to can't start.
+RESEARCH_PREP = {"read_website", "save_seller", "set_target"}
+NO_SEARCH_NEXT = ("Don't start research this message: answer from the results table and the conversation, and "
+                  "say new research is available again tomorrow, or with the sample.")
 
 
 _MANY_SEGMENTS = re.compile(r"\b(all|both|every|each|multiple|several|other|remaining|rest of the|more)\b"
@@ -96,9 +105,11 @@ def _locked(method):
 
 
 class Policy:
-    def __init__(self, store, session, allowance=None, clock=time.monotonic, spent=None):
+    def __init__(self, store, session, allowance=None, clock=time.monotonic, spent=None, search_left=None):
         """allowance(kind) -> refund function, or None when none are left; None for
-        code holders (unlimited). spent() -> today's spend in USD (default: from the store)."""
+        code holders (unlimited). spent() -> today's spend in USD (default: from the store).
+        search_left() -> whether the visitor has a search left today, without using one
+        (None: assume so)."""
         self.store, self.session, self.allowance, self.clock = store, session, allowance, clock
         self.spent = spent or (lambda: spent_today(store))
         self.started = clock()
@@ -113,6 +124,8 @@ class Policy:
         self.grace_steps = 0   # steps taken after the message budget ran out (see GRACE)
         self.segments_used = set()  # segments discovered or researched this turn (indexes)
         self.saved_at = None   # (reads, web searches) when save_seller last ran this turn
+        self.search_left = search_left
+        self.no_search = False  # set by begin(): this visitor can't start research this turn
         self.lock = threading.RLock()
         self._refund = lambda: None
 
@@ -126,6 +139,7 @@ class Policy:
         if refund is None:
             raise LimitReached(limit_message(MESSAGE))
         self.charged, self._refund = MESSAGE, refund
+        self.no_search = self.search_left is not None and not self.search_left()
 
     def failed(self):
         """The turn broke before any paid work: give the message back."""
@@ -172,7 +186,16 @@ class Policy:
     def must_reply(self):
         if self.spent_usd() >= config.AGENT_MAX_TURN_USD:
             return True
-        return self.paid_only() and self.grace_steps >= GRACE_STEPS
+        # Grace steps lead to a paid tool: pointless when no search can pay for it.
+        return self.paid_only() and (self.no_search or self.grace_steps >= GRACE_STEPS)
+
+    def tool_names(self):
+        """The function tools the agent is offered for its next call (None: all of them)."""
+        if self.no_search:
+            return FREE - RESEARCH_PREP
+        if self.paid_only():
+            return PAID | TO_PAID_WORK
+        return None
 
     def room_usd(self):
         """What paid tools may still spend this turn, keeping enough for the reply."""
@@ -191,13 +214,15 @@ class Policy:
         or a target is set, prospects come only from discover_companies and research_companies,
         so the agent can't find or judge companies outside the pipeline that checks them."""
         return (self.searches_left() > 0 and self.time_left() > 0 and not self.over_turn_budget()
-                and not self.session.get("seller") and not self.targeted)
+                and not self.session.get("seller") and not self.targeted and not self.no_search)
 
     @_locked
     def check(self, tool, args):
         """None if the call may go ahead (and is paid for), else the reason it may not."""
         if tool not in PAID | FREE:
             return f"Unknown tool {tool}."
+        if self.no_search and tool in PAID | RESEARCH_PREP:
+            return f"{limit_message(SEARCH)} {NO_SEARCH_NEXT}"
         if self.time_left() <= 0:
             return "Out of time for this turn: report what's done so far."
         if tool in FREE - TO_PAID_WORK and self.paid_only():
@@ -335,7 +360,8 @@ class Policy:
         """A reason to send the agent back to work before its reply goes out, or None.
         Checks the shape of the turn, never its content: permission questions, and a
         workflow that stopped between stages. At most twice per turn, so it can't loop."""
-        if self.reviews >= 2 or not self.may_call_model() or self.time_left() <= 0 or self.over_turn_budget():
+        if (self.reviews >= 2 or not self.may_call_model() or self.time_left() <= 0 or self.over_turn_budget()
+                or self.no_search):  # nothing to continue with: research can't start this turn
             return None
         used = set(self.used)
         reason = None

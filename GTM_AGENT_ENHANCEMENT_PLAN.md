@@ -196,6 +196,11 @@ The audited StepFun run took 21 counted AI calls (6 enrichment calls weren't cou
   - A later session that names the company or website, and has no seller yet, gets the profile offered in its briefing. Naming it in `set_target` takes it, with no extra tool call.
   - "Refresh/re-research … profile/site/company" skips the cache and clears the session's seller.
 
+- **No search left (visitors):** at the start of a visitor's turn the policy checks, without using one, whether a free search is left today (`limits.has_left`).
+  - If none is left, the agent is offered only `query_results`: no web search, no seller research, no target, no paid tool and no grace steps. A note tells it to answer from what's known.
+  - A research request then costs one short call, where it used to research the seller (about $0.08 in the case seen) before the search was refused.
+  - Questions about existing results, greetings and owners with `LIVE_ACCESS_CODE` are unaffected, and the $0.05 / $0.20 budgets are unchanged (`tests/test_no_search_left.py`).
+
 ### Estimated effect (offline; to confirm live)
 These are estimates from the audit's token sizes and Sol's prices, not measurements.
 - **New seller, one segment:** about 6 Sol calls instead of about 10. The calls: read, more pages together, save, set_target, discover-and-research, reply. Estimated $0.10–0.14 and 40–60 s.

@@ -67,6 +67,12 @@ def take(store, request, kind):
     return lambda: store.refund_allowance(day, visitor, kind)
 
 
+def has_left(store, request, kind):
+    """Whether the visitor has any of `kind` left today, without using one."""
+    used = store.allowances_used(today(), visitor_id(request)).get(kind, 0)
+    return used < limits()[kind]
+
+
 def remaining(store, request):
     used = store.allowances_used(today(), visitor_id(request))
     return {kind: {"limit": limit, "used": min(used.get(kind, 0), limit)}
