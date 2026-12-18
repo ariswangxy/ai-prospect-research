@@ -350,7 +350,8 @@ def ai_extract_people(page_text, page_url, client, model=None):
         model=model or config.OPENAI_MODEL, instructions=AI_INSTRUCTIONS,
         input=f"Page: {page_url}\n<page>\n{page_text[: config.MAX_CHARS_PER_PAGE]}\n</page>",
         text_format=_AIPeople, temperature=0)
-    from prospect.enrichment import _normalize, estimate_cost  # shared helpers
+    from prospect.enrichment import _normalize  # shared helpers
+    from prospect.pricing import response_cost
 
     text = _normalize(page_text)
     people = []
@@ -359,7 +360,7 @@ def ai_extract_people(page_text, page_url, client, model=None):
             people.append(new_person(item.name, item.title, page_url, "AI, checked against page"))
     u = response.usage
     return people, {"input_tokens": u.input_tokens, "output_tokens": u.output_tokens,
-                    "cost_usd": estimate_cost(u.input_tokens, u.output_tokens)}
+                    "cost_usd": response_cost(response, model or config.OPENAI_MODEL)}
 
 
 def merge_people(groups):

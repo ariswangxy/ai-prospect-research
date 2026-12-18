@@ -284,11 +284,11 @@ def chat(ctx, message, history, client=None, max_steps=4, live=None):
             instructions=INSTRUCTIONS + "\n" + _results_table(ctx.companies) + _contacts_table(ctx.people),
             input=inputs, tools=TOOL_SPECS, temperature=0)
         if getattr(response, "usage", None):
-            from prospect.enrichment import estimate_cost
+            from prospect.pricing import response_cost
             u = response.usage
             usage = {"calls": usage["calls"] + 1, "input_tokens": usage["input_tokens"] + u.input_tokens,
                      "output_tokens": usage["output_tokens"] + u.output_tokens,
-                     "cost_usd": round(usage["cost_usd"] + estimate_cost(u.input_tokens, u.output_tokens), 6)}
+                     "cost_usd": round(usage["cost_usd"] + response_cost(response, config.OPENAI_MODEL), 6)}
         calls = [item for item in response.output if item.type == "function_call"]
         if not calls:
             return {"reply": response.output_text.strip(), "actions": ctx.actions, "mode": "agent", "usage": usage}

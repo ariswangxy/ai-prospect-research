@@ -41,13 +41,20 @@ from the measured live costs (research turns $0.02-0.045) and the caps above.
 | 1 | **High** | **Message-only agent turns can spend real money.** A turn is charged as a *message* unless it uses a paid tool. Without one, it can still run up to 3 web searches, 5 site reads and 12 model calls with a growing context, limited only by the $0.20 turn budget (checked between steps, so one step can go over). 10 free messages × ~$0.20 lets one visitor use the whole $2 daily budget. | A lower budget for turns not yet charged a search (e.g. $0.05), or charge a search once the agent uses web search. |
 | 2 | **High** | **A tool can overshoot the turn budget.** The $0.20 budget is checked *before* each tool, not during it. Worst cases: two discoveries (up to 12 searches) or `find_contacts` on 6 companies (up to ~30 model calls and 12 searches). One turn could reach about $0.40-0.50. | Check the turn budget inside long tools (between companies), or reserve each tool's worst case before it starts. |
 | 3 | **High** | **The Find contacts button covers up to 20 companies, with web search.** Phase 4 turned web search on for the button in agent mode, matching the agent. The agent is limited to 6 companies; the button only to `MAX_COMPANIES_PER_RUN` (20) and 40 AI calls per run. One search allowance could cost roughly $0.50+. | Apply the same 6-company limit to the button, or keep its web search off. |
-| 4 | Medium | **Unknown models are priced as gpt-4.1-mini.** If `AGENT_MODEL` or `OPENAI_MODEL` is set to a model missing from `MODEL_PRICES`, cost estimates use mini prices. The daily cap could then undercount by 5-20×. | Refuse to start with an unpriced model, or require its prices in env. |
+| 4 | Medium | **Unknown models are priced as gpt-4.1-mini.** *Fixed:* live research is off while `AGENT_MODEL` or `OPENAI_MODEL` has no price (`prospect/pricing.py`). A response from an unexpected model is priced at the highest known rates and logged. | — |
 | 5 | Medium | **Concurrent requests can pass the daily cap together.** The cap is checked when work starts. Running research reserves $0.10, but agent turns reserve nothing, so many simultaneous turns (from many IPs) can all pass the check. Overshoot ≈ concurrent turns × turn worst case. | Reserve an amount per agent turn too, and set an **OpenAI project budget** as the real backstop. |
 | 6 | Medium | **The cap counts estimates, not the bill.** Token prices and `WEB_SEARCH_PRICE_PER_CALL` ($0.01) are config values. They couldn't be checked against OpenAI's current price list offline. | Check the prices before launch; compare the estimate with the OpenAI usage page after the live evaluation. |
 | 7 | Low-medium | **The role-suggestion endpoint is unmetered.** `GET /api/runs/{id}/persona` makes one AI call per request without taking an allowance. It is counted toward the daily cap, so repeated calls (~$0.0003 each) can slowly use up the demo budget. Agent mode no longer calls it. | Take a message allowance, or cache per run. Removing it in phase 5 also works. |
 | 8 | Low | **The legacy strategist (`/api/icp`)** can run up to 8 searches for one *message*, bounded by the fix. | Goes away in phase 5. |
 | 9 | Low | **Visitors are counted by IP** (IPv6 by /64). Rotating addresses gets more allowances; only the daily cap stops it. Access-code holders skip allowances but not the cap. | Accepted for a demo; the OpenAI project budget is the backstop. |
 | 10 | Low | **A function stopped mid-turn** (Vercel freezes it when the response ends) can lose the record of the last call's cost. | Small; the OpenAI project budget covers it. |
+
+**gpt-6.2-sol as `AGENT_MODEL` (2026-12-17).** Priced at $2 input / $0.10 cached / $10 output per 1M tokens, 2× input and 1.5× output past 272K input tokens. Reasoning tokens count as output. Web search is $10 per 1,000 calls plus its content tokens at the model's input rate. The limits were not changed. Estimated from the measured gpt-4.1-mini turns (agent calls about 80K input tokens per research turn, most of it cached on later steps):
+- A research turn: agent calls ≈ $0.06-0.17 (vs ≈ $0.03), plus tools on gpt-4.1-mini and searches ≈ $0.01-0.05. Turns will often reach the **$0.20 turn budget** and end with fewer companies researched.
+- A free message (seller research before a paid tool): the **$0.05 message budget** covers about 2-4 Sol steps, so reading the seller's pages may be cut short before the paid tool lifts the ceiling.
+- **`RESERVE_FOR_REPLY_USD` ($0.01)** is below one Sol reply call (≈ $0.01-0.03), so a turn can end about $0.02 over its budget.
+- **The $2 daily cap** covers roughly 8-20 research turns instead of 45-100.
+- Decisions pending (none applied): raise the turn and message budgets and the reply reserve, set a lower reasoning effort for the agent, or keep the limits and accept shorter turns.
 
 **Fixed (before the first production deploy of the agent):**
 - **#1, free message turns:** a turn charged only a message may spend `AGENT_MAX_MESSAGE_TURN_USD` ($0.05). The agent's own web searches are limited by the money left as well as by count. Past that, the agent gets at most 3 steps that can only save the seller, set the target or start a paid tool, then must reply. A paid tool charges one search and lifts the ceiling to $0.20. Worst case for a free message is now about $0.10, down from $0.20+.
@@ -98,7 +105,7 @@ backend.
 **Configuration (Vercel project settings, never in the repo)**
 - [ ] `OPENAI_API_KEY` and `DATABASE_URL` (Neon) present for Production and Preview.
 - [ ] `VISITOR_SALT` set. Without it, visitor hashes are derived from the API key and change when the key rotates.
-- [ ] `MAX_DAILY_SPEND_USD`, `PUBLIC_DAILY_*` reviewed for launch. Keep `AGENT_MODEL` at gpt-4.1-mini unless prices are added (see #4).
+- [ ] `MAX_DAILY_SPEND_USD`, `PUBLIC_DAILY_*` reviewed for launch, and the turn budgets for `AGENT_MODEL` (see the gpt-6.2-sol note above).
 - [ ] `LIVE_ACCESS_CODE` decided (public demo or private).
 - [ ] `maxDuration` 300 s (set in `vercel.json`) matches `AGENT_TURN_SECONDS` 270.
 
