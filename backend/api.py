@@ -14,6 +14,7 @@ from openai import OpenAI
 from pydantic import BaseModel
 
 from prospect import access, agent, config, limits
+from prospect.pricing import missing_prices
 from prospect.access import live_status, openai_refusal, public_open, record_spend
 from prospect.limits import MESSAGE, SEARCH, SMALLTALK
 from prospect.smalltalk import casual_reply
@@ -192,6 +193,9 @@ def get_config(request: Request):
         # This visitor's free allowance today; null for code holders (no limits).
         "limits": None if access.has_access(request) or not live else limits.remaining(store, request),
         "openai_enabled": config.openai_enabled(),
+        # Which model does what (no secrets): the agent plans and reasons, OPENAI_MODEL extracts.
+        "models": {"agent": config.AGENT_MODEL, "extraction": config.OPENAI_MODEL,
+                   "unpriced": missing_prices()},
         "max_companies": config.MAX_COMPANIES_PER_RUN,
         "max_discovered": config.MAX_DISCOVERED_COMPANIES,
         "demo": {"prompt": demo["prompt"], "researched_on": demo["researched_on"],

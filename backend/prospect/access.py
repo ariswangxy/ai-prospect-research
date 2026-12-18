@@ -17,16 +17,19 @@ error into a plain message.
 """
 
 import hmac
+import logging
 import os
 import time
 
 from prospect import config
+from prospect.pricing import missing_prices
 
 LOOPBACK = {"127.0.0.1", "::1"}
 
 NO_KEY = "Live research isn't set up yet. Use the sample to explore."
 NEEDS_CODE = "Live research needs an access code. Use the sample to explore."
 OVER_BUDGET = "Today's free demo budget is used up. Try the sample, or come back tomorrow."
+NO_PRICE = "Live research is paused while its AI model is being set up. Use the sample to explore."
 
 
 SPEND_LIMIT = "The OpenAI spending limit for this project has been reached. Use the sample to explore."
@@ -111,6 +114,9 @@ def live_status(request, store):
     """(allowed, reason shown to the user when not allowed)."""
     if not config.openai_enabled():
         return False, NO_KEY
+    if missing := missing_prices():  # spending can't be capped without them
+        logging.error("Live research is off: no price for %s (add it to MODEL_PRICES)", ", ".join(missing))
+        return False, NO_PRICE
     if not has_access(request) and not public_open():
         return False, NEEDS_CODE
     if spent_today(store) >= config.MAX_DAILY_SPEND_USD:

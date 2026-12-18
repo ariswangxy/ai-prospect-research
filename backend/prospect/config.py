@@ -1,5 +1,6 @@
 """Central settings. Change values here instead of hunting through the code."""
 
+import json
 import os
 from pathlib import Path
 
@@ -79,21 +80,32 @@ CACHE_TTL_DAYS = 7  # re-scrape / re-research a domain after this many days
 # --- AI -------------------------------------------------------------------
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
 
-# USD per 1M tokens, used only for internal cost tracking. Check current
-# pricing for your model and update these if they change.
-PRICE_PER_1M_INPUT_TOKENS = float(os.getenv("PRICE_PER_1M_INPUT_TOKENS", "0.40"))
-PRICE_PER_1M_OUTPUT_TOKENS = float(os.getenv("PRICE_PER_1M_OUTPUT_TOKENS", "1.60"))
-
-
-# Per-model prices (USD per 1M input, output tokens) for models other than the one above.
-# Responses report the model they used, so each call is priced by its own model.
+# Prices: USD per 1M tokens (input, cached input, output), Standard tier, from
+# https://developers.openai.com/api/docs/pricing (checked 2026-12-17). Every model the app uses
+# needs one: the spending caps add up these estimates, so while AGENT_MODEL or OPENAI_MODEL has
+# no price, live research is off (prospect/pricing.py). Reasoning tokens are part of the output
+# tokens and priced as output. Responses report the model they used; each call is priced by it.
 MODEL_PRICES = {
-    "gpt-4.1": (2.00, 8.00),
-    "gpt-4.1-mini": (PRICE_PER_1M_INPUT_TOKENS, PRICE_PER_1M_OUTPUT_TOKENS),
+    "gpt-6.2-sol": (2.00, 0.10, 10.00),
+    "gpt-4.1": (2.00, 2.00, 8.00),  # cached rate not checked: counted as full input, never less
+    "gpt-4.1-mini": (0.40, 0.10, 1.60),
 }
+# Requests with more input tokens than the threshold are priced higher for the whole request:
+# (threshold, input and cached-input multiplier, output multiplier).
+LONG_CONTEXT = {"gpt-6.2-sol": (272_000, 2.0, 1.5)}
+# Price changes without a release: PRICE_PER_1M_INPUT_TOKENS / _CACHED_INPUT_TOKENS /
+# _OUTPUT_TOKENS reprice OPENAI_MODEL, and MODEL_PRICES_JSON adds or reprices any model,
+# e.g. {"gpt-6.2-sol": [2.0, 0.1, 10.0]}.
+if os.getenv("PRICE_PER_1M_INPUT_TOKENS") and os.getenv("PRICE_PER_1M_OUTPUT_TOKENS"):
+    _in = float(os.environ["PRICE_PER_1M_INPUT_TOKENS"])
+    MODEL_PRICES[OPENAI_MODEL] = (_in, float(os.getenv("PRICE_PER_1M_CACHED_INPUT_TOKENS") or _in),
+                                  float(os.environ["PRICE_PER_1M_OUTPUT_TOKENS"]))
+MODEL_PRICES.update({name: tuple(float(x) for x in prices)
+                     for name, prices in json.loads(os.getenv("MODEL_PRICES_JSON") or "{}").items()})
 
 # --- Research agent (prospect/research_agent.py) -----------------------------
-# The model that plans and calls tools. Tools keep using OPENAI_MODEL.
+# The model that plans and calls tools (orchestration, seller research, choosing segments and
+# criteria, the reply). Tools keep using OPENAI_MODEL for extraction and enrichment.
 AGENT_MODEL = os.getenv("AGENT_MODEL", OPENAI_MODEL)
 AGENT_MAX_STEPS = int(os.getenv("AGENT_MAX_STEPS", "12"))           # model calls per turn
 AGENT_MAX_WEB_SEARCHES = int(os.getenv("AGENT_MAX_WEB_SEARCHES", "3"))  # the agent's own searches per turn

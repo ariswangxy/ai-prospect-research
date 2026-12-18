@@ -143,10 +143,10 @@ def generate_icp(description, client=None, model=None, usage_out=None):
     )
     draft = response.output_parsed
     if usage_out is not None and getattr(response, "usage", None):
-        from prospect.enrichment import estimate_cost
+        from prospect.pricing import response_cost
         u = response.usage
         usage_out.update(calls=1, input_tokens=u.input_tokens, output_tokens=u.output_tokens,
-                         cost_usd=estimate_cost(u.input_tokens, u.output_tokens))
+                         cost_usd=response_cost(response, model or config.OPENAI_MODEL))
     if draft is None or not draft.criteria:
         raise ValueError("Could not generate criteria from that description")
     return build_icp(draft.summary, [(c.label, c.description, c.weight) for c in draft.criteria])
