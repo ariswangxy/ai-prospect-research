@@ -143,3 +143,42 @@ def enrich_company(pages, icp, client=None, model=None):
     usage = usage_of(response, model or config.OPENAI_MODEL)
     del usage["web_searches"]
     return profile, answers, usage
+
+
+# ---------------------------------------------------------------------------
+# Follow-up: a second look at the criteria the first pass left unknown
+# ---------------------------------------------------------------------------
+
+class FollowUpResearch(BaseModel):
+    answers: list[CriterionAnswer]
+
+
+FOLLOW_UP_NOTE = "Found on a page read in a follow-up for this criterion"
+
+
+def follow_up(pages, icp, criteria, answers, client, model=None):
+    """Check only `criteria` (left unknown) against only the follow-up `pages`. Returns
+    (answers merged, ids resolved, usage). It can only turn unknown into confirmed or rejected,
+    with a quote verified on these pages; earlier answers are never changed."""
+    sub = icp.model_copy(update={"criteria": list(criteria)})
+    response = client.responses.parse(
+        model=model or config.OPENAI_MODEL,
+        instructions=INSTRUCTIONS,
+        input=build_prompt(pages, sub),
+        text_format=FollowUpResearch,
+        temperature=0,
+    )
+    parsed = response.output_parsed
+    usage = usage_of(response, model or config.OPENAI_MODEL)
+    del usage["web_searches"]
+    merged, resolved = dict(answers), []
+    if parsed is None:
+        return merged, resolved, usage
+    found = verify_research(CompanyResearch(
+        company_name=None, industry=None, overview=None, products_and_services=[], target_customers=None,
+        employee_count=None, employee_count_text=None, employee_evidence=None, answers=parsed.answers), pages, sub)
+    for cid, entry in found.items():
+        if (merged.get(cid) or {}).get("status", "unknown") == "unknown" and entry["status"] != "unknown":
+            merged[cid] = {**entry, "note": FOLLOW_UP_NOTE}
+            resolved.append(cid)
+    return merged, resolved, usage

@@ -18,7 +18,7 @@ PARALLEL_COMPANIES = 4
 USER_AGENT = "AIProspectResearchBot/1.0 (+portfolio project; respects robots.txt)"
 REQUEST_TIMEOUT = 10          # seconds to wait for a page before giving up
 DELAY_BETWEEN_REQUESTS = 1.0  # seconds between requests to the same site
-MAX_PAGES = 4                 # homepage + about + services + team
+MAX_PAGES = 4                 # homepage + 3 pages chosen for the criteria (evidence.py)
 MAX_CHARS_PER_PAGE = 6000     # keeps the AI prompt (and cost) small
 
 # Words that tell us what kind of page an internal link points to.
@@ -131,6 +131,13 @@ RESERVE_PER_DISCOVERY_CALL_USD = float(os.getenv("RESERVE_PER_DISCOVERY_CALL_USD
 RESERVE_PER_RESEARCHED_USD = float(os.getenv("RESERVE_PER_RESEARCHED_USD", "0.006"))         # one company
 RESERVE_PER_CONTACT_COMPANY_USD = float(os.getenv("RESERVE_PER_CONTACT_COMPANY_USD", "0.03"))  # pages, web, ranking
 RESERVE_FOR_REPLY_USD = 0.01  # the agent's last call, which writes the reply
+# Follow-up research: a "Needs review" company gets up to FOLLOW_UP_PAGES more pages, chosen for
+# its unknown criteria, and one small extraction call on those criteria and pages only. Only when
+# the turn's budget still covers it after the companies it may yet research (and a search under
+# way), and there's time; otherwise the company stays "Needs review".
+FOLLOW_UP_PAGES = int(os.getenv("FOLLOW_UP_PAGES", "2"))
+RESERVE_PER_FOLLOW_UP_USD = float(os.getenv("RESERVE_PER_FOLLOW_UP_USD", "0.003"))  # 2 pages, unknown criteria
+FOLLOW_UP_SECONDS = 30  # time a follow-up needs, at least, before the turn's limit
 # A turn runs inside one streaming request: stop calling tools in time to answer.
 AGENT_TURN_SECONDS = int(os.getenv("AGENT_TURN_SECONDS", str(max(60, MAX_RUN_SECONDS - 25))))
 

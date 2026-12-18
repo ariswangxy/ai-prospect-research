@@ -121,6 +121,7 @@ def _site(domain, store, scrape):
         if not _same_org_or_name(final, domain):
             return {"error": f"{domain} redirects to {final}, another organisation's site, so it wasn't read."}
         cached = {"favicon": result.favicon, "links": result.links, "hosts": result.hosts,
+                  "link_texts": result.link_texts,
                   "pages": [{"url": p.url, "kind": p.kind, "title": p.title, "text": p.text}
                             for p in result.pages if same_owner(domain_of(p.url), final)]}
         if store:

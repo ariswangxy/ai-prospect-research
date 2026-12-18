@@ -451,8 +451,12 @@ def discover_companies(ctx, args):
             ctx.emit(f"{len(companies)} checked out: searching again with other terms")
             again = {**plan, "retry": True, "count": count - len(companies)}
             tried = {domain_of(normalize_url(c.get("official_website") or "")) for c in candidates}
-            more, more_sources, more_usage = search_companies(again, icp.criteria, ctx.client, second=False,
-                                                              exclude=[c["name"] for c in candidates])
+            ctx.policy.searching += 1  # follow-ups leave its cost alone
+            try:
+                more, more_sources, more_usage = search_companies(again, icp.criteria, ctx.client, second=False,
+                                                                  exclude=[c["name"] for c in candidates])
+            finally:
+                ctx.policy.searching -= 1
             more = [c for c in more if domain_of(normalize_url(c.get("official_website") or "")) not in tried]
             found, more_log, more_usage = _confirm(ctx, again, more, more_usage,
                                                    [*_session_domains(ctx), *(c["domain"] for c in companies)])
@@ -577,9 +581,25 @@ def _run_research(ctx, run_id, icp, queued, held):
     ctx.store.set_run_state(run_id, "running")
     before = dict(ctx.store.get_run(run_id).get("usage") or {})
     ctx.emit(f"Researching {len(queued)} {'company' if len(queued) == 1 else 'companies'}")
+    batch, follow_ups = {c["domain"] for c in queued}, []
+
+    def follow_up():
+        """A "Needs review" company may take a follow-up if the turn can spare it (Policy.take_follow_up)."""
+        take = getattr(ctx.policy, "take_follow_up", None)
+        if take is None:
+            return False
+        waiting = sum(c["status"] == "queued" and c["domain"] not in batch
+                      for c in ctx.store.get_run(run_id)["companies"])
+        if not take(waiting):
+            return False
+        follow_ups.append(config.RESERVE_PER_FOLLOW_UP_USD)
+        ctx.emit("Following up on missing evidence")
+        return True
+
     try:
         with ThreadPoolExecutor(max_workers=config.PARALLEL_COMPANIES) as pool:
-            jobs = {pool.submit(ctx.researcher._research_one, run_id, c, icp, ctx.client): c for c in queued}
+            jobs = {pool.submit(ctx.researcher._research_one, run_id, c, icp, ctx.client, follow_up=follow_up): c
+                    for c in queued}
             for job in as_completed(jobs):
                 job.result()
                 ctx.emit(f"Researched {jobs[job]['domain']}")
@@ -590,7 +610,7 @@ def _run_research(ctx, run_id, icp, queued, held):
         after = run.get("usage") or {}  # every enrichment call, so the turn's call counter includes them
         ctx.policy.record({k: round(v - before.get(k, 0), 6) for k, v in after.items()
                            if isinstance(v, (int, float)) and v != before.get(k, 0)})
-        ctx.policy.release(held)
+        ctx.policy.release(held + sum(follow_ups))
     ctx.changed.add("run")
     view = run_view(run, ctx.store)
     done = {c["domain"] for c in queued}

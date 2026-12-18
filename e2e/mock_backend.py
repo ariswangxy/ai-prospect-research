@@ -260,6 +260,7 @@ api.OpenAI = fake_openai
 research_agent.OpenAI = fake_openai
 api.researcher.client_factory = fake_openai
 api.researcher.scrape = scrape
+api.researcher.fetcher_factory = fetchers  # pages a cached site still needs, and follow-ups
 api.contact_researcher.client_factory = fake_openai
 api.contact_researcher.fetcher_factory = fetchers
 api.ToolContext = partial(ToolContext, fetcher_factory=fetchers, url_check=lambda u: None, scrape=scrape,
