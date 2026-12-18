@@ -19,7 +19,7 @@ import secrets
 from typing import Literal, Optional
 
 from openai import OpenAI
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from prospect import config
 from prospect.pricing import usage_of
@@ -39,8 +39,19 @@ class CriterionAnswer(BaseModel):
         default=None, description="What the passage says, about whom, in your own words (under 20 words). "
                                   "Null when there is no passage")
     status: Literal["confirmed", "rejected", "unknown"]
-    strength: Optional[Literal["direct", "indirect"]] = Field(
-        default=None, description="For confirmed: direct if the quote states it, indirect if it only implies it")
+    # Required, with no default: a confirmed answer must say which. "none" is for rejected and unknown.
+    strength: Literal["direct", "indirect", "none"] = Field(
+        description="Confirmed: direct if the quote states it, indirect if it only implies it. "
+                    "Rejected or unknown: none")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _unclassified(cls, data):
+        """The API schema requires strength, so a live answer always has one. An answer read from
+        elsewhere without one (or with null) is unclassified: "none", which never counts as direct."""
+        if isinstance(data, dict) and data.get("strength") is None:
+            data = {**data, "strength": "none"}
+        return data
 
 
 class CompanyResearch(BaseModel):
@@ -79,8 +90,19 @@ Rules:
   - "direct": it states the criterion about this company in plain words ("We have 12 branches").
   - "indirect": it only implies it: a related fact, a plural without a count, a hint
     ("visit any of our locations" for "three or more locations"). When unsure, indirect.
-  Null for rejected and unknown.
+  Every confirmed answer needs one of the two. "none" for rejected and unknown.
 """
+
+# A confirmed answer whose strength the model didn't classify. It is never counted as direct.
+UNCLASSIFIED = "Evidence strength wasn't classified: counted as indirect"
+
+
+def strength_of(answer):
+    """The strength recorded for a verified confirmed answer: the model's own direct or indirect,
+    else indirect, flagged (never direct by default)."""
+    if answer.strength in ("direct", "indirect"):
+        return answer.strength, None
+    return "indirect", UNCLASSIFIED
 
 
 def build_prompt(pages, icp):
@@ -155,9 +177,11 @@ def verify_research(research, pages, icp):
                  "reading": None, "context": None}
         if a and a.status != "unknown":
             if quote_is_supported(a.evidence, pages):
+                strength, flag = strength_of(a) if a.status == "confirmed" else (None, None)
                 entry.update(status=a.status, quote=a.evidence.quote, source_url=a.evidence.source_url,
-                             strength=(a.strength or "direct") if a.status == "confirmed" else None,
-                             reading=a.reading, context=context_of(a.evidence, pages))
+                             strength=strength, reading=a.reading, context=context_of(a.evidence, pages))
+                if flag:
+                    entry["strength_note"] = flag
             else:
                 entry["note"] = "AI answer discarded: its quote wasn't found on the cited page"
         elif a and a.evidence is not None and quote_is_supported(a.evidence, pages):

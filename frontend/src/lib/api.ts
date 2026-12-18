@@ -37,6 +37,7 @@ export interface BreakdownItem {
   basis?: "need" | "fit" | null;
   /** For confirmed: direct (stated) or indirect (implied: half points, none if required). */
   strength?: "direct" | "indirect" | null;
+  unclassified?: boolean;
   /** Why it earned its points, in words. */
   reason?: string;
   /** The kind of evidence: direct, indirect, contradicts (the site shows it isn't met) or missing. */

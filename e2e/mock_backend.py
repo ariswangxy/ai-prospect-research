@@ -268,6 +268,7 @@ class FakeTools:
                 if "gamma-capital" in source and cid == "serves_families":
                     hit = False  # missed on the first pass: the follow-up finds it
                 answers.append(CriterionAnswer(criterion_id=cid, status="confirmed" if hit else "unknown",
+                                               strength="direct" if hit else "none",
                                                evidence=Evidence(quote=sentence, source_url=source) if hit else None))
             return SimpleNamespace(output=[], usage=usage(3000, 400), model="gpt-4.1-mini",
                                    output_parsed=CompanyResearch(
@@ -281,7 +282,7 @@ class FakeTools:
             body = kw["input"].split("### SOURCE:", 1)[1].split("\n", 1)[1]
             sentence = body.strip().split(". ")[0].split("\n")[0][:120]
             return SimpleNamespace(output=[], usage=usage(1200, 120), model="gpt-4.1-mini", output_parsed=FollowUpResearch(
-                answers=[CriterionAnswer(criterion_id=cid, status="confirmed",
+                answers=[CriterionAnswer(criterion_id=cid, status="confirmed", strength="direct",
                                          evidence=Evidence(quote=sentence, source_url=source)) for cid in ids]))
         return SimpleNamespace(output=[], usage=usage(), output_parsed=None, model="gpt-4.1-mini")
 

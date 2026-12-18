@@ -453,6 +453,22 @@ def _session_domains(ctx):
 # discover_companies
 # ---------------------------------------------------------------------------
 
+def shortfall(requested, count, found, retried, refused):
+    """Why a discovery ended with fewer companies than asked for, in words for the user; None if
+    it didn't. Every reason is a limit or an outcome, never a guess."""
+    if found >= requested:
+        return None
+    if count < requested and found >= count:
+        if count < config.MAX_DISCOVERED_COMPANIES:
+            return f"this message's research limit left room for {count}"
+        return f"one search finds at most {config.MAX_DISCOVERED_COMPANIES} companies"
+    if retried:
+        return "two searches found no more companies whose websites checked out"
+    if refused:
+        return f"a second search didn't run: {refused}"
+    return "the search found no more companies whose websites checked out"
+
+
 def discover_companies(ctx, args):
     """Find, confirm and research up to `count` companies for a segment. The first search's
     companies go into the table and are researched straight away; if fewer than `count` checked
@@ -463,8 +479,8 @@ def discover_companies(ctx, args):
     session, target = ctx.session, ctx.session["target"]
     icp = ICP.model_validate(session["icp"])
     seller_site = domain_of(normalize_url((session.get("seller") or {}).get("website") or ""))
-    count = max(1, min(args.get("count") or config.MAX_DISCOVERED_COMPANIES, config.MAX_DISCOVERED_COMPANIES,
-                       ctx.policy.research_room()))
+    requested = max(1, args.get("count") or config.MAX_DISCOVERED_COMPANIES)
+    count = max(1, min(requested, config.MAX_DISCOVERED_COMPANIES, ctx.policy.research_room()))
     plan = {"segment": icp.summary, "search_query": args.get("search_query") or icp.summary,
             "exclude": target.get("exclude"), "count": count, "exclude_domains": [seller_site] if seller_site else []}
     ctx.emit(f"Searching the web for {icp.summary}")
@@ -520,15 +536,20 @@ def discover_companies(ctx, args):
     steps = funnel(log)
     steps.update(asked=count, discovery_passes=2 if retried else 1, researched=len(results),
                  qualified=sum(r.get("fit") in QUALIFIED for r in results))
+    short = shortfall(requested, count, len(companies), retried, ctx.policy.retry_refused)
+    if short:
+        steps["short_reason"] = short
+        out["short_reason"] = short
+        ctx.emit(f"Stopped at {len(companies)} of {requested}: {short}")
     out["funnel"] = steps
     _edit_meta(ctx, run_id, lambda m: m.update(funnel=m.get("funnel", []) + [steps]))
     ctx.calls.note("discovery", {"segment": icp.summary, **steps})
     if results:
         view = run_view(ctx.store.get_run(run_id), ctx.store)
         out.update(results=results, table=view["summary"], next="Reply with these results." if len(companies) >= count
-                   else (f"{len(companies)} of the {count} asked for checked out"
-                         f"{' after two searches' if retried else ''}: report them, and why the others were "
-                         "rejected (see rejected). Never add companies that weren't confirmed."))
+                   else (f"{len(companies)} of the {requested} asked for checked out: report them, say why "
+                         "there are fewer (short_reason) and why the others were rejected (see rejected). "
+                         "Never add companies that weren't confirmed."))
         if len(results) < len(companies):
             out["not_researched"] = (f"{len(companies) - len(results)} confirmed companies weren't researched: "
                                      "this message's research budget ran out. Offer to continue.")

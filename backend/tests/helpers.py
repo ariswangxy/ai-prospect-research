@@ -12,8 +12,10 @@ PAGES = [
 ]
 
 
-def answer(cid, status="unknown", quote=None, url="https://acme.com"):
+def answer(cid, status="unknown", quote=None, url="https://acme.com", strength=None):
+    """A model answer. A confirmed one says direct unless told otherwise, as the live schema requires."""
     return CriterionAnswer(criterion_id=cid, status=status,
+                           strength=strength or ("direct" if status == "confirmed" else "none"),
                            evidence=Evidence(quote=quote, source_url=url) if quote else None)
 
 
