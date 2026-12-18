@@ -241,6 +241,7 @@ def save_seller(ctx, args):
                              "facts": facts, "opportunities": opportunities,
                              **({"cached_at": old["cached_at"]} if same and old.get("cached_at") else {})}
     ctx.changed.add("seller")
+    ctx.emit(f"Profiled {company}: {len(facts)} {'fact' if len(facts) == 1 else 'facts'} from its sources")
     seller_cache.put(ctx.store, ctx.session["seller"])  # its verified facts only, for later sessions
     coverage = {c: sum(f["category"] == c for f in facts) for c in CATEGORIES}
     gaps = [c for c, n in coverage.items() if not n]
@@ -381,6 +382,8 @@ def set_target(ctx, args):
     session.update({k: segments[0][k] for k in SEGMENT_KEYS})
     session["assumptions"] = [a for a in args.get("assumptions") or [] if a.strip()][:6]
     ctx.changed.update({"target", "icp"})
+    ctx.emit(f"Chose {len(segments)} customer segments, starting with {segments[0]['target']['segment']}"
+             if len(segments) > 1 else f"Looking for {segments[0]['target']['segment']}")
     out = {"icp": segments[0]["icp"],
            "next": "discover_companies, or research_companies for websites the user gave"}
     if len(segments) > 1:

@@ -26,7 +26,8 @@ KIND = {
 }
 
 NEXT = {
-    "before": "describe their ideal customers (what kind of companies, and where), or try the sample.",
+    "before": "send their company's name or website, describe the companies they want to find, or try "
+              "the sample.",
     "after": "ask about the prospects on screen, filter them (e.g. show high-fit companies), "
              "find decision-makers, or export the results.",
 }

@@ -28,6 +28,19 @@ def _clean(text):
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s'&-]", " ", (text or "").lower())).strip()
 
 
+def _keyboard_run(w):
+    return bool(re.search(r"(.)\1\1", w)) or any(
+        w[i:i + 4] in row or w[i:i + 4] in row[::-1] for row in _KEYBOARD_ROWS for i in range(len(w) - 3))
+
+
+def is_acronym(text):
+    """A company written in capitals ('IBM', 'HGTV', '3M'): few vowels, but a name, not noise.
+    Keyboard runs in capitals ('ASDF') are still noise."""
+    t = (text or "").strip()
+    return bool(re.fullmatch(r"[A-Z0-9][A-Z0-9&]{1,5}", t)) and bool(re.search(r"[A-Z]", t)) \
+        and not _keyboard_run(t.lower())
+
+
 def is_gibberish(text):
     """Keyboard mashing and random letters: 'asdfgh', 'qwerty', 'xkcdq', 'aaaaa'."""
     words = re.findall(r"[a-z]+", text.lower())
@@ -57,6 +70,8 @@ def quick_intent(text, awaiting_answer=False):
         return None
     if _GREETING.fullmatch(t):
         return "greeting"
+    if is_acronym(text):
+        return None
     if is_gibberish(t):
         return "invalid"
     if not re.search(r"[a-z]", t) or len(t) < 3:
@@ -74,6 +89,36 @@ _ORGS = (r"(companies|company|organi[sz]ations?|orgs|firms?|businesses|rescues?|
          r"providers?|charities|groups)")
 _FIND = r"\b(find|search|look for|look up|identify|get|list|discover|who are|who is)\b"
 _FIT = {"high": "High", "medium": "Medium", "low": "Low", "needs review": "Needs review"}
+
+
+# --- A company on its own, as the first message ------------------------------------------
+
+# Words that make a short message a request or a description rather than a company's name.
+_NOT_A_NAME = re.compile(
+    r"\b(i|we|my|our|me|you|your|us|find|search|look|looking|sell|selling|sells|need|needs|want|help|show|list|"
+    r"who|what|how|why|where|which|please|customers?|prospects?|leads?|clients?|buyers?|in|near|for|at|with|of|to|"
+    r"from|like|similar|and|or|that|than)\b|\b" + _ORGS + r"\b")
+_URL = re.compile(r"^(?:https?://)?(?:www\.)?((?:[a-z0-9-]+\.)+[a-z]{2,24})(?:/\S*)?$", re.I)
+
+
+def standalone_company(text):
+    """The whole message is one company: its website ('wealth.com', 'https://www.acme.ai/') or
+    a short name ('Northwind', 'Fabrikam AI'). Returns ('website', domain), ('name', name) or None.
+    A list of websites, a sentence or a description of a kind of organisation is not one."""
+    t = (text or "").strip().strip("\"'“”‘’.,;:!")
+    if not t or "\n" in t or len(t) > 60:
+        return None
+    m = _URL.match(t)
+    if m:
+        return "website", m.group(1).lower()
+    words = t.split()
+    if any(_URL.match(w) for w in words):  # several websites: a list of prospects, not one company
+        return None
+    if len(words) > 4 or "?" in t or "," in t or _NOT_A_NAME.search(t.lower()):
+        return None
+    if not re.search(r"[A-Za-z]", t) or quick_intent(t) is not None:
+        return None
+    return "name", t
 
 
 def route_followup(text):

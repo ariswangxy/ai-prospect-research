@@ -202,6 +202,7 @@ Greetings and filters are handled before anything is spent (`backend/prospect/in
 | Message | What happens | Cost |
 |---|---|---|
 | Hi, Thanks, OK, test, asdfgh | A short reply saying what to do next. With live access it comes from the model (one call, no tools, under 80 tokens); otherwise, or past 20 a day, it is built in. Not used as research context | About $0.0001 with live access (counted in the daily cap), otherwise $0 |
+| "wealth.com" or "Wealth.com" as the first message | Taken as your company: researched, customers chosen, companies found and qualified, without a question first | as for research |
 | "for company Augmentus.tech" | The strategist reads the seller's site (and its most telling pages) and recommends 2 to 4 segments with decision-makers and buying signals | about $0.006 |
 | "You tell me", "I'm not sure", "recommend something" | Picks the strongest segment and says why, or explains what it needs, never the same question twice | about $0.002 |
 | "Yes", "the aerospace one", "Find Chicago animal rescues" | Straight to criteria, then web discovery | about $0.002 + criteria |

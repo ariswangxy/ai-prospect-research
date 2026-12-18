@@ -557,24 +557,22 @@ export function ResearchApp() {
           className={cn("flex min-h-0 w-full flex-col border-app-line md:w-[380px] md:shrink-0 md:border-r xl:w-[420px]", tab !== "research" && "max-md:hidden")}
         >
           <div ref={thread} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-            {phase === "start" && !busy && (
+            {phase === "start" && !busy && intro.length === 0 && (
               <div className="text-app-ink2">
-                {config?.access_required ? (
-                  <p>Try the sample to see how research works. Live research is private and needs an access code.</p>
-                ) : (
-                  <p>
-                    {config?.live
-                      ? "Tell me what you sell, or which companies you want to find. I’ll research it, find companies on the web (or the websites you add), and score them."
-                      : "Describe the companies you want to find and add their websites, or try the sample."}
-                  </p>
+                <h1 className="text-[15px] font-medium text-app-ink">What’s your company’s name or website?</h1>
+                <p className="mt-1.5">
+                  I’ll research your business, identify your ideal customers, and find companies worth reaching out to.
+                </p>
+                {config?.access_required && (
+                  <p className="mt-2 text-[12px] text-app-ink3">Live research is private and needs an access code.</p>
+                )}
+                {config && !config.access_required && !config.live && (
+                  <p className="mt-2 text-[12px] text-app-ink3">{config.live_blocked ?? "Live research isn’t available right now."}</p>
                 )}
                 <button type="button" onClick={trySample} disabled={!config} className="mt-2 font-medium text-app-accent hover:underline disabled:opacity-50">
                   Try the sample
                 </button>
                 {config?.access_required && <AccessCode onChange={() => api.config().then(setConfig)} />}
-                {config && !config.access_required && !config.live && config.openai_enabled && config.live_blocked && (
-                  <p className="mt-2 text-[12px] text-app-ink3">{config.live_blocked}</p>
-                )}
               </div>
             )}
 
@@ -719,7 +717,7 @@ export function ResearchApp() {
               onSelect={(id) => openContact(contact === id ? null : id)}
               onFind={() => setView("companies")}
             />
-          ) : run ? (
+          ) : run && !(agentBusy && run.companies.length === 0) ? (
             <Prospects
               run={run}
               checked={checked}
@@ -751,7 +749,11 @@ export function ResearchApp() {
                   “{agentState.target.segment}” hasn’t been searched yet. Ask the agent to search it.
                   {agentState.icp && <span className="mt-1 block text-[12px]">Criteria: {agentState.icp.criteria.map((c) => `${c.label} ${c.weight}`).join(" · ")}</span>}
                 </p>
-              ) : companies?.kind === "urls" ? `${companies.urls.length} companies ready to research.` : "Prospects appear here after research."}
+              ) : companies?.kind === "urls" ? (
+                `${companies.urls.length} companies ready to research.`
+              ) : (
+                <ResearchProgress lines={steps} run={run} active={agentBusy} />
+              )}
             </div>
           )}
         </section>
@@ -774,6 +776,58 @@ export function ResearchApp() {
           />
         </div>
       )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------- progress */
+
+// The stages of a research turn, and the progress lines (from the server's tools) that start each.
+const STAGES: { label: string; starts: RegExp | null }[] = [
+  { label: "Researching your business", starts: null },
+  { label: "Identifying your ideal customers", starts: /^(Profiled |Using the saved profile)/ },
+  { label: "Finding companies", starts: /^(Looking for |Chose \d+ customer segments|Searching the web for |Checking \d+ candidate)/ },
+  { label: "Qualifying them", starts: /^(Researching \d+ compan|Researched |Following up)/ },
+];
+
+/** The empty results pane: what research will do, and while it runs, how far it has got. */
+function ResearchProgress({ lines, run, active }: { lines: string[]; run: RunView | null; active: boolean }) {
+  const at = active
+    ? STAGES.reduce((found, st, i) => (st.starts && lines.some((l) => st.starts!.test(l)) ? i : found), 0)
+    : -1;
+  const total = run?.companies.length ?? 0;
+  const researched = run?.companies.filter((c) => c.status === "done" || c.status === "failed").length ?? 0;
+  const detail = (i: number) => {
+    if (i !== at) return null;
+    if (i >= 2 && total) return i === 3 ? `${researched} of ${total} researched` : `${total} found so far`;
+    return lines.at(-1) ?? null;
+  };
+  return (
+    <div className="w-full max-w-xs text-left" aria-live="polite">
+      {!active && <p className="mb-3 text-[13px] text-app-ink3">Prospects appear here. Research goes in four steps:</p>}
+      <ol className="flex flex-col gap-2.5">
+        {STAGES.map((st, i) => {
+          const done = active && i < at;
+          const now = i === at;
+          return (
+            <li key={st.label} className="flex gap-2.5">
+              <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center">
+                {done ? (
+                  <Check className="size-3.5 text-app-ok" strokeWidth={2.5} aria-label="Done" />
+                ) : now ? (
+                  <Loader2 className="size-3.5 text-app-accent motion-safe:animate-spin" aria-label="In progress" />
+                ) : (
+                  <span className="text-[11px] text-app-ink3">{i + 1}</span>
+                )}
+              </span>
+              <span className="min-w-0">
+                <span className={cn("block text-[13px]", now ? "text-app-ink" : done ? "text-app-ink2" : "text-app-ink3")}>{st.label}</span>
+                {detail(i) && <span className="block truncate text-[12px] text-app-ink3">{detail(i)}</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -1178,7 +1232,7 @@ function Composer(props: {
   const disabled = phase === "running";
   const canSend = !!value.trim() && !busy && !disabled;
   const placeholder = props.placeholder ?? {
-    start: "Describe your ideal customer…",
+    start: "e.g. wealth.com",
     criteria: "Refine the criteria…",
     running: "Researching…",
     results: "Ask about these prospects…",
@@ -1203,7 +1257,7 @@ function Composer(props: {
         <label htmlFor="composer" className="sr-only">Message</label>
         <textarea
           id="composer"
-          rows={phase === "start" ? 3 : 1}
+          rows={1}
           value={value}
           disabled={disabled}
           onChange={(e) => props.onChange(e.target.value)}
@@ -1379,9 +1433,22 @@ function Prospects(props: {
   });
   const filtered = visible.length !== ok.length;
   const count = (f: FitFilter) => (f === "All" ? ok.length : ok.filter((c) => c.fit === f).length);
+  // Until a company is researched there is nothing to search, filter, export or find contacts for.
+  const ready = run.companies.some((c) => c.status === "done" || c.status === "failed");
+  const show = {
+    scores: run.companies.some((c) => c.status === "done"),
+    contacts: !!props.job || run.companies.some((c) => c.contacts_found != null),
+    industry: run.companies.some((c) => c.profile?.industry),
+  };
 
   return (
     <>
+      {!ready ? (
+        <p className="shrink-0 border-b border-app-line px-4 py-2.5 text-[13px] text-app-ink3" aria-live="polite">
+          <Loader2 className="mr-1.5 inline size-3.5 align-[-2px] motion-safe:animate-spin" />
+          Researching {run.companies.length} {run.companies.length === 1 ? "company" : "companies"}…
+        </p>
+      ) : (
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-app-line px-4 py-2">
         <label className="relative flex items-center">
           <Search className="pointer-events-none absolute left-2 size-3.5 text-app-ink3" />
@@ -1421,11 +1488,13 @@ function Prospects(props: {
           <Download /> Export
         </a>
       </div>
+      )}
 
       <TableScroller label="Prospects table">
         <ProspectTable
           companies={visible}
           criteria={run.icp.criteria}
+          show={show}
           selected={props.selected}
           onSelect={props.onSelect}
           checked={props.checked}

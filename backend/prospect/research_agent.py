@@ -25,6 +25,7 @@ from openai import OpenAI
 
 from prospect import config, seller_cache
 from prospect.discovery import usage_of
+from prospect.intent import standalone_company
 from prospect.policy import EMAIL, ground_emails, ground_links
 from prospect.research import run_view
 from prospect.safety import domain_of, normalize_url
@@ -139,6 +140,23 @@ def _basis(fact):
     if fact["verified"]:
         return "quoted from"
     return "unverified, from page" if fact.get("seen_on") == "page" else "search result"
+
+
+def seller_only_note(session, message):
+    """When a new conversation opens with nothing but a company's name or website, that is the
+    seller: say so for this turn, so the agent researches it and finds customers end to end
+    instead of asking what the user wants. None otherwise."""
+    if sum(m["role"] == "user" for m in session["messages"]) != 1 or session.get("seller"):
+        return None
+    found = standalone_company(message)
+    if not found:
+        return None
+    kind, value = found
+    what = f"the website {value}" if kind == "website" else f"the name “{value}”"
+    return (f"The user's whole first message is {what}: the company they sell for. Treat it as the seller "
+            "(unless it plainly names a kind of organisation, such as 'dentists', not one company) and "
+            "work end to end without asking: research it, save_seller, set_target, discover_companies, "
+            "then reply with the results.")
 
 
 def seller_brief(seller):
@@ -258,6 +276,8 @@ def run_turn(session, message, ctx, client=None, model=None):
     seller_cache.prepare(session, message, ctx.store, emit)
     ctx.checkpoint()
     inputs = [{"role": m["role"], "content": m["text"]} for m in session["messages"][-20:]]
+    if note := seller_only_note(session, message):
+        inputs.append({"role": "developer", "content": note})
     instructions = INSTRUCTIONS + briefing(session, ctx.store, ctx.selected)
     if policy.no_search:
         instructions += NO_SEARCH_LEFT

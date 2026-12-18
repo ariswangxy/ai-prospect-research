@@ -20,8 +20,12 @@ export function ProspectTable(props: {
   checked: Set<string>;
   onCheck: (domain: string, on: boolean) => void;
   job: ContactsJob | null;
+  /** Columns shown only when they have something in them: scores and criteria once a company is
+   * researched, contacts once they are looked for, industry once one is known. All by default. */
+  show?: { scores: boolean; contacts: boolean; industry: boolean };
 }) {
   const { criteria, checked, onCheck, job } = props;
+  const show = props.show ?? { scores: true, contacts: true, industry: true };
   const columns = useMemo(
     () =>
       col.columns([
@@ -121,8 +125,14 @@ export function ProspectTable(props: {
           minSize: 80,
           cell: ({ row }) => <span className="truncate text-app-ink2">{row.original.profile?.industry ?? "–"}</span>,
         }),
-      ]),
-    [criteria, checked, onCheck, job],
+      ]).filter((c) => {
+        const id = c.id ?? "";
+        if (["score", "coverage"].includes(id) || id.startsWith("c_")) return show.scores;
+        if (id === "contacts") return show.contacts;
+        if (id === "industry") return show.industry;
+        return true;
+      }),
+    [criteria, checked, onCheck, job, show.scores, show.contacts, show.industry],
   );
 
   return (

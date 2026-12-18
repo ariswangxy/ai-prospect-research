@@ -160,6 +160,12 @@ class FakeAgent:
                    and m.get("type") == "function_call_output"]
         n = len(outputs)
         seller = re.search(r"\bI work at ([A-Z]\w+)", text)
+        # A first message that is only a company's website or name: the server says it is the seller.
+        note = next((m["content"] for m in items if isinstance(m, dict) and m.get("role") == "developer"
+                     and "the company they sell for" in m.get("content", "")), "")
+        only = re.search(r"the website ([a-z0-9-]+)\.[a-z.]+:|the name “(\w+)", note)
+        if only and not seller:
+            seller = re.search(r"(\w+)", (only.group(1) or only.group(2)).capitalize())
         if CONTACTS.search(text) and not seller:
             plan = [("find_contacts", {"roles": ["CTO"] if re.search(r"\bCTOs?\b", text) else [],
                                        "companies": None, "fit": None, "requested_by_user": text})]

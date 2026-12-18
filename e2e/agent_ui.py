@@ -56,7 +56,7 @@ def research(page, text="I work at Northwind. Find me potential customers.", rep
 def one_message_researches_end_to_end(page):
     send(page, "I work at Northwind. Find me potential customers.")
     # Real tool events stream in while the agent works...
-    expect(page.get_by_text("Reading northwind.ai")).to_be_visible(timeout=10_000)
+    expect(page.locator("section[aria-label=Research]").get_by_text("Reading northwind.ai")).to_be_visible(timeout=10_000)
     expect(page.get_by_role("status").get_by_text("Searching the web for advisory practices for business owners")).to_be_visible(timeout=10_000)
     # ...and the table fills before the reply arrives.
     rows(page).first.wait_for(timeout=15_000)
@@ -71,6 +71,27 @@ def one_message_researches_end_to_end(page):
     # The steps fold into one line once the reply is in.
     expect(page.get_by_text(re.compile(r"^\d+ steps$"))).to_be_visible()
     shot(page, "1-done")
+
+
+@scenario
+def a_company_website_alone_starts_research(page):
+    """Onboarding: the first screen asks for the company; its website alone is the whole request."""
+    expect(page.get_by_role("heading", name="What’s your company’s name or website?")).to_be_visible()
+    expect(page.get_by_placeholder("e.g. wealth.com")).to_be_visible()
+    pane = page.locator("section[aria-label=Prospects]")
+    expect(pane.get_by_text("Researching your business")).to_be_visible()
+    expect(pane.get_by_role("link", name="Export")).to_have_count(0)
+    send(page, "northwind.ai")
+    # The results pane shows how far research has got while the table is empty...
+    expect(pane.get_by_label("In progress")).to_be_visible(timeout=10_000)
+    expect(pane.get_by_text("Finding companies")).to_be_visible()
+    shot(page, "onboarding-progress")
+    expect(page.get_by_text(REPLY)).to_be_visible(timeout=30_000)
+    # ...and the seller was researched without being asked to "find customers".
+    expect(page.get_by_text("Looking for advisory practices for business owners · selling for Northwind")).to_be_visible()
+    expect(rows(page)).to_have_count(3)
+    expect(pane.get_by_role("link", name="Export")).to_be_visible()
+    shot(page, "onboarding-done")
 
 
 @scenario

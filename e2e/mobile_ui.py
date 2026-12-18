@@ -62,7 +62,7 @@ def flow(page, device):
     no_sideways_scroll(page, "start")
     send = lambda t: (page.locator("#composer").fill(t), page.locator("#composer").press("Enter"))  # noqa: E731
     send("I work at Northwind. Find me potential customers.")
-    expect(page.get_by_text("Reading northwind.ai")).to_be_visible(timeout=10_000)
+    expect(page.locator("section[aria-label=Research]").get_by_text("Reading northwind.ai")).to_be_visible(timeout=10_000)
     shot(page, f"{device}-1-working")
     expect(page.get_by_text(REPLY)).to_be_visible(timeout=30_000)
     no_sideways_scroll(page, "reply")
