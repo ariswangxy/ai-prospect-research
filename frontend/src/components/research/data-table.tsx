@@ -120,7 +120,7 @@ export function DataTable<T extends RowData>(props: {
                   aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"}
                   style={left.has(header.column.id) ? { left: left.get(header.column.id) } : undefined}
                   className={cn(
-                    "group/th sticky top-0 z-10 h-8 whitespace-nowrap border-b border-app-line bg-app-surface px-3 text-left align-middle text-[12px] font-normal text-app-ink3",
+                    "group/th sticky top-0 z-10 h-9 whitespace-nowrap border-b border-app-line bg-app-surface px-3 text-left align-middle text-[12px] font-normal text-app-ink3",
                     left.has(header.column.id) && "z-20",
                     edge(header.column.id),
                   )}
@@ -176,7 +176,7 @@ export function DataTable<T extends RowData>(props: {
                     key={cell.id}
                     style={left.has(cell.column.id) ? { left: left.get(cell.column.id) } : undefined}
                     className={cn(
-                      "h-9 border-b border-app-line2 px-3 align-middle",
+                      "h-12 border-b border-app-line2 px-3 align-middle",
                       isSelected ? "bg-app-accent-soft" : "bg-app-surface group-hover:bg-app-raised",
                       left.has(cell.column.id) && "sticky z-[5]",
                       edge(cell.column.id),

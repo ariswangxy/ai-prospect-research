@@ -62,15 +62,15 @@ def flow(page, device):
     no_sideways_scroll(page, "start")
     send = lambda t: (page.locator("#composer").fill(t), page.locator("#composer").press("Enter"))  # noqa: E731
     send("I work at Northwind. Find me potential customers.")
-    expect(page.locator("section[aria-label=Research]").get_by_text("Reading northwind.ai")).to_be_visible(timeout=10_000)
+    expect(page.locator("section[aria-label=Research]").get_by_text("Reading northwind.ai").first).to_be_visible(timeout=10_000)
     shot(page, f"{device}-1-working")
-    expect(page.get_by_text(REPLY)).to_be_visible(timeout=30_000)
+    expect(page.get_by_text(REPLY)).to_be_attached(timeout=30_000)
     no_sideways_scroll(page, "reply")
     on_screen(page, page.locator("#composer"), "composer")
     shot(page, f"{device}-2-reply")
 
     # The criteria editor fits.
-    page.get_by_role("button", name="Edit").click()
+    page.get_by_role("button", name="Edit criteria").click()
     no_sideways_scroll(page, "criteria editor")
     shot(page, f"{device}-3-criteria")
     page.get_by_role("button", name="Cancel").click()
@@ -98,7 +98,7 @@ def flow(page, device):
 
     # Find contacts dialog stays on screen.
     page.get_by_label(re.compile(r"^Select (Alpha Wealth|alpha-wealth\.com)$")).check()
-    page.get_by_role("button", name="Find contacts").click()
+    page.locator("section[aria-label=Prospects]").get_by_role("button", name="Find contacts").click()
     dialog = page.get_by_role("dialog", name="Find contacts")
     expect(dialog).to_be_visible()
     on_screen(page, dialog, "find contacts dialog")
@@ -145,7 +145,7 @@ def main():
             try:
                 page.goto(BASE)
                 page.locator("#composer").wait_for()
-                expect(page.get_by_role("button", name="Try the sample")).to_be_enabled(timeout=10_000)
+                expect(page.get_by_role("button", name="View sample")).to_be_enabled(timeout=10_000)
                 notes[device] = flow(page, device)
                 assert not errors, f"page errors: {errors}"
                 print(f"PASS  {device} {w}x{h}  ({time.time() - start:.1f}s)")

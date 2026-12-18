@@ -12,10 +12,14 @@ type Scope = "all" | "high" | "selected";
 const control = "h-7 rounded-[5px] border border-app-line bg-transparent px-1.5 text-[13px] text-app-ink outline-none focus:border-app-accent/50";
 
 /** "Find contacts": who to reach (suggested from what you sell) and at which companies. */
-export function FindContacts({ run, checked, onFind, suggested }: {
+export function FindContacts({ run, checked, onFind, suggested, openSignal = 0, busy: researching = false }: {
   run: RunView; checked: Set<string>; onFind: (persona: string, scope: Scope) => Promise<void>;
   /** Roles already recommended (by the research agent): used instead of asking for a suggestion. */
   suggested?: string;
+  /** Bumped to open the dialog from elsewhere (the research summary). It never sends on its own. */
+  openSignal?: number;
+  /** Research is still running: contacts wait until the companies are scored. */
+  busy?: boolean;
 }) {
   const ok = run.companies.filter((c) => c.status === "done");
   const counts: Record<Scope, number> = {
@@ -41,6 +45,13 @@ export function FindContacts({ run, checked, onFind, suggested }: {
       api.persona(run.id).then((r) => setPersona((p) => p || r.persona)).catch(() => {});
     }
   };
+  const lastSignal = useRef(openSignal);
+  useEffect(() => {
+    if (openSignal === lastSignal.current) return;
+    lastSignal.current = openSignal;
+    show();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openSignal]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -63,13 +74,14 @@ export function FindContacts({ run, checked, onFind, suggested }: {
 
   return (
     <div className="relative">
-      <Button variant="ghost" onClick={() => (open ? setOpen(false) : show())} disabled={running} aria-expanded={open}>
+      <Button variant="primary" onClick={() => (open ? setOpen(false) : show())} disabled={running || researching || !counts.all} aria-expanded={open}
+        title={researching ? "Available once research finishes" : undefined}>
         {running ? <Loader2 className="motion-safe:animate-spin" /> : <Users />} Find contacts
       </Button>
       {open && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} aria-hidden />
-          <div role="dialog" aria-label="Find contacts" className="absolute top-[calc(100%+6px)] z-40 w-[320px] max-sm:left-0 sm:right-0 max-w-[calc(100vw-32px)] rounded-[6px] border border-app-line bg-app-surface p-3">
+          <div role="dialog" aria-label="Find contacts" className="z-40 rounded-[6px] border border-app-line bg-app-surface p-3 max-sm:fixed max-sm:inset-x-4 max-sm:top-28 sm:absolute sm:right-0 sm:top-[calc(100%+6px)] sm:w-[320px]">
             <label htmlFor="persona" className="text-[12px] text-app-ink3">Who to reach</label>
             <textarea
               id="persona"
@@ -114,6 +126,8 @@ export function PeoplePane(props: {
   selected: string | null;
   onSelect: (id: string) => void;
   onFind: () => void;
+  /** The Companies / People switch, at the start of the toolbar. */
+  lead?: React.ReactNode;
 }) {
   const { run, agentFilter } = props;
   const [query, setQuery] = useState("");
@@ -137,6 +151,8 @@ export function PeoplePane(props: {
 
   if (!all.length) {
     return (
+      <>
+      {props.lead && <div className="flex h-11 shrink-0 items-center border-b border-app-line px-4">{props.lead}</div>}
       <div className="flex flex-1 items-center justify-center px-6 text-app-ink3">
         {run.contacts_job?.state === "running" ? (
           <span className="inline-flex items-center gap-1.5"><Loader2 className="size-3.5 motion-safe:animate-spin" /> Finding contacts</span>
@@ -147,12 +163,14 @@ export function PeoplePane(props: {
           </p>
         )}
       </div>
+      </>
     );
   }
 
   return (
     <>
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-app-line px-4 py-2">
+      <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-app-line px-4 py-2">
+        {props.lead}
         <label className="relative flex items-center">
           <Search className="pointer-events-none absolute left-2 size-3.5 text-app-ink3" />
           <span className="sr-only">Search people</span>
@@ -186,13 +204,18 @@ export function PeoplePane(props: {
         )}
         <span className="flex-1" />
         <span className="text-[12px] text-app-ink3">{visible.length} of {all.length}</span>
-        <a href={api.contactsExportUrl(run.id, filtered ? visible.map((c) => c.id) : undefined)} className={cn(btn.base, btn.ghost, "-mr-1.5")}>
-          <Download /> Export
+        <a href={api.contactsExportUrl(run.id, filtered ? visible.map((c) => c.id) : undefined)} className={cn(btn.base, btn.secondary)}>
+          <Download /> Export CSV
         </a>
       </div>
       <TableScroller label="People table">
         <PeopleTable contacts={visible} selected={props.selected} onSelect={props.onSelect} />
         {visible.length === 0 && <p className="px-4 py-4 text-app-ink3">No people match.</p>}
+        {visible.length > 0 && (
+          <p className="sticky left-0 px-4 py-2.5 text-[12px] text-app-ink3">
+            {visible.length} {visible.length === 1 ? "person" : "people"} · Role fit is inferred from the job title and bio · Emails appear only when a company publishes them; none are guessed
+          </p>
+        )}
       </TableScroller>
     </>
   );

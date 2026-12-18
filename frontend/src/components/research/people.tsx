@@ -6,7 +6,7 @@ import { ArrowUpRight, X } from "lucide-react";
 import type { Contact, EmailStatus, PersonaFit } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { DataTable, features } from "./data-table";
-import { hostPath } from "./parts";
+import { PersonaBadge, hostPath } from "./parts";
 
 const col = createColumnHelper<typeof features, Contact>();
 const FIT_RANK: Record<PersonaFit, number> = { "Decision-maker": 2, Influencer: 1, Other: 0 };
@@ -42,50 +42,56 @@ export function PeopleTable({ contacts, selected, onSelect }: { contacts: Contac
       col.columns([
         col.accessor("name", {
           header: "Name",
-          size: 200,
-          minSize: 120,
-          cell: ({ row }) => <span className="truncate text-app-ink">{row.original.name}</span>,
+          size: 220,
+          minSize: 140,
+          cell: ({ row }) => (
+            <span className="flex min-w-0 flex-col leading-[18px]">
+              <span className="truncate font-medium text-app-ink">{row.original.name}</span>
+              <span className="truncate text-[12px] leading-4 text-app-ink3" title={row.original.title}>{row.original.title}</span>
+            </span>
+          ),
           meta: { sticky: true },
         }),
         col.accessor("company", {
           header: "Company",
           size: 170,
-          minSize: 90,
-          cell: ({ row }) => <span className="truncate text-app-ink2">{row.original.company}</span>,
-        }),
-        col.accessor("title", {
-          header: "Job title",
-          size: 230,
           minSize: 100,
-          cell: ({ row }) => <span className="truncate text-app-ink">{row.original.title}</span>,
+          cell: ({ row }) => (
+            <span className="flex min-w-0 flex-col leading-[18px]">
+              <span className="truncate text-app-ink">{row.original.company}</span>
+              <span className="truncate text-[12px] leading-4 text-app-ink3">{row.original.domain}</span>
+            </span>
+          ),
         }),
         col.accessor((c) => FIT_RANK[c.persona_fit] * 1000 + c.relevance, {
           id: "fit",
-          header: "Persona fit",
-          size: 120,
-          minSize: 90,
-          cell: ({ row }) => <FitWord fit={row.original.persona_fit} />,
-          meta: { title: "Inferred from title and bio" },
+          header: "Role fit",
+          size: 128,
+          minSize: 100,
+          cell: ({ row }) => <PersonaBadge fit={row.original.persona_fit} />,
+          meta: { title: "Inferred from the job title and bio" },
         }),
-        col.accessor((c) => c.email ?? "", {
+        col.accessor((c) => EMAIL_RANK[c.email_status] * 1000 + (c.email ? 1 : 0), {
           id: "email",
           header: "Work email",
           size: 230,
-          minSize: 100,
-          cell: ({ row }) => (row.original.email ? <span className="truncate text-app-ink">{row.original.email}</span> : <span className="text-app-ink3">–</span>),
-        }),
-        col.accessor((c) => EMAIL_RANK[c.email_status], {
-          id: "status",
-          header: "Status",
-          size: 104,
-          minSize: 80,
-          cell: ({ row }) => <EmailStatusText status={row.original.email_status} />,
-          meta: { title: "Verified: confirmed by a verification service. Published: shown on a public page (not verified). Unavailable: no public address found; none is guessed." },
+          minSize: 110,
+          cell: ({ row }) => {
+            const c = row.original;
+            if (!c.email) return <span className="text-app-ink3">Not published</span>;
+            return (
+              <span className="flex min-w-0 flex-col leading-[18px]">
+                <span className="truncate text-app-ink">{c.email}</span>
+                <span className="text-[12px] leading-4"><EmailStatusText status={c.email_status} /></span>
+              </span>
+            );
+          },
+          meta: { title: "Verified: confirmed by a verification service. Published: shown on a public page (not verified). Not published: no public address found; none is guessed." },
         }),
         col.accessor((c) => (c.linkedin ? 1 : 0), {
           id: "linkedin",
           header: "LinkedIn",
-          size: 92,
+          size: 96,
           minSize: 70,
           cell: ({ row }) => (row.original.linkedin ? <ExternalLink href={row.original.linkedin}>Profile</ExternalLink> : <span className="text-app-ink3">–</span>),
         }),
