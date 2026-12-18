@@ -209,9 +209,14 @@ def websites_the_user_adds_are_researched(page):
 
 @scenario
 def out_of_credits_keeps_the_partial_results(page):
+    # The research ran; the account runs dry before the reply. The reply comes from the table
+    # (no model call), saying why, instead of an error that would send the user to start over.
     send(page, "I work at Northwind. credits test")
-    expect(page.get_by_text(re.compile(r"spending limit for this project has been reached"))).to_be_visible(timeout=30_000)
-    expect(page.get_by_text(re.compile(r"Results so far are in the table"))).to_be_visible()
+    research = page.locator("section[aria-label=Research]")
+    expect(research.get_by_text(re.compile(r"research finished and is saved, but the written summary couldn't be "
+                                           r"generated .*spending limit for this project has been reached"))
+           ).to_be_visible(timeout=30_000)
+    expect(research.get_by_role("link", name="alpha-wealth.com")).to_be_visible()
     expect(rows(page)).to_have_count(3)
     expect(page.get_by_text(re.compile(r"Send your message again"))).to_have_count(0)  # it wouldn't help
     expect(page.locator("#composer")).to_be_enabled()

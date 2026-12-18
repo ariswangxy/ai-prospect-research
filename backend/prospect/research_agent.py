@@ -27,6 +27,7 @@ from prospect import config, seller_cache
 from prospect.discovery import usage_of
 from prospect.intent import standalone_company
 from prospect.policy import EMAIL, ground_emails, ground_links
+from prospect.recovery import interrupted, research_settled, results_reply
 from prospect.research import run_view
 from prospect.safety import domain_of, normalize_url
 from prospect.state import add_message, remember
@@ -270,25 +271,56 @@ today's free searches are used up and it is available again tomorrow (UTC), or t
 the sample. Don't research or guess companies yourself."""
 
 
+INTERRUPTED = """The previous message's turn stopped before it replied (an error or the time limit). Its
+work is saved: the seller, the segments and the results table in the briefing below. Don't repeat
+research or discovery that is already done; build on it, and research only what is still queued."""
+
+
+def _failure(stage, exc=None, reason=None):
+    """What failed and why: OpenAI's spend-limit refusal in plain words, else the error itself."""
+    from prospect.access import openai_refusal
+    return {"stage": stage, "reason": reason or (exc is not None and openai_refusal(exc))
+            or f"{type(exc).__name__}: {str(exc)[:300]}"}
+
+
+def _problem(failure, settled):
+    """One line saying what went wrong, so a missing summary isn't taken for failed research."""
+    reason = failure["reason"][:160].rstrip(". ")
+    if settled:
+        return ("The research finished and is saved, but the written summary couldn't be generated "
+                f"({failure['stage']}: {reason}). From the results table:")
+    return f"This turn stopped before it finished ({failure['stage']}: {reason}). What's saved so far:"
+
+
 def run_turn(session, message, ctx, client=None, model=None):
     """One user message, handled end to end. ctx: a toolkit.ToolContext for this session,
     whose policy has already charged the turn (policy.begin()). Returns the reply text;
-    the session is updated in place (the caller saves it)."""
+    the session is updated in place (the caller saves it).
+
+    When the agent's own model call fails, or the step or time limit leaves no reply, after the
+    turn did work, the reply is written from the stored results (recovery.results_reply: no model
+    call) and ctx.outcome says why. A model call that fails before any work raises, as before."""
     client = Traced(client or OpenAI(), ctx.calls, stage="agent")
     model = model or config.AGENT_MODEL
     policy, emit = ctx.policy, ctx.emit
+    resumed = interrupted(session)  # the last turn never replied: its work is saved, don't redo it
     add_message(session, "user", message)
     seller_cache.prepare(session, message, ctx.store, emit)
     ctx.checkpoint()
     inputs = [{"role": m["role"], "content": m["text"]} for m in session["messages"][-20:]]
     if note := seller_only_note(session, message):
         inputs.append({"role": "developer", "content": note})
+    if resumed:
+        inputs.append({"role": "developer", "content": INTERRUPTED})
     instructions = INSTRUCTIONS + briefing(session, ctx.store, ctx.selected)
     if policy.no_search:
         instructions += NO_SEARCH_LEFT
     extra = model_options(model)
-    reply = ""
+    reply, draft, failure = "", "", None
     while policy.may_call_model():
+        if policy.hard_time_left() < config.REPLY_MIN_SECONDS:  # the host would cut the call off
+            failure = _failure("reply", reason="no time left to write the reply before the request's limit")
+            break
         last = (policy.counts["steps"] >= config.AGENT_MAX_STEPS - 1 or policy.time_left() <= 0
                 or policy.must_reply())
         paid_only = not last and policy.paid_only()
@@ -298,10 +330,18 @@ def run_turn(session, message, ctx, client=None, model=None):
         tools = [] if last else specs(policy.tool_names()) + ([WEB_SEARCH] if search else [])
         if last:
             inputs.append({"role": "developer", "content": "No more tools: reply now with what you have."})
-        response = client.responses.create(
-            model=model, instructions=instructions, input=inputs, include=["web_search_call.action.sources"],
-            **({"tools": tools} if tools else {}),
-            **({"max_tool_calls": policy.searches_left()} if search else {}), **extra)
+        try:
+            response = client.responses.create(
+                model=model, instructions=instructions, input=inputs, include=["web_search_call.action.sources"],
+                **({"tools": tools} if tools else {}),
+                **({"max_tool_calls": policy.searches_left()} if search else {}), **extra)
+        except Exception as exc:
+            failure = _failure("reply" if last else "model call", exc)
+            logging.warning("agent model call failed (step %s, last=%s): %s",
+                            policy.counts["steps"] + 1, last, failure["reason"])
+            if not ctx.changed:  # nothing done yet this turn: a real failure, reported as one
+                raise
+            break
         queries, sources, n = _searches(response)
         for q in queries:
             emit(f"Searched the web for “{q}”")
@@ -313,6 +353,7 @@ def run_turn(session, message, ctx, client=None, model=None):
             if (reason := policy.review(reply)) is None:
                 break
             ctx.trace.append({"review": reason})
+            draft, reply = reply, ""  # sent back: used only if nothing better comes
             inputs += response.output
             inputs.append({"role": "developer", "content": reason})
             continue
@@ -328,9 +369,22 @@ def run_turn(session, message, ctx, client=None, model=None):
                 if call.name == "save_seller" and isinstance(result, dict) and result.get("saved"):
                     drop_page_texts(inputs)
                 ctx.checkpoint()
-    reply = ground_emails(_CONTROL.sub("", reply).strip(), known_emails(session, ctx.store))
-    reply = ground_links(reply, known_sites(session, ctx.store))
-    reply = reply or "I couldn't finish that. Try again, or rephrase it."
+    if not reply.strip() and draft and failure is None:
+        reply = draft
+    if not reply.strip():  # the model wrote no reply: one from the stored results, no model call
+        failure = failure or _failure("reply", reason="the step limit was reached before a reply"
+                                      if not policy.may_call_model() else "the model's reply was empty")
+        reply = results_reply(session, ctx.store, _problem(failure, research_settled(session, ctx.store)))
+    try:
+        reply = ground_emails(_CONTROL.sub("", reply).strip(), known_emails(session, ctx.store))
+        reply = ground_links(reply, known_sites(session, ctx.store))
+    except Exception as exc:  # the stored results only name sites the tools saw: no grounding needed
+        failure = _failure("grounding the reply", exc)
+        logging.warning("grounding the reply failed: %s", failure["reason"])
+        reply = results_reply(session, ctx.store, _problem(failure, research_settled(session, ctx.store)))
+    if failure:
+        ctx.outcome.update(failure, recovered=True)
+        ctx.trace.append({"recovered": failure})
     ctx.calls.mark("reply")
     add_message(session, "assistant", reply)
     keep_breakdown(session, ctx)
@@ -435,12 +489,16 @@ def run_traced(ctx, call, args):
 
 
 def keep_breakdown(session, ctx):
-    """The turn's calls, costs and latency: kept with the session (last TURN_LOGS turns) and logged."""
-    summary = ctx.calls.summary()
-    session["turn_logs"] = (session.get("turn_logs") or [])[-(TURN_LOGS - 1):] + [summary]
-    turn_log.info("agent turn %s", json.dumps({k: summary[k] for k in (
-        "calls", "cost_usd", "seconds", "agent_model_seconds", "tool_seconds", "by_stage", "by_model", "tools",
-        "discovery", "milestones") if k in summary}))
+    """The turn's calls, costs and latency: kept with the session (last TURN_LOGS turns) and logged.
+    Never fails the turn: its reply is already written."""
+    try:
+        summary = {**ctx.calls.summary(), **({"outcome": dict(ctx.outcome)} if ctx.outcome else {})}
+        session["turn_logs"] = (session.get("turn_logs") or [])[-(TURN_LOGS - 1):] + [summary]
+        turn_log.info("agent turn %s", json.dumps({k: summary[k] for k in (
+            "calls", "cost_usd", "seconds", "agent_model_seconds", "tool_seconds", "by_stage", "by_model", "tools",
+            "discovery", "milestones", "outcome") if k in summary}, default=str))
+    except Exception:
+        logging.exception("keeping the turn's breakdown failed")
 
 
 

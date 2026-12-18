@@ -28,8 +28,9 @@ from prospect.research import Researcher, TooManyCompanies, load_demo, new_compa
 from prospect.store import Store
 from prospect.tools import export_csv
 from prospect import state as sessions
-from prospect.policy import LimitReached, Policy
-from prospect.research_agent import run_turn
+from prospect.policy import LimitReached, Policy, ground_links
+from prospect.recovery import interrupted, is_continuation, research_settled, results_reply
+from prospect.research_agent import known_sites, run_turn
 from prospect.telemetry import CallLog
 from prospect.toolkit import ToolContext
 
@@ -327,6 +328,10 @@ def agent_chat(req: AgentChatRequest, request: Request):
     asked = bool(history) and history[-1]["role"] == "assistant" and history[-1]["text"].rstrip().endswith("?")
     if quick_intent(text, asked) in NO_ACTION:  # "yes" answers a question; otherwise it's small talk
         return _ndjson([{"type": "session", "session_id": session["id"]}, *_casual(text, request, session)])
+    if interrupted(session) and is_continuation(text) and research_settled(session, store):
+        # The last turn's research finished but its reply never arrived: answer from the table,
+        # free, instead of running (and charging) the whole turn again.
+        return _ndjson([{"type": "session", "session_id": session["id"]}, *_resumed(text, session)])
     require_live(request)
     unlimited = access.has_access(request)
     policy = Policy(store, session, allowance=None if unlimited else (lambda kind: limits.take(store, request, kind)),
@@ -358,6 +363,7 @@ def agent_chat(req: AgentChatRequest, request: Request):
             events.put({"type": "message", "text": reply})
         except Exception as exc:
             logging.exception("agent turn failed")
+            session["last_error"] = {"at": time.time(), "error": f"{type(exc).__name__}: {str(exc)[:300]}"}
             policy.failed()
             detail = openai_refusal(exc) or "Couldn't finish that. Try again, or rephrase it."
             events.put({"type": "error", "status": 429 if openai_refusal(exc) else 502, "detail": detail})
@@ -392,9 +398,25 @@ def agent_chat(req: AgentChatRequest, request: Request):
                 yield event
         yield {"type": "state", **sessions.public_view(session)}
         yield {"type": "done", "usage": policy.usage, "seconds": round(time.monotonic() - started, 1),
-               "charged": policy.charged, "milestones": calls.milestones()["milestones"]}
+               "charged": policy.charged, "milestones": calls.milestones()["milestones"],
+               **({"recovered": dict(ctx.outcome)} if ctx.outcome else {})}
 
     return _ndjson(stream())
+
+
+RESUMED = "Your last message's research finished, but its reply didn't arrive. From the results table:"
+
+
+def _resumed(text, session):
+    """The reply the interrupted turn never sent, from stored results: no model call, no charge."""
+    sessions.add_message(session, "user", text)
+    reply = ground_links(results_reply(session, store, RESUMED), known_sites(session, store))
+    sessions.add_message(session, "assistant", reply)
+    sessions.save(store, session)
+    logging.info("resumed an interrupted turn from stored results (session %s)", session["id"])
+    yield {"type": "message", "text": reply}
+    yield {"type": "state", **sessions.public_view(session)}
+    yield {"type": "done", "usage": {}, "seconds": 0, "charged": None, "recovered": {"stage": "resumed"}}
 
 
 def _casual(text, request, session):

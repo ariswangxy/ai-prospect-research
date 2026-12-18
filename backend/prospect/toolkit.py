@@ -63,6 +63,7 @@ class ToolContext:
     selected: list = field(default_factory=list)  # domains the user ticked in the table when sending this message
     calls: CallLog = field(default_factory=CallLog)  # every model and tool call this turn (prospect/telemetry.py)
     publish: Callable = lambda: None  # sends the session's state (seller, segments, criteria) to the browser now
+    outcome: dict = field(default_factory=dict)  # how the turn ended, when its reply wasn't the model's (run_turn)
 
 
 def traced(ctx, client):

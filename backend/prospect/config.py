@@ -149,6 +149,9 @@ RESERVE_PER_FOLLOW_UP_USD = float(os.getenv("RESERVE_PER_FOLLOW_UP_USD", "0.003"
 FOLLOW_UP_SECONDS = 30  # time a follow-up needs, at least, before the turn's limit
 # A turn runs inside one streaming request: stop calling tools in time to answer.
 AGENT_TURN_SECONDS = int(os.getenv("AGENT_TURN_SECONDS", str(max(60, MAX_RUN_SECONDS - 25))))
+# The reply's model call isn't started with less than this left before MAX_RUN_SECONDS (the host
+# would cut the request off mid-call): the reply is then written from the stored results instead.
+REPLY_MIN_SECONDS = 15
 
 
 def openai_enabled():

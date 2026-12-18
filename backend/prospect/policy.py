@@ -167,6 +167,10 @@ class Policy:
     def time_left(self):
         return config.AGENT_TURN_SECONDS - (self.clock() - self.started)
 
+    def hard_time_left(self):
+        """Seconds until the request itself is cut off (MAX_RUN_SECONDS), not the turn's tool limit."""
+        return config.MAX_RUN_SECONDS - (self.clock() - self.started)
+
     def may_call_model(self):
         return self.counts["steps"] < config.AGENT_MAX_STEPS
 
