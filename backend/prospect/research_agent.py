@@ -98,14 +98,20 @@ verified and how many unavailable, and any company where no one matching was fou
 WEB_SEARCH = {"type": "web_search"}
 
 
+def _basis(fact):
+    if fact["verified"]:
+        return "quoted from"
+    return "unverified, from page" if fact.get("seen_on") == "page" else "search result"
+
+
 def seller_brief(seller):
-    """The seller profile for the model: facts grouped by kind, each marked quoted (from a page
-    read) or a search result; inferred opportunities apart."""
+    """The seller profile for the model: facts grouped by kind, each marked quoted (from the
+    seller's own site), from another page, or a search result; inferred opportunities apart."""
     groups = {}
     for f in seller.get("facts", []):
         label = f"{f['offering']}: " if f.get("offering") and f["offering"].lower() not in f["text"].lower() else ""
         groups.setdefault(f.get("category") or "offering", []).append(
-            f"{label}{f['text']} ({'quoted from' if f['verified'] else 'search result'} {f['source_url']})")
+            f"{label}{f['text']} ({_basis(f)} {f['source_url']})")
     out = {"company": seller["company"], "website": seller.get("website"), "summary": seller.get("summary"),
            "facts": {k: v[:8] for k, v in groups.items()}}
     if seller.get("opportunities"):

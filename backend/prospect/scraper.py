@@ -33,6 +33,7 @@ class ScrapeResult:
     error: str = None  # set when the site could not be scraped at all
     favicon: str = None
     links: list = field(default_factory=list)  # other pages on the site (for reading on demand)
+    hosts: list = field(default_factory=list)  # other websites its pages link to
 
     @property
     def ok(self):
@@ -105,6 +106,18 @@ def site_links(html, base_url, limit=40):
             seen.add(url)
             links.append(url)
     return links[:limit]
+
+
+def linked_hosts(html, base_url, limit=40):
+    """The other websites a page links to (host names), in page order."""
+    soup = BeautifulSoup(html, "html.parser")
+    hosts = []
+    for a in soup.find_all("a", href=True):
+        url = urljoin(base_url + "/", a["href"])
+        host = (urlparse(url).hostname or "").lower().removeprefix("www.")
+        if url.startswith("http") and host and not same_site(url, base_url) and host not in hosts:
+            hosts.append(host)
+    return hosts[:limit]
 
 
 def find_relevant_links(html, base_url):
@@ -232,6 +245,7 @@ def scrape_company(url, session=None, url_check=check_public_url):
     result.favicon = find_favicon(html, final_url)
     result.pages.append(Page(final_url, "homepage", page_title(html), clean_text(html)))
     result.links = site_links(html, final_url)
+    result.hosts = linked_hosts(html, final_url)
 
     # 2. Discover and fetch about / services / team pages.
     links = find_relevant_links(html, final_url)
@@ -239,6 +253,7 @@ def scrape_company(url, session=None, url_check=check_public_url):
         try:
             sub_html, sub_url = fetcher.get(link)
             result.pages.append(Page(sub_url, kind, page_title(sub_html), clean_text(sub_html)))
+            result.hosts += [h for h in linked_hosts(sub_html, sub_url) if h not in result.hosts]
         except Exception:
             continue  # one broken subpage should not sink the whole company
     return result

@@ -33,7 +33,7 @@ from prospect.safety import check_public_url, domain_of, normalize_url
 from prospect.scraper import PoliteFetcher, scrape_company
 from prospect.state import remember
 from prospect.tools import explain_score, filter_prospects
-from prospect.website import company_named, page_texts, read_website
+from prospect.website import company_named, owned_sites, page_texts, read_website, site_root
 
 
 @dataclass
@@ -81,6 +81,8 @@ def read_website_tool(ctx, args):
                           resolve=ctx.resolve)
     remember(ctx.session, "pages_read", [p["url"] for p in result.get("pages", [])] +
              ([result["url"]] if result.get("text") else []))
+    ctx.session.setdefault("owner_links", [])  # sessions saved before it existed
+    remember(ctx.session, "owner_links", result.pop("owner_links", []))
     return result
 
 
@@ -112,14 +114,19 @@ def _same_source(url, seen):
 def save_seller(ctx, args):
     """Record or extend the seller's profile. A fact is kept only if its source was read or
     seen in a search this conversation; it is 'verified' when its quote is on a page that was
-    read, and otherwise rests on a search result. Opportunities are inferences, kept only when
-    they build on a saved fact. Saving the same seller again adds to its profile."""
+    read on the seller's own site (its website, or a same-name site one of its sites links or
+    redirects to), and otherwise rests on a search result or another site's page. Opportunities
+    are inferences, kept only when they build on a saved fact. Saving the same seller again adds
+    to its profile."""
     read, seen = ctx.session["pages_read"], ctx.session["sources"]
     company = args["company"].strip()
     old = ctx.session.get("seller") or {}
     same = bool(old) and (company_named(company, [old.get("company", "")]) or
                           company_named(old.get("company", ""), [company]))
     facts = list(old.get("facts") or []) if same else []
+    website = normalize_url(args.get("website") or "") or (old.get("website") if same else None)
+    own = owned_sites(domain_of(website or ""), ctx.session.get("owner_links") or [])
+    elsewhere = set()  # sites whose quotes checked out but that aren't shown to be the seller's
     known = {_normalize(f["text"]) for f in facts}
     added, rejected = 0, []
     for fact in args.get("facts") or []:
@@ -132,10 +139,14 @@ def save_seller(ctx, args):
             rejected.append({"text": text, "reason": "Source not read or found in this conversation"})
             continue
         quote = _normalize(fact.get("quote") or "")
-        verified = bool(quote) and from_page and any(quote in _normalize(t) for t in page_texts(src, ctx.store))
+        on_page = bool(quote) and from_page and any(quote in _normalize(t) for t in page_texts(src, ctx.store))
+        verified = on_page and site_root(domain_of(src)) in own
+        if on_page and not verified:
+            elsewhere.add(domain_of(src))
         category = fact.get("category") if fact.get("category") in CATEGORIES else "offering"
         entry = {"text": text, "category": category, "offering": (fact.get("offering") or "").strip() or None,
-                 "source_url": src, "quote": fact.get("quote") if verified else None, "verified": verified}
+                 "source_url": src, "quote": fact.get("quote") if verified else None, "verified": verified,
+                 "seen_on": "page" if from_page else "search"}
         if _normalize(text) in known:  # said again: keep the better-supported version
             facts = [entry if _normalize(f["text"]) == _normalize(text) and verified and not f["verified"] else f
                      for f in facts]
@@ -168,7 +179,6 @@ def save_seller(ctx, args):
                               "based_on": grounded, "inferred": True})
     opportunities = opportunities[:MAX_OPPORTUNITIES]
 
-    website = normalize_url(args.get("website") or "") or (old.get("website") if same else None)
     summary = (args.get("summary") or "").strip() or (old.get("summary") if same else "") or ""
     ctx.session["seller"] = {"company": company, "website": website, "summary": summary,
                              "facts": facts, "opportunities": opportunities}
@@ -179,6 +189,10 @@ def save_seller(ctx, args):
                      "verified": sum(f["verified"] for f in facts), "opportunities": len(opportunities)},
            "offerings": sorted({f["offering"] or f["text"] for f in facts if f["category"] == "offering"})[:15],
            "coverage": coverage, "rejected": rejected}
+    if elsewhere:
+        out["not_verified"] = (f"Quotes from {', '.join(sorted(elsewhere))} are kept as unverified: nothing shows "
+                               "it is the seller's own site" + ("" if website else " (no seller website given)")
+                               + ". Only the seller's website, and same-name sites it links to, verify a quote.")
     if gaps:
         out["gaps"] = gaps
         out["next"] = ("Nothing saved yet about: " + ", ".join(gaps) + ". If site reads are left and a page "
@@ -470,7 +484,8 @@ TOOLS = {
         "opportunities are your own inferences, kept apart from facts. Calling it again for the same seller "
         "adds to the profile.",
         _obj({"company": {**_S, "description": "The seller's name as the user gave it"},
-              "website": _nullable({**_S, "description": "The seller's own domain"}),
+              "website": _nullable({**_S, "description": "The seller's own domain. Quotes are verified only "
+                                                    "on it and on same-name sites it links or redirects to"}),
               "summary": {**_S, "description": "What it offers across all its products and how it makes money, "
                                               "one or two sentences. Facts only: no target market of your own"},
               "facts": {"type": "array", "items": _obj({
