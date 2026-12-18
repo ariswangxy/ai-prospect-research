@@ -107,6 +107,11 @@ MODEL_PRICES.update({name: tuple(float(x) for x in prices)
 # The model that plans and calls tools (orchestration, seller research, choosing segments and
 # criteria, the reply). Tools keep using OPENAI_MODEL for extraction and enrichment.
 AGENT_MODEL = os.getenv("AGENT_MODEL", OPENAI_MODEL)
+# Reasoning effort for a reasoning agent model (gpt-5 and later): "low" keeps billed reasoning
+# tokens down for what is mostly tool orchestration; "" sends none (the model's own default).
+# Verified seller profiles are reused across sessions for this many days (0: never).
+SELLER_CACHE_DAYS = float(os.getenv("SELLER_CACHE_DAYS", "7"))
+AGENT_REASONING_EFFORT = os.getenv("AGENT_REASONING_EFFORT", "low").strip().lower()
 AGENT_MAX_STEPS = int(os.getenv("AGENT_MAX_STEPS", "12"))           # model calls per turn
 AGENT_MAX_WEB_SEARCHES = int(os.getenv("AGENT_MAX_WEB_SEARCHES", "3"))  # the agent's own searches per turn
 AGENT_MAX_DISCOVERIES = int(os.getenv("AGENT_MAX_DISCOVERIES", "2"))    # discover_companies calls per turn

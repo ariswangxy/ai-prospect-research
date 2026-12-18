@@ -26,7 +26,9 @@ call too (max_tool_calls), since one call can otherwise run many searches.
 The agent's own web search is only for the seller: never for finding or judging prospects.
 """
 
+import functools
 import re
+import threading
 import time
 
 from prospect import config
@@ -48,6 +50,25 @@ TO_PAID_WORK = {"save_seller", "set_target"}
 GRACE_STEPS = 3
 
 
+_MANY_SEGMENTS = re.compile(r"\b(all|both|every|each|multiple|several|other|remaining|rest of the|more)\b"
+                            r"[^.?!]{0,30}\bsegments?\b|\bsegments?\b[^.?!]{0,15}\b(all|both|too|as well)\b", re.I)
+_ORDINALS = ("first", "second", "third")
+
+
+def asks_for_segment(message, segments, i):
+    """The user's message asks for several segments, or for segment i (by name or 'the third')."""
+    if _MANY_SEGMENTS.search(message or ""):
+        return True
+    text = (message or "").lower()
+    if i < len(_ORDINALS) and re.search(rf"\b{_ORDINALS[i]}\b[^.?!]{{0,20}}\b(segment|one|kind|group)", text):
+        return True
+    if i < len(segments):
+        words = [w for w in re.findall(r"[a-z0-9]+", segments[i]["target"]["segment"].lower()) if len(w) > 3]
+        said = set(re.findall(r"[a-z0-9]+", text))
+        return bool(words) and sum(w in said or w.rstrip("s") in said for w in words) >= max(1, 0.6 * len(words))
+    return False
+
+
 def _echoes(quote, texts):
     """The quote is the user's request, give or take a few words: at least 70% of its words
     (3+ letters) are in what they wrote."""
@@ -62,6 +83,16 @@ def _echoes(quote, texts):
 
 class LimitReached(Exception):
     """The visitor has no messages left today. str(exc) is the message to show."""
+
+
+def _locked(method):
+    """Policy state changes one call at a time, so a check and its reservation are atomic even
+    when tools run in parallel."""
+    @functools.wraps(method)
+    def run(self, *args, **kwargs):
+        with self.lock:
+            return method(self, *args, **kwargs)
+    return run
 
 
 class Policy:
@@ -80,6 +111,9 @@ class Policy:
         self.reviews = 0       # review() sends the agent back at most twice per turn
         self.setbacks = 0      # tool calls refused or failed this turn: a question may then be fair
         self.grace_steps = 0   # steps taken after the message budget ran out (see GRACE)
+        self.segments_used = set()  # segments discovered or researched this turn (indexes)
+        self.saved_at = None   # (reads, web searches) when save_seller last ran this turn
+        self.lock = threading.RLock()
         self._refund = lambda: None
 
     # --- charging -------------------------------------------------------------
@@ -159,6 +193,7 @@ class Policy:
         return (self.searches_left() > 0 and self.time_left() > 0 and not self.over_turn_budget()
                 and not self.session.get("seller") and not self.targeted)
 
+    @_locked
     def check(self, tool, args):
         """None if the call may go ahead (and is paid for), else the reason it may not."""
         if tool not in PAID | FREE:
@@ -174,14 +209,19 @@ class Policy:
                 return OVER_BUDGET
             if self.spent_usd() >= config.AGENT_MAX_TURN_USD:
                 return "This message's budget is used up: report what's done so far."
-            if self.room_usd() < {"discover_companies": config.RESERVE_PER_DISCOVERY_CALL_USD,
+            if self.room_usd() < {"discover_companies": config.RESERVE_PER_DISCOVERY_CALL_USD
+                                  + config.RESERVE_PER_RESEARCHED_USD,  # it researches what it finds
                                   "research_companies": config.RESERVE_PER_RESEARCHED_USD,
                                   "find_contacts": config.RESERVE_PER_CONTACT_COMPANY_USD}[tool]:
                 return "Not enough of this message's budget is left for that: report what's done so far."
             reason = self._charge_search()
         if reason is None:
             self.targeted = self.targeted or tool == "set_target"
+            if tool in ("discover_companies", "research_companies"):
+                self.segments_used.add(self._segment_index(args))
             self.used.append(tool)
+            if tool == "save_seller":
+                self.saved_at = (self.counts["reads"], self.counts["web_searches"])
             key = {"read_website": "reads", "discover_companies": "discoveries", "find_contacts": "contacts"}.get(tool)
             if key:
                 self.counts[key] += 1
@@ -207,6 +247,9 @@ class Policy:
         site = domain_of(normalize_url(args.get("website") or ""))
         if company_named(args.get("company"), texts) or (site and (
                 any(same_org(site, d) for d in mentioned_domains(texts)) or name_matches(site, texts))):
+            if self.saved_at is not None and self.saved_at == (self.counts["reads"], self.counts["web_searches"]):
+                return ("The seller is already saved this message, and nothing new was read since: don't save it "
+                        "again. Continue with set_target, or reply.")
             return None
         return ("The seller must be a company the user named. Don't pick a seller for them: ask whom they "
                 "sell for, or search without a seller.")
@@ -214,6 +257,9 @@ class Policy:
     def _check_set_target(self, args):
         named = (args.get("seller") or "").strip()
         known = (self.session.get("seller") or {}).get("company") or ""
+        offered = (self.session.get("seller_offer") or {}).get("company") or ""
+        known = known or (offered if offered and (company_named(named, [offered])
+                                                  or company_named(offered, [named])) else "")
         if named and not (known and (company_named(named, [known]) or company_named(known, [named]))):
             return (f"{named} isn't saved yet. Call save_seller now with what the pages you read or the search "
                     f"results say {named} offers, citing them (read its website or search first if you haven't), "
@@ -236,10 +282,28 @@ class Policy:
             return f"No segment is named {name!r}. The segments are: {'; '.join(names) or 'none yet'}."
         return None
 
+    def _segment_index(self, args):
+        name = (args.get("segment") or "").strip()
+        found = find_segment(self.session, name) if name else None
+        return found if found is not None else (self.session.get("segment") or 0)
+
+    def _one_segment(self, args):
+        """One segment is researched per message, unless the user asked for more than one or for
+        this one: the others stay in the table, ready to search."""
+        i = self._segment_index(args)
+        if not self.segments_used or i in self.segments_used:
+            return None
+        segments = self.session.get("segments") or []
+        if asks_for_segment((user_texts(self.session) or [""])[-1], segments, i):
+            return None
+        done = "; ".join(segments[j]["target"]["segment"] for j in sorted(self.segments_used) if j < len(segments))
+        return (f"One customer segment is researched per message, and this one researched {done}. Reply with "
+                "its results and offer the other segments: the user can ask for them (or for all of them).")
+
     def _check_discover_companies(self, args):
         if not self.session.get("icp") or not self.session.get("target"):
             return "Call set_target first: discovery needs a segment and criteria."
-        if reason := self._unknown_segment(args):
+        if reason := self._unknown_segment(args) or self._one_segment(args):
             return reason
         if self.counts["discoveries"] >= config.AGENT_MAX_DISCOVERIES:
             return "No more discovery this turn: report what was found, and offer to search again."
@@ -250,7 +314,7 @@ class Policy:
     def _check_research_companies(self, args):
         if not self.session.get("icp"):
             return "Call set_target first: research needs criteria to score against."
-        if reason := self._unknown_segment(args):
+        if reason := self._unknown_segment(args) or self._one_segment(args):
             return reason
         if self.counts["researched"] >= config.AGENT_MAX_RESEARCHED:
             return f"Up to {config.AGENT_MAX_RESEARCHED} companies are researched per message: report these first."
@@ -283,14 +347,13 @@ class Policy:
                       "research_companies, then reply with the results.")
         elif "set_target" in used and not used & {"discover_companies", "research_companies"}:
             reason = "Continue: discover_companies (or research_companies for websites the user gave), then reply."
-        elif "discover_companies" in used and "research_companies" not in used and self.found:
-            reason = "Continue: research_companies to qualify what discover_companies found, then reply."
         elif self.found == 0 and self.counts["discoveries"] < config.AGENT_MAX_DISCOVERIES:
             reason = ("discover_companies confirmed no websites. Try it once more with a different search_query "
                       "(other words for the same kind of organisation), then research what it finds.")
         self.reviews += reason is not None
         return reason
 
+    @_locked
     def researched(self, n):
         self.counts["researched"] += n
 
@@ -298,12 +361,14 @@ class Policy:
         return max(0, config.AGENT_MAX_RESEARCHED - self.counts["researched"])
 
     # --- accounting ---------------------------------------------------------------
+    @_locked
     def model_call(self, usage):
         """One call of the agent's own model: counted, and added to today's spend."""
         self.counts["steps"] += 1
         self.counts["web_searches"] += usage.get("web_searches", 0)
         self.record(usage, ledger=True)
 
+    @_locked
     def record(self, usage, ledger=False):
         """Add usage to this turn's totals (and the session's). ledger: spending that isn't
         stored with a run, so the daily cap must hear about it here."""

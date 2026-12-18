@@ -72,6 +72,8 @@ Browser ──> Vercel ──/api/*──> backend service (FastAPI, api:app) �
 | `VISITOR_SALT` | no | A random string for hashing visitor addresses (defaults to one derived from the key) |
 | `OPENAI_MODEL`, `MAX_DISCOVERED_COMPANIES`, `MAX_RUN_SECONDS` | no | Defaults: `gpt-4.1-mini`, 3, 295 |
 | `AGENT_MODEL` | no | The research agent's model (orchestration, seller research, segments and criteria, replies). Defaults to `OPENAI_MODEL`. Must have a price in `MODEL_PRICES` (gpt-6.2-sol, gpt-4.1, gpt-4.1-mini) or `MODEL_PRICES_JSON`, or live research stays off |
+| `AGENT_REASONING_EFFORT` | no | Reasoning effort sent to a reasoning agent model (gpt-5 and later; never to gpt-4 models). Default `low`, which keeps billed reasoning tokens down for tool orchestration. Empty sends none (the model's default) |
+| `SELLER_CACHE_DAYS` | no | Days a verified seller profile is reused by later sessions that name the same company or website (default 7; 0 turns it off). Only the company, website and facts verified on its own site are stored, never the summary, inferred opportunities or anything the user wrote. "Refresh the seller profile" researches it again |
 
 **Public demo limits** (`backend/prospect/limits.py`, `backend/prospect/access.py`)
 

@@ -2,13 +2,14 @@
 
 How the single research agent gets from "a list of look-alike companies" to "prospects worth contacting, and why". Each phase keeps the architecture as it is: one agent, the seven tools (`read_website`, `save_seller`, `set_target`, `discover_companies`, `research_companies`, `find_contacts`, `query_results`), the policy layer, the budget limits and the current UI. Each phase changes instructions, schemas and code only where it must.
 
-**Status:** Phase 0 done · Phase 1 done (offline, review findings fixed; live check pending) · Phase 2 done (offline) · Phases 3–6 not started
+**Status:** Phase 0 done · Phase 1 done (offline, review findings fixed; live check pending) · Phase 2 done (offline) · Performance pass done (offline; live measurement pending) · Phases 3–6 not started
 
 | Phase | Goal | Status |
 |---|---|---|
 | 0 | Audit agent quality, from the StepFun test | ✅ Completed |
 | 1 | Comprehensive seller research | ✅ Implemented and tested offline, review findings fixed; live check pending |
 | 2 | Distinct customer segments (multiple ICPs) | ✅ Implemented and tested offline |
+| 2b | Performance: under 60 s and $0.10 per standard research request | ✅ Implemented and tested offline; live measurement pending |
 | 3 | Fit vs. intent scoring, with evidence-backed signals | ⏳ Not started |
 | 4 | Commercial relevance: exclude existing customers, partners and unreachable giants | ⏳ Not started |
 | 5 | Diagnosis-driven refinement within budget | ⏳ Not started |
@@ -151,8 +152,61 @@ Rules for every phase:
 ### Known limitations
 - The restatement check is by words, so a criterion that restates the segment in other words ("Phone maker" for "smartphone brands") gets through. An AI check would cost a call per target.
 - "Never merge industries" is in the instructions only. A segment named "banks and insurers" isn't refused by code, because "and" also appears in single kinds ("research and development labs").
-- Within one message, only the turn's caps limit how many segments are searched. Usually the first is searched and the others are offered.
+- Within one message, only the first segment is searched unless the user asks for more (Phase 2b); the others are offered.
 - With gpt-6.2-sol, a research turn is estimated at $0.08–0.25 against the $0.20 turn budget (`docs/PRODUCTION_READINESS.md`), so a second segment will rarely be searched in the same message. The user can ask for it in the next one.
+
+---
+
+## Phase 2b: Performance ✅ Implemented (offline)
+
+The audited StepFun run took 21 counted AI calls (6 enrichment calls weren't counted), 3 web searches, $0.1749 and 102 s for 2 segments. Target: under 60 s and under $0.10 per standard research request, with the same prospect quality, the hybrid models (gpt-6.2-sol orchestrates, gpt-4.1-mini extracts, Python scores) and no change to the limits.
+
+### Acceptance criteria
+
+| # | Criterion | Result |
+|---|---|---|
+| P.1 | Every AI call is logged with its actual model, tool, stage, input, cached, output and reasoning tokens, cost and latency; the turn's call counter counts every call | ✅ `test_every_model_call_is_logged_with_its_model_stage_tokens_and_time` |
+| P.2 | Tool latency is split into model time and the rest (fetching, scoring) | ✅ `test_tool_time_is_split_into_model_time_and_the_rest` |
+| P.3 | Up to 3 segments are proposed; only the first is researched unless the user asks for more (all, both, the second, or by name); the others stay as tabs, ready to search | ✅ `test_only_the_first_segment_is_researched_unless_the_user_asks`, `test_asking_for_more_segments_allows_them`, `test_what_counts_as_asking_for_a_segment` |
+| P.4 | Discovery finds, confirms and researches in one tool call, and reserves enough budget for the research | ✅ `test_discovery_finds_confirms_and_researches_in_one_call`, `test_discovery_reserves_enough_to_research_what_it_finds` |
+| P.5 | Candidate homepages are fetched at once; one look-alike check covers them all; the search's order is kept | ✅ `test_candidate_homepages_are_fetched_at_once`, `test_one_look_alike_check_covers_every_candidate` |
+| P.6 | Independent read-only tool calls run at once, reads of one site one at a time; paid and stateful tools run alone, in order; budget checks are atomic | ✅ `test_independent_reads_run_together_and_reads_of_one_site_wait`, `test_paid_and_stateful_tools_never_run_together`, `test_budget_checks_are_atomic_under_concurrency` |
+| P.7 | Page text leaves the conversation once the seller is saved (addresses and titles stay; the saved quotes are the evidence); the seller isn't saved twice without new reading | ✅ `test_page_text_leaves_the_conversation_once_the_seller_is_saved`, `test_the_seller_is_saved_again_only_after_reading_more` |
+| P.8 | Reasoning effort `low` goes to reasoning models only | ✅ `test_reasoning_effort_goes_only_to_reasoning_models`, `test_sol_turns_send_the_reasoning_effort` |
+| P.9 | A verified seller profile is reused for 7 days by sessions that name the company; an explicit refresh researches it again; only verified public facts are stored | ✅ `test_a_later_session_reuses_the_profile_without_reading_the_site`, `test_the_cache_expires_after_seven_days`, `test_an_explicit_refresh_researches_the_seller_again`, `test_only_verified_public_facts_are_cached`, `test_a_different_company_is_not_handed_the_cached_profile` |
+| P.10 | Live: a standard StepFun request under 60 s and $0.10, with prospects as good as before | ⏳ Not measured (needs approval for paid calls). The turn log (`prospect.turns`) gives the breakdown |
+
+### Implementation
+- **Observability (`prospect/telemetry.py`):** `Traced` wraps the OpenAI client for the agent and for each tool call, and records every call into the turn's `CallLog`. The summary (by stage, model and tool, plus each tool's model and other time) is kept in the session's `turn_logs` (last 5, internal) and logged as one JSON line on the `prospect.turns` logger. Research now adds its whole usage to the turn, not just its cost.
+- **One segment, one call (`toolkit.py`, `policy.py`):**
+  - `discover_companies` researches what it confirms (`_research_queued`, shared with `research_companies`, which now handles the user's websites and leftovers). This saves one agent call per search.
+  - The policy refuses discovery or research of a second segment in a message unless the latest message asks for it (`asks_for_segment`).
+  - The discovery reserve now includes one researched company.
+- **Parallel work (`discovery.py`, `research_agent.py`):**
+  - `confirm_candidates` checks candidates in waves of a few more than are still needed. A wave's homepages are fetched at once, one request per site. One `_Kinds` call checks the whole wave for look-alikes, replacing one call per candidate.
+  - The agent's read-only calls from one response (`read_website`, `query_results`) run at once, with reads of the same site in one lane. Each call is still checked in order under the policy's lock first.
+- **Fewer tokens:**
+  - After a successful `save_seller`, earlier `read_website` outputs are cut to their addresses and titles.
+  - A second save needs new reading first.
+  - Quotes are asked to be at most 20 words.
+  - `AGENT_REASONING_EFFORT` (default `low`) is sent to reasoning models.
+  - The instructions ask for the seller's page reads in one step, and for one save.
+- **Seller cache (`prospect/seller_cache.py`):**
+  - A save with verified facts stores the company, website and verified facts by site (`seller:<root>`), with a name index.
+  - A later session that names the company or website, and has no seller yet, gets the profile offered in its briefing. Naming it in `set_target` takes it, with no extra tool call.
+  - "Refresh/re-research … profile/site/company" skips the cache and clears the session's seller.
+
+### Estimated effect (offline; to confirm live)
+These are estimates from the audit's token sizes and Sol's prices, not measurements.
+- **New seller, one segment:** about 6 Sol calls instead of about 10. The calls: read, more pages together, save, set_target, discover-and-research, reply. Estimated $0.10–0.14 and 40–60 s.
+- **Known seller (cache) or a follow-up message:** about 3 Sol calls. Estimated $0.05–0.08 and 20–35 s.
+- **Per-search costs:** discovery's mini search is about $0.027 and research about $0.003 per company. Candidate checks drop from 5–10 s to about 2 s.
+
+### Known limitations
+- **The $0.10 target may be missed on a new seller.** Seller research is the costliest part, and it stays on gpt-6.2-sol by design. Moving the profile extraction to gpt-4.1-mini would change the hybrid split, so it needs the user's decision.
+- **Reasoning effort `low` hasn't been checked live.** It is set by an environment variable, so it can be changed without a deploy.
+- **Asking for a segment is detected by words** ("all", "both", "the second", or the segment's own words). Other phrasings fall back to one segment, and the reply offers the rest.
+- **The cache is keyed by site.** A company that changes its domain is researched again. A profile cached before the site changed is reused until it is 7 days old, unless the user asks for a refresh.
 
 ---
 

@@ -14,17 +14,30 @@ budget runs out and asks for the reply. Nothing here knows about any particular 
 industry or conversation path.
 """
 
+import dataclasses
 import json
+import logging
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 from openai import OpenAI
 
-from prospect import config
+from prospect import config, seller_cache
 from prospect.discovery import usage_of
 from prospect.policy import EMAIL, PAID, TO_PAID_WORK, ground_emails
 from prospect.research import run_view
 from prospect.state import add_message, remember
-from prospect.toolkit import dumps, run_tool, specs
+from prospect.telemetry import Traced
+from prospect.toolkit import CONCURRENT, concurrency_key, dumps, run_tool, specs
+
+TURN_LOGS = 5  # breakdowns of the last turns kept with the session (internal, never sent to the browser)
+# One JSON line per turn on stderr (the host's logs): which models and tools a turn used, at what cost.
+turn_log = logging.getLogger("prospect.turns")
+if not turn_log.handlers:
+    turn_log.addHandler(logging.StreamHandler())
+    turn_log.setLevel(logging.INFO)
+    turn_log.propagate = False
 
 INSTRUCTIONS = """You are an autonomous prospect researcher inside a sales tool. From one message, you find
 and qualify real organisations the user could sell to, and fill the results table. Work end to end
@@ -36,15 +49,16 @@ How to work (adapt it to the request; skip what's already known from the briefin
    on its domain (the one they wrote, or the name plus a common ending such as .com or .ai). If the site is
    thin, read_website tries the same-name sites (platform, developer, docs, other endings) and lists them
    in related_sites. Then read the pages other_pages lists that say what it sells (products, pricing, docs,
-   customers, partners), within your site reads. Use web_search only when no site of its own is readable,
+   customers, partners), within your site reads: request those reads together, in one step. Use web_search only when no site of its own is readable,
    or for what the site doesn't say.
    Call save_seller with a profile of the whole company: every distinct product or service, what each can
    do and is used for, how it charges, its value proposition, the customers and partners it names, the
    markets it serves. Each fact cites the page or search result; quote pages you read. A homepage headline
    or a news story stresses some customers: record them, but don't let them narrow the profile.
    Opportunities are separate: commercial applications you infer from the offerings, each naming the facts
-   it builds on. If save_seller lists gaps and a page you can still read would fill them, read it and
-   save again; otherwise leave them unknown. set_target is refused until the seller is saved.
+   it builds on. Save once, after reading. If save_seller lists gaps and a page you can still read would
+   fill them, read it and save again; otherwise leave them unknown. Once saved, the pages' text is dropped
+   from the conversation: the saved facts and their quotes are the record. set_target is refused until the seller is saved.
    If they only described what they sell, use that; don't invent a seller.
    web_search is only for learning about the seller: never search for prospects yourself.
 2. Infer who buys. From the seller profile, propose 2-3 distinct customer segments when it has several
@@ -61,14 +75,15 @@ How to work (adapt it to the request; skip what's already known from the briefin
    one that a single organisation of that kind could meet together with the others.
    Keep every requirement the user stated (a need, a place, a size). Name the buyer_roles: who at such an
    organisation decides on or champions the purchase.
-3. discover_companies with a search_query aimed at those buying signals, then research_companies: this
-   works on the first segment. Each segment has its own results table; to fill another, pass its name as
-   segment, only while this message's budget allows (otherwise offer it in the reply). If the user gave
-   websites to evaluate, skip discovery and research those.
+3. discover_companies with a search_query aimed at those buying signals: it finds, confirms and researches
+   the companies in one call, for the first (highest-priority) segment. Research only that segment, unless
+   the user asked for several ("all segments", "both", or names them): the others keep their own tables,
+   ready to search, and the reply offers them. If the user gave websites to evaluate, skip discovery and
+   research_companies those.
 4. Reply with the results.
 
 Later messages build on the state: "try hospitals instead" means a new set_target and search; "search
-the second segment" means discover_companies and research_companies with that segment's name; "add
+the second segment" means discover_companies with that segment's name; "add
 x.com" means research that site against the current criteria; a question about the results means
 query_results. Find people only when the user asks for contacts or decision-makers (find_contacts):
 "find their CTOs" means roles ["CTO"] at the companies the user ticked in the table, or the high-fit
@@ -81,7 +96,8 @@ up. Don't ask whether to proceed.
 
 Grounding:
 - Facts about the seller come only from tool results in this conversation, never from memory.
-- Name only organisations that research_companies returned, with the fit and score it gave. Never
+- Name only organisations that discover_companies or research_companies returned, with the fit and score
+  they gave. Never
   invent organisations, scores, quotes, people or email addresses. Name only people find_contacts
   returned, and give an email only as returned, with its status (Published, Verified or Unavailable).
 - Keep verified facts (quoted from a website) apart from inferences (why a segment would buy, what they
@@ -95,8 +111,8 @@ Grounding:
 The reply, plain text, under 160 words, no markdown tables or headings:
 - One line on the seller and its source, if there is one.
 - Whom you targeted and why (marked as inference), and your assumptions. With several segments, name
-  each with the offering it would buy, and say which were searched; the user can switch between their
-  tables above the results.
+  each with the offering it would buy, say which was searched, and offer the others: the user can ask
+  for them, and switch between their tables above the results.
 - What was found: for each researched organisation, name, fit and score, and one piece of evidence.
   Say how many were found if fewer than asked, and why.
 - One short suggestion of what to refine next, and the buyer roles worth contacting (the user can ask
@@ -129,6 +145,10 @@ def seller_brief(seller):
     return out
 
 
+def _day(ts):
+    return time.strftime("%Y-%m-%d", time.gmtime(ts))
+
+
 def segment_brief(segment, store, in_use):
     """One customer segment for the model: whom, the offering, its criteria and its table so far."""
     run = store.get_run(segment["run_id"]) if segment.get("run_id") else None
@@ -144,6 +164,15 @@ def briefing(session, store, selected=()):
     if session.get("seller"):
         s = session["seller"]
         known["seller"] = seller_brief(s)
+        if s.get("cached_at"):
+            known["seller"]["researched_on"] = _day(s["cached_at"])
+    elif offer := session.get("seller_offer"):
+        known["saved_seller_profile"] = {
+            **seller_brief(seller_cache.as_seller(offer)), "researched_on": _day(offer["cached_at"]),
+            "use": f"{offer['company']} was researched recently: its verified facts are above. If it is the "
+                   f"seller, don't read its site or search again: go straight to set_target with seller "
+                   f"\"{offer['company']}\", and say the profile is from {_day(offer['cached_at'])} (the user "
+                   "can ask to refresh it). If the user meant another company, ignore this."}
     if session.get("target"):
         known["target"] = session["target"]
     if len(session.get("segments") or []) > 1:
@@ -200,14 +229,15 @@ def run_turn(session, message, ctx, client=None, model=None):
     """One user message, handled end to end. ctx: a toolkit.ToolContext for this session,
     whose policy has already charged the turn (policy.begin()). Returns the reply text;
     the session is updated in place (the caller saves it)."""
-    client = client or OpenAI()
+    client = Traced(client or OpenAI(), ctx.calls, stage="agent")
     model = model or config.AGENT_MODEL
     policy, emit = ctx.policy, ctx.emit
     add_message(session, "user", message)
+    seller_cache.prepare(session, message, ctx.store, emit)
     ctx.checkpoint()
     inputs = [{"role": m["role"], "content": m["text"]} for m in session["messages"][-20:]]
     instructions = INSTRUCTIONS + briefing(session, ctx.store, ctx.selected)
-    extra = {"temperature": 0.2} if model.startswith("gpt-4") else {}
+    extra = model_options(model)
     reply = ""
     while policy.may_call_model():
         last = (policy.counts["steps"] >= config.AGENT_MAX_STEPS - 1 or policy.time_left() <= 0
@@ -238,22 +268,127 @@ def run_turn(session, message, ctx, client=None, model=None):
             inputs.append({"role": "developer", "content": reason})
             continue
         inputs += response.output
-        for call in calls:
-            try:
-                args = json.loads(call.arguments or "{}")
-            except json.JSONDecodeError:
-                args = None
-            refusal = "Arguments weren't valid JSON." if args is None else policy.check(call.name, args)
-            result = {"refused": refusal} if refusal else run_tool(ctx, call.name, args)
-            policy.setbacks += bool(refusal) or (isinstance(result, dict) and "error" in result)
-            ctx.trace.append({"tool": call.name, "args": args, **({"refused": refusal} if refusal else {}),
-                              **({"error": result["error"]} if isinstance(result, dict) and "error" in result else {})})
-            inputs.append({"type": "function_call_output", "call_id": call.call_id, "output": dumps(result)})
-            ctx.checkpoint()
+        for group in _groups(calls):
+            for call, args, result in run_group(ctx, group):
+                refusal = result.get("refused") if isinstance(result, dict) and len(result) == 1 else None
+                policy.setbacks += bool(refusal) or (isinstance(result, dict) and "error" in result)
+                ctx.trace.append({"tool": call.name, "args": args, **({"refused": refusal} if refusal else {}),
+                                  **({"error": result["error"]} if isinstance(result, dict) and "error" in result
+                                     else {})})
+                inputs.append({"type": "function_call_output", "call_id": call.call_id, "output": dumps(result)})
+                if call.name == "save_seller" and isinstance(result, dict) and result.get("saved"):
+                    drop_page_texts(inputs)
+                ctx.checkpoint()
     reply = ground_emails(_CONTROL.sub("", reply).strip(), known_emails(session, ctx.store))
     reply = reply or "I couldn't finish that. Try again, or rephrase it."
     add_message(session, "assistant", reply)
+    keep_breakdown(session, ctx)
     return reply
+
+
+REASONING_MODELS = re.compile(r"^(gpt-[5-9]|o\d)")
+
+
+def model_options(model):
+    """gpt-4 models take a temperature; reasoning models take an effort instead (lower effort,
+    fewer billed reasoning tokens). AGENT_REASONING_EFFORT='' sends none (the model's default)."""
+    if model.startswith("gpt-4"):
+        return {"temperature": 0.2}
+    if REASONING_MODELS.match(model) and config.AGENT_REASONING_EFFORT:
+        return {"reasoning": {"effort": config.AGENT_REASONING_EFFORT}}
+    return {}
+
+
+def _groups(calls):
+    """A model response's calls, in order, as groups: a run of read-only calls together, any
+    other call alone (it may depend on the one before it, and spends money)."""
+    groups = []
+    for call in calls:
+        if call.name in CONCURRENT and groups and groups[-1][0].name in CONCURRENT:
+            groups[-1].append(call)
+        else:
+            groups.append([call])
+    return groups
+
+
+def _args(call):
+    try:
+        return json.loads(call.arguments or "{}")
+    except json.JSONDecodeError:
+        return None
+
+
+def run_group(ctx, group):
+    """Check each call in order (each check takes its share of the budget atomically), then run
+    the approved ones: a lone call directly, read-only ones at once, those touching the same site
+    one after another. Returns [(call, args, result)] in the calls' order."""
+    checked = []
+    for call in group:
+        args = _args(call)
+        refusal = "Arguments weren't valid JSON." if args is None else ctx.policy.check(call.name, args)
+        checked.append((call, args, {"refused": refusal} if refusal else None))
+    todo = [i for i, (_, _, r) in enumerate(checked) if r is None]
+    if len(todo) <= 1:
+        for i in todo:
+            call, args, _ = checked[i]
+            checked[i] = (call, args, run_traced(ctx, call, args))
+        return checked
+    lanes = {}
+    for i in todo:
+        call, args, _ = checked[i]
+        lanes.setdefault(concurrency_key(call.name, args) or call.call_id, []).append(i)
+
+    def lane(indexes):
+        return [(i, run_traced(ctx, checked[i][0], checked[i][1])) for i in indexes]
+
+    with ThreadPoolExecutor(max_workers=min(4, len(lanes))) as pool:
+        for done in pool.map(lane, lanes.values()):
+            for i, result in done:
+                checked[i] = (checked[i][0], checked[i][1], result)
+    return checked
+
+
+DROPPED = "page text dropped: the seller profile is saved; its quotes keep the evidence"
+
+
+def drop_page_texts(inputs):
+    """Once the seller is saved, the pages it came from needn't ride along in every later call:
+    keep each read's address and page titles, drop the text."""
+    calls = {getattr(i, "call_id", None): getattr(i, "name", None) for i in inputs
+             if getattr(i, "type", None) == "function_call"}
+    for item in inputs:
+        if not (isinstance(item, dict) and item.get("type") == "function_call_output"
+                and calls.get(item["call_id"]) == "read_website"):
+            continue
+        try:
+            page = json.loads(item["output"])
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if not isinstance(page, dict) or "error" in page or page.get("note") == DROPPED:
+            continue
+        item["output"] = json.dumps({"domain": page.get("domain"), "url": page.get("url"), "title": page.get("title"),
+                                     "pages": [{"url": p.get("url"), "title": p.get("title")}
+                                               for p in page.get("pages") or [] if isinstance(p, dict)],
+                                     "note": DROPPED}, ensure_ascii=False)
+
+
+def run_traced(ctx, call, args):
+    """Run one approved tool call, its model calls recorded under it, its wall time split
+    into model time and the rest."""
+    tool_ctx = dataclasses.replace(ctx, client=Traced(ctx.client, ctx.calls, tool=call.name, call_id=call.call_id))
+    start = ctx.calls.clock()
+    result = run_tool(tool_ctx, call.name, args)
+    ctx.calls.tool(call.name, call.call_id, start, ctx.calls.clock(),
+                   ok=not (isinstance(result, dict) and "error" in result))
+    return result
+
+
+def keep_breakdown(session, ctx):
+    """The turn's calls, costs and latency: kept with the session (last TURN_LOGS turns) and logged."""
+    summary = ctx.calls.summary()
+    session["turn_logs"] = (session.get("turn_logs") or [])[-(TURN_LOGS - 1):] + [summary]
+    turn_log.info("agent turn %s", json.dumps({k: summary[k] for k in (
+        "calls", "cost_usd", "seconds", "agent_model_seconds", "tool_seconds", "by_stage", "by_model", "tools")}))
 
 
 

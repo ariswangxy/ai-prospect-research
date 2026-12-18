@@ -214,15 +214,17 @@ def test_site_links_skip_legal_and_files():
 # --- the plan in discovery -------------------------------------------------------------
 
 def homepage_verdict(client, kind, excluded):
-    """Make the fake client answer the homepage look-alike check."""
-    from prospect.discovery import _Kind
+    """Make the fake client answer the homepage look-alike check (one call for all of them)."""
+    from prospect.discovery import _KindItem, _Kinds
     plain = client.parse
 
     def parse(**kwargs):
-        if kwargs["text_format"] is _Kind:
+        if kwargs["text_format"] is _Kinds:
             client.calls.append(kwargs)
+            n = kwargs["input"].count("\n[")
             return SimpleNamespace(output=[], usage=SimpleNamespace(input_tokens=900, output_tokens=20),
-                                   output_parsed=_Kind(kind=kind, excluded=excluded))
+                                   output_parsed=_Kinds(items=[_KindItem(index=i, kind=kind, excluded=excluded)
+                                                               for i in range(n)]))
         return plain(**kwargs)
 
     client.responses = SimpleNamespace(parse=parse)
@@ -246,7 +248,7 @@ def test_look_alikes_the_search_flags_are_dropped_before_research(tmp_path, monk
 
 def test_look_alikes_the_search_missed_are_caught_on_their_homepage(tmp_path, monkeypatch):
     """The search's own label comes from snippets; the homepage decides."""
-    from prospect.discovery import _Kind
+    from prospect.discovery import _Kinds
     monkeypatch.setattr("prospect.config.DELAY_BETWEEN_REQUESTS", 0)
     store = Store(tmp_path / "y.db")
     client = homepage_verdict(RoutingClient([cand("Acme Wealth", "https://acme.com")]), "advisory software vendor", True)
@@ -258,13 +260,13 @@ def test_look_alikes_the_search_missed_are_caught_on_their_homepage(tmp_path, mo
     view = run_view(store.get_run(run_id), store)
     assert view["companies"] == []
     assert view["discovery"]["candidates"][0]["result"] == "Excluded: advisory software vendor"
-    check = next(c for c in client.calls if c["text_format"] is _Kind)
+    check = next(c for c in client.calls if c["text_format"] is _Kinds)
     assert "Kinds to exclude: advisory software vendors" in check["input"] and "Acme Wealth" in check["input"]
     assert view["costs"]["parts"]["Web search"]["calls"] >= 2  # the homepage check is counted
 
 
 def test_without_anything_to_exclude_there_is_no_extra_check(tmp_path, monkeypatch):
-    from prospect.discovery import _Kind
+    from prospect.discovery import _Kinds
     monkeypatch.setattr("prospect.config.DELAY_BETWEEN_REQUESTS", 0)
     store = Store(tmp_path / "z.db")
     client = RoutingClient([cand("Acme Wealth", "https://acme.com")])
@@ -273,7 +275,7 @@ def test_without_anything_to_exclude_there_is_no_extra_check(tmp_path, monkeypat
     plan = {"product": "x", "segment": "advisory firms", "location": None, "search_query": "q", "target_roles": [],
             "wants_contacts": False, "count": 2}
     disc.start("x", DEFAULT_ICP, disc.save_plan(plan, {}), background=False)
-    assert not any(c["text_format"] is _Kind for c in client.calls)
+    assert not any(c["text_format"] is _Kinds for c in client.calls)
 
 
 def test_discovery_never_returns_the_sellers_own_company(tmp_path, monkeypatch):

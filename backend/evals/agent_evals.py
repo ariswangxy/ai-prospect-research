@@ -138,9 +138,28 @@ def run(name, messages, store, model):
                 print(f"   {'✓' if f['verified'] else '~'} [{f.get('category')}] {f['text']}  ({f['source_url']})")
             for o in s.get("opportunities", []):
                 print(f"   ? (inferred) {o['application']} — {o['rationale']}")
-        if session.get("target"):
+        for n, g in enumerate(session.get("segments") or []):
+            t, run_id = g["target"], g.get("run_id")
+            size = len(store.get_run(run_id)["companies"]) if run_id and store.get_run(run_id) else 0
+            print(f"ICP {n + 1}{' (in use)' if n == (session.get('segment') or 0) else ''}: {t['segment']} | "
+                  f"offering: {t.get('offering')} | need: {t.get('need')} | exclude: {t.get('exclude')} | "
+                  f"{size} companies")
+            print("   criteria: " + ", ".join(f"{c['label']} {c['weight']}" for c in g["icp"]["criteria"]))
+        if not session.get("segments") and session.get("target"):
             print(f"TARGET: {session['target']['segment']} | exclude: {session['target'].get('exclude')}")
             print("CRITERIA: " + ", ".join(f"{c['label']} {c['weight']}" for c in session["icp"]["criteria"]))
+        log = (session.get("turn_logs") or [{}])[-1]
+        if log:
+            print(f"CALLS: {log['calls']} AI calls, ${log['cost_usd']:.4f}, {log['seconds']}s "
+                  f"(agent model {log['agent_model_seconds']}s, tools {log['tool_seconds']}s)")
+            for kind in ("by_model", "by_stage"):
+                for key, g in log[kind].items():
+                    print(f"   {kind[3:]:5} {key:20} {g['calls']:2} calls  {g['ms'] / 1000:6.1f}s  "
+                          f"in {g['input_tokens']:>7} (cached {g['cached_tokens']:>6})  out {g['output_tokens']:>6} "
+                          f"(reasoning {g['reasoning_tokens']:>5})  searches {g['web_searches']}  ${g['cost_usd']:.4f}")
+            for t in log["tools"]:
+                print(f"   tool  {t['tool']:20} {t['ms'] / 1000:6.1f}s  model {t['model_ms'] / 1000:5.1f}s  "
+                      f"other {t['other_ms'] / 1000:5.1f}s  {t['model_calls']} AI calls{'' if t['ok'] else '  (error)'}")
         for row in table(view):
             print(f"   {row[0][:40]:40} {row[1]:28} {row[2]:8} {str(row[3]):12} {row[4]}  ({row[5]} confirmed)")
         if view and view.get("contacts"):
@@ -151,7 +170,11 @@ def run(name, messages, store, model):
             print(f"   {'PASS' if ok else 'FAIL'}  {check}")
         results.append({"scenario": name, "turn": i, "seconds": seconds, "cost_usd": policy.usage.get("cost_usd", 0),
                         "model_calls": policy.counts["steps"], "agent_searches": policy.counts["web_searches"],
-                        "companies": len(table(view)), "checks": result, "error": error})
+                        "companies": len(table(view)), "checks": result, "error": error,
+                        "turn_log": (session.get("turn_logs") or [None])[-1],
+                        "segments": [{"target": g["target"], "criteria": g["icp"]["criteria"]}
+                                     for g in session.get("segments") or []],
+                        "table": table(view)})
     return results
 
 
