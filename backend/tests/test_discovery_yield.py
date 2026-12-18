@@ -21,7 +21,7 @@ from tests.test_discovery import SITES, RoutingClient, cand
 from tests.test_research_agent import TARGET, make
 
 SHOPS = {f"https://shop{i}.com": f"<title>Shop {i}</title><p>Shop {i} is a wealth manager for families.</p>"
-         for i in range(1, 7)}
+         for i in range(1, 15)}
 
 
 @pytest.fixture(autouse=True)
@@ -85,7 +85,8 @@ def test_too_few_verified_searches_again_with_other_terms(tmp_path):
     reasons = {r["name"]: r["reason"] for r in out["rejected"]}
     assert reasons["Gone"].startswith("Website didn't load") and "doesn't show" in reasons["Wrong Name"]
     assert out["funnel"] == {"candidates": 5, "duplicates": 0, "competitors_excluded": 0, "verification_failed": 2,
-                             "verified": 3, "spare": 0, "discovery_passes": 2, "researched": 3, "qualified": 3}
+                             "verified": 3, "spare": 0, "asked": 3, "discovery_passes": 2, "researched": 3,
+                             "qualified": 3}
     assert out["next"] == "Reply with these results."
 
 
@@ -102,7 +103,7 @@ def test_the_retry_stays_within_the_turns_budget(tmp_path):
                                     - config.RESERVE_PER_DISCOVERY_CALL_USD - config.RESERVE_PER_RESEARCHED_USD * 1.5)
     out = check_and_run(ctx, {"search_query": "advisory firms", "count": 3})  # enough for one, not two
     assert len(ctx.client.requests) == 1 and [c["domain"] for c in out["found"]] == ["acme.com"]
-    assert out["next"].startswith("Only 1 checked out") and "never add companies" in out["next"]
+    assert out["next"].startswith("1 of the 3 asked for checked out") and "Never add companies" in out["next"]
 
 
 def test_the_retry_counts_as_one_of_the_turns_discoveries(tmp_path):
@@ -122,13 +123,73 @@ def test_no_retry_without_time_or_over_the_daily_cap(tmp_path, monkeypatch):
     assert not ctx2.policy.retry_discovery()
 
 
-def test_research_stays_capped_at_six_per_turn(tmp_path):
-    assert config.MAX_DISCOVERED_COMPANIES == 5 and config.AGENT_MAX_RESEARCHED == 6
-    ctx, _ = ready(tmp_path, [cand(f"Shop {i}", f"shop{i}.com") for i in range(1, 7)],
-                   [cand(f"Shop {i}", f"shop{i}.com") for i in range(1, 7)])
-    ctx.policy.counts["researched"] = 4
-    out = check_and_run(ctx, {"search_query": "advisory firms", "count": 5})
-    assert len(out["found"]) == 2 and ctx.policy.counts["researched"] == 6  # count shrinks to what's left
+def test_research_stays_capped_at_ten_per_turn(tmp_path):
+    assert config.MAX_DISCOVERED_COMPANIES == 10 and config.AGENT_MAX_RESEARCHED == 10
+    ctx, _ = ready(tmp_path, [cand(f"Shop {i}", f"shop{i}.com") for i in range(1, 13)])
+    ctx.policy.counts["researched"] = 8
+    out = check_and_run(ctx, {"search_query": "advisory firms", "count": None})
+    assert len(out["found"]) == 2 and ctx.policy.counts["researched"] == 10  # count shrinks to what's left
+
+
+def test_ten_per_segment_by_default_over_two_searches(tmp_path):
+    first = [cand(f"Shop {i}", f"shop{i}.com") for i in range(1, 7)] + [cand("Gone", "gone.org")]
+    second = [cand(f"Shop {i}", f"shop{i}.com") for i in range(5, 13)]  # 5 and 6 were tried already
+    ctx, _ = ready(tmp_path, first, second)
+    out = check_and_run(ctx, {"search_query": "advisory firms", "count": None})
+    assert [c["domain"] for c in out["found"]] == [f"shop{i}.com" for i in range(1, 11)]
+    assert out["funnel"]["asked"] == 10 and out["funnel"]["researched"] == 10 and out["funnel"]["discovery_passes"] == 2
+    assert len({c["domain"] for c in ctx.store.get_run(ctx.session["run_id"])["companies"]}) == 10  # no duplicates
+    assert ctx.policy.spent_usd() <= config.AGENT_MAX_TURN_USD and ctx.policy.held == 0
+
+
+def test_the_first_results_are_in_the_table_and_researched_while_the_second_search_runs(tmp_path):
+    ctx, _ = ready(tmp_path, [cand("Shop 1", "shop1.com"), cand("Shop 2", "shop2.com")],
+                   [cand("Shop 3", "shop3.com")])
+    seen = {}
+    search = ctx.client.parse
+
+    def parse(**kwargs):
+        if kwargs["text_format"] is _Candidates and ctx.client.requests:  # the second search
+            run = ctx.store.get_run(ctx.session["run_id"])
+            seen["table"] = [c["domain"] for c in run["companies"]]
+            seen["held"] = ctx.policy.held
+        return search(**kwargs)
+
+    ctx.client.responses = SimpleNamespace(parse=parse)
+    out = check_and_run(ctx, {"search_query": "advisory firms", "count": 3})
+    assert seen["table"] == ["shop1.com", "shop2.com"]                       # shown before the retry
+    assert seen["held"] == pytest.approx(2 * config.RESERVE_PER_RESEARCHED_USD)  # their research under way
+    assert [r["domain"] for r in out["results"]] == ["shop1.com", "shop2.com", "shop3.com"]
+
+
+def test_research_under_way_holds_its_budget_from_the_retry(tmp_path, monkeypatch):
+    # A pricey worst case per company: 3 companies' research held (0.12) leaves less than a retry
+    # needs (0.045 + 0.04), though the turn had room for it before (0.19 less the first search).
+    monkeypatch.setattr(config, "RESERVE_PER_RESEARCHED_USD", 0.04)
+    first = [cand(f"Shop {i}", f"shop{i}.com") for i in range(1, 4)]
+    ctx, _ = ready(tmp_path, first, [cand("Shop 9", "shop9.com")])
+    out = check_and_run(ctx, {"search_query": "advisory firms", "count": 10})
+    assert len(ctx.client.requests) == 1 and out["funnel"]["discovery_passes"] == 1
+    assert len(out["results"]) == 3 and ctx.policy.held == 0
+
+
+def test_fewer_are_researched_when_the_budget_runs_out(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "RESERVE_PER_RESEARCHED_USD", 0.04)
+    ctx, _ = ready(tmp_path, [cand(f"Shop {i}", f"shop{i}.com") for i in range(1, 7)])
+    # Room for the discovery and a couple of companies at a time, not all six.
+    ctx.policy.usage["cost_usd"] = config.AGENT_MAX_TURN_USD - config.RESERVE_FOR_REPLY_USD - 0.115
+    out = check_and_run(ctx, {"search_query": "advisory firms", "count": 6})
+    assert len(out["found"]) == 6 and 0 < len(out["results"]) < 6
+    assert "weren't researched" in out["not_researched"]
+    assert ctx.policy.spent_usd() <= config.AGENT_MAX_TURN_USD
+
+
+def test_the_second_search_never_returns_a_company_already_tried(tmp_path):
+    ctx, _ = ready(tmp_path, [cand("Shop 1", "shop1.com"), cand("Gone", "gone.org")],
+                   [cand("Shop 1", "https://www.shop1.com"), cand("Gone", "gone.org"), cand("Shop 2", "shop2.com")])
+    out = check_and_run(ctx, {"search_query": "advisory firms", "count": 3})
+    assert [c["domain"] for c in out["found"]] == ["shop1.com", "shop2.com"]
+    assert out["funnel"]["candidates"] == 3  # the repeats were dropped before any website was fetched
 
 
 # ---------------------------------------------------------------------------

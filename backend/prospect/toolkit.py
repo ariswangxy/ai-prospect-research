@@ -421,6 +421,11 @@ def _session_domains(ctx):
 # ---------------------------------------------------------------------------
 
 def discover_companies(ctx, args):
+    """Find, confirm and research up to `count` companies for a segment. The first search's
+    companies go into the table and are researched straight away; if fewer than `count` checked
+    out, a second search (other terms, skipping everything already tried) runs alongside that
+    research, within the turn's discoveries, budget and time, and what it confirms is researched
+    next. Never more than the evidence and the budget allow: fewer is a valid answer."""
     _use_segment(ctx, args)
     session, target = ctx.session, ctx.session["target"]
     icp = ICP.model_validate(session["icp"])
@@ -430,63 +435,87 @@ def discover_companies(ctx, args):
     plan = {"segment": icp.summary, "search_query": args.get("search_query") or icp.summary,
             "exclude": target.get("exclude"), "count": count, "exclude_domains": [seller_site] if seller_site else []}
     ctx.emit(f"Searching the web for {icp.summary}")
-    # One search pass; a second only if too few companies check out (below), within the turn's limits.
-    candidates, sources, usage = search_companies(plan, icp.criteria, ctx.client, second=False)
     run_id = _run(ctx)
+    candidates, sources, usage = search_companies(plan, icp.criteria, ctx.client, second=False)
     companies, log, usage = _confirm(ctx, plan, candidates, usage, _session_domains(ctx))
     ctx.policy.record(usage)  # before deciding on a retry, which needs what's left
-    retried = False
-    if len(companies) < min(MIN_VERIFIED, count) and ctx.policy.retry_discovery():
-        # Too few checked out: search once more with other terms, skipping everything already tried.
-        retried = True
-        ctx.emit(f"{len(companies)} checked out: searching again with other terms")
-        again = {**plan, "retry": True, "count": count - len(companies)}
-        tried = {domain_of(normalize_url(c.get("official_website") or "")) for c in candidates}
-        more, more_sources, more_usage = search_companies(again, icp.criteria, ctx.client, second=False,
-                                                          exclude=[c["name"] for c in candidates])
-        more = [c for c in more if domain_of(normalize_url(c.get("official_website") or "")) not in tried]
-        found, more_log, more_usage = _confirm(ctx, again, more, more_usage,
-                                               [*_session_domains(ctx), *(c["domain"] for c in companies)])
-        ctx.policy.record(more_usage)
-        usage = add_usage(dict(usage), more_usage)
-        companies, log, sources = companies + found, log + more_log, sources + [
-            s for s in more_sources if s not in sources]
-    remember(session, "sources", sources)  # the usage is stored with the run below, which the daily cap reads
-    meta = ctx.store.get_meta(f"run:{run_id}")
-    meta["candidates"] += log
-    meta["sources"] = (meta["sources"] + [s for s in sources if s not in meta["sources"]])[:40]
-    meta["usage"]["search"] = add_usage(dict(meta["usage"].get("search") or {}), usage)
-    ctx.store.put_meta(f"run:{run_id}", meta)
+    _store_found(ctx, run_id, companies, log, sources, usage)
+
+    retried, results = False, []
+    with ThreadPoolExecutor(max_workers=1) as background:
+        # The first companies are researched while the second search runs: the table fills meanwhile.
+        first = _queue_research(ctx, run_id)  # its budget is held now, so the retry sees what's left
+        pending = background.submit(_run_research, ctx, run_id, icp, *first) if first else None
+        if len(companies) < count and ctx.policy.retry_discovery():
+            retried = True
+            ctx.emit(f"{len(companies)} checked out: searching again with other terms")
+            again = {**plan, "retry": True, "count": count - len(companies)}
+            tried = {domain_of(normalize_url(c.get("official_website") or "")) for c in candidates}
+            more, more_sources, more_usage = search_companies(again, icp.criteria, ctx.client, second=False,
+                                                              exclude=[c["name"] for c in candidates])
+            more = [c for c in more if domain_of(normalize_url(c.get("official_website") or "")) not in tried]
+            found, more_log, more_usage = _confirm(ctx, again, more, more_usage,
+                                                   [*_session_domains(ctx), *(c["domain"] for c in companies)])
+            ctx.policy.record(more_usage)
+            _store_found(ctx, run_id, found, more_log, more_sources, more_usage)
+            companies, log, sources = companies + found, log + more_log, sources + [
+                x for x in more_sources if x not in sources]
+        if pending:
+            results += pending.result()["results"]
+    later = _queue_research(ctx, run_id)
+    if later:
+        results += _run_research(ctx, run_id, icp, *later)["results"]
+    remember(session, "sources", sources)
     ctx.policy.found = len(companies)
-    if companies:
-        ctx.store.add_companies(run_id, companies)
-        ctx.changed.add("run")
+
     out = {
         "found": [{"name": c["discovery"]["name"], "domain": c["domain"], "why": c["discovery"]["why"],
                    "found_on": c["discovery"]["found_on"]} for c in companies],
         "rejected": [{"name": e["name"], "website": e["website"], "reason": e["result"]}
                      for e in log if e["result"] not in ("Verified", SPARE)],
     }
-    researched = _research_queued(ctx, run_id, icp) if companies else None  # discovery and research in one call
     steps = funnel(log)
-    steps.update(discovery_passes=2 if retried else 1, researched=len((researched or {}).get("results") or []),
-                 qualified=sum(r.get("fit") in QUALIFIED for r in (researched or {}).get("results") or []))
+    steps.update(asked=count, discovery_passes=2 if retried else 1, researched=len(results),
+                 qualified=sum(r.get("fit") in QUALIFIED for r in results))
     out["funnel"] = steps
-    meta = ctx.store.get_meta(f"run:{run_id}")
-    ctx.store.put_meta(f"run:{run_id}", {**meta, "funnel": meta.get("funnel", []) + [steps]})
+    _edit_meta(ctx, run_id, lambda m: m.update(funnel=m.get("funnel", []) + [steps]))
     ctx.calls.note("discovery", {"segment": icp.summary, **steps})
-    if researched:
-        out.update(researched, next="Reply with these results." if len(companies) >= MIN_VERIFIED else (
-            f"Only {len(companies)} checked out{' after two searches' if retried else ''}. Report them, and say "
-            "why the others were rejected (see rejected); never add companies that weren't confirmed."))
+    if results:
+        view = run_view(ctx.store.get_run(run_id), ctx.store)
+        out.update(results=results, table=view["summary"], next="Reply with these results." if len(companies) >= count
+                   else (f"{len(companies)} of the {count} asked for checked out"
+                         f"{' after two searches' if retried else ''}: report them, and why the others were "
+                         "rejected (see rejected). Never add companies that weren't confirmed."))
+        if len(results) < len(companies):
+            out["not_researched"] = (f"{len(companies) - len(results)} confirmed companies weren't researched: "
+                                     "this message's research budget ran out. Offer to continue.")
     else:
         out["next"] = ("Nothing checked out: try a different search_query once, or tell the user." if not companies
                        else "No budget left to research them this message: say so, and offer to continue.")
     return out
 
 
-MIN_VERIFIED = 3  # fewer confirmed than this: discover_companies searches again, if the turn allows
 QUALIFIED = ("High", "Medium")
+_META = threading.Lock()  # a run's meta is read, changed and written back from more than one thread
+
+
+def _edit_meta(ctx, run_id, change):
+    with _META:
+        meta = ctx.store.get_meta(f"run:{run_id}")
+        change(meta)
+        ctx.store.put_meta(f"run:{run_id}", meta)
+
+
+def _store_found(ctx, run_id, companies, log, sources, usage):
+    """Put confirmed companies in the table (it shows them at once) and keep the search's log."""
+    def change(meta):
+        meta["candidates"] += log
+        meta["sources"] = (meta["sources"] + [s for s in sources if s not in meta["sources"]])[:40]
+        meta["usage"]["search"] = add_usage(dict(meta["usage"].get("search") or {}), usage)
+    _edit_meta(ctx, run_id, change)  # the usage is stored with the run, which the daily cap reads
+    if companies:
+        ctx.store.add_companies(run_id, companies)
+        ctx.changed.add("run")
 
 
 def _confirm(ctx, plan, candidates, usage, skip):
@@ -525,15 +554,28 @@ def research_companies(ctx, args):
 def _research_queued(ctx, run_id, icp):
     """Research and score the run's queued companies (as many as the turn allows), 4 at a time.
     Returns {results, table}, or None when nothing was queued."""
+    queued = _queue_research(ctx, run_id)
+    return _run_research(ctx, run_id, icp, *queued) if queued else None
+
+
+def _queue_research(ctx, run_id):
+    """The run's queued companies this turn can research, with their worst-case cost held in the
+    policy until they're done. (companies, amount held), or None."""
     run = ctx.store.get_run(run_id)
-    queued = [c for c in run["companies"] if c["status"] == "queued"][:min(
-        ctx.policy.research_room(), _affordable(ctx, config.RESERVE_PER_RESEARCHED_USD))]
-    if not queued:
-        return None
-    meta = ctx.store.get_meta(f"run:{run_id}")
-    ctx.store.put_meta(f"run:{run_id}", {**meta, "active_since": time.time(), "finished_at": None})
+    with ctx.policy.lock:
+        queued = [c for c in run["companies"] if c["status"] == "queued"][:min(
+            ctx.policy.research_room(), _affordable(ctx, config.RESERVE_PER_RESEARCHED_USD))]
+        if not queued:
+            return None
+        held = len(queued) * config.RESERVE_PER_RESEARCHED_USD
+        ctx.policy.hold(held, len(queued))
+    return queued, held
+
+
+def _run_research(ctx, run_id, icp, queued, held):
+    _edit_meta(ctx, run_id, lambda m: m.update(active_since=time.time(), finished_at=None))
     ctx.store.set_run_state(run_id, "running")
-    before = dict(run.get("usage") or {})
+    before = dict(ctx.store.get_run(run_id).get("usage") or {})
     ctx.emit(f"Researching {len(queued)} {'company' if len(queued) == 1 else 'companies'}")
     try:
         with ThreadPoolExecutor(max_workers=config.PARALLEL_COMPANIES) as pool:
@@ -543,13 +585,12 @@ def _research_queued(ctx, run_id, icp):
                 ctx.emit(f"Researched {jobs[job]['domain']}")
     finally:
         ctx.store.set_run_state(run_id, "done")
-        meta = ctx.store.get_meta(f"run:{run_id}")
-        ctx.store.put_meta(f"run:{run_id}", {**meta, "finished_at": time.time()})
-    ctx.policy.researched(len(queued))
-    run = ctx.store.get_run(run_id)
-    after = run.get("usage") or {}  # every enrichment call, so the turn's call counter includes them
-    ctx.policy.record({k: round(v - before.get(k, 0), 6) for k, v in after.items()
-                       if isinstance(v, (int, float)) and v != before.get(k, 0)})
+        _edit_meta(ctx, run_id, lambda m: m.update(finished_at=time.time()))
+        run = ctx.store.get_run(run_id)
+        after = run.get("usage") or {}  # every enrichment call, so the turn's call counter includes them
+        ctx.policy.record({k: round(v - before.get(k, 0), 6) for k, v in after.items()
+                           if isinstance(v, (int, float)) and v != before.get(k, 0)})
+        ctx.policy.release(held)
     ctx.changed.add("run")
     view = run_view(run, ctx.store)
     done = {c["domain"] for c in queued}
@@ -731,7 +772,8 @@ TOOLS = {
         "and score them against the segment's criteria (quotes from their websites), all in one call. Fills "
         "that segment's results table and returns the scored results.",
         _obj({"search_query": {**_S, "description": "A web search that finds such organisations"},
-              "count": _nullable({**_I, "description": f"How many, up to {config.MAX_DISCOVERED_COMPANIES}"}),
+              "count": _nullable({**_I, "description": f"How many to find, up to {config.MAX_DISCOVERED_COMPANIES} "
+                                                       "(null: that many). Fewer only if the user asked for fewer"}),
               "segment": _SEGMENT_NAME})),
     "research_companies": (research_companies,
         "Research and score companies against a segment's criteria, with quotes from their websites. "

@@ -128,6 +128,7 @@ class Policy:
         self.search_left = search_left
         self.no_search = False  # set by begin(): this visitor can't start research this turn
         self.lock = threading.RLock()
+        self.held = 0.0  # worst-case cost of research under way, not yet recorded (hold/release)
         self._refund = lambda: None
 
     # --- charging -------------------------------------------------------------
@@ -199,8 +200,21 @@ class Policy:
         return None
 
     def room_usd(self):
-        """What paid tools may still spend this turn, keeping enough for the reply."""
-        return max(0.0, config.AGENT_MAX_TURN_USD - self.spent_usd() - config.RESERVE_FOR_REPLY_USD)
+        """What paid tools may still spend this turn, keeping enough for the reply and for the
+        research under way (held)."""
+        return max(0.0, config.AGENT_MAX_TURN_USD - self.spent_usd() - self.held - config.RESERVE_FOR_REPLY_USD)
+
+    @_locked
+    def hold(self, amount, companies):
+        """Research is starting: count the companies now and keep their worst-case cost out of
+        what anything else may spend, until release()."""
+        self.held += amount
+        self.counts["researched"] += companies
+
+    @_locked
+    def release(self, amount):
+        """That research is done and its real cost recorded."""
+        self.held = max(0.0, self.held - amount)
 
     def searches_left(self):
         """The agent's own web searches this turn: by count, and by what the budget still covers
@@ -391,10 +405,6 @@ class Policy:
             return False
         self.counts["discoveries"] += 1
         return True
-
-    @_locked
-    def researched(self, n):
-        self.counts["researched"] += n
 
     def research_room(self):
         return max(0, config.AGENT_MAX_RESEARCHED - self.counts["researched"])

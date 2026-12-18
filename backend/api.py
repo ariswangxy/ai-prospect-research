@@ -198,6 +198,7 @@ def get_config(request: Request):
                    "unpriced": missing_prices()},
         "max_companies": config.MAX_COMPANIES_PER_RUN,
         "max_discovered": config.MAX_DISCOVERED_COMPANIES,
+        "max_researched_per_message": config.AGENT_MAX_RESEARCHED,
         "demo": {"prompt": demo["prompt"], "researched_on": demo["researched_on"],
                  "domains": [c["domain"] for c in demo["companies"]]},
     }

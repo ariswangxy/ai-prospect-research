@@ -70,7 +70,8 @@ Browser ──> Vercel ──/api/*──> backend service (FastAPI, api:app) �
 | `PUBLIC_DAILY_SEARCHES`, `PUBLIC_DAILY_MESSAGES` | no (defaults 3, 10) | Free allowance per visitor per day. Set both to 0 for code holders only |
 | `LIVE_ACCESS_CODE` | no | Your own unlimited access: open the site once as `https://…/#access=CODE` |
 | `VISITOR_SALT` | no | A random string for hashing visitor addresses (defaults to one derived from the key) |
-| `OPENAI_MODEL`, `MAX_DISCOVERED_COMPANIES`, `MAX_RUN_SECONDS` | no | Defaults: `gpt-4.1-mini`, 5 (companies per search; research stays capped at 6 per message), 295 |
+| `OPENAI_MODEL`, `MAX_DISCOVERED_COMPANIES`, `MAX_RUN_SECONDS` | no | Defaults: `gpt-4.1-mini`, 10 (companies per segment search), 295 |
+| `AGENT_MAX_RESEARCHED` | no | Companies researched per message, across segments (default 10). Research stops earlier if the $0.20 message budget runs out |
 | `AGENT_MODEL` | no | The research agent's model (orchestration, seller research, segments and criteria, replies). Defaults to `OPENAI_MODEL`. Must have a price in `MODEL_PRICES` (gpt-6.2-sol, gpt-4.1, gpt-4.1-mini) or `MODEL_PRICES_JSON`, or live research stays off |
 | `AGENT_REASONING_EFFORT` | no | Reasoning effort sent to a reasoning agent model (gpt-5 and later; never to gpt-4 models). Default `low`, which keeps billed reasoning tokens down for tool orchestration. Empty sends none (the model's default) |
 | `SELLER_CACHE_DAYS` | no | Days a verified seller profile is reused by later sessions that name the same company or website (default 7; 0 turns it off). Only the company, website and facts verified on its own site are stored, never the summary, inferred opportunities or anything the user wrote. "Refresh the seller profile" researches it again |
@@ -166,8 +167,8 @@ state (sessions table)     messages, seller + sourced facts, target, criteria, r
 - **One end-to-end request is one search**: a turn costs one message; the first paid tool turns that
   into one search, which covers the rest of the turn. The daily spending cap is checked before every
   paid tool; the agent's own calls are added to the daily ledger, tool costs are stored with their run.
-- **Per turn**: up to 12 model calls, 3 agent web searches, 5 site reads, 2 discoveries, 6 companies
-  researched, and a time limit inside the host's function limit. The last call has no tools, so a
+- **Per turn**: up to 12 model calls, 3 agent web searches, 5 site reads, 2 discoveries, 10 companies
+  researched (fewer if the budget runs out first), and a time limit inside the host's function limit. The last call has no tools, so a
   turn always ends with a reply. A reply that asks permission, or a turn that stopped between stages,
   is sent back to work (at most twice).
 - **Contacts are optional and never guessed**: the target comes with recommended buyer roles (chosen in
@@ -242,7 +243,7 @@ With an OpenAI key set, you can describe the companies you want without adding a
    A person is kept only if their source page loads and shows both their name and their title.
    LinkedIn and people-search sites are never read.
 
-Runs are capped at `MAX_DISCOVERED_COMPANIES` (default 5). Each run shows AI calls, web searches,
+Runs are capped at `MAX_DISCOVERED_COMPANIES` (default 10). Each run shows AI calls, web searches,
 tokens, estimated cost and duration per stage. Web search is estimated at $0.01 per call, plus its
 search-content tokens at model rates; change it with `WEB_SEARCH_PRICE_PER_CALL`. The sample
 keeps using cached data and makes no API calls.
