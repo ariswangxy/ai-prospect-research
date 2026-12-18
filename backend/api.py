@@ -30,6 +30,7 @@ from prospect.tools import export_csv
 from prospect import state as sessions
 from prospect.policy import LimitReached, Policy
 from prospect.research_agent import run_turn
+from prospect.telemetry import CallLog
 from prospect.toolkit import ToolContext
 
 app = FastAPI(title="AI Prospect Research")
@@ -314,7 +315,10 @@ def _ndjson(events):
 def agent_chat(req: AgentChatRequest, request: Request):
     """One message to the research agent, streamed as NDJSON events:
     session, progress {text}, run {view}, message {text}, state {...}, done {usage, seconds},
-    or error {status, detail}. The conversation lives on the server (prospect/state.py)."""
+    or error {status, detail}. The conversation lives on the server (prospect/state.py).
+    state is also sent mid-turn, as soon as the seller, segments or criteria are set. done carries
+    the turn's latency milestones, in seconds from when this request arrived (prospect/telemetry.py)."""
+    received = time.monotonic()
     text = req.message.strip()[:4000]
     if not text:
         raise HTTPException(422, "Write a message.")
@@ -333,11 +337,20 @@ def agent_chat(req: AgentChatRequest, request: Request):
         raise HTTPException(429, str(exc))
 
     events = queue.Queue()
+    calls = CallLog(started=received)
+
+    def emit(line):
+        calls.mark("first_progress")
+        events.put({"type": "progress", "text": line})
+
+    def publish():  # a copy, made on the agent's thread: the stream serialises it later
+        events.put(json.loads(json.dumps({"type": "state", **sessions.public_view(session)}, default=str)))
+
     ctx = ToolContext(store=store, session=session, policy=policy, client=OpenAI(), researcher=researcher,
-                      contacts=contact_researcher, emit=lambda t: events.put({"type": "progress", "text": t}),
+                      contacts=contact_researcher, emit=emit, publish=publish, calls=calls,
                       checkpoint=lambda: sessions.save(store, session),
                       selected=[d for d in req.selected if isinstance(d, str)][:50])
-    started = time.monotonic()
+    started = received
 
     def work():
         try:
@@ -379,7 +392,7 @@ def agent_chat(req: AgentChatRequest, request: Request):
                 yield event
         yield {"type": "state", **sessions.public_view(session)}
         yield {"type": "done", "usage": policy.usage, "seconds": round(time.monotonic() - started, 1),
-               "charged": policy.charged}
+               "charged": policy.charged, "milestones": calls.milestones()["milestones"]}
 
     return _ndjson(stream())
 

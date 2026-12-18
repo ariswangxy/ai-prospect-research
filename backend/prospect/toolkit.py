@@ -33,6 +33,7 @@ from prospect import seller_cache
 from prospect.contacts import company_name
 from prospect.discovery import SPARE, add_usage, confirm_candidates, funnel, same_org, search_companies
 from prospect.enrichment import _normalize
+from prospect.evidence import verified_key
 from prospect.icp import ICP, build_icp
 from prospect.research import TooManyCompanies, prepare_companies, run_view
 from prospect.safety import check_public_url, domain_of, normalize_url
@@ -61,6 +62,7 @@ class ToolContext:
     checkpoint: Callable = lambda: None  # saves the session; called after every tool, so a cut-off turn keeps its work
     selected: list = field(default_factory=list)  # domains the user ticked in the table when sending this message
     calls: CallLog = field(default_factory=CallLog)  # every model and tool call this turn (prospect/telemetry.py)
+    publish: Callable = lambda: None  # sends the session's state (seller, segments, criteria) to the browser now
 
 
 def traced(ctx, client):
@@ -244,6 +246,8 @@ def save_seller(ctx, args):
                              **({"cached_at": old["cached_at"]} if same and old.get("cached_at") else {})}
     ctx.changed.add("seller")
     ctx.emit(f"Profiled {company}: {len(facts)} {'fact' if len(facts) == 1 else 'facts'} from its sources")
+    ctx.calls.mark("seller_saved")
+    ctx.publish()
     seller_cache.put(ctx.store, ctx.session["seller"])  # its verified facts only, for later sessions
     coverage = {c: sum(f["category"] == c for f in facts) for c in CATEGORIES}
     gaps = [c for c, n in coverage.items() if not n]
@@ -386,6 +390,8 @@ def set_target(ctx, args):
     ctx.changed.update({"target", "icp"})
     ctx.emit(f"Chose {len(segments)} customer segments, starting with {segments[0]['target']['segment']}"
              if len(segments) > 1 else f"Looking for {segments[0]['target']['segment']}")
+    ctx.calls.mark("criteria_ready")
+    ctx.publish()  # the segments and criteria show while the search runs
     out = {"icp": segments[0]["icp"],
            "next": "discover_companies, or research_companies for websites the user gave"}
     if len(segments) > 1:
@@ -404,6 +410,7 @@ def _use_segment(ctx, args):
         use_segment(ctx.session, i)
         ctx.emit(f"Switching to {ctx.session['target']['segment']}")
         ctx.changed.update({"target", "icp", "run"})
+        ctx.publish()
 
 
 # ---------------------------------------------------------------------------
@@ -429,6 +436,7 @@ def _run(ctx):
     session["runs"].append(run_id)
     sync_segment(session)  # the segment in use owns this table
     ctx.changed.add("run")
+    ctx.publish()  # its tab shows it as searched from now on
     return run_id
 
 
@@ -460,16 +468,19 @@ def discover_companies(ctx, args):
             "exclude": target.get("exclude"), "count": count, "exclude_domains": [seller_site] if seller_site else []}
     ctx.emit(f"Searching the web for {icp.summary}")
     run_id = _run(ctx)
+    ctx.calls.mark("search_started")
     candidates, sources, usage = search_companies(plan, icp.criteria, ctx.client, second=False)
+    ctx.calls.mark("candidates_found")
     companies, log, usage = _confirm(ctx, plan, candidates, usage, _session_domains(ctx))
     ctx.policy.record(usage)  # before deciding on a retry, which needs what's left
     _store_found(ctx, run_id, companies, log, sources, usage)
 
-    retried, results = False, []
-    with ThreadPoolExecutor(max_workers=1) as background:
+    retried, results, batches = False, [], []
+    with ThreadPoolExecutor(max_workers=2) as background:
         # The first companies are researched while the second search runs: the table fills meanwhile.
         first = _queue_research(ctx, run_id)  # its budget is held now, so the retry sees what's left
-        pending = background.submit(_run_research, ctx, run_id, icp, *first) if first else None
+        if first:
+            batches.append(background.submit(_run_research, ctx, run_id, icp, *first))
         if len(companies) < count and ctx.policy.retry_discovery():
             retried = True
             ctx.emit(f"{len(companies)} checked out: searching again with other terms")
@@ -488,8 +499,11 @@ def discover_companies(ctx, args):
             _store_found(ctx, run_id, found, more_log, more_sources, more_usage)
             companies, log, sources = companies + found, log + more_log, sources + [
                 x for x in more_sources if x not in sources]
-        if pending:
-            results += pending.result()["results"]
+            # Its companies start now, alongside the first ones: a slow site there doesn't hold them.
+            if second := _queue_research(ctx, run_id):
+                batches.append(background.submit(_run_research, ctx, run_id, icp, *second))
+        for batch in batches:
+            results += batch.result()["results"]
     later = _queue_research(ctx, run_id)
     if later:
         results += _run_research(ctx, run_id, icp, *later)["results"]
@@ -541,8 +555,13 @@ def _store_found(ctx, run_id, companies, log, sources, usage):
         meta["sources"] = (meta["sources"] + [s for s in sources if s not in meta["sources"]])[:40]
         meta["usage"]["search"] = add_usage(dict(meta["usage"].get("search") or {}), usage)
     _edit_meta(ctx, run_id, change)  # the usage is stored with the run, which the daily cap reads
+    for c in companies:  # the homepage verification read: research starts from it, not a second fetch
+        if home := c.pop("homepage", None):
+            ctx.store.put_scrape(verified_key(c["domain"]), home)
     if companies:
         ctx.store.add_companies(run_id, companies)
+        for c in companies:
+            ctx.calls.company(c["domain"], "visible")
         ctx.changed.add("run")
 
 
@@ -574,6 +593,8 @@ def research_companies(ctx, args):
         fresh = [c for c in given if not any(same_org(c["domain"], d) for d in have)]
         if fresh:
             ctx.store.add_companies(run_id, fresh)
+            for c in fresh:
+                ctx.calls.company(c["domain"], "visible")
             ctx.changed.add("run")
     out = _research_queued(ctx, run_id, icp)
     return out or {"error": "Nothing new to research: give websites, or discover companies first."}
@@ -590,19 +611,28 @@ def _queue_research(ctx, run_id):
     """The run's queued companies this turn can research, with their worst-case cost held in the
     policy until they're done. (companies, amount held), or None."""
     run = ctx.store.get_run(run_id)
-    with ctx.policy.lock:
-        queued = [c for c in run["companies"] if c["status"] == "queued"][:min(
+    with ctx.policy.lock, _META:
+        claimed = _CLAIMED.setdefault(run_id, set())  # queued, but already taken by a batch under way
+        queued = [c for c in run["companies"] if c["status"] == "queued" and c["domain"] not in claimed][:min(
             ctx.policy.research_room(), _affordable(ctx, config.RESERVE_PER_RESEARCHED_USD))]
         if not queued:
             return None
+        claimed.update(c["domain"] for c in queued)
         held = len(queued) * config.RESERVE_PER_RESEARCHED_USD
         ctx.policy.hold(held, len(queued))
     return queued, held
 
 
+_ACTIVE = {}  # run id -> research batches under way (two may overlap: the first search's and the retry's)
+_CLAIMED = {}  # run id -> domains a batch has taken, until it finishes
+
+
 def _run_research(ctx, run_id, icp, queued, held):
+    with _META:
+        _ACTIVE[run_id] = _ACTIVE.get(run_id, 0) + 1
     _edit_meta(ctx, run_id, lambda m: m.update(active_since=time.time(), finished_at=None))
     ctx.store.set_run_state(run_id, "running")
+    ctx.calls.mark("research_started")
     before = dict(ctx.store.get_run(run_id).get("usage") or {})
     ctx.emit(f"Researching {len(queued)} {'company' if len(queued) == 1 else 'companies'}")
     batch, follow_ups = {c["domain"] for c in queued}, []
@@ -621,15 +651,24 @@ def _run_research(ctx, run_id, icp, queued, held):
         return True
 
     try:
-        with ThreadPoolExecutor(max_workers=config.PARALLEL_COMPANIES) as pool:
-            jobs = {pool.submit(ctx.researcher._research_one, run_id, c, icp, ctx.client, follow_up=follow_up): c
-                    for c in queued}
+        # Each company is its own website, so they all run at once (up to PARALLEL_RESEARCH): a slow
+        # site holds only its own row. Each site still gets one request at a time, with its delay.
+        with ThreadPoolExecutor(max_workers=max(1, min(config.PARALLEL_RESEARCH, len(queued)))) as pool:
+            jobs = {pool.submit(ctx.researcher._research_one, run_id, c, icp, ctx.client, follow_up=follow_up,
+                                on_stage=ctx.calls.company): c for c in queued}
             for job in as_completed(jobs):
                 job.result()
                 ctx.emit(f"Researched {jobs[job]['domain']}")
     finally:
-        ctx.store.set_run_state(run_id, "done")
-        _edit_meta(ctx, run_id, lambda m: m.update(finished_at=time.time()))
+        with _META:
+            _ACTIVE[run_id] -= 1
+            _CLAIMED.get(run_id, set()).difference_update(c["domain"] for c in queued)
+            last = _ACTIVE[run_id] == 0
+            if last:
+                del _ACTIVE[run_id]
+        if last:  # the run is done only when every batch is
+            ctx.store.set_run_state(run_id, "done")
+            _edit_meta(ctx, run_id, lambda m: m.update(finished_at=time.time()))
         run = ctx.store.get_run(run_id)
         after = run.get("usage") or {}  # every enrichment call, so the turn's call counter includes them
         ctx.policy.record({k: round(v - before.get(k, 0), 6) for k, v in after.items()

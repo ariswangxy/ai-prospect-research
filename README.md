@@ -72,6 +72,8 @@ Browser ──> Vercel ──/api/*──> backend service (FastAPI, api:app) �
 | `VISITOR_SALT` | no | A random string for hashing visitor addresses (defaults to one derived from the key) |
 | `OPENAI_MODEL`, `MAX_DISCOVERED_COMPANIES`, `MAX_RUN_SECONDS` | no | Defaults: `gpt-4.1-mini`, 10 (companies per segment search), 295 |
 | `AGENT_MAX_RESEARCHED` | no | Companies researched per message, across segments (default 10). Research stops earlier if the $0.20 message budget runs out |
+| `PARALLEL_RESEARCH` | no | Companies researched at once (default 10, at most 16). Each is its own website, which still gets one request at a time with its delay |
+| `CONFIRM_WAVE_SECONDS` | no | How long a wave of candidate checks waits for a slow site before going on without it (default 6) |
 | `FOLLOW_UP_PAGES`, `RESERVE_PER_FOLLOW_UP_USD` | no | Follow-up research for companies whose missing evidence could change their fit: pages read at most (default 2) and the budget held for it (default $0.003). A follow-up runs only when the message's budget covers it after the companies still to find and research |
 | `AGENT_MODEL` | no | The research agent's model (orchestration, seller research, segments and criteria, replies). Defaults to `OPENAI_MODEL`. Must have a price in `MODEL_PRICES` (gpt-6.2-sol, gpt-4.1, gpt-4.1-mini) or `MODEL_PRICES_JSON`, or live research stays off |
 | `AGENT_REASONING_EFFORT` | no | Reasoning effort sent to a reasoning agent model (gpt-5 and later; never to gpt-4 models). Default `low`, which keeps billed reasoning tokens down for tool orchestration. Empty sends none (the model's default) |
@@ -109,7 +111,7 @@ Postgres too, set `TEST_DATABASE_URL`.
             ▼
    generate_icp ──► editable criteria (weights total 100) ──► user approves
             │
-            ▼            ┌────────── per company, 4 in parallel ──────────┐
+            ▼            ┌───────── per company, up to 10 at once ────────┐
    Python orchestrator ─►│ cache? ─► scrape_company ─► enrich_company ─►   │─► score_company ─► ranked table
                          │  (SQLite)   (robots.txt,     (OpenAI structured │   (deterministic,     + summary
                          │             public URLs)     output + quotes)   │    no AI)

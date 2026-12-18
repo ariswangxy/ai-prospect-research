@@ -18,3 +18,12 @@ def no_dns(monkeypatch):
     """No test looks up real hosts: a thin site's same-name sites 'don't exist' unless a
     test passes its own resolver."""
     monkeypatch.setattr("prospect.website._dns", lambda host: False)
+
+
+@pytest.fixture(autouse=True)
+def fresh_hosts():
+    """Every test starts with no site's robots.txt or last request remembered."""
+    from prospect.scraper import forget_hosts
+    forget_hosts()
+    yield
+    forget_hosts()

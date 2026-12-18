@@ -49,7 +49,7 @@ import uvicorn  # noqa: E402
 import api  # noqa: E402
 from prospect import config, research_agent  # noqa: E402
 from prospect.discovery import _Candidate, _Candidates  # noqa: E402
-from prospect.enrichment import CompanyResearch, CriterionAnswer, Evidence  # noqa: E402
+from prospect.enrichment import CompanyResearch, CriterionAnswer, Evidence, FollowUpResearch  # noqa: E402
 from prospect.scraper import PoliteFetcher, scrape_company  # noqa: E402
 from prospect.toolkit import ToolContext  # noqa: E402
 from tests.fakes import FakeSession  # noqa: E402
@@ -86,7 +86,16 @@ SITES = {
         "<h1>Maya Patel</h1><p>Maya Patel leads Beta Advisors and its work with business owners.</p>"
         "<a href='mailto:maya.patel@beta-advisors.com'>maya.patel@beta-advisors.com</a>"
         "<a href='https://www.linkedin.com/in/maya-patel-example'>LinkedIn</a>"),
-    "https://gamma-capital.com": site("Gamma Capital", "Gamma Capital manages client portfolios."),
+    # Gamma's first pass misses "Serves families" (FakeTools): the follow-up finds it on its 4th-best page,
+    # so the table shows Gamma's preliminary score while that page is read.
+    "https://gamma-capital.com": site("Gamma Capital", "Gamma Capital manages client portfolios.",
+                                      "<a href='/about'>About our independent advisory firm</a>"
+                                      "<a href='/owners'>Business owners we serve</a><a href='/planning'>Wealth planning</a>"
+                                      "<a href='/owners/families'>Families we serve</a>"),
+    "https://gamma-capital.com/about": "<p>Gamma Capital is an independent advisory firm.</p>",
+    "https://gamma-capital.com/owners": "<p>We work with business owners.</p>",
+    "https://gamma-capital.com/planning": "<p>We offer wealth planning.</p>",
+    "https://gamma-capital.com/owners/families": "<p>Gamma Capital serves families across three generations.</p>",
     "https://pine-clinic.com": site("Pine Clinic", "Pine Clinic is a family clinic with online booking."),
     "https://oak-health.com": site("Oak Health", "Oak Health runs three outpatient clinics."),
     "https://acme.com": site("Acme Dental", "Acme Dental is a dental clinic that books appointments by phone."),
@@ -256,6 +265,8 @@ class FakeTools:
             answers = []
             for cid in ids:
                 hit = any(w in words for w in cid.split("_") if len(w) > 4)
+                if "gamma-capital" in source and cid == "serves_families":
+                    hit = False  # missed on the first pass: the follow-up finds it
                 answers.append(CriterionAnswer(criterion_id=cid, status="confirmed" if hit else "unknown",
                                                evidence=Evidence(quote=sentence, source_url=source) if hit else None))
             return SimpleNamespace(output=[], usage=usage(3000, 400), model="gpt-4.1-mini",
@@ -263,6 +274,15 @@ class FakeTools:
                                        company_name=None, industry="Services", overview=sentence,
                                        products_and_services=[], target_customers=None, employee_count=None,
                                        employee_count_text=None, employee_evidence=None, answers=answers))
+        if fmt is FollowUpResearch:
+            time.sleep(SLOW * 4)  # long enough to see the preliminary score in the table
+            ids = re.findall(r"^- (\w+):", kw["input"], re.M)
+            source = re.search(r"### SOURCE: (\S+)", kw["input"]).group(1)
+            body = kw["input"].split("### SOURCE:", 1)[1].split("\n", 1)[1]
+            sentence = body.strip().split(". ")[0].split("\n")[0][:120]
+            return SimpleNamespace(output=[], usage=usage(1200, 120), model="gpt-4.1-mini", output_parsed=FollowUpResearch(
+                answers=[CriterionAnswer(criterion_id=cid, status="confirmed",
+                                         evidence=Evidence(quote=sentence, source_url=source)) for cid in ids]))
         return SimpleNamespace(output=[], usage=usage(), output_parsed=None, model="gpt-4.1-mini")
 
 
@@ -273,6 +293,9 @@ def fake_openai(*a, **k):
 api.OpenAI = fake_openai
 research_agent.OpenAI = fake_openai
 api.researcher.client_factory = fake_openai
+_cached_research = api.store.get_research
+# Gamma is researched afresh every time, so each test run sees its follow-up (and preliminary score).
+api.store.get_research = lambda domain, key: None if domain == "gamma-capital.com" else _cached_research(domain, key)
 api.researcher.scrape = scrape
 api.researcher.fetcher_factory = fetchers  # pages a cached site still needs, and follow-ups
 api.contact_researcher.client_factory = fake_openai

@@ -10,6 +10,12 @@ tool it ran in, tokens (input, cached, output, reasoning), web searches, cost (f
 prospect/pricing.py) and latency. Tool calls are recorded by the agent loop (CallLog.tool)
 with their wall time, split into time spent waiting on models and everything else (fetching
 websites, the database). CallLog.summary() is what a turn stores and logs.
+
+Latency milestones, in seconds from when the server received the message (CallLog.mark and
+CallLog.company): the first progress line, the seller saved, the criteria ready, the search
+started, the first company in the table, the first scored (a preliminary score counts), every
+company's stages, and the reply. summary()["milestones"] adds the derived ones: first_scored,
+first_final, all_scored and all_done, over the companies this turn researched.
 """
 
 import threading
@@ -30,10 +36,49 @@ TOKEN_KEYS = ("input_tokens", "cached_tokens", "output_tokens", "reasoning_token
 class CallLog:
     """Every model call and tool call of one turn. Thread-safe: tools call models in parallel."""
 
-    def __init__(self, clock=time.monotonic):
-        self.clock, self.started = clock, clock()
+    def __init__(self, clock=time.monotonic, started=None):
+        self.clock = clock
+        self.started = clock() if started is None else started  # when the message arrived
         self.calls, self.tools, self.notes = [], [], {}
+        self.marks, self.companies = {}, {}
         self._lock = threading.Lock()
+
+    def _now(self):
+        return round(self.clock() - self.started, 2)
+
+    def mark(self, name):
+        """A milestone: kept the first time it happens this turn."""
+        with self._lock:
+            self.marks.setdefault(name, self._now())
+
+    def company(self, domain, stage):
+        """One company's stage (visible, scraping, extracting, scored, refining, final): the
+        first time each happens."""
+        with self._lock:
+            self.companies.setdefault(domain, {}).setdefault(stage, self._now())
+
+    def milestones(self):
+        """Every milestone, plus first/all scored and final over this turn's companies."""
+        with self._lock:
+            marks, companies = dict(self.marks), {d: dict(s) for d, s in self.companies.items()}
+        out = dict(marks)
+        researched = [s for s in companies.values() if "scraping" in s or "scored" in s]
+        scored = [s["scored"] for s in researched if "scored" in s]
+        final = [s["final"] for s in researched if "final" in s]
+        visible = [s["visible"] for s in companies.values() if "visible" in s]
+        if visible:
+            out["first_company_visible"] = min(visible)
+        if scored:
+            out["first_scored"] = min(scored)
+            if len(scored) == len(researched):
+                out["all_scored"] = max(scored)
+        if final:
+            out["first_final"] = min(final)
+            if len(final) == len(researched):
+                out["all_done"] = max(final)
+        out["companies_researched"] = len(researched)
+        out["refined"] = sum("refining" in s for s in researched)
+        return {"milestones": out, "companies": companies}
 
     def note(self, key, value):
         """Something else worth logging with the turn (e.g. each discovery's funnel)."""
@@ -87,7 +132,7 @@ class CallLog:
             "agent_model_seconds": round(agent_ms / 1000, 1),
             "tool_seconds": round(sum(t["ms"] for t in tools) / 1000, 1),
             "by_stage": group("stage"), "by_model": group("model"), "by_tool": group("tool"),
-            "tools": tools, **{k: list(v) for k, v in self.notes.items()},
+            "tools": tools, **{k: list(v) for k, v in self.notes.items()}, **self.milestones(),
             "log": [{k: c[k] for k in ("stage", "tool", "model", "ms", *TOKEN_KEYS)} for c in calls],
         }
 

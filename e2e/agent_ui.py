@@ -74,6 +74,38 @@ def one_message_researches_end_to_end(page):
 
 
 @scenario
+def results_arrive_progressively(page):
+    send(page, "I work at Northwind. Find me potential customers.")
+    pane = page.locator("section[aria-label=Prospects]")
+    # The segment and its criteria show as soon as the agent sets them, before any company.
+    expect(pane.get_by_role("paragraph").filter(has_text=re.compile(r"^advisory practices for business owners$"))
+           ).to_be_visible(timeout=15_000)
+    expect(page.get_by_role("tablist", name="Customer segments")).to_be_visible()  # the segment tabs, too
+    expect(pane.get_by_text(re.compile(r"Independent advisory firm 40 · Serves families 40 · Wealth planning 20"))
+           ).to_be_visible()
+    assert rows(page).count() == 0, "the criteria should show before the first company"
+    shot(page, "progressive-criteria")
+    # Gamma's first pass is scored at once, marked preliminary while its follow-up reads another page.
+    preliminary = pane.get_by_label("Preliminary: still collecting evidence")
+    expect(preliminary).to_be_visible(timeout=20_000)
+    assert page.get_by_text(REPLY).count() == 0, "a preliminary score shows before the reply"
+    gamma = rows(page).filter(has_text="gamma-capital.com")
+    expect(gamma).to_contain_text("Medium")
+    tab = page.get_by_role("tablist", name="Customer segments").get_by_role("tab").first
+    expect(tab).not_to_contain_text("not searched")  # the segment being searched is shown as searched
+    shot(page, "progressive-preliminary")
+    gamma.click()
+    panel = page.locator("aside[aria-label='Gamma Capital'], aside[aria-label='gamma-capital.com']")
+    expect(panel.get_by_text(re.compile(r"Preliminary score\. Still reading more pages for Serves families"))
+           ).to_be_visible()
+    # Once the follow-up is read, the mark goes and the final score stands.
+    expect(preliminary).to_have_count(0, timeout=20_000)
+    expect(gamma).to_contain_text("High")
+    expect(panel.get_by_text(re.compile(r"Preliminary score"))).to_have_count(0)
+    expect(page.get_by_text(REPLY)).to_be_visible(timeout=30_000)
+
+
+@scenario
 def a_company_website_alone_starts_research(page):
     """Onboarding: the first screen asks for the company; its website alone is the whole request."""
     expect(page.get_by_role("heading", name="What’s your company’s name or website?")).to_be_visible()
@@ -274,7 +306,7 @@ def buyer_roles_are_recommended_and_contacts_stay_optional(page):
 def find_their_ctos_in_the_conversation(page):
     research(page)
     send(page, "Find their CTOs.")
-    expect(page.get_by_role("status").get_by_text("Finding CTO at 1 company")).to_be_visible(timeout=10_000)
+    expect(page.get_by_role("status").get_by_text(re.compile(r"Finding CTO at 2 companies"))).to_be_visible(timeout=10_000)
     expect(page.get_by_text(REPLY)).to_have_count(2, timeout=30_000)
     # The table switches to the people found, each with its source.
     expect(page.get_by_role("tab", name=re.compile(r"people 2"))).to_have_attribute("aria-selected", "true")
@@ -354,7 +386,7 @@ def replies_render_links_bold_and_lists(page):
     expect(link).to_have_attribute("target", "_blank")
     assert "noopener" in (link.get_attribute("rel") or "")
     expect(reply.locator("li")).to_have_count(3)                        # "- " lines are a list
-    expect(reply.locator("strong", has_text="High")).to_be_visible()   # **High**
+    expect(reply.locator("strong", has_text="High").first).to_be_visible()   # **High**
     # A link to a page no tool saw is plain text, and no raw Markdown is left on screen.
     expect(reply.get_by_text("a made-up page")).to_be_visible()
     expect(reply.get_by_role("link", name="a made-up page")).to_have_count(0)
