@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Circle, Loader2, X } from "lucide-react";
-import type { Company, CriterionStatus, RunView } from "@/lib/api";
+import { useState, type ReactNode } from "react";
+import { Check, ChevronRight, Circle, Loader2, X } from "lucide-react";
+import type { BreakdownItem, Company, CriterionStatus, PersonaFit, RunView } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ controls */
@@ -30,36 +30,100 @@ export const field =
 
 export const STATUS_WORD: Record<CriterionStatus, string> = { confirmed: "Confirmed", rejected: "Rejected", unknown: "Unknown" };
 
-/** Check for confirmed, cross for rejected, an empty ring for unknown. */
-export function CriterionIcon({ status, label }: { status: CriterionStatus | null; label: string }) {
+/** Half a ring filled: evidence that only implies the criterion (half points). */
+export function ImpliedIcon({ label }: { label: string }) {
+  return (
+    <svg role="img" aria-label={label} viewBox="0 0 24 24" className="size-3.5 shrink-0 text-app-ok">
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Check for stated, half ring for implied, cross for contradicted, an empty ring for no evidence yet. */
+export function CriterionIcon({ status, label, evidence }: { status: CriterionStatus | null; label: string; evidence?: BreakdownItem["evidence"] }) {
   if (!status) return <span className="text-app-ink3" aria-label={`${label}: not researched`}>–</span>;
   const word = `${label}: ${STATUS_WORD[status]}`;
+  if (status === "confirmed" && evidence === "indirect") return <ImpliedIcon label={`${label}: Implied`} />;
   if (status === "confirmed") return <Check role="img" aria-label={word} className="size-3.5 shrink-0 text-app-ok" strokeWidth={2.5} />;
   if (status === "rejected") return <X role="img" aria-label={word} className="size-3.5 shrink-0 text-app-bad" strokeWidth={2.5} />;
   return <Circle role="img" aria-label={word} className="size-3 shrink-0 text-[#c4c4c4]" strokeWidth={2} />;
 }
 
-/** Fit as a word. Needs review is the only state with colour, because it asks for action. */
+/** A small, quiet label: the fit, a contact's role fit. */
+const BADGE: Record<string, string> = {
+  High: "bg-[#edf7f1] text-[#14653e]",
+  Medium: "bg-app-accent-soft text-app-accent",
+  "Needs review": "bg-[#fdf5e6] text-[#7a4f0a]",
+  Low: "bg-app-line2 text-app-ink2",
+  "Decision-maker": "bg-app-accent-soft text-app-accent",
+  Influencer: "bg-app-line2 text-[#404040]",
+  Other: "bg-app-line2 text-app-ink3",
+};
+export function Badge({ children, tone, className }: { children: ReactNode; tone: string; className?: string }) {
+  return (
+    <span className={cn("inline-flex h-5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] px-1.5 text-[12px] font-medium", BADGE[tone] ?? BADGE.Low, className)}>
+      {children}
+    </span>
+  );
+}
+
+export const FIT_DOT: Record<string, string> = { High: "bg-app-ok", Medium: "bg-app-accent", "Needs review": "bg-[#b7791f]", Low: "bg-[#a3a3a3]" };
+
+/** Fit as a badge. A preliminary score shows no fit yet: it may change once more pages are read. */
 export function FitText({ company }: { company: Company }) {
   const s = company.status;
-  if (s === "queued") return <span className="text-app-ink3">Queued</span>;
+  if (s === "queued") return <span className="text-[12px] text-app-ink3">Queued</span>;
   if (s === "scraping" || s === "extracting")
     return (
-      <span className="inline-flex items-center gap-1.5 text-app-ink3">
+      <span className="inline-flex items-center gap-1.5 text-[12px] text-app-ink3">
         <Loader2 className="size-3 motion-safe:animate-spin" /> Researching
       </span>
     );
-  const word =
-    company.fit === "Needs review" ? <span className="text-app-warn">Needs review</span>
-    : company.fit === "Low" ? <span className="text-app-ink3">Low</span>
-    : <span className="text-app-ink">{company.fit ?? "–"}</span>;
-  if (!company.refining) return word;
-  // A preliminary score: the fit may still change once the follow-up's pages are read.
+  if (company.refining)
+    return (
+      <Badge tone="Low" className="text-app-ink3">
+        <Loader2 role="img" aria-label="Preliminary: still collecting evidence" className="size-3 motion-safe:animate-spin" />
+        <span title="Preliminary: still collecting evidence">Preliminary</span>
+      </Badge>
+    );
+  return company.fit ? <Badge tone={company.fit}>{company.fit}</Badge> : <span className="text-app-ink3">–</span>;
+}
+
+export function PersonaBadge({ fit }: { fit: PersonaFit }) {
+  return <Badge tone={fit}>{fit}</Badge>;
+}
+
+/** Coverage: how much of the criteria the evidence covers. A gray bar, so it never reads as the score. */
+export function Meter({ value, faint = false }: { value: number | null; faint?: boolean }) {
+  if (value == null) return <span className="text-app-ink3">–</span>;
   return (
-    <span className="inline-flex items-center gap-1.5" title="Preliminary: still collecting evidence">
-      {word}
-      <Loader2 role="img" aria-label="Preliminary: still collecting evidence" className="size-3 text-app-ink3 motion-safe:animate-spin" />
+    <span className="inline-flex items-center gap-2" aria-label={`${value}% coverage`}>
+      <span aria-hidden className="h-1 w-12 overflow-hidden rounded-full bg-app-line2">
+        <span className={cn("block h-full rounded-full", faint ? "bg-[#c4c4c4]" : "bg-[#8a8f98]")} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+      </span>
+      <span className="text-[12px] text-app-ink3">{value}%</span>
     </span>
+  );
+}
+
+/** A collapsed section: a quiet row that opens to its content. */
+export function Disclosure({ title, meta, children, open, onToggle, className }: {
+  title: ReactNode; meta?: ReactNode; children: ReactNode; open?: boolean; onToggle?: (open: boolean) => void; className?: string;
+}) {
+  return (
+    <details
+      open={open}
+      onToggle={(e) => onToggle?.((e.currentTarget as HTMLDetailsElement).open)}
+      className={cn("group/d border-t border-app-line2", className)}
+    >
+      <summary className="flex h-9 cursor-pointer list-none items-center gap-2 text-[13px] [&::-webkit-details-marker]:hidden">
+        <ChevronRight aria-hidden className="size-3.5 shrink-0 text-app-ink3 transition-transform duration-150 group-open/d:rotate-90" />
+        <span className="shrink-0 font-medium text-app-ink">{title}</span>
+        {meta && <span className="min-w-0 truncate text-app-ink3">{meta}</span>}
+      </summary>
+      <div className="pb-3 pl-[22px]">{children}</div>
+    </details>
   );
 }
 

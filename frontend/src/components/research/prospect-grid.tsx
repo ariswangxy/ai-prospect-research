@@ -4,13 +4,33 @@ import { useMemo } from "react";
 import { createColumnHelper } from "@tanstack/react-table";
 import { Loader2 } from "lucide-react";
 import type { Company, ContactsJob, Criterion, CriterionStatus } from "@/lib/api";
-import { CompanyLogo, CriterionIcon, FitText } from "./parts";
+import { CompanyLogo, CriterionIcon, FitText, Meter } from "./parts";
 import { DataTable, features } from "./data-table";
 
 const col = createColumnHelper<typeof features, Company>();
 const STATUS_RANK: Record<CriterionStatus, number> = { confirmed: 2, unknown: 1, rejected: 0 };
 const FIT_RANK: Record<string, number> = { High: 4, "Needs review": 3, Medium: 2, Low: 1 };
 const BUSY = ["queued", "discovering", "ranking", "enriching"];
+
+/** Still being read: no score to show yet. */
+const busy = (c: Company) => c.status === "queued" || c.status === "scraping" || c.status === "extracting";
+
+function Skeleton({ w }: { w: number }) {
+  return <span aria-hidden className="block h-2 rounded-full bg-app-line2 motion-safe:animate-pulse" style={{ width: w }} />;
+}
+
+/** What the marks in the table mean: shown under it. */
+export function TableLegend({ required }: { required: boolean }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[12px] text-app-ink3">
+      <span className="inline-flex items-center gap-1.5"><CriterionIcon status="confirmed" evidence="direct" label="Stated" /> Stated on the site</span>
+      <span className="inline-flex items-center gap-1.5"><CriterionIcon status="confirmed" evidence="indirect" label="Implied" /> Implied (half points)</span>
+      <span className="inline-flex items-center gap-1.5"><CriterionIcon status="unknown" label="No evidence" /> No evidence yet</span>
+      {required && <span><span className="text-app-warn">*</span> Required</span>}
+      <span>Score: points earned · Coverage: share of criteria with evidence</span>
+    </p>
+  );
+}
 
 export function ProspectTable(props: {
   companies: Company[];
@@ -49,15 +69,17 @@ export function ProspectTable(props: {
         col.accessor((c) => c.name ?? c.domain, {
           id: "company",
           header: "Company",
-          size: 240,
-          minSize: 140,
+          size: 232,
+          minSize: 150,
           cell: ({ row }) => {
             const c = row.original;
             return (
-              <span className="flex min-w-0 items-center gap-2">
+              <span className="flex min-w-0 items-center gap-2.5">
                 <CompanyLogo company={c} />
-                <span className="max-w-full shrink-0 truncate text-app-ink">{c.name ?? c.domain}</span>
-                {c.name && <span className="min-w-0 truncate text-app-ink3">{c.domain}</span>}
+                <span className="flex min-w-0 flex-col leading-[18px]">
+                  <span className="truncate font-medium text-app-ink">{c.name ?? c.domain}</span>
+                  {c.name && <span className="truncate text-[12px] leading-4 text-app-ink3">{c.domain}</span>}
+                </span>
               </span>
             );
           },
@@ -68,21 +90,23 @@ export function ProspectTable(props: {
           header: "Score",
           size: 72,
           minSize: 56,
-          cell: ({ row }) => <span className="text-app-ink">{row.original.score ?? "–"}</span>,
-          meta: { align: "right", title: "Verified fit points out of 100" },
+          cell: ({ row }) =>
+            busy(row.original) ? <Skeleton w={20} />
+            : <span className={row.original.refining ? "text-app-ink3" : "font-semibold tabular-nums text-app-ink"}>{row.original.score ?? "–"}</span>,
+          meta: { align: "right", title: "Score: fit points earned out of 100" },
         }),
         col.accessor((c) => c.coverage ?? -1, {
           id: "coverage",
           header: "Coverage",
-          size: 88,
-          minSize: 64,
-          cell: ({ row }) => <span className="text-app-ink2">{row.original.coverage == null ? "–" : `${row.original.coverage}%`}</span>,
-          meta: { align: "right", title: "Share of the criteria the website answered, by weight" },
+          size: 112,
+          minSize: 88,
+          cell: ({ row }) => (busy(row.original) ? <Skeleton w={64} /> : <Meter value={row.original.coverage} faint={row.original.refining} />),
+          meta: { title: "Coverage: share of the criteria with evidence either way, by weight" },
         }),
         col.accessor((c) => FIT_RANK[c.fit ?? ""] ?? 0, {
           id: "fit",
           header: "Fit",
-          size: 104,
+          size: 120,
           minSize: 72,
           cell: ({ row }) => <FitText company={row.original} />,
         }),
@@ -108,13 +132,15 @@ export function ProspectTable(props: {
             },
             {
               id: `c_${cr.id}`,
-              header: cr.label,
-              size: 116,
+              header: cr.required ? () => <><span className="mr-0.5 text-app-warn" aria-label="required">*</span>{cr.label}</> : cr.label,
+              size: 124,
               minSize: 56,
-              cell: ({ row }) => (
-                <CriterionIcon status={row.original.breakdown.find((b) => b.criterion_id === cr.id)?.status ?? null} label={cr.label} />
-              ),
-              meta: { title: `${cr.label} · weight ${cr.weight}${cr.description ? `\n${cr.description}` : ""}` },
+              cell: ({ row }) => {
+                if (busy(row.original)) return <Skeleton w={14} />;
+                const b = row.original.breakdown.find((x) => x.criterion_id === cr.id);
+                return <CriterionIcon status={b?.status ?? null} evidence={b?.evidence} label={cr.label} />;
+              },
+              meta: { align: "center", title: `${cr.label}${cr.required ? " (required)" : ""} · weight ${cr.weight}${cr.description ? `\n${cr.description}` : ""}` },
             },
           ),
         ),

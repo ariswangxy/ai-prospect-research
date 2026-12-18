@@ -52,24 +52,46 @@ def research(page, text="I work at Northwind. Find me potential customers.", rep
     expect(page.get_by_text(REPLY)).to_have_count(replies, timeout=30_000)
 
 
+def disclosure(page, title):
+    """A collapsed section in the conversation (Research criteria, Full reply), opened."""
+    box = page.locator("section[aria-label=Research] details").filter(
+        has=page.locator("summary", has_text=re.compile(rf"^{re.escape(title)}"))).last
+    if box.get_attribute("open") is None:
+        box.locator("summary").click()
+    return box
+
+
+def criterion(page, label, weight):
+    """The criteria in use (behind Research criteria) include this one, with this weight."""
+    item = disclosure(page, "Research criteria").locator("li").filter(has_text=label)
+    expect(item).to_contain_text(str(weight), timeout=10_000)
+
+
 @scenario
 def one_message_researches_end_to_end(page):
     send(page, "I work at Northwind. Find me potential customers.")
     # Real tool events stream in while the agent works...
-    expect(page.locator("section[aria-label=Research]").get_by_text("Reading northwind.ai")).to_be_visible(timeout=10_000)
-    expect(page.get_by_role("status").get_by_text("Searching the web for advisory practices for business owners")).to_be_visible(timeout=10_000)
+    expect(page.locator("section[aria-label=Research]").get_by_text("Reading northwind.ai").first).to_be_visible(timeout=10_000)
+    expect(page.get_by_role("status").get_by_text("Searching the web for advisory practices for business owners").first).to_be_visible(timeout=10_000)
     # ...and the table fills before the reply arrives.
     rows(page).first.wait_for(timeout=15_000)
     assert page.get_by_text(REPLY).count() == 0, "the table should fill before the reply"
     shot(page, "1-working")
-    expect(page.get_by_text(REPLY)).to_be_visible(timeout=30_000)
+    expect(page.get_by_text(REPLY)).to_be_attached(timeout=30_000)
     expect(rows(page)).to_have_count(3)
     expect(page.get_by_text(re.compile(r"counted as 1 search"))).to_be_visible()
+    # The reply becomes a summary built from the table: counts, top picks, who to contact.
+    research = page.locator("section[aria-label=Research]")
+    expect(research.get_by_text("Research complete")).to_be_visible()
+    expect(research.get_by_text("Top recommendations")).to_be_visible()
+    expect(research.get_by_text("CEO · Managing Partner")).to_be_visible()
+    disclosure(page, "Research criteria")
     expect(page.get_by_text("Looking for advisory practices for business owners · selling for Northwind")).to_be_visible()
-    expect(page.get_by_text(re.compile(r"Independent advisory firm 40 · Serves families 40"))).to_be_visible()
+    criterion(page, "Independent advisory firm", 40)
+    criterion(page, "Serves families", 40)
     assert "session=" in page.url
-    # The steps fold into one line once the reply is in.
-    expect(page.get_by_text(re.compile(r"^\d+ steps$"))).to_be_visible()
+    # The agent's own reply is kept, behind a disclosure.
+    expect(disclosure(page, "Full reply").get_by_text(REPLY)).to_be_visible()
     shot(page, "1-done")
 
 
@@ -90,9 +112,9 @@ def results_arrive_progressively(page):
     expect(preliminary).to_be_visible(timeout=20_000)
     assert page.get_by_text(REPLY).count() == 0, "a preliminary score shows before the reply"
     gamma = rows(page).filter(has_text="gamma-capital.com")
-    expect(gamma).to_contain_text("Medium")
+    expect(gamma).to_contain_text("Preliminary")
     tab = page.get_by_role("tablist", name="Customer segments").get_by_role("tab").first
-    expect(tab).not_to_contain_text("not searched")  # the segment being searched is shown as searched
+    expect(tab).not_to_contain_text(re.compile("not searched", re.I))  # the segment being searched is shown as searched
     shot(page, "progressive-preliminary")
     gamma.click()
     panel = page.locator("aside[aria-label='Gamma Capital'], aside[aria-label='gamma-capital.com']")
@@ -102,24 +124,25 @@ def results_arrive_progressively(page):
     expect(preliminary).to_have_count(0, timeout=20_000)
     expect(gamma).to_contain_text("High")
     expect(panel.get_by_text(re.compile(r"Preliminary score"))).to_have_count(0)
-    expect(page.get_by_text(REPLY)).to_be_visible(timeout=30_000)
+    expect(page.get_by_text(REPLY)).to_be_attached(timeout=30_000)
 
 
 @scenario
 def a_company_website_alone_starts_research(page):
     """Onboarding: the first screen asks for the company; its website alone is the whole request."""
     expect(page.get_by_role("heading", name="What’s your company’s name or website?")).to_be_visible()
-    expect(page.get_by_placeholder("e.g. wealth.com")).to_be_visible()
+    expect(page.get_by_placeholder("Enter a company name or website...")).to_be_visible()
     pane = page.locator("section[aria-label=Prospects]")
-    expect(pane.get_by_text("Researching your business")).to_be_visible()
+    expect(pane.get_by_text("Your prospect database")).to_be_visible()
     expect(pane.get_by_role("link", name="Export")).to_have_count(0)
     send(page, "northwind.ai")
     # The results pane shows how far research has got while the table is empty...
     expect(pane.get_by_label("In progress")).to_be_visible(timeout=10_000)
     expect(pane.get_by_text("Finding companies")).to_be_visible()
     shot(page, "onboarding-progress")
-    expect(page.get_by_text(REPLY)).to_be_visible(timeout=30_000)
+    expect(page.get_by_text(REPLY)).to_be_attached(timeout=30_000)
     # ...and the seller was researched without being asked to "find customers".
+    disclosure(page, "Research criteria")
     expect(page.get_by_text("Looking for advisory practices for business owners · selling for Northwind")).to_be_visible()
     expect(rows(page)).to_have_count(3)
     expect(pane.get_by_role("link", name="Export")).to_be_visible()
@@ -133,7 +156,8 @@ def each_customer_segment_has_its_own_table(page):
     expect(tabs).to_have_count(2)
     expect(tabs.nth(0)).to_have_attribute("aria-selected", "true")
     expect(tabs.nth(0)).to_contain_text("Scheduling software")
-    expect(tabs.nth(1)).to_contain_text("Patient reminders · not searched")
+    expect(tabs.nth(1)).to_contain_text("outpatient clinics")
+    expect(tabs.nth(1)).to_contain_text("Not searched")
     tabs.nth(1).click()
     expect(page.get_by_text(re.compile(r"outpatient clinics. hasn.t been searched yet"))).to_be_visible()
     expect(page.get_by_text(re.compile(r"Criteria: Runs clinics 40 · Online booking 40"))).to_be_visible()
@@ -143,7 +167,7 @@ def each_customer_segment_has_its_own_table(page):
     expect(tabs.nth(1)).to_have_attribute("aria-selected", "true", timeout=10_000)
     tabs.nth(0).click()
     expect(rows(page)).to_have_count(3)
-    expect(page.get_by_text(re.compile(r"Independent advisory firm 40 · Serves families 40"))).to_be_visible()
+    criterion(page, "Independent advisory firm", 40)
 
 
 @scenario
@@ -151,22 +175,23 @@ def a_reload_restores_the_conversation_and_table(page):
     research(page)
     url = page.url
     page.goto(url)
-    expect(page.get_by_text(REPLY)).to_be_visible(timeout=10_000)
+    expect(page.get_by_text(REPLY)).to_be_attached(timeout=10_000)
     expect(page.get_by_text("I work at Northwind. Find me potential customers.")).to_be_visible()
     expect(rows(page)).to_have_count(3)
-    expect(page.get_by_text(re.compile(r"Independent advisory firm 40"))).to_be_visible()
+    criterion(page, "Independent advisory firm", 40)
 
 
 @scenario
 def new_weights_rescore_without_research(page):
     research(page)
     before = page.locator("section[aria-label=Prospects] tbody").inner_text()
-    page.get_by_role("button", name="Edit").click()
+    page.get_by_role("button", name="Edit criteria").click()  # the quick action opens the editor
     page.get_by_label("Weight for Independent advisory firm").fill("20")
     page.get_by_label("Weight for Serves families").fill("60")
     expect(page.get_by_text("Same criteria, new weights: free.")).to_be_visible()
     page.get_by_role("button", name="Rescore").click()
-    expect(page.get_by_text(re.compile(r"Independent advisory firm 20 · Serves families 60"))).to_be_visible(timeout=10_000)
+    criterion(page, "Independent advisory firm", 20)
+    criterion(page, "Serves families", 60)
     expect(rows(page)).to_have_count(3)
     page.wait_for_timeout(500)
     assert page.locator("section[aria-label=Prospects] tbody").inner_text() != before, "scores should change"
@@ -175,11 +200,11 @@ def new_weights_rescore_without_research(page):
 @scenario
 def changed_criteria_research_the_same_companies_again(page):
     research(page)
-    page.get_by_role("button", name="Edit").click()
+    disclosure(page, "Research criteria").get_by_role("button", name="Edit", exact=True).click()
     page.get_by_label("Criterion").first.fill("Independent advisory practice")
     expect(page.get_by_text("Changed criteria: counts as 1 search.")).to_be_visible()
     page.get_by_role("button", name="Research 3 companies again").click()
-    expect(page.get_by_text(re.compile(r"Independent advisory practice 40"))).to_be_visible(timeout=20_000)
+    criterion(page, "Independent advisory practice", 40)
     expect(rows(page)).to_have_count(3)
     expect(page.locator("section[aria-label=Prospects]")).to_contain_text("Independent advisory practice")
 
@@ -189,7 +214,7 @@ def follow_ups_build_on_the_conversation(page):
     research(page)
     research(page, "Try clinics instead.", replies=2)
     expect(page.locator("section[aria-label=Prospects]")).to_contain_text("pine-clinic.com")
-    expect(page.get_by_text(re.compile(r"Runs clinics 40"))).to_be_visible()
+    criterion(page, "Runs clinics", 40)
     expect(page.get_by_text(re.compile(r"counted as 1 search"))).to_have_count(2)
     shot(page, "5-follow-up")
 
@@ -216,7 +241,7 @@ def out_of_credits_keeps_the_partial_results(page):
     expect(research.get_by_text(re.compile(r"research finished and is saved, but the written summary couldn't be "
                                            r"generated .*spending limit for this project has been reached"))
            ).to_be_visible(timeout=30_000)
-    expect(research.get_by_role("link", name="alpha-wealth.com")).to_be_visible()
+    expect(research.get_by_role("link", name="alpha-wealth.com").first).to_be_visible()
     expect(rows(page)).to_have_count(3)
     expect(page.get_by_text(re.compile(r"Send your message again"))).to_have_count(0)  # it wouldn't help
     expect(page.locator("#composer")).to_be_enabled()
@@ -282,7 +307,7 @@ def greetings_never_reach_the_agent(page):
 
 @scenario
 def the_sample_still_uses_the_free_cached_flow(page):
-    page.get_by_role("button", name="Try the sample").click()
+    page.get_by_role("button", name="View sample").click()
     page.get_by_role("button", name="Run research").click(timeout=10_000)
     rows(page).first.wait_for(timeout=15_000)
     expect(page.get_by_text(re.compile(r"Sample data"))).to_be_visible()
@@ -301,6 +326,8 @@ def tick(page, name, domain):
 @scenario
 def buyer_roles_are_recommended_and_contacts_stay_optional(page):
     research(page)
+    expect(page.get_by_text("CEO · Managing Partner")).to_be_visible()  # in the summary
+    disclosure(page, "Research criteria")
     expect(page.get_by_text("Who to contact: CEO, Managing Partner")).to_be_visible()
     expect(page.get_by_role("tab", name=re.compile(r"people 0"))).to_be_visible()  # nothing found unasked
     page.get_by_role("tab", name=re.compile("people")).click()
@@ -311,7 +338,7 @@ def buyer_roles_are_recommended_and_contacts_stay_optional(page):
 def find_their_ctos_in_the_conversation(page):
     research(page)
     send(page, "Find their CTOs.")
-    expect(page.get_by_role("status").get_by_text(re.compile(r"Finding CTO at 2 companies"))).to_be_visible(timeout=10_000)
+    expect(page.get_by_role("status").get_by_text(re.compile(r"Finding CTO at 2 companies")).first).to_be_visible(timeout=10_000)
     expect(page.get_by_text(REPLY)).to_have_count(2, timeout=30_000)
     # The table switches to the people found, each with its source.
     expect(page.get_by_role("tab", name=re.compile(r"people 2"))).to_have_attribute("aria-selected", "true")
@@ -319,7 +346,7 @@ def find_their_ctos_in_the_conversation(page):
     expect(people(page)).to_contain_text("Chief Technology Officer")
     expect(people(page)).to_contain_text("ana.ruiz@alpha-wealth.com")
     expect(people(page)).to_contain_text("Published")
-    expect(people(page)).to_contain_text("Unavailable")
+    expect(people(page)).to_contain_text("Not published")
     expect(people(page)).to_contain_text("alpha-wealth.com/team")
     shot(page, "4-ctos")
     page.get_by_role("button", name="Open Tom Park").click()
@@ -337,7 +364,7 @@ def select_companies_and_click_find_contacts(page):
     research(page)
     tick(page, "Alpha Wealth", "alpha-wealth.com")
     tick(page, "Beta Advisors", "beta-advisors.com")
-    page.get_by_role("button", name="Find contacts").click()
+    page.locator("section[aria-label=Prospects]").get_by_role("button", name="Find contacts").click()
     dialog = page.get_by_role("dialog", name="Find contacts")
     expect(dialog.get_by_label("Who to reach")).to_have_value("CEO, Managing Partner")  # the agent's recommendation
     expect(dialog.get_by_label(re.compile("Selected companies"))).to_be_checked()
@@ -385,7 +412,7 @@ def contacts_survive_a_reload(page):
 @scenario
 def replies_render_links_bold_and_lists(page):
     research(page)
-    reply = page.get_by_text(REPLY).locator("xpath=ancestor::div[1]")
+    reply = disclosure(page, "Full reply")
     link = reply.get_by_role("link", name="alpha-wealth.com")
     expect(link).to_have_attribute("href", "https://alpha-wealth.com/")
     expect(link).to_have_attribute("target", "_blank")
@@ -457,7 +484,7 @@ def main():
             try:
                 page.goto(BASE)
                 page.locator("#composer").wait_for()
-                expect(page.get_by_role("button", name="Try the sample")).to_be_enabled(timeout=10_000)
+                expect(page.get_by_role("button", name="View sample")).to_be_enabled(timeout=10_000)
                 fn(page)
                 assert not errors, f"page errors: {errors}"
                 print(f"PASS  {fn.__name__}  ({time.time() - start:.1f}s)")
