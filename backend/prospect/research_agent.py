@@ -32,10 +32,19 @@ without stopping for confirmation: the user refines afterwards.
 
 How to work (adapt it to the request; skip what's already known from the briefing below):
 1. If the user named the company they sell for ("for X", "at X", "X's customers", or its website), that
-   company is the seller, never a requirement of the buyers: research it first. Try read_website on its domain (the
-   one they wrote, or the name plus a common ending such as .com or .ai). If that fails or shows little
-   text, use web_search. Then call save_seller with what it offers, each fact citing the page or search
-   result; set_target is refused until the seller is saved.
+   company is the seller, never a requirement of the buyers: research it first, broadly. Try read_website
+   on its domain (the one they wrote, or the name plus a common ending such as .com or .ai). If the site is
+   thin, read_website tries the same-name sites (platform, developer, docs, other endings) and lists them
+   in related_sites. Then read the pages other_pages lists that say what it sells (products, pricing, docs,
+   customers, partners), within your site reads. Use web_search only when no site of its own is readable,
+   or for what the site doesn't say.
+   Call save_seller with a profile of the whole company: every distinct product or service, what each can
+   do and is used for, how it charges, its value proposition, the customers and partners it names, the
+   markets it serves. Each fact cites the page or search result; quote pages you read. A homepage headline
+   or a news story stresses some customers: record them, but don't let them narrow the profile.
+   Opportunities are separate: commercial applications you infer from the offerings, each naming the facts
+   it builds on. If save_seller lists gaps and a page you can still read would fill them, read it and
+   save again; otherwise leave them unknown. set_target is refused until the seller is saved.
    If they only described what they sell, use that; don't invent a seller.
    web_search is only for learning about the seller: never search for prospects yourself.
 2. Infer who buys: pick the single most promising segment, one concrete kind of organisation that a
@@ -89,14 +98,34 @@ verified and how many unavailable, and any company where no one matching was fou
 WEB_SEARCH = {"type": "web_search"}
 
 
+def _basis(fact):
+    if fact["verified"]:
+        return "quoted from"
+    return "unverified, from page" if fact.get("seen_on") == "page" else "search result"
+
+
+def seller_brief(seller):
+    """The seller profile for the model: facts grouped by kind, each marked quoted (from the
+    seller's own site), from another page, or a search result; inferred opportunities apart."""
+    groups = {}
+    for f in seller.get("facts", []):
+        label = f"{f['offering']}: " if f.get("offering") and f["offering"].lower() not in f["text"].lower() else ""
+        groups.setdefault(f.get("category") or "offering", []).append(
+            f"{label}{f['text']} ({_basis(f)} {f['source_url']})")
+    out = {"company": seller["company"], "website": seller.get("website"), "summary": seller.get("summary"),
+           "facts": {k: v[:8] for k, v in groups.items()}}
+    if seller.get("opportunities"):
+        out["opportunities_inferred"] = [f"{o['application']}: {o['rationale']} (from {', '.join(o['based_on'])})"
+                                         for o in seller["opportunities"]]
+    return out
+
+
 def briefing(session, store, selected=()):
     """What earlier turns established, for the model to build on."""
     known = {}
     if session.get("seller"):
         s = session["seller"]
-        known["seller"] = {"company": s["company"], "website": s.get("website"), "summary": s.get("summary"),
-                           "facts": [f"{f['text']} ({'quoted from' if f['verified'] else 'search result'} "
-                                     f"{f['source_url']})" for f in s.get("facts", [])][:8]}
+        known["seller"] = seller_brief(s)
     if session.get("target"):
         known["target"] = session["target"]
     if session.get("icp"):

@@ -8,3 +8,13 @@ os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "")
 os.environ["POSTGRES_URL"] = ""
 # An empty value (not a missing one) so load_dotenv never fills in the real key from .env.
 os.environ["OPENAI_API_KEY"] = ""
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def no_dns(monkeypatch):
+    """No test looks up real hosts: a thin site's same-name sites 'don't exist' unless a
+    test passes its own resolver."""
+    monkeypatch.setattr("prospect.website._dns", lambda host: False)

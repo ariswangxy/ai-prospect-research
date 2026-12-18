@@ -156,7 +156,7 @@ state (sessions table)     messages, seller + sourced facts, target, criteria, r
   discover → research → reply) and names no company, industry or conversation path.
 - **Grounding is enforced in code** (`prospect/policy.py`): the agent reads only the seller's site or
   sites the user wrote; the seller must be a company the user named, saved with facts whose sources it
-  actually read or saw in search results (quotes on read pages are marked verified); `set_target` is
+  actually read or saw in search results (quotes on pages read from the seller's own site are marked verified); `set_target` is
   refused until a named seller is saved; the agent's own web search is only for the seller, so
   prospects come only from `discover_companies` and are scored only by `research_companies` (quotes
   checked); contacts only when the user's own words ask for them.

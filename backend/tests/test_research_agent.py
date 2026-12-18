@@ -212,8 +212,9 @@ def test_seller_facts_need_a_source_seen_in_this_conversation(tmp_path):
         {"text": "Fee-only advisory", "source_url": "https://acme.com", "quote": "fee-only financial advisory firm"},
         {"text": "Raised money", "source_url": "https://news.example/acme-funding", "quote": None},
         {"text": "Made up", "source_url": "https://elsewhere.example", "quote": None}]})
-    facts = out["saved"]["facts"]
+    facts = ctx.session["seller"]["facts"]
     assert [f["verified"] for f in facts] == [True, False]
+    assert out["saved"]["verified"] == 1
     assert out["rejected"][0]["text"] == "Made up"
 
 

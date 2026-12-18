@@ -13,6 +13,8 @@ learned, and nobody can forge earlier turns:
     runs         every run of this session, oldest first
     sources      web search result URLs seen in this session (facts may cite them)
     pages_read   pages the agent read with read_website (quotes on them are checkable)
+    owner_links  same-name sites the pages read link or redirect to, "acme.ai<acme.com": acme.ai
+                 belongs to whoever owns acme.com (which sites count as the seller's own)
     assumptions  what the agent assumed instead of asking
     buyer_roles  job titles the agent recommends contacting at the target (no extra cost:
                  chosen with the target)
@@ -30,7 +32,7 @@ MAX_SOURCES = 200
 def new_session(session_id=None):
     return {"id": session_id or uuid.uuid4().hex[:16], "created_at": time.time(), "messages": [],
             "seller": None, "target": None, "icp": None, "run_id": None, "runs": [],
-            "sources": [], "pages_read": [], "assumptions": [], "buyer_roles": [], "usage": {}}
+            "sources": [], "pages_read": [], "owner_links": [], "assumptions": [], "buyer_roles": [], "usage": {}}
 
 
 def load(store, session_id):
@@ -45,6 +47,7 @@ def save(store, session):
     session["messages"] = session["messages"][-MAX_MESSAGES:]
     session["sources"] = session["sources"][-MAX_SOURCES:]
     session["pages_read"] = session["pages_read"][-MAX_SOURCES:]
+    session["owner_links"] = session.get("owner_links", [])[-MAX_SOURCES:]
     store.put_session(session)
 
 

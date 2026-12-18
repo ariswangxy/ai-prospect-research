@@ -13,6 +13,7 @@ companies were found and scored with quoted evidence, one turn charged at most o
 import argparse
 import functools
 import json
+import re
 import sys
 import time
 
@@ -64,8 +65,11 @@ def checks(turn_no, scenario, session, reply, view, policy):
         out.append(("evidence quoted", any(r[5] > 0 for r in done)))
         out.append(("one search charged", policy.charged == "search"))
     if any(name in " ".join(state.user_texts(session)).lower() for name in ("stepfun", "stripe", "augmentus")):
-        seller = session.get("seller")
-        out.append(("seller researched with sources", bool(seller and seller.get("facts"))))
+        seller = session.get("seller") or {}
+        facts = seller.get("facts") or []
+        out.append(("seller researched with sources", bool(facts)))
+        if turn_no == 0:
+            out.extend(seller_checks(scenario, seller))
     if scenario == "change-industry" and turn_no == 1:
         out.append(("new table for the new target", len(session["runs"]) > 1 and session["run_id"] != session["runs"][0]))
     if scenario == "websites":
@@ -73,6 +77,28 @@ def checks(turn_no, scenario, session, reply, view, policy):
                     {"notion.so", "canva.com", "duolingo.com"} <= {r[1] for r in table(view)}))
     if scenario == "contacts" and turn_no == 1:
         out.append(("contacts searched", bool((view or {}).get("contacts_job"))))
+    return out
+
+
+# What the seller's own pages show it offers (checked 2026-12): a profile should cover each.
+SELLER_EVIDENCE = {
+    "stepfun": {"model API": r"\bapi\b", "speech": r"speech|voice|audio|asr|tts",
+                "multimodal": r"image|video|multimodal", "coding": r"cod(e|ing)",
+                "devices or vehicles": r"device|iot|hardware|vehicle|cockpit|car"},
+}
+
+
+def seller_checks(scenario, seller):
+    """A broad profile: several offerings, most facts quoted from pages, inferences apart."""
+    facts = seller.get("facts") or []
+    offerings = {f.get("offering") or f["text"] for f in facts if f.get("category") == "offering"}
+    out = [("seller: 2+ offerings", len(offerings) >= 2),
+           ("seller: half its facts quoted from its pages", sum(f["verified"] for f in facts) * 2 >= len(facts)),
+           ("seller: business model known", any(f.get("category") == "business_model" for f in facts)),
+           ("seller: opportunities marked inferred", all(o.get("inferred") for o in seller.get("opportunities", [])))]
+    text = " ".join(f["text"] + " " + (f.get("offering") or "") for f in facts).lower()
+    for label, pattern in SELLER_EVIDENCE.get(scenario.split("-")[0], {}).items():
+        out.append((f"seller covers {label}", bool(re.search(pattern, text))))
     return out
 
 
@@ -107,8 +133,11 @@ def run(name, messages, store, model):
                 print(f"   ⚙ {t['tool']}{' — ' + note[:90] if note else ''}")
         if session.get("seller"):
             s = session["seller"]
-            print(f"SELLER: {s['company']} {s.get('website')} | " +
-                  "; ".join(f"{'✓' if f['verified'] else '~'} {f['text']}" for f in s["facts"][:4]))
+            print(f"SELLER: {s['company']} {s.get('website')} — {s.get('summary')}")
+            for f in s["facts"]:
+                print(f"   {'✓' if f['verified'] else '~'} [{f.get('category')}] {f['text']}  ({f['source_url']})")
+            for o in s.get("opportunities", []):
+                print(f"   ? (inferred) {o['application']} — {o['rationale']}")
         if session.get("target"):
             print(f"TARGET: {session['target']['segment']} | exclude: {session['target'].get('exclude')}")
             print("CRITERIA: " + ", ".join(f"{c['label']} {c['weight']}" for c in session["icp"]["criteria"]))
