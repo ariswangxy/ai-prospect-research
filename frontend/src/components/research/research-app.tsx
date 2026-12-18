@@ -18,7 +18,7 @@ type Companies = { kind: "sample" | "urls" | "discover"; urls: string[]; label: 
 type FitFilter = "All" | "High" | "Medium" | "Low" | "Needs review";
 const FITS: FitFilter[] = ["All", "High", "Medium", "Low", "Needs review"];
 
-const inProgress = (c: Company) => c.status === "queued" || c.status === "scraping" || c.status === "extracting";
+const inProgress = (c: Company) => c.status === "queued" || c.status === "scraping" || c.status === "extracting" || !!c.refining;
 
 function humanize(message: string) {
   if (/failed \(5\d\d\)|fetch/i.test(message)) return "Couldn’t reach the research service. Try again in a moment.";
@@ -744,7 +744,7 @@ export function ResearchApp() {
             />
           ) : (
             <div className="flex flex-1 items-center justify-center px-6 text-center text-app-ink3">
-              {segments.length > 1 && agentState?.target ? (
+              {!agentBusy && segments.length > 1 && agentState?.target ? (
                 <p className="max-w-sm text-[13px] leading-5">
                   “{agentState.target.segment}” hasn’t been searched yet. Ask the agent to search it.
                   {agentState.icp && <span className="mt-1 block text-[12px]">Criteria: {agentState.icp.criteria.map((c) => `${c.label} ${c.weight}`).join(" · ")}</span>}
@@ -752,7 +752,8 @@ export function ResearchApp() {
               ) : companies?.kind === "urls" ? (
                 `${companies.urls.length} companies ready to research.`
               ) : (
-                <ResearchProgress lines={steps} run={run} active={agentBusy} />
+                <ResearchProgress lines={steps} run={run} active={agentBusy}
+                  target={agentBusy ? agentState?.target?.segment : undefined} icp={agentBusy ? agentState?.icp : undefined} />
               )}
             </div>
           )}
@@ -791,7 +792,9 @@ const STAGES: { label: string; starts: RegExp | null }[] = [
 ];
 
 /** The empty results pane: what research will do, and while it runs, how far it has got. */
-function ResearchProgress({ lines, run, active }: { lines: string[]; run: RunView | null; active: boolean }) {
+function ResearchProgress({ lines, run, active, target, icp }: {
+  lines: string[]; run: RunView | null; active: boolean; target?: string; icp?: ICP | null;
+}) {
   const at = active
     ? STAGES.reduce((found, st, i) => (st.starts && lines.some((l) => st.starts!.test(l)) ? i : found), 0)
     : -1;
@@ -805,6 +808,13 @@ function ResearchProgress({ lines, run, active }: { lines: string[]; run: RunVie
   return (
     <div className="w-full max-w-xs text-left" aria-live="polite">
       {!active && <p className="mb-3 text-[13px] text-app-ink3">Prospects appear here. Research goes in four steps:</p>}
+      {/* The segment and criteria, as soon as the agent sets them: the search runs on these. */}
+      {target && icp && (
+        <div className="mb-4">
+          <p className="text-[13px] text-app-ink">{target}</p>
+          <p className="mt-0.5 text-[12px] leading-[18px] text-app-ink3">{icp.criteria.map((c) => `${c.label} ${c.weight}`).join(" · ")}</p>
+        </div>
+      )}
       <ol className="flex flex-col gap-2.5">
         {STAGES.map((st, i) => {
           const done = active && i < at;

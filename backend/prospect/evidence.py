@@ -269,7 +269,8 @@ def collect(url, criteria, store, scrape, fetchers, fresh=False):
     domain = domain_of(url)
     site = None if fresh or not store else store.get_scrape(domain)
     if site is None or "link_texts" not in site:  # never read, or read before pages were chosen by criteria
-        result = scrape(url, pick=pick_pages(criteria))
+        home = None if fresh or not store else store.get_scrape(verified_key(domain))
+        result = scrape(url, pick=pick_pages(criteria), **({"home": home} if home else {}))
         if not result.ok:
             return None, result.error or "Couldn't read the website"
         site = site_record(result)
@@ -283,6 +284,12 @@ def collect(url, criteria, store, scrape, fetchers, fresh=False):
     pages, _ = fetch_pages(wanted, store, fetchers, limit=config.MAX_PAGES - 1)
     remember(store, domain, site, pages)
     return site, [home] + pages
+
+
+def verified_key(domain):
+    """Where discovery keeps the homepage its verification read, for research to start from (it is
+    not a site record: read_website and the page cache never see it)."""
+    return f"verified:{domain}"
 
 
 def remember(store, domain, site, pages):

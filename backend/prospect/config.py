@@ -12,7 +12,16 @@ load_dotenv(BACKEND_DIR.parent / ".env")
 
 # --- Limits ---------------------------------------------------------------
 MAX_COMPANIES_PER_RUN = 20
-PARALLEL_COMPANIES = 4
+PARALLEL_COMPANIES = 4  # companies whose contacts are found at once
+# Companies researched at once. Each is its own website (one request at a time per site, with its
+# delay and robots.txt), so a turn's 10 run together; bounded so a bigger batch can't open more.
+PARALLEL_RESEARCH = max(1, min(16, int(os.getenv("PARALLEL_RESEARCH", "10"))))
+# Candidate homepages: a wave of checks waits this long for slow sites, then goes on with those that
+# answered; the rest are decided when they answer (or not needed, if enough checked out meanwhile).
+CONFIRM_WAVE_SECONDS = float(os.getenv("CONFIRM_WAVE_SECONDS", "6"))
+# robots.txt answers are reused for this long by every fetch from that site (verification, research,
+# follow-ups), as is the time of its last request, so its delay holds across them.
+ROBOTS_CACHE_SECONDS = 15 * 60
 
 # --- Scraping -------------------------------------------------------------
 USER_AGENT = "AIProspectResearchBot/1.0 (+portfolio project; respects robots.txt)"

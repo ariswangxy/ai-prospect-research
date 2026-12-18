@@ -6,7 +6,9 @@ came from so the AI can cite its sources later.
 """
 
 import re
+import threading
 import time
+import weakref
 from dataclasses import dataclass, field
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
@@ -187,18 +189,54 @@ def decode_html(response, content_type=""):
         return response.content.decode(response.apparent_encoding or "latin-1", errors="replace")
 
 
+class _Host:
+    """What every fetcher of one site shares: its robots.txt (read once per ROBOTS_CACHE_SECONDS)
+    and the time of its last request, so the site's delay holds across fetchers (verifying a
+    candidate, then researching it) and threads."""
+
+    def __init__(self):
+        self.robots, self.robots_at, self.last = None, None, 0.0
+        self.loading, self.pacing = threading.Lock(), threading.Lock()
+
+
+_HOSTS = {}  # origin -> _Host, for fetchers on their own requests session (every live fetch)
+_HOSTS_BY_SESSION = weakref.WeakKeyDictionary()  # a given session (tests' fakes) -> its own origins
+_HOSTS_LOCK = threading.Lock()
+
+
+def _host(session, base_url):
+    key = base_url.rstrip("/")
+    with _HOSTS_LOCK:
+        table = _HOSTS if session is None else _HOSTS_BY_SESSION.setdefault(session, {})
+        return table.setdefault(key, _Host())
+
+
+def forget_hosts():
+    """Drop every site's remembered robots.txt and last request (tests)."""
+    with _HOSTS_LOCK:
+        _HOSTS.clear()
+
+
 class PoliteFetcher:
-    """Fetches pages from one website while respecting robots.txt and a delay."""
+    """Fetches pages from one website while respecting robots.txt and a delay. Fetchers of the
+    same site share its robots.txt and its pacing (_Host)."""
 
     def __init__(self, base_url, session=None, url_check=check_public_url):
         self.base_url = base_url
         self.url_check = url_check
+        self.host = _host(session, base_url)
         self.session = session or requests.Session()
         self.session.headers["User-Agent"] = config.USER_AGENT
-        self.last_request_time = 0.0
-        self.robots = self._load_robots()
+        with self.host.loading:  # one robots.txt request per site, however many fetchers start at once
+            if self.host.robots_at is None or time.monotonic() - self.host.robots_at > config.ROBOTS_CACHE_SECONDS:
+                self.host.robots, self.host.robots_at = self._load_robots(), time.monotonic()
+        self.robots = self.host.robots
         crawl_delay = self.robots.crawl_delay(config.USER_AGENT) if self.robots else None
         self.delay = max(config.DELAY_BETWEEN_REQUESTS, float(crawl_delay or 0))
+
+    @property
+    def last_request_time(self):
+        return self.host.last
 
     def _load_robots(self):
         """Download robots.txt. If it is missing or unreachable, allow everything."""
@@ -220,10 +258,11 @@ class PoliteFetcher:
         self.url_check(url)
         if not self.allowed(url):
             raise PermissionError(f"Blocked by robots.txt: {url}")
-        wait = self.delay - (time.time() - self.last_request_time)
-        if wait > 0:
-            time.sleep(wait)
-        self.last_request_time = time.time()
+        with self.host.pacing:  # one request at a time per site, the delay apart, across fetchers
+            wait = self.delay - (time.time() - self.host.last)
+            if wait > 0:
+                time.sleep(wait)
+            self.host.last = time.time()
         response = self.session.get(url, timeout=config.REQUEST_TIMEOUT)
         response.raise_for_status()
         if response.url.rstrip("/") != url.rstrip("/"):
@@ -238,16 +277,33 @@ class PoliteFetcher:
 # Main entry point
 # ---------------------------------------------------------------------------
 
-def scrape_company(url, session=None, url_check=check_public_url, pick=None):
+def scrape_company(url, session=None, url_check=check_public_url, pick=None, home=None):
     """Scrape a company's homepage plus up to 3 relevant internal pages.
 
     pick([url, link text] list) -> [(kind, url)] chooses those pages (evidence.pick_pages chooses
-    them for a segment's criteria); without it, the about, services and team pages."""
+    them for a segment's criteria); without it, the about, services and team pages.
+    home: the homepage as verification just read it (discovery.verify_candidate's record), so it
+    isn't fetched again; only with pick. Its site's robots.txt and pacing are shared (_Host)."""
     url = normalize_url(url)
     result = ScrapeResult(input_url=url)
     if not url:
         result.error = "No URL provided"
         return result
+    if home and pick and home.get("pages"):
+        page = home["pages"][0]
+        final_url = page["url"]
+        try:
+            url_check(final_url)
+            fetcher = PoliteFetcher(_origin(final_url), session=session, url_check=url_check)
+        except (PermissionError, UnsafeURLError) as exc:
+            result.error = str(exc)
+            return result
+        result.favicon = home.get("favicon")
+        result.pages.append(Page(final_url, "homepage", page.get("title") or "", page.get("text") or ""))
+        result.links, result.hosts = list(home.get("links") or []), list(home.get("hosts") or [])
+        result.link_texts = [list(x) for x in home.get("link_texts") or []]
+        result.page_hosts = [list(result.hosts)]
+        return _fetch_chosen(result, pick(result.link_texts), final_url, fetcher, session, url_check)
 
     # 1. Homepage (if HTTPS fails, try plain HTTP once).
     fetcher = None
@@ -279,6 +335,11 @@ def scrape_company(url, session=None, url_check=check_public_url, pick=None):
 
     # 2. Fetch the chosen pages: by default about / services / team.
     chosen = (pick(result.link_texts) if pick else list(find_relevant_links(html, final_url).items()))
+    return _fetch_chosen(result, chosen, final_url, fetcher, session, url_check)
+
+
+def _fetch_chosen(result, chosen, final_url, fetcher, session, url_check):
+    """Add the chosen pages [(kind, url)] to result, up to MAX_PAGES in all."""
     fetchers = {_origin(final_url): fetcher}
     for kind, link in chosen:
         if len(result.pages) >= config.MAX_PAGES:

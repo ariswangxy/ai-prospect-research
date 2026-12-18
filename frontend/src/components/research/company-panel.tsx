@@ -82,6 +82,12 @@ export function CompanyPanel(props: {
               <Metric label="Coverage" value={`${c.coverage}%`} />
               <Metric label="Fit" value={<FitText company={c} />} />
             </dl>
+            {c.refining && (
+              <p className="mt-2 text-[12px] leading-[18px] text-app-ink2">
+                Preliminary score. Still reading more pages for{" "}
+                {c.breakdown.filter((b) => b.status === "unknown").map((b) => b.label).join(", ") || "missing evidence"}.
+              </p>
+            )}
             {c.explanation && <p className="mt-2 text-[12px] leading-[18px] text-app-ink3">{c.explanation}</p>}
 
             <h3 className="mt-6 text-[12px] text-app-ink3">Qualification</h3>

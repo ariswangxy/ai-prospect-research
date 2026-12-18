@@ -2,17 +2,17 @@
 
 How the single research agent gets from "a list of look-alike companies" to "prospects worth contacting, and why". Each phase keeps the architecture as it is: one agent, the seven tools (`read_website`, `save_seller`, `set_target`, `discover_companies`, `research_companies`, `find_contacts`, `query_results`), the policy layer, the budget limits and the current UI. Each phase changes instructions, schemas and code only where it must.
 
-**Status:** Phase 0 done · Phase 1 done (offline, review findings fixed; live check pending) · Phase 2 done (offline) · Performance pass done (offline; live measurement pending) · Discovery yield done · Evidence collection done (offline) · Qualification scoring done (offline, PR open) · Phases 3–6 not started
+**Status:** Phase 0 done · Phase 1 done (offline, review findings fixed; live check pending) · Phase 2 done (offline) · Performance pass done (offline; progressive results in review) · Discovery yield done · Evidence collection done (offline) · Qualification scoring and evidence assessment merged · Phases 3–6 not started
 
 | Phase | Goal | Status |
 |---|---|---|
 | 0 | Audit agent quality, from the StepFun test | ✅ Completed |
 | 1 | Comprehensive seller research | ✅ Implemented and tested offline, review findings fixed; live check pending |
 | 2 | Distinct customer segments (multiple ICPs) | ✅ Implemented and tested offline |
-| 2b | Performance: under 60 s and $0.10 per standard research request | ✅ Implemented and tested offline; live measurement pending |
+| 2b | Performance: under 60 s and $0.10 per standard research request; progressive results | ✅ Implemented and tested offline; second round (progressive results) in review; live measurement pending |
 | 2c, 2d | Discovery yield; ten companies per segment | ✅ Implemented and tested offline |
 | 2e | Evidence collection: pages chosen for the criteria, page cache, targeted follow-up (qualification PR 1) | ✅ Implemented and tested offline |
-| 2f | Qualification quality: required vs. signal, need vs. fit, evidence strength, scoring and explanations (qualification PR 2) | ✅ Implemented and tested offline; PR open |
+| 2f | Qualification quality: required vs. signal, need vs. fit, evidence strength, scoring and explanations (qualification PRs 2 and 3) | ✅ Implemented, tested offline and merged |
 | 3 | Fit vs. intent scoring, with evidence-backed signals | ⏳ Not started |
 | 4 | Commercial relevance: exclude existing customers, partners and unreachable giants | ⏳ Not started |
 | 5 | Diagnosis-driven refinement within budget | ⏳ Not started |
@@ -216,6 +216,53 @@ These are estimates from the audit's token sizes and Sol's prices, not measureme
 - **Asking for a segment is detected by words** ("all", "both", "the second", or the segment's own words). Other phrasings fall back to one segment, and the reply offers the rest.
 - **The cache is keyed by site.** A company that changes its domain is researched again. A profile cached before the site changed is reused until it is 7 days old, unless the user asks for a refresh.
 
+### Second round: progressive results (performance PR, in review)
+
+**Goal:** results the user sees sooner, from the latency audit of 2026-12-18 (recommendations 0, 1, 2, 3, 5 and 6). Targets: first company visible within 10 s, first scored within 15 s, 10 companies within 30 s. Models, evidence standards, quote verification, scoring, the 10-company target, the $0.20 per-turn and $2 daily limits and robots.txt compliance are unchanged. Recommendations 4, 7, 8 and 9 are not in this round.
+
+#### What the audit found
+- **No milestones were recorded.** The turn log had totals per call and tool, but not when the first company appeared, was scored, or when all 10 were done.
+- **Research ran 4 companies at a time**, so 10 took three rounds, though each company is its own website.
+- **A follow-up hid the first score.** A company was marked done only after its follow-up, 3–6 s later.
+- **The criteria showed only at the end of the turn.** The stream sent the session state once, after the reply.
+- **One slow candidate could hold a wave of checks** for up to about 40 s (timeouts on robots.txt and the homepage, bare and www).
+- **Homepages and robots.txt were fetched twice**, once to verify a candidate and again to research it.
+- **Second-search companies waited** for the slowest company of the first batch.
+
+#### Implementation
+- **Milestones (`telemetry.py`, `api.py`):** `CallLog.mark` and `CallLog.company` record seconds from when the server received the message. Recorded: first progress, seller saved, criteria ready, search started, candidates found, first company visible, research started, each company's stages (visible, scraping, extracting, scored, refining, final) and the reply. Derived: first scored, all scored, first final, all done, companies researched and how many were refined. They go to the turn log, the session's `turn_logs` and the stream's `done` event.
+- **Segments and criteria at once (`toolkit.py`, `api.py`):** `ToolContext.publish` sends a `state` event when the seller is saved, the segments and criteria are set, a segment is switched to, or its table is created. The results pane shows the segment and its criteria above the progress steps while the search runs, and the segment tabs appear.
+- **Concurrent research (`config.PARALLEL_RESEARCH`):** up to 10 companies at once, bounded at 16. Budget holds are unchanged: each company's worst-case cost is still held before it starts. Contact search keeps 4 at a time (`PARALLEL_COMPANIES`). A second search's companies start as soon as they are confirmed, in their own batch. Each batch claims its companies, so none is researched twice, and the run is done only when every batch is.
+- **Preliminary scores (`research.py`):** when a follow-up is granted, the first answers are stored as done with `refining: true` before its pages are read. The table shows the fit with a spinner ("Preliminary: still collecting evidence"); the company panel says which criteria it is still reading pages for. The final answers clear the flag; only they are cached. A turn cut off mid-follow-up keeps the preliminary answers.
+- **Slow candidate sites (`discovery.confirm_candidates`):** each check has a deadline (`CONFIRM_WAVE_SECONDS`, 6 s). A site past its deadline gives up its place in the wave; it is decided when it answers, or listed as not needed if enough companies checked out meanwhile. The search's order is kept within each decision.
+- **Fetches reused (`scraper.py`, `evidence.py`, `discovery.py`):** verification keeps the homepage it read as a record (`verified:<domain>`, not a site record, so `read_website` never sees a homepage-only site). Research starts from it and reads only the pages the criteria call for; a retry reads everything again. Fetchers of one site share its robots.txt (re-read after 15 minutes) and the time of its last request, so the site's delay now holds across verification, research and follow-ups.
+
+#### Measured
+Offline (mock backend, 3 companies, fake model calls of 0.6–2.4 s): criteria ready at 1.9 s, first company visible at 3.1 s, first scored at 4.4 s (the preliminary score of a company whose follow-up ran until 6.8 s), reply at 7.4 s.
+
+Real websites, no model calls (12 sites fetched in parallel, the production fetch code, one sample each):
+
+| | Before | After |
+|---|---|---|
+| Page collection per company, median | 4.1 s | 2.6 s |
+| Site with a 10 s crawl delay | 31 s | 20 s |
+| All 12 sites, wall time | 32.7 s | 22.0 s |
+
+#### Estimated effect (to confirm live)
+- **10 companies:** one round of about 7–12 s after they are confirmed, instead of three rounds (about 20–45 s). A site with a long crawl delay still takes its own time, but holds only its row.
+- **First scored company:** 3–8 s earlier when its follow-up runs.
+- **Criteria:** visible about 20–40 s before the reply on a new seller.
+- **The 10 s and 15 s targets** still need the search and two agent calls first: about 18–35 s to the first company for a known seller. Recommendations 4, 8 and 9 address that.
+
+#### Tests
+- `tests/test_progressive_results.py`: milestones and their order; state published at once and streamed before the reply; 10 at once and the bound; a slow first-batch site not holding the retry's companies, each company researched once; preliminary score during a follow-up, none without one, kept when cut off; slow candidates not holding a wave and still decided when needed; homepage and robots.txt fetched once; a retry reading again; shared robots.txt and delay across fetchers, its expiry, and a cached robots.txt still refusing.
+- `e2e/agent_ui.py` `results_arrive_progressively`: criteria and segment tabs before the first company, a preliminary mark that goes once the follow-up is read, and the company panel's note.
+
+#### Known limitations
+- **Not measured live.** The milestones will show the real numbers on the next production turns.
+- **Crawl delays are respected**, so a site that asks for 10 s between requests still takes about 20 s to research.
+- **OpenAI rate limits** for 10 concurrent extraction calls haven't been checked live; `PARALLEL_RESEARCH` can be lowered without a deploy.
+
 ---
 
 ## Phase 2c: Discovery yield ✅ Implemented (offline)
@@ -396,7 +443,7 @@ A test of the verification step against 16 real AI-startup sites passed 14; the 
 
 ---
 
-## Phase 2f: Qualification scoring (qualification PR 2) ✅ Implemented (offline); second round in review
+## Phase 2f: Qualification scoring (qualification PR 2) ✅ Implemented (offline); second round merged
 
 **Goal:** scores that separate commercially relevant prospects from look-alikes, with every point explained, and research made earlier scoring exactly as it did. Evidence collection, discovery, the hybrid models, quote verification and the spending limits are unchanged. Buying intent is not part of this (Phase 3).
 
@@ -491,7 +538,7 @@ The mock backend and e2e moved to three criteria (40/40/20) with a required one.
 - **Required gates are strict:** a site that only implies a required criterion (Lakeshore) goes to review rather than High.
 - **Old sessions keep their old criteria** (no required gates) until new criteria are set.
 
-### Second round: evidence assessment (qualification PR 3, in review)
+### Second round: evidence assessment (qualification PR 3, merged in #10)
 
 **Goal:** scores that follow what the evidence means, not which words it shares, with the score, the evidence coverage, need and fit kept apart, and the agent's reply in agreement with the table. Discovery, the 10-company target, the hybrid models, quote verification, the $0.20 per-turn and $2 daily limits, the two-panel UI and contact enrichment are unchanged. Buying intent is still Phase 3.
 

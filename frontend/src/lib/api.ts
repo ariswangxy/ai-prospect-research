@@ -70,6 +70,8 @@ export interface Company {
   profile: Profile | null;
   pages: { kind: string; url: string }[];
   cached: boolean;
+  /** A preliminary score: shown while a follow-up still reads more pages for missing evidence. */
+  refining?: boolean;
   score: number | null;
   /** Share of the ICP (by weight) the website answered either way, 0–100. Not the score. */
   coverage: number | null;
@@ -221,6 +223,8 @@ export interface TurnUsage extends UsagePart {
   seconds: number;
   /** "search" when the turn ran research (one search covers it), "message" otherwise. */
   charged: "search" | "message" | null;
+  /** Latency milestones, in seconds from when the server received the message. */
+  milestones?: Record<string, number>;
 }
 
 export interface Seller {
@@ -336,7 +340,7 @@ async function agentChat(message: string, sessionId: string | null, on: AgentHan
     else if (e.type === "state") on.state(e as AgentState);
     else if (e.type === "message") reply = { text: e.text, casual: !!e.casual };
     else if (e.type === "error") failure = new AgentError(e.detail, false, false, e.status ?? 0);
-    else if (e.type === "done") usage = { ...e.usage, seconds: e.seconds, charged: e.charged };
+    else if (e.type === "done") usage = { ...e.usage, seconds: e.seconds, charged: e.charged, milestones: e.milestones };
   };
   try {
     for (;;) {

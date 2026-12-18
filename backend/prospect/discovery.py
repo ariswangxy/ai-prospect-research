@@ -18,7 +18,7 @@ import re
 import threading
 import time
 import uuid
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from typing import Optional
 
 import requests
@@ -29,7 +29,7 @@ from prospect import config
 from prospect.pricing import usage_of as _usage_of
 from prospect.research import new_company
 from prospect.safety import UnsafeURLError, check_public_url, domain_of, normalize_url
-from prospect.scraper import PoliteFetcher, clean_text, page_title
+from prospect.scraper import PoliteFetcher, clean_text, find_favicon, linked_hosts, page_links, page_title, site_links
 from prospect.team import _fold, new_person
 
 # Sites that list organisations but aren't them.
@@ -207,7 +207,7 @@ def lookalike_batch(exclude, homepages, client, model=None, usage=None):
     return reasons
 
 
-CHECK_WORKERS = 8  # candidate homepages fetched at once (each on its own site)
+CHECK_WORKERS = 16  # candidate homepages fetched at once (each on its own site; a wave is at most 12)
 
 
 def _unreachable(exc):
@@ -256,6 +256,11 @@ def verify_candidate(candidate, fetcher_factory=PoliteFetcher, url_check=check_p
     if check and (reason := check(candidate["name"], title, text)):
         return None, reason
     company = new_company(final)
+    # The page just read, as the site record research starts from (toolkit stores it, then drops it
+    # from the company): research reads only the pages the criteria call for, not the homepage again.
+    company["homepage"] = {"favicon": find_favicon(html, final), "links": site_links(html, final),
+                           "hosts": linked_hosts(html, final), "link_texts": page_links(html, final),
+                           "pages": [{"url": final, "kind": "homepage", "title": title, "text": text}]}
     company["discovery"] = {
         "name": candidate["name"], "why": candidate.get("why_it_matches"), "found_on": candidate.get("found_on"),
         "city": candidate.get("city"), "via": "web search",
@@ -286,7 +291,7 @@ def funnel(log):
 
 
 def confirm_candidates(candidates, plan, client, fetcher_factory=PoliteFetcher, url_check=check_public_url,
-                       skip_domains=(), on_result=None):
+                       skip_domains=(), on_result=None, wave_seconds=None):
     """Confirm search candidates until plan["count"] companies check out, in the search's order.
     Look-alikes of plan["exclude"] (competitors, resellers) are dropped by what their homepage
     says: the search's own label is only a hint, read from snippets, so those it marked go last
@@ -294,51 +299,85 @@ def confirm_candidates(candidates, plan, client, fetcher_factory=PoliteFetcher, 
     skip_domains (e.g. companies already found) are dropped too. Candidates are checked in waves
     of a few more than are still needed: their homepages are fetched at once (each is its own
     site, so no site gets more than one request), and one AI call checks the wave for look-alikes.
+    A wave waits wave_seconds (CONFIRM_WAVE_SECONDS) at most for slow sites: those that answered are
+    decided, the next wave fills the places still needed, and a slow one is decided with the wave
+    in which it answers (or listed as not needed, if enough checked out first).
     on_result(entry) is called as each candidate is decided.
     Returns (companies, log, usage of the homepage checks)."""
     companies, log, seen, usage = [], [], set(), {}
     own = [d for d in plan.get("exclude_domains") or [] if d]
+    wave_seconds = config.CONFIRM_WAVE_SECONDS if wave_seconds is None else wave_seconds
     hinted = bool(plan.get("exclude"))
     queue = ([c for c in candidates if not c.get("excluded")] + [c for c in candidates if c.get("excluded")]
              if hinted else list(candidates))
-    pos = 0
-    while len(companies) < plan["count"] and pos < len(queue):
-        need = plan["count"] - len(companies) + (2 if hinted else 1)
-        wave, pos = queue[pos:pos + need], pos + need
-        pages = [{} for _ in wave]
-        with ThreadPoolExecutor(max_workers=max(1, min(CHECK_WORKERS, len(wave)))) as pool:
-            verdicts = list(pool.map(lambda j: verify_candidate(wave[j], fetcher_factory, url_check, page=pages[j]),
-                                     range(len(wave))))
-        passing = []
-        for j, (company, reason) in enumerate(verdicts):
-            if company and company["domain"] in seen:
-                company, reason = None, "Duplicate"
-            elif company and any(same_org(company["domain"], d) for d in own):
-                company, reason = None, "This is your own company"
-            elif company and any(same_org(company["domain"], d) for d in skip_domains):
-                company, reason = None, "Already found"
-            if company:
-                seen.add(company["domain"])
-                passing.append(j)
-            verdicts[j] = (company, reason)
-        if hinted and passing:
-            found = lookalike_batch(plan["exclude"], [(wave[j]["name"], pages[j]) for j in passing], client, usage=usage)
-            for j, reason in zip(passing, found):
-                if reason:
-                    verdicts[j] = (None, reason)
-        for cand, (company, result) in zip(wave, verdicts):
-            entry = {"name": cand["name"], "website": cand.get("official_website"), "found_on": cand.get("found_on"),
-                     "result": result}
-            if hinted and cand.get("excluded"):
-                entry["search_hint"] = f"The search took it for: {cand.get('kind') or 'a look-alike'}"
-            if company and len(companies) >= plan["count"]:
-                entry["result"] = SPARE
-            elif company:
-                companies.append(company)
+    pos, pending, due = 0, {}, {}  # future -> (candidate, page); future -> its deadline
+    pool = ThreadPoolExecutor(max_workers=CHECK_WORKERS)
+    try:
+        while len(companies) < plan["count"] and (pos < len(queue) or pending):
+            need = plan["count"] - len(companies) + (2 if hinted else 1)
+            on_time = [f for f in pending if due[f] > time.monotonic()]
+            add = max(0, need - len(on_time))  # a slow site doesn't take a place in the wave
+            for cand in queue[pos:pos + add]:
+                page = {}
+                future = pool.submit(verify_candidate, cand, fetcher_factory, url_check, page=page)
+                pending[future], due[future] = (cand, page), time.monotonic() + wave_seconds
+                on_time.append(future)
+            pos += add
+            # Wait for this wave's sites until their deadline, then decide every one that has answered
+            # (a slow site from an earlier wave included). If none has, wait for the first that does.
+            if on_time:
+                wait(on_time, timeout=max(0.0, max(due[f] for f in on_time) - time.monotonic()))
+            done = [f for f in pending if f.done()]
+            if not done:
+                wait(list(pending), return_when=FIRST_COMPLETED)
+                done = [f for f in pending if f.done()]
+            wave = [(pending.pop(f), f.result()) for f in done]
+            _decide(wave, plan, client, companies, log, seen, own, skip_domains, hinted, usage, on_result)
+        for cand, _ in pending.values():  # still loading once enough checked out: not needed
+            entry = {"name": cand["name"], "website": cand.get("official_website"),
+                     "found_on": cand.get("found_on"), "result": SPARE}
             log.append(entry)
             if on_result:
                 on_result(entry)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
     return companies, log, usage
+
+
+def _decide(wave, plan, client, companies, log, seen, own, skip_domains, hinted, usage, on_result):
+    """Decide one wave of checked candidates [(candidate, page), (company or None, reason)], in
+    order: duplicates, the seller's own site and those already found out, then one look-alike
+    check for the rest; confirmed ones fill companies up to plan["count"], later ones are spares."""
+    verdicts, passing = [], []
+    for j, ((cand, page), (company, reason)) in enumerate(wave):
+        if company and company["domain"] in seen:
+            company, reason = None, "Duplicate"
+        elif company and any(same_org(company["domain"], d) for d in own):
+            company, reason = None, "This is your own company"
+        elif company and any(same_org(company["domain"], d) for d in skip_domains):
+            company, reason = None, "Already found"
+        if company:
+            seen.add(company["domain"])
+            passing.append(j)
+        verdicts.append((company, reason))
+    if hinted and passing:
+        found = lookalike_batch(plan["exclude"], [(wave[j][0][0]["name"], wave[j][0][1]) for j in passing],
+                                client, usage=usage)
+        for j, reason in zip(passing, found):
+            if reason:
+                verdicts[j] = (None, reason)
+    for ((cand, _), _), (company, result) in zip(wave, verdicts):
+        entry = {"name": cand["name"], "website": cand.get("official_website"), "found_on": cand.get("found_on"),
+                 "result": result}
+        if hinted and cand.get("excluded"):
+            entry["search_hint"] = f"The search took it for: {cand.get('kind') or 'a look-alike'}"
+        if company and len(companies) >= plan["count"]:
+            entry["result"] = SPARE
+        elif company:
+            companies.append(company)
+        log.append(entry)
+        if on_result:
+            on_result(entry)
 
 
 # ---------------------------------------------------------------------------

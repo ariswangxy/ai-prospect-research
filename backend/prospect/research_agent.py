@@ -331,6 +331,7 @@ def run_turn(session, message, ctx, client=None, model=None):
     reply = ground_emails(_CONTROL.sub("", reply).strip(), known_emails(session, ctx.store))
     reply = ground_links(reply, known_sites(session, ctx.store))
     reply = reply or "I couldn't finish that. Try again, or rephrase it."
+    ctx.calls.mark("reply")
     add_message(session, "assistant", reply)
     keep_breakdown(session, ctx)
     return reply
@@ -439,7 +440,7 @@ def keep_breakdown(session, ctx):
     session["turn_logs"] = (session.get("turn_logs") or [])[-(TURN_LOGS - 1):] + [summary]
     turn_log.info("agent turn %s", json.dumps({k: summary[k] for k in (
         "calls", "cost_usd", "seconds", "agent_model_seconds", "tool_seconds", "by_stage", "by_model", "tools",
-        "discovery") if k in summary}))
+        "discovery", "milestones") if k in summary}))
 
 
 

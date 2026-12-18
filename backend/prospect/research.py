@@ -93,7 +93,7 @@ class Researcher:
         except Exception:
             pass  # each company will fail with a clear message below
         todo = [c for c in companies if c["status"] == "queued"]
-        with ThreadPoolExecutor(max_workers=config.PARALLEL_COMPANIES) as pool:
+        with ThreadPoolExecutor(max_workers=max(1, min(config.PARALLEL_RESEARCH, len(todo)))) as pool:
             list(pool.map(lambda c: self._research_one(run_id, c, icp, client), todo))
         self.store.set_run_state(run_id, "done")
 
@@ -114,19 +114,32 @@ class Researcher:
         else:
             work()
 
-    def _research_one(self, run_id, company, icp, client, fresh=False, follow_up=None):
+    def _research_one(self, run_id, company, icp, client, fresh=False, follow_up=None, on_stage=None):
         """Read the pages the criteria call for, extract and check the answers, and, when the
-        company would be "Needs review" and follow_up() grants the budget, take a second look
-        at its unknown criteria (see _follow_up). follow_up: None for no follow-up."""
-        domain, update = company["domain"], lambda **f: self.store.update_company(run_id, company["domain"], **f)
+        company's unknown criteria could change its fit and follow_up() grants the budget, take a
+        second look at them (see _follow_up). follow_up: None for no follow-up. While that second
+        look runs, the first answers are shown, scored, with refining=True: a preliminary score.
+        on_stage(domain, stage): told as the company is scraping, extracting, scored (first
+        score shown), refining and final."""
+        domain = company["domain"]
+        stage = (lambda name: on_stage(domain, name)) if on_stage else (lambda name: None)
+
+        def update(**fields):
+            self.store.update_company(run_id, domain, **fields)
+            if fields.get("status") == "done":
+                stage("scored")
+                if not fields.get("refining"):
+                    stage("final")
+
         key = criteria_hash(icp) + EXTRACTION_VERSION
         try:
             cached = None if fresh else self.store.get_research(domain, key)
             if cached:
-                update(**cached, status="done", cached=True)
+                update(**cached, status="done", cached=True, refining=False)
                 return
 
             update(status="scraping")
+            stage("scraping")
             fetchers = Fetchers(self.fetcher_factory)
             site, pages = collect(company["url"], icp.criteria, self.store, self.scrape, fetchers, fresh=fresh)
             if site is None:
@@ -134,25 +147,33 @@ class Researcher:
                 return
 
             update(status="extracting", favicon=site["favicon"], pages=_sources(pages))
+            stage("extracting")
             if client is None:
                 raise RuntimeError("live research isn't set up")
             profile, answers, usage = enrich_company(pages, icp, client=client)
             self.store.add_usage(run_id, usage)
             looked = None
+            name = profile.get("company_name") or domain
             if follow_up is not None:
+                def preliminary():  # the first answers, scored, while the second look runs
+                    update(name=name, favicon=site["favicon"], profile=profile, answers=answers,
+                           pages=_sources(pages), status="done", refining=True)
+                    stage("refining")
                 answers, pages, looked = self._follow_up(run_id, domain, site, pages, answers, icp, client,
-                                                         follow_up, fetchers)
-            research = {"name": profile.get("company_name") or domain, "favicon": site["favicon"],
+                                                         follow_up, fetchers, preliminary)
+            research = {"name": name, "favicon": site["favicon"],
                         "profile": profile, "answers": answers, "pages": _sources(pages), "follow_up": looked}
             self.store.put_research(domain, key, research)
-            update(**research, status="done")
+            update(**research, status="done", refining=False)
         except Exception as exc:
             from prospect.access import describe_error
-            update(status="failed", error=f"Research failed: {describe_error(exc)}")
+            update(status="failed", error=f"Research failed: {describe_error(exc)}", refining=False)
+            stage("final")
 
-    def _follow_up(self, run_id, domain, site, pages, answers, icp, client, allowed, fetchers):
+    def _follow_up(self, run_id, domain, site, pages, answers, icp, client, allowed, fetchers, started=None):
         """A second look for a company whose unknown criteria could change its fit: up to
         FOLLOW_UP_PAGES unread pages chosen for those criteria, and one small call on them only.
+        started(): called once the second look is granted, before its pages are read.
         Returns (answers, pages, what was done); answers already given are never changed."""
         scored = score_company({"status": "done", "answers": answers}, icp)
         if (config.FOLLOW_UP_PAGES <= 0
@@ -165,6 +186,8 @@ class Researcher:
             return answers, pages, {**info, "skipped": "No unread page on the site matches the missing criteria"}
         if not allowed():
             return answers, pages, {**info, "skipped": "Not enough budget or time left this turn"}
+        if started:
+            started()
         more, _ = fetch_pages(wanted, self.store, fetchers, limit=config.FOLLOW_UP_PAGES)
         if not more:
             return answers, pages, {**info, "skipped": "The pages chosen couldn't be read"}
@@ -257,6 +280,9 @@ def expire_unfinished(run, store, now=None):
     since = (meta or {}).get("active_since") or run["created_at"]  # agent runs grow over several turns
     stale_run = run["state"] != "done" and now - since > limit
     for c in run["companies"]:
+        if c.get("refining") and stale_run:  # its second look was cut off: the first answers stand
+            store.update_company(run["id"], c["domain"], refining=False)
+            c["refining"] = False
         started = c.get("retry_at") or since
         if c["status"] not in FINISHED and (stale_run or (c.get("retry_at") and now - started > limit)):
             store.update_company(run["id"], c["domain"], status="failed", error=INTERRUPTED)

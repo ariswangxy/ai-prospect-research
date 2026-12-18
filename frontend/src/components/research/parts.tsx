@@ -49,9 +49,18 @@ export function FitText({ company }: { company: Company }) {
         <Loader2 className="size-3 motion-safe:animate-spin" /> Researching
       </span>
     );
-  if (company.fit === "Needs review") return <span className="text-app-warn">Needs review</span>;
-  if (company.fit === "Low") return <span className="text-app-ink3">Low</span>;
-  return <span className="text-app-ink">{company.fit ?? "–"}</span>;
+  const word =
+    company.fit === "Needs review" ? <span className="text-app-warn">Needs review</span>
+    : company.fit === "Low" ? <span className="text-app-ink3">Low</span>
+    : <span className="text-app-ink">{company.fit ?? "–"}</span>;
+  if (!company.refining) return word;
+  // A preliminary score: the fit may still change once the follow-up's pages are read.
+  return (
+    <span className="inline-flex items-center gap-1.5" title="Preliminary: still collecting evidence">
+      {word}
+      <Loader2 role="img" aria-label="Preliminary: still collecting evidence" className="size-3 text-app-ink3 motion-safe:animate-spin" />
+    </span>
+  );
 }
 
 export function CompanyLogo({ company, size = 16 }: { company: Pick<Company, "name" | "domain" | "favicon">; size?: number }) {
