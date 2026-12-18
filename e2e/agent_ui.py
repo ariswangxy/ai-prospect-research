@@ -324,6 +324,65 @@ def contacts_survive_a_reload(page):
     expect(people(page)).to_contain_text("Tom Park")
 
 
+@scenario
+def replies_render_links_bold_and_lists(page):
+    research(page)
+    reply = page.get_by_text(REPLY).locator("xpath=ancestor::div[1]")
+    link = reply.get_by_role("link", name="alpha-wealth.com")
+    expect(link).to_have_attribute("href", "https://alpha-wealth.com/")
+    expect(link).to_have_attribute("target", "_blank")
+    assert "noopener" in (link.get_attribute("rel") or "")
+    expect(reply.locator("li")).to_have_count(3)                        # "- " lines are a list
+    expect(reply.locator("strong", has_text="High")).to_be_visible()   # **High**
+    # A link to a page no tool saw is plain text, and no raw Markdown is left on screen.
+    expect(reply.get_by_text("a made-up page")).to_be_visible()
+    expect(reply.get_by_role("link", name="a made-up page")).to_have_count(0)
+    assert "](" not in reply.inner_text() and "**" not in reply.inner_text()
+
+
+TABLE_EDGES = """() => {
+  const region = document.querySelector('[role=region][aria-label="Prospects table"]');
+  const wrap = region.parentElement;
+  const th = name => [...region.querySelectorAll('thead th')].find(h => h.innerText.trim() === name || (name === 'select' && h.querySelector('.sr-only')));
+  const r = region.getBoundingClientRect();
+  return {more_left: wrap.dataset.moreLeft === 'true', more_right: wrap.dataset.moreRight === 'true',
+          scroll: region.scrollLeft, max: region.scrollWidth - region.clientWidth,
+          select_left: Math.round(th('select').getBoundingClientRect().left - r.left),
+          company_left: Math.round(th('Company').getBoundingClientRect().left - r.left),
+          select_width: Math.round(th('select').getBoundingClientRect().width)};
+}"""
+
+
+@scenario
+def a_wide_table_scrolls_with_the_company_column_in_view(page):
+    page.set_viewport_size({"width": 1024, "height": 800})
+    research(page)
+    region = page.get_by_role("region", name="Prospects table")
+    start = page.evaluate(TABLE_EDGES)
+    assert start["max"] > 0 and start["more_right"] and not start["more_left"], start  # the fade shows more
+    region.evaluate("el => el.scrollTo({left: 300})")
+    page.wait_for_timeout(200)
+    mid = page.evaluate(TABLE_EDGES)
+    assert mid["scroll"] > 0 and mid["more_left"], mid
+    # The checkboxes and the Company column stay put while the rest scrolls under them.
+    assert mid["select_left"] == 0 and mid["company_left"] == mid["select_width"], mid
+    expect(page.get_by_label(re.compile(r"^Select (Alpha Wealth|alpha-wealth\.com)$"))).to_be_in_viewport()
+    region.evaluate("el => el.scrollTo({left: el.scrollWidth})")
+    page.wait_for_timeout(200)
+    assert not page.evaluate(TABLE_EDGES)["more_right"]  # nothing more to the right: no fade
+
+
+@scenario
+def segment_tabs_wrap_instead_of_hiding(page):
+    page.set_viewport_size({"width": 768, "height": 900})
+    research(page)
+    tabs = page.get_by_role("tablist", name="Customer segments")
+    sizes = tabs.evaluate("el => [el.scrollWidth, el.clientWidth, el.getBoundingClientRect().right,"
+                          " ...[...el.children].map(t => t.getBoundingClientRect().right)]")
+    assert sizes[0] <= sizes[1], f"segment tabs scroll sideways: {sizes}"
+    assert all(right <= sizes[2] + 1 for right in sizes[3:]), f"a segment tab is cut off: {sizes}"
+
+
 def main():
     headed = "--headed" in sys.argv
     failures, chosen = [], []

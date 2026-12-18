@@ -30,7 +30,7 @@ PAGE_KEYWORDS = {
 }
 
 # --- Company discovery (web search) ---------------------------------------
-MAX_DISCOVERED_COMPANIES = int(os.getenv("MAX_DISCOVERED_COMPANIES", "3"))  # kept small to limit cost
+MAX_DISCOVERED_COMPANIES = int(os.getenv("MAX_DISCOVERED_COMPANIES", "5"))  # per search; research stays capped per turn
 # OpenAI web search: $10 per 1,000 calls; its 8,000 search-content tokens per call are
 # billed as input tokens and already counted in the response's token usage.
 WEB_SEARCH_PRICE_PER_CALL = float(os.getenv("WEB_SEARCH_PRICE_PER_CALL", "0.01"))

@@ -188,8 +188,12 @@ class FakeAgent:
             return SimpleNamespace(output=[], output_text=contacts_reply(found or outputs[-1], "guess" in text),
                                    usage=usage(), model="gpt-4.1-mini")
         results = next((o["results"] for o in reversed(outputs) if "results" in o), [])
-        lines = [f"{r.get('name') or r['domain']}: {r.get('fit')}, {r.get('score')}" for r in results]
-        reply = ("Mock reply. " + (f"Researched {len(results)} companies.\n" + "\n".join(lines) if results
+        # Markdown, as the real model writes it: links to the companies (kept: the research saw them),
+        # bold, a list, and a link to a page no tool saw (made plain text by the server).
+        lines = [f"- [{r.get('name') or r['domain']}](https://{r['domain']}): **{r.get('fit')}**, {r.get('score')}"
+                 for r in results]
+        reply = ("Mock reply. " + (f"Researched {len(results)} companies.\n" + "\n".join(lines)
+                                   + "\nSee [a made-up page](https://made-up.example/list)." if results
                                    else "Nothing to research."))
         return SimpleNamespace(output=[], output_text=reply, usage=usage(), model="gpt-4.1-mini")
 

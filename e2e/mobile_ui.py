@@ -82,6 +82,18 @@ def flow(page, device):
     rows = page.locator("section[aria-label=Prospects] tbody tr")
     expect(rows).to_have_count(3)
     no_sideways_scroll(page, "prospects")
+    # Segment tabs wrap rather than hide off screen; the table scrolls inside its pane, Company in view.
+    tablist = page.get_by_role("tablist", name="Customer segments")
+    for t in tablist.get_by_role("tab").all():
+        on_screen(page, t, "segment tab")
+    assert tablist.evaluate("el => el.scrollWidth <= el.clientWidth"), "segment tabs scroll sideways"
+    region = page.get_by_role("region", name="Prospects table")
+    region.evaluate("el => el.scrollTo({left: 400})")
+    page.wait_for_timeout(200)
+    company = region.locator("thead th", has_text="Company")
+    assert company.bounding_box()["x"] >= region.bounding_box()["x"] - 1, "Company column scrolled away"
+    region.evaluate("el => el.scrollTo({left: 0})")
+    no_sideways_scroll(page, "table scrolled")
     shot(page, f"{device}-4-prospects")
 
     # Find contacts dialog stays on screen.

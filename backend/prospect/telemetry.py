@@ -32,8 +32,13 @@ class CallLog:
 
     def __init__(self, clock=time.monotonic):
         self.clock, self.started = clock, clock()
-        self.calls, self.tools = [], []
+        self.calls, self.tools, self.notes = [], [], {}
         self._lock = threading.Lock()
+
+    def note(self, key, value):
+        """Something else worth logging with the turn (e.g. each discovery's funnel)."""
+        with self._lock:
+            self.notes.setdefault(key, []).append(value)
 
     def model_call(self, entry):
         with self._lock:
@@ -82,7 +87,7 @@ class CallLog:
             "agent_model_seconds": round(agent_ms / 1000, 1),
             "tool_seconds": round(sum(t["ms"] for t in tools) / 1000, 1),
             "by_stage": group("stage"), "by_model": group("model"), "by_tool": group("tool"),
-            "tools": tools,
+            "tools": tools, **{k: list(v) for k, v in self.notes.items()},
             "log": [{k: c[k] for k in ("stage", "tool", "model", "ms", *TOKEN_KEYS)} for c in calls],
         }
 

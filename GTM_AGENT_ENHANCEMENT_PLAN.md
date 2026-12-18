@@ -215,6 +215,58 @@ These are estimates from the audit's token sizes and Sol's prices, not measureme
 
 ---
 
+## Phase 2c: Discovery yield ✅ Implemented (offline)
+
+A production StepFun test returned 1 qualified company (49 s, $0.041). An audit found four causes:
+- Discovery asked for at most 3 companies.
+- It only searched again when the search returned too few *candidates*, never when too few *checked out*.
+- The look-alike rule treated companies that "integrate" the excluded kind as competitors, which drops most buyers of an AI-model seller.
+- The search's own snippet-based label dropped candidates without reading their website.
+
+A test of the verification step against 16 real AI-startup sites passed 14; the 2 failures were bot walls (HTTP 403).
+
+**Goal:** 3–5 relevant, verified companies per searched segment when they exist, within the existing limits ($0.20 per message, $2 per day, 2 discoveries and 6 researched companies per message). Never fabricated, with evidence standards unchanged.
+
+### Implementation
+- **More per search:** `MAX_DISCOVERED_COMPANIES` is now 5 (the user's decision). Research stays capped at 6 per message.
+- **Adaptive retry (`toolkit.discover_companies`, `Policy.retry_discovery`):**
+  - When fewer than 3 companies check out, the tool searches once more, with different terms and sources, skipping every name and site already tried. Then it verifies and researches what it finds.
+  - The retry takes the turn's second discovery atomically, and only if the remaining budget covers a discovery and a researched company, 60 s are left, and the daily cap isn't reached.
+  - Each pass's cost is recorded before the next is decided. This replaces the old second pass that ran on too few *candidates*, so a discovery runs at most two search passes.
+  - If still fewer than 3, the agent is told to report them with the rejection reasons, and never to add unconfirmed companies.
+- **Competitors vs. buyers (`discovery.py`):**
+  - Only organisations whose business is selling or reselling the excluded kind are competitors. Those that use, build on or integrate it may be buyers, and when unsure the rule is not to exclude.
+  - The search is told the same.
+  - The search's own exclusion label is a hint: those candidates are checked last, by their homepage, in the same batched check, and the log records the hint.
+- **Verification (`_homepage`):**
+  - When `https://domain` doesn't answer (no DNS name, connection refused, timeout, bad certificate), `https://www.domain` is tried.
+  - A refusal by the site (any HTTP status), robots.txt and non-public addresses are never retried.
+  - Each address goes through the public-address check and its own robots.txt.
+  - The name must still appear on the page.
+- **Funnel:**
+  - Each discovery reports candidates, duplicates, competitors excluded, verification failures, verified, spare, discovery passes, researched and qualified (High or Medium).
+  - It's stored with the run (`funnel`), added to the turn log (`prospect.turns`, key `discovery`), and returned to the agent.
+- **Replies (`rich-text.tsx`, `policy.ground_links`):**
+  - Markdown links, bare http(s) addresses, **bold** and lists render. Everything stays React text, and links open in a new tab with `noopener noreferrer nofollow`.
+  - The server keeps links only to sites the conversation's tools saw or the user wrote. Others become plain text.
+- **Tables and tabs:**
+  - The checkboxes and the Company column stay in view while the table scrolls sideways, with an edge shadow once scrolled.
+  - A fade on the right shows more columns, even where scrollbars are hidden.
+  - Columns are a little narrower.
+  - Segment tabs wrap onto more lines.
+
+### Tests
+- `tests/test_discovery_yield.py` (18): retry, budget, time and the daily cap; the discovery count and the 6-company cap; competitors vs. integrators; search hints; the www. fallback with security and robots.txt; the funnel; link grounding.
+- e2e: `replies_render_links_bold_and_lists`, `a_wide_table_scrolls_with_the_company_column_in_view`, `segment_tabs_wrap_instead_of_hiding`.
+- The mobile flow checks the wrapping tabs and the pinned column.
+
+### Known limitations
+- **Bot walls (HTTP 403)** still reject a candidate: a site that can't be read can't be verified. From Vercel's datacenter addresses this happens more often than from a home connection.
+- **The competitor rule is still a model's judgement.** It's now told to keep a company when unsure.
+- **Not measured live.** Whether 3–5 companies arrive depends on the live search, so it needs a paid run.
+
+---
+
 ## Phase 3: Fit vs. intent scoring, with evidence-backed signals ⏳ Not started
 
 ### Requirements

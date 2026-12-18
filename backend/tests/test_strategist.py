@@ -7,6 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from prospect import config
+
 from prospect import strategist
 from prospect.contacts import ContactResearcher
 from prospect.discovery import Discoverer
@@ -109,7 +111,7 @@ def test_a_search_excludes_the_sellers_own_site_and_skips_unasked_contacts():
                         search_=search(target_roles=["Head of automation"])))
     turn, _ = next_turn("yes", brief={"seller": SELLER}, client=model)
     plan = turn["plan"]
-    assert plan["segment"] == "aerospace coating shops" and plan["count"] == 3
+    assert plan["segment"] == "aerospace coating shops" and plan["count"] == config.MAX_DISCOVERED_COMPANIES
     assert plan["exclude_domains"] == ["augmentus.tech"]
     assert plan["wants_contacts"] is False and plan["target_roles"] == []  # the user never asked for people
 
@@ -231,11 +233,13 @@ def homepage_verdict(client, kind, excluded):
     return client
 
 
-def test_look_alikes_the_search_flags_are_dropped_before_research(tmp_path, monkeypatch):
+def test_the_searchs_look_alike_flag_is_a_hint_the_homepage_decides(tmp_path, monkeypatch):
+    """The search labels candidates from snippets; a buyer it took for a competitor is kept when
+    its homepage shows otherwise (checked last, like any other candidate)."""
     monkeypatch.setattr("prospect.config.DELAY_BETWEEN_REQUESTS", 0)
     store = Store(tmp_path / "x.db")
-    client = homepage_verdict(RoutingClient([cand("Robo Soft", "other.org", excluded=True),
-                                             cand("Acme Wealth", "https://acme.com")]), "advisory firm", False)
+    client = homepage_verdict(RoutingClient([cand("Acme Wealth", "https://acme.com", excluded=True)]),
+                              "advisory firm", False)
     disc = Discoverer(store, Researcher(store), ContactResearcher(store), client_factory=lambda: client,
                       fetcher_factory=fetchers(), url_check=lambda u: None)
     plan = {"product": "x", "segment": "advisory firms", "location": None, "search_query": "q", "target_roles": [],
@@ -243,7 +247,8 @@ def test_look_alikes_the_search_flags_are_dropped_before_research(tmp_path, monk
     run_id = disc.start("x", DEFAULT_ICP, disc.save_plan(plan, {}), background=False)
     view = run_view(store.get_run(run_id), store)
     assert [c["domain"] for c in view["companies"]] == ["acme.com"]
-    assert view["discovery"]["candidates"][0]["result"] == "Excluded: robotics software vendor"
+    entry = view["discovery"]["candidates"][0]
+    assert entry["result"] == "Verified" and entry["search_hint"] == "The search took it for: robotics software vendor"
 
 
 def test_look_alikes_the_search_missed_are_caught_on_their_homepage(tmp_path, monkeypatch):
