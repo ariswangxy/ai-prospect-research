@@ -30,7 +30,7 @@ PAGE_KEYWORDS = {
 }
 
 # --- Company discovery (web search) ---------------------------------------
-MAX_DISCOVERED_COMPANIES = int(os.getenv("MAX_DISCOVERED_COMPANIES", "5"))  # per search; research stays capped per turn
+MAX_DISCOVERED_COMPANIES = int(os.getenv("MAX_DISCOVERED_COMPANIES", "10"))  # per search; research stays capped per turn
 # OpenAI web search: $10 per 1,000 calls; its 8,000 search-content tokens per call are
 # billed as input tokens and already counted in the response's token usage.
 WEB_SEARCH_PRICE_PER_CALL = float(os.getenv("WEB_SEARCH_PRICE_PER_CALL", "0.01"))
@@ -115,7 +115,7 @@ AGENT_REASONING_EFFORT = os.getenv("AGENT_REASONING_EFFORT", "low").strip().lowe
 AGENT_MAX_STEPS = int(os.getenv("AGENT_MAX_STEPS", "12"))           # model calls per turn
 AGENT_MAX_WEB_SEARCHES = int(os.getenv("AGENT_MAX_WEB_SEARCHES", "3"))  # the agent's own searches per turn
 AGENT_MAX_DISCOVERIES = int(os.getenv("AGENT_MAX_DISCOVERIES", "2"))    # discover_companies calls per turn
-AGENT_MAX_RESEARCHED = int(os.getenv("AGENT_MAX_RESEARCHED", "6"))      # companies researched per turn
+AGENT_MAX_RESEARCHED = int(os.getenv("AGENT_MAX_RESEARCHED", "10"))      # companies researched per turn
 AGENT_MAX_CONTACT_COMPANIES = int(os.getenv("AGENT_MAX_CONTACT_COMPANIES", "6"))  # companies one contact search covers
 # (the agent's find_contacts and the Find contacts button alike, best fit first)
 AGENT_MAX_SITE_READS = int(os.getenv("AGENT_MAX_SITE_READS", "5"))      # read_website calls per turn

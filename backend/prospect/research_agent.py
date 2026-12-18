@@ -78,7 +78,8 @@ How to work (adapt it to the request; skip what's already known from the briefin
    Keep every requirement the user stated (a need, a place, a size). Name the buyer_roles: who at such an
    organisation decides on or champions the purchase.
 3. discover_companies with a search_query aimed at those buying signals: it finds, confirms and researches
-   the companies in one call, for the first (highest-priority) segment. Research only that segment, unless
+   the companies in one call (up to {max_found} by default; leave count empty unless the user asked for a
+   number), for the first (highest-priority) segment. Research only that segment, unless
    the user asked for several ("all segments", "both", or names them): the others keep their own tables,
    ready to search, and the reply offers them. If the user gave websites to evaluate, skip discovery and
    research_companies those.
@@ -124,6 +125,7 @@ The reply, under 160 words: plain sentences and short "- " lists, **bold** spari
   you to find them, or tick companies and use Find contacts).
 After find_contacts, report instead: how many people at which companies, how many emails are published or
 verified and how many unavailable, and any company where no one matching was found."""
+INSTRUCTIONS = INSTRUCTIONS.replace("{max_found}", str(config.MAX_DISCOVERED_COMPANIES))
 
 WEB_SEARCH = {"type": "web_search"}
 

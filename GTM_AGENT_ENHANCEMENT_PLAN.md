@@ -267,6 +267,53 @@ A test of the verification step against 16 real AI-startup sites passed 14; the 
 
 ---
 
+## Phase 2d: Ten companies per segment ✅ Implemented (offline)
+
+**Goal:** up to 10 verified, researched companies per searched segment, within the same limits ($0.20 per message, $2 per day, 2 discoveries per message, hybrid models). There are fewer when the evidence or the budget doesn't allow 10. Qualification logic is unchanged.
+
+### Implementation
+- **Limits:** `MAX_DISCOVERED_COMPANIES` and `AGENT_MAX_RESEARCHED` go from 5 and 6 to 10. The agent leaves `count` empty unless the user asked for a number, so 10 is the default target.
+  - Contacts stay at 6 companies per search (`AGENT_MAX_CONTACT_COMPANIES`).
+  - `/api/config` reports `max_researched_per_message`.
+- **Adaptive discovery:**
+  - If the first search confirms fewer than the target, a second search runs with different terms and sources, skipping every name and site already tried. It uses the turn's second discovery, as in Phase 2c, but now triggers below the target rather than below 3.
+  - A discovery runs at most two search passes.
+- **First results at once:**
+  - The first search's confirmed companies go into the table straight away, and their research starts in the background, 4 at a time.
+  - The second search runs meanwhile. What it confirms is added to the table and researched next.
+  - The stream re-reads the table every tick, so companies appear, then fill in one by one.
+- **Atomic budget while overlapping (`Policy.hold` / `release`):**
+  - Before research starts, its worst-case cost (`RESERVE_PER_RESEARCHED_USD` per company) is held, and the companies count toward the 10 at once.
+  - Every check made meanwhile, including the retry's, sees only what's left. The hold is released when the real cost is recorded.
+  - The run's metadata is changed under a lock, since two threads now write it.
+- **No duplicates:** within a search, across the two searches (by name and site, before any fetch) and across segments (sites already in any of the session's tables are "Already found").
+- **Fewer, honestly:**
+  - If fewer than asked are confirmed, the agent reports "N of the M asked for checked out" with the rejection reasons, and is told never to add unconfirmed companies.
+  - Confirmed companies the budget couldn't research are reported (`not_researched`), with an offer to continue.
+  - The funnel records `asked`.
+
+### Cost and time (estimated, offline)
+- **Research:** about $0.003 per company, held at $0.006 worst case.
+- **Discovery:** a search pass is about $0.015–0.03.
+- **New seller:** with the seller researched in the same message (about $0.05–0.08 of agent calls), 10 companies fit in $0.20 in most cases. Otherwise research stops at what the budget allows.
+- **Known seller:** with a cached seller or a follow-up message, 10 fit comfortably.
+- **Time:** research of 10 is 3 rounds of 4 in parallel, about 25–35 s, overlapping the second search.
+
+### Tests
+`tests/test_discovery_yield.py`, plus the earlier ones:
+- 10 by default over two searches;
+- the 10-per-message cap;
+- the first results in the table, with their research under way, before the second search;
+- the hold keeps the retry within budget;
+- fewer researched when the budget runs out;
+- no company returned twice across searches.
+
+### Known limitations
+- **Not measured live.** Whether 10 arrive depends on the live search and on how many sites can be read (bot walls). This needs a paid run.
+- **The legacy non-agent "find companies" flow** also uses `MAX_DISCOVERED_COMPANIES`, so it now looks for up to 10 too. It has no per-message budget, only the daily cap; at about $0.003 per company plus the search, a run stays around $0.05–0.08.
+
+---
+
 ## Phase 3: Fit vs. intent scoring, with evidence-backed signals ⏳ Not started
 
 ### Requirements
