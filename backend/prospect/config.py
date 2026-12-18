@@ -74,6 +74,11 @@ CONTACTS_PER_COMPANY = 3          # contacts returned per company by default
 MAX_TEAM_PAGES = 3                # team pages read per company
 MAX_TEAM_PAGE_ATTEMPTS = 6        # candidate URLs tried per company (404s count)
 MAX_PROFILE_PAGES_PER_COMPANY = 6 # individual bio pages read per company
+PROFILE_WORKERS = 3               # bio pages of one company fetched at once (the site's pacing still applies)
+MAX_TEAM_PAGINATION = 4           # further pages followed per team page (?page=2, /page/2, rel=next)
+MAX_SITEMAP_FILES = 4             # sitemap files read per company, when its links show no team page
+MAX_SITEMAP_BYTES = 3_000_000     # a sitemap is read up to this size
+CONTACT_COMPANY_SECONDS = float(os.getenv("CONTACT_COMPANY_SECONDS", "40"))  # per company: then use what was read
 MAX_AI_CONTACT_CALLS_PER_RUN = int(os.getenv("MAX_AI_CONTACT_CALLS_PER_RUN", "40"))
 MAX_ENRICHMENT_COST_PER_RUN_USD = float(os.getenv("MAX_ENRICHMENT_COST_PER_RUN_USD", "5.00"))
 

@@ -131,10 +131,20 @@ def _match(target, title):
     return 0.0
 
 
+# On the board or an advisory board, or an investor: not part of the staff who buy.
+BOARD_ONLY = re.compile(r"\b(board members?|member of the board|board of directors|board directors?|board observer|"
+                        r"advisory board|board advisor|non-executive director|independent director|investors?|"
+                        r"venture partner)\b", re.IGNORECASE)
+_RUNS_THE_COMPANY = re.compile(r"\b(chief|ceo|president|founder|co-founder|cofounder|owner|managing (partner|director)|"
+                               r"chair\w*)\b", re.IGNORECASE)
+# Functions that seldom own a purchase unless the persona names them.
+SUPPORT_FUNCTIONS = {"People", "Marketing", "Client service"}
+
+
 def classify_rules(person, targets):
     title = person["title"]
     level = seniority(title)
-    relevant = {department(t) for t in targets} | {"Leadership", "Operations"}
+    relevant = {department(t) for t in targets} | {"Leadership", "Operations", "Finance"}
     best, matched = 0.0, None
     for target in targets:
         score = _match(target, title)
@@ -142,6 +152,10 @@ def classify_rules(person, targets):
             best, matched = score, target
     if best == 1.0:
         score, cls, why = 95, "Decision-maker", f"Title matches the target role “{matched}”."
+    elif BOARD_ONLY.search(title) and not _RUNS_THE_COMPANY.search(title):
+        score, cls, why = 20, "Other", "Board, advisory or investor role, not part of the staff."
+    elif targets and level == "Executive" and department(title) in SUPPORT_FUNCTIONS - relevant:
+        score, cls, why = 40, "Other", f"Executive in {department(title).lower()}, outside the roles asked for."
     elif best >= 0.7:
         score, cls, why = 75, "Decision-maker" if level == "Executive" else "Influencer", \
             f"Same function as “{matched}” at {level.lower()} level."

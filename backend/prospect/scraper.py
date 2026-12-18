@@ -253,8 +253,9 @@ class PoliteFetcher:
     def allowed(self, url):
         return self.robots is None or self.robots.can_fetch(config.USER_AGENT, url)
 
-    def get(self, url):
-        """Return the page's HTML, or raise an error explaining why not."""
+    def get(self, url, kinds=("html",)):
+        """Return the page's HTML (or, with kinds=("xml",), a sitemap's XML) and its final URL, or
+        raise an error explaining why not."""
         self.url_check(url)
         if not self.allowed(url):
             raise PermissionError(f"Blocked by robots.txt: {url}")
@@ -268,8 +269,8 @@ class PoliteFetcher:
         if response.url.rstrip("/") != url.rstrip("/"):
             self.url_check(response.url)  # a redirect must also land on a public site
         content_type = response.headers.get("Content-Type", "html")
-        if "html" not in content_type:
-            raise ValueError(f"Not an HTML page: {url}")
+        if not any(kind in content_type for kind in kinds):
+            raise ValueError(f"Not an {'HTML page' if kinds == ('html',) else ' or '.join(kinds).upper() + ' file'}: {url}")
         return decode_html(response, content_type), response.url.rstrip("/")
 
 

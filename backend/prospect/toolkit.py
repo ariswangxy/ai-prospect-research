@@ -798,15 +798,19 @@ def find_contacts(ctx, args):
     ctx.policy.record({"calls": u.get("ai_calls", 0), "web_searches": u.get("web_searches", 0),
                        "cost_usd": round(u.get("cost_usd", 0) + u.get("email_cost_usd", 0), 6)})
     ctx.changed.add("run")
-    contacts = [c for c in run_view(ctx.store.get_run(run_id), ctx.store)["contacts"] if c["domain"] in domains]
+    in_table = run_view(ctx.store.get_run(run_id), ctx.store)["contacts"]
+    contacts = [c for c in in_table if c["domain"] in domains]
     counts = {s: sum(c.get("email_status") == s for c in contacts) for s in ("Verified", "Published", "Unavailable")}
     return {"companies": [company_name(c) for c in view["companies"] if c["domain"] in domains],
-            "chosen_by": chosen, "roles": roles,
+            "chosen_by": chosen, "roles": roles, "segment": job.get("segment"),
+            "found": len(contacts), "in_people_table": len(in_table),
             "contacts": [{"company": c["company"], "name": c["name"], "title": c["title"],
                           "fit": c.get("persona_fit"), "email": c.get("email"), "email_status": c.get("email_status"),
                           "linkedin": c.get("linkedin"), "source_url": c.get("source_url")} for c in contacts][:30],
             "email_status_counts": counts,
             "summary": job.get("summary"),
+            "counts": "Say found (this search) and, if different, in_people_table (what the People tab and its "
+                      "CSV hold for this segment). Never count contacts yourself.",
             "note": "Published: the address is shown on a public page. Verified: confirmed by a verification "
                     "service" + ("" if job.get("verifier") else " (none is set up, so none are verified)") +
                     ". Unavailable: no public address, and none is guessed. Mention only these addresses."}
