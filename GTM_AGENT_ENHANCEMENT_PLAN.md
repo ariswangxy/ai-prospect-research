@@ -2,13 +2,13 @@
 
 How the single research agent gets from "a list of look-alike companies" to "prospects worth contacting, and why". Each phase keeps the architecture as it is: one agent, the seven tools (`read_website`, `save_seller`, `set_target`, `discover_companies`, `research_companies`, `find_contacts`, `query_results`), the policy layer, the budget limits and the current UI. Each phase changes instructions, schemas and code only where it must.
 
-**Status:** Phase 0 done · Phase 1 done (offline, review findings fixed; live check pending) · Phases 2–6 not started
+**Status:** Phase 0 done · Phase 1 done (offline, review findings fixed; live check pending) · Phase 2 done (offline) · Phases 3–6 not started
 
 | Phase | Goal | Status |
 |---|---|---|
 | 0 | Audit agent quality, from the StepFun test | ✅ Completed |
 | 1 | Comprehensive seller research | ✅ Implemented and tested offline, review findings fixed; live check pending |
-| 2 | Distinct customer segments (multiple ICPs) | ⏳ Not started |
+| 2 | Distinct customer segments (multiple ICPs) | ✅ Implemented and tested offline |
 | 3 | Fit vs. intent scoring, with evidence-backed signals | ⏳ Not started |
 | 4 | Commercial relevance: exclude existing customers, partners and unreachable giants | ⏳ Not started |
 | 5 | Diagnosis-driven refinement within budget | ⏳ Not started |
@@ -114,16 +114,45 @@ Rules for every phase:
 
 ---
 
-## Phase 2: Distinct customer segments (multiple ICPs) ⏳ Not started
+## Phase 2: Distinct customer segments (multiple ICPs) ✅ Implemented (offline)
 
 ### Requirements
 - From the seller profile, propose 2–3 distinct segments, each tied to a specific offering and need. Don't merge industries into one segment.
 - Each segment has its own criteria and its own results table. The user can switch between them in the existing UI.
 
 ### Acceptance criteria
-- For a multi-product seller (StepFun fixture), the segments differ in kind of organisation and in the offering they would buy.
-- No criterion merely restates the segment.
-- Budget: discovery for extra segments stays within the turn and daily caps.
+
+| # | Criterion | Result |
+|---|---|---|
+| 2.1 | For a multi-product seller (StepFun profile), the segments differ in kind of organisation and in the offering they would buy | ✅ `test_a_multi_product_seller_gets_segments_that_differ_in_kind_and_offering`, `test_segments_must_not_buy_the_same_offering_or_be_the_same_kind` |
+| 2.2 | Each segment names an offering from the seller profile, and the need it meets | ✅ `test_each_segment_names_an_offering_the_seller_profile_has` |
+| 2.3 | No criterion merely restates the segment (the Phase 0 "smartphone brand" case is refused) | ✅ `test_no_criterion_may_merely_restate_its_segment` |
+| 2.4 | Each segment fills its own results table; a company found for one isn't found again for another | ✅ `test_each_segment_fills_its_own_results_table`, `test_a_company_already_found_for_one_segment_is_not_found_again_for_another` |
+| 2.5 | Setting the same segments again keeps their tables; changed criteria start a new one for that segment only | ✅ `test_setting_the_same_segments_again_keeps_their_tables` |
+| 2.6 | The user switches segments in the UI, for free, and the choice survives a reload | ✅ `test_the_user_switches_segments_for_free`, e2e `each_customer_segment_has_its_own_table` |
+| 2.7 | Budget: discovery for extra segments stays within the turn's discoveries, the turn budget and the daily cap | ✅ `test_discovery_for_extra_segments_counts_toward_the_turns_discoveries`, `test_discovery_for_another_segment_stops_at_the_turn_budget`, `test_discovery_for_another_segment_stops_at_the_daily_cap` |
+| 2.8 | One segment still works as before (a single-offering seller, or one kind asked for) | ✅ `test_one_segment_still_works_as_before`, all earlier agent tests |
+| 2.9 | Works with gpt-6.2-sol as `AGENT_MODEL` (production): every tool schema, nested segments included, meets strict function calling; a Sol turn fills two segments' tables, sends no temperature, and keeps extraction on `OPENAI_MODEL` | ✅ `test_every_tool_schema_meets_strict_function_calling`, `test_sol_runs_a_turn_across_two_segments` (offline, faked model) |
+| 2.10 | Live: a real model proposes distinct segments for StepFun | ⏳ Not run (no paid calls yet) |
+
+### Implementation
+- **`backend/prospect/toolkit.py`:**
+  - `set_target` takes the first segment's fields plus `offering`, `need` and `other_segments` (up to 2 more, same fields).
+  - It refuses the call when a criterion's words are all the segment's words (`restates`), when an offering isn't in the seller profile, or when two segments are the same kind or buy the same offering. With several segments, each must name its offering.
+  - `discover_companies` and `research_companies` take `segment` (a name). A new results table belongs to the segment in use.
+- **`backend/prospect/state.py`:**
+  - The session keeps `segments` (each: target, icp, run_id, buyer_roles) and `segment` (the index in use).
+  - The top-level `target`, `icp`, `run_id` and `buyer_roles` mirror the segment in use, so discovery, research, contacts, criteria editing and the stream work unchanged. `save()` writes them back.
+- **`backend/prospect/policy.py`:** refuses an unknown segment name before anything is charged, and more than 3 segments. The caps are unchanged and shared by all segments in a turn (2 discoveries, 6 companies, $0.20, the daily cap).
+- **`backend/prospect/research_agent.py`:** step 2 asks for 2–3 distinct segments when the seller has several offerings, never merged industries, and criteria that don't restate the segment. Later turns see every segment with its offering, criteria and table size.
+- **`backend/api.py`:** `POST /api/sessions/{id}/segment` switches the segment in use (free, no AI).
+- **Frontend:** a row of segment tabs above the Prospects table (segment, offering, "not searched"). A segment not searched yet shows its criteria and asks the user to have the agent search it.
+
+### Known limitations
+- The restatement check is by words, so a criterion that restates the segment in other words ("Phone maker" for "smartphone brands") gets through. An AI check would cost a call per target.
+- "Never merge industries" is in the instructions only. A segment named "banks and insurers" isn't refused by code, because "and" also appears in single kinds ("research and development labs").
+- Within one message, only the turn's caps limit how many segments are searched. Usually the first is searched and the others are offered.
+- With gpt-6.2-sol, a research turn is estimated at $0.08–0.25 against the $0.20 turn budget (`docs/PRODUCTION_READINESS.md`), so a second segment will rarely be searched in the same message. The user can ask for it in the next one.
 
 ---
 

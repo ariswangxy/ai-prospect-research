@@ -57,7 +57,7 @@ def one_message_researches_end_to_end(page):
     send(page, "I work at Northwind. Find me potential customers.")
     # Real tool events stream in while the agent works...
     expect(page.get_by_text("Reading northwind.ai")).to_be_visible(timeout=10_000)
-    expect(page.get_by_role("status").get_by_text("Searching the web for independent advisory firms")).to_be_visible(timeout=10_000)
+    expect(page.get_by_role("status").get_by_text("Searching the web for advisory practices for business owners")).to_be_visible(timeout=10_000)
     # ...and the table fills before the reply arrives.
     rows(page).first.wait_for(timeout=15_000)
     assert page.get_by_text(REPLY).count() == 0, "the table should fill before the reply"
@@ -65,12 +65,32 @@ def one_message_researches_end_to_end(page):
     expect(page.get_by_text(REPLY)).to_be_visible(timeout=30_000)
     expect(rows(page)).to_have_count(3)
     expect(page.get_by_text(re.compile(r"counted as 1 search"))).to_be_visible()
-    expect(page.get_by_text("Looking for independent advisory firms · selling for Northwind")).to_be_visible()
+    expect(page.get_by_text("Looking for advisory practices for business owners · selling for Northwind")).to_be_visible()
     expect(page.get_by_text(re.compile(r"Independent advisory firm 60 · Serves families 40"))).to_be_visible()
     assert "session=" in page.url
     # The steps fold into one line once the reply is in.
     expect(page.get_by_text(re.compile(r"^\d+ steps$"))).to_be_visible()
     shot(page, "1-done")
+
+
+@scenario
+def each_customer_segment_has_its_own_table(page):
+    research(page)
+    tabs = page.get_by_role("tablist", name="Customer segments").get_by_role("tab")
+    expect(tabs).to_have_count(2)
+    expect(tabs.nth(0)).to_have_attribute("aria-selected", "true")
+    expect(tabs.nth(0)).to_contain_text("Scheduling software")
+    expect(tabs.nth(1)).to_contain_text("Patient reminders · not searched")
+    tabs.nth(1).click()
+    expect(page.get_by_text(re.compile(r"outpatient clinics. hasn.t been searched yet"))).to_be_visible()
+    expect(page.get_by_text(re.compile(r"Criteria: Runs clinics 60 · Online booking 40"))).to_be_visible()
+    expect(rows(page)).to_have_count(0)
+    shot(page, "segment-2")
+    page.goto(page.url)  # the segment in use is kept with the conversation
+    expect(tabs.nth(1)).to_have_attribute("aria-selected", "true", timeout=10_000)
+    tabs.nth(0).click()
+    expect(rows(page)).to_have_count(3)
+    expect(page.get_by_text(re.compile(r"Independent advisory firm 60 · Serves families 40"))).to_be_visible()
 
 
 @scenario

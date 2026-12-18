@@ -120,12 +120,21 @@ CRITERIA = {
 }
 
 
-def target(kind, seller):
-    segment = "independent advisory firms" if kind == "advisory" else "outpatient clinics"
-    return {"seller": seller, "segment": segment, "location": None, "exclude": None,
+def segment(kind):
+    name = "advisory practices for business owners" if kind == "advisory" else "outpatient clinics"
+    return {"segment": name, "offering": None, "need": None, "exclude": None,
             "why": "they schedule many client meetings", "criteria": CRITERIA[kind],
-            "assumptions": ["Location anywhere", "Up to 3 companies"],
             "buyer_roles": ["CEO", "Managing Partner"] if kind == "advisory" else ["Practice Manager", "Medical Director"]}
+
+
+def target(kind, seller, others=()):
+    """set_target's arguments: one segment, or with a seller, others it could also sell to."""
+    first = segment(kind)
+    if others:
+        first["offering"] = "Scheduling software"
+    rest = [{**segment(k), "offering": offering, "need": need} for k, offering, need in others]
+    return {"seller": seller, **first, "location": None, "other_segments": rest,
+            "assumptions": ["Location anywhere", "Up to 3 companies"]}
 
 
 CONTACTS = re.compile(r"\b(find|get|show)\b.*\b(contacts?|ctos?|ceos?|people|decision.makers)\b", re.I)
@@ -161,8 +170,12 @@ class FakeAgent:
                                      "facts": [{"category": "offering", "offering": "Scheduling software",
                                                 "text": "Scheduling software for clinics and wealth managers",
                                                 "source_url": f"https://{name.lower()}.ai",
-                                                "quote": "scheduling software for clinics and wealth managers"}]}),
-                    ("set_target", target("advisory", name)),
+                                                "quote": "scheduling software for clinics and wealth managers"},
+                                               {"category": "offering", "offering": "Patient reminders",
+                                                "text": "Text reminders that cut missed appointments",
+                                                "source_url": f"https://{name.lower()}.ai", "quote": None}]}),
+                    ("set_target", target("advisory", name, [("clinics", "Patient reminders",
+                                                              "fewer missed appointments")])),
                     ("discover_companies", {"search_query": "independent advisory firms", "count": 3}),
                     ("research_companies", {"websites": []})]
         else:

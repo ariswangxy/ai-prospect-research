@@ -209,18 +209,33 @@ export interface Seller {
   facts: { text: string; source_url: string; verified: boolean }[];
 }
 
+/** Whom the agent looks for: one customer segment, and the seller's offering it would buy. */
+export interface Target {
+  segment: string;
+  offering?: string | null;
+  need?: string | null;
+  location: string | null;
+  exclude: string | null;
+  why: string;
+}
+
 /** The conversation as the server keeps it (POST /api/chat, GET /api/sessions/{id}). */
 export interface AgentState {
   id: string;
   messages: { role: "user" | "assistant"; text: string }[];
   seller: Seller | null;
-  target: { segment: string; location: string | null; exclude: string | null; why: string } | null;
+  /** The segment in use; its criteria are icp and its results table run_id. */
+  target: Target | null;
   icp: ICP | null;
   run_id: string | null;
   runs: string[];
   assumptions: string[];
   /** Job titles the agent recommends contacting at the target (chosen with the target). */
   buyer_roles?: string[];
+  /** Every customer segment the agent proposed, each with its own results table (null until searched). */
+  segments?: (Target & { run_id: string | null })[];
+  /** Index of the segment in use. */
+  segment?: number;
   usage: UsagePart;
 }
 
@@ -423,6 +438,9 @@ export const api = {
   /** One message to the research agent; events arrive through `on` as they happen. */
   agentChat,
   getSession: (id: string) => request<AgentState & { run: RunView | null }>(`/api/sessions/${id}`),
+  /** Show another customer segment: its criteria and results table. Free. */
+  switchSegment: (id: string, index: number) =>
+    request<AgentState & { run: RunView | null }>(`/api/sessions/${id}/segment`, { method: "POST", body: JSON.stringify({ index }) }),
   /** Edited criteria: new weights rescore for free; changed criteria research again (one search). */
   applyCriteria: (sessionId: string, icp: ICP, onView: (view: RunView) => void) =>
     streamRun(`/api/sessions/${sessionId}/criteria`, { icp }, onView),

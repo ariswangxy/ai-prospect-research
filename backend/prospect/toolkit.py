@@ -6,14 +6,16 @@ policy (prospect/policy.py) has already approved the call when a tool runs.
 
     read_website        prospect.website            the seller's pages
     save_seller         state                       what the seller offers, with sources
-    set_target          prospect.icp.build_icp      segment + weighted criteria
+    set_target          prospect.icp.build_icp      1-3 distinct segments, each with weighted criteria
     discover_companies  discovery.search_companies + confirm_candidates
     research_companies  research.Researcher         scrape -> enrich (quotes checked) -> score
     find_contacts       contacts.ContactResearcher  team pages, web, persona ranking, emails
     query_results       tools.filter_prospects / explain_score
 
 Results go into a run (the results table) so the existing views, exports and caches work
-unchanged. A run belongs to one set of criteria: new criteria start a new run.
+unchanged. A run belongs to one set of criteria: new criteria start a new run. Each customer
+segment has its own criteria and so its own run; discover_companies and research_companies
+work on the segment they name (state.use_segment), the first one by default.
 """
 
 import json
@@ -31,7 +33,7 @@ from prospect.icp import ICP, build_icp
 from prospect.research import TooManyCompanies, prepare_companies, run_view
 from prospect.safety import check_public_url, domain_of, normalize_url
 from prospect.scraper import PoliteFetcher, scrape_company
-from prospect.state import remember
+from prospect.state import SEGMENT_KEYS, find_segment, remember, sync_segment, use_segment
 from prospect.tools import explain_score, filter_prospects
 from prospect.website import company_named, owned_sites, page_texts, read_website, site_root
 
@@ -68,6 +70,31 @@ def _obj(properties):
 
 
 _S, _I = {"type": "string"}, {"type": "integer"}
+
+# One customer segment, as set_target takes it (for the first segment and each other one).
+_SEGMENT = {
+    "segment": {**_S, "description": "One kind of organisation, findable by web search, with what makes it "
+                                    "need the offering. Never two industries joined ('banks and insurers')"},
+    "offering": _nullable({**_S, "description": "The seller's offering this segment would buy, as saved with "
+                                               "save_seller. Required with several segments, and different "
+                                               "for each"}),
+    "need": _nullable({**_S, "description": "The need or problem that offering meets for them"}),
+    "exclude": _nullable({**_S, "description": "Kinds that look similar but aren't buyers, e.g. the seller's "
+                                              "competitors"}),
+    "why": {**_S, "description": "Why they'd buy: your inference, from the seller's facts"},
+    "criteria": {"type": "array", "items": _obj({
+        "label": {**_S, "description": "2-5 words. Never the segment itself ('Smartphone maker' for smartphone "
+                                      "makers): every organisation found would meet it"},
+        "description": {**_S, "description": "What the company's own website must plainly state to confirm it: "
+                                            "a product, service, customer type, technology or place. Never a "
+                                            "vague quality like innovation or growth"},
+        "weight": {**_I, "description": "Relative importance, 5-60"}})},
+    "buyer_roles": {"type": "array", "items": _S,
+                    "description": "2-4 job titles at such an organisation who would decide on or champion "
+                                   "buying the seller's offering, most likely first"},
+}
+_SEGMENT_NAME = _nullable({**_S, "description": "Which segment from set_target to work on, by its name; null "
+                                               "for the one in use (the first, unless another was named)"})
 _FITS = {"type": "array", "items": {"type": "string", "enum": ["High", "Medium", "Low", "Needs review"]}}
 
 # ---------------------------------------------------------------------------
@@ -205,22 +232,125 @@ def save_seller(ctx, args):
 # set_target
 # ---------------------------------------------------------------------------
 
+MAX_SEGMENTS = 3
+_FILLER = {"a", "an", "the", "and", "or", "of", "for", "in", "on", "with", "to", "that", "who", "which", "their",
+           "its", "by", "at", "as", "is", "are", "be", "has", "have"}
+
+
+def _stem(word):
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        return word[:-1]
+    return word
+
+
+def _kind_words(text):
+    return {_stem(w) for w in re.findall(r"[a-z0-9]+", (text or "").lower()) if w not in _FILLER}
+
+
+def restates(label, segment):
+    """The criterion only names what the segment already is ('Smartphone maker' for 'smartphone
+    makers'): every organisation found meets it, so it ranks nothing."""
+    words = _kind_words(label)
+    return bool(words) and words <= _kind_words(segment)
+
+
+def seller_offerings(seller):
+    """The offerings the seller profile names: offering facts, and the products facts are about."""
+    facts = (seller or {}).get("facts") or []
+    names = [f.get("offering") or f["text"] for f in facts if f.get("category") == "offering"]
+    names += [f["offering"] for f in facts if f.get("offering")]
+    return list(dict.fromkeys(n.strip() for n in names if n and n.strip()))
+
+
+def _offered(offering, seller):
+    o = _normalize(offering)
+    return any(o in _normalize(n) or _normalize(n) in o for n in seller_offerings(seller))
+
+
+def _segment_problems(drafts, seller):
+    """Why these segments can't be used, or []: criteria that restate the segment, offerings the
+    seller doesn't have, and segments that are the same kind or buy the same offering."""
+    problems, offerings = [], seller_offerings(seller)
+    for d in drafts:
+        name, offering = (d.get("segment") or "").strip(), (d.get("offering") or "").strip()
+        if not name:
+            problems.append("Every segment needs one kind of organisation.")
+            continue
+        if not d.get("criteria"):
+            problems.append(f"'{name}' needs 2 to 6 criteria.")
+        same = [c.get("label") for c in d.get("criteria") or [] if restates(c.get("label"), name)]
+        if same:
+            problems.append(f"{', '.join(same)} only restate{'s' if len(same) == 1 else ''} '{name}': every "
+                            "organisation found would meet it. Use what sets the best of them apart that their "
+                            "website states (a product, service, customer type or technology).")
+        if offering and offerings and not _offered(offering, seller):
+            problems.append(f"'{offering}' isn't among the seller's saved offerings ({'; '.join(offerings[:12])}). "
+                            f"Name the one '{name}' would buy.")
+    if len(drafts) > 1:
+        if not all((d.get("offering") or "").strip() for d in drafts):
+            problems.append("With several segments, each names the seller's offering it would buy.")
+        for i, a in enumerate(drafts):
+            for b in drafts[i + 1:]:
+                na, nb = (a.get("segment") or "").strip(), (b.get("segment") or "").strip()
+                ka, kb = _kind_words(na), _kind_words(nb)
+                if ka and kb and (ka <= kb or kb <= ka):
+                    problems.append(f"'{na}' and '{nb}' are the same kind of organisation: make it one segment.")
+                oa, ob = _normalize(a.get("offering")), _normalize(b.get("offering"))
+                if oa and ob and (oa in ob or ob in oa):
+                    problems.append(f"'{na}' and '{nb}' would buy the same offering ({a['offering']}): segments "
+                                    "must differ in what they buy. Keep one, or choose another offering.")
+    return list(dict.fromkeys(problems))
+
+
 def set_target(ctx, args):
-    segment = args["segment"].strip()
-    location = (args.get("location") or "").strip() or None
-    summary = segment + (f" in {location}" if location and location.lower() not in segment.lower() else "")
-    icp = build_icp(summary, [(c["label"], c.get("description") or "", c.get("weight") or 10)
-                              for c in args.get("criteria") or []])
-    target = {"segment": segment, "location": location, "exclude": (args.get("exclude") or "").strip() or None,
-              "why": args.get("why") or ""}
+    """One to three customer segments, each with its own criteria and (once searched) its own
+    results table. The first is the one in use. Replaces the current segments; a segment set
+    again with the same criteria keeps its table."""
     session = ctx.session
-    if session.get("icp") != icp.model_dump() or session.get("target") != target:
-        session["run_id"] = None  # new criteria: the next companies go into a new results table
-    session["icp"], session["target"] = icp.model_dump(), target
+    drafts = [args] + [d for d in args.get("other_segments") or [] if isinstance(d, dict)][:MAX_SEGMENTS - 1]
+    if problems := _segment_problems(drafts, session.get("seller")):
+        return {"error": " ".join(problems)}
+    location = (args.get("location") or "").strip() or None
+    sync_segment(session)
+    before = session.get("segments") or ([{k: session.get(k) for k in SEGMENT_KEYS}] if session.get("target") else [])
+    old = {_fold(b["target"]["segment"]): b for b in before if b.get("target")}
+    segments = []
+    for d in drafts:
+        name = d["segment"].strip()
+        summary = name + (f" in {location}" if location and location.lower() not in name.lower() else "")
+        icp = build_icp(summary, [(c["label"], c.get("description") or "", c.get("weight") or 10)
+                                  for c in d.get("criteria") or []]).model_dump()
+        target = {"segment": name, "offering": (d.get("offering") or "").strip() or None,
+                  "need": (d.get("need") or "").strip() or None, "location": location,
+                  "exclude": (d.get("exclude") or args.get("exclude") or "").strip() or None, "why": d.get("why") or ""}
+        prev = old.get(_fold(name))
+        same = bool(prev) and prev.get("icp") == icp and prev.get("target") == target
+        segments.append({"target": target, "icp": icp, "run_id": prev.get("run_id") if same else None,
+                         "buyer_roles": _roles(d.get("buyer_roles"))})  # new criteria: a new results table
+    session["segments"], session["segment"] = segments, 0
+    session.update({k: segments[0][k] for k in SEGMENT_KEYS})
     session["assumptions"] = [a for a in args.get("assumptions") or [] if a.strip()][:6]
-    session["buyer_roles"] = _roles(args.get("buyer_roles"))
     ctx.changed.update({"target", "icp"})
-    return {"icp": icp.model_dump(), "next": "discover_companies, or research_companies for websites the user gave"}
+    out = {"icp": segments[0]["icp"],
+           "next": "discover_companies, or research_companies for websites the user gave"}
+    if len(segments) > 1:
+        out["other_segments"] = [{"segment": g["target"]["segment"], "offering": g["target"]["offering"],
+                                  "criteria": [c["label"] for c in g["icp"]["criteria"]]} for g in segments[1:]]
+        out["next"] += (". That works on the first segment; pass segment to discover_companies for another one, "
+                        "if this message's budget allows, or offer it in the reply.")
+    return out
+
+
+def _use_segment(ctx, args):
+    """Work on the segment args names (the one in use when none is named)."""
+    name = (args.get("segment") or "").strip()
+    i = find_segment(ctx.session, name) if name else None
+    if i is not None and i != ctx.session.get("segment"):
+        use_segment(ctx.session, i)
+        ctx.emit(f"Switching to {ctx.session['target']['segment']}")
+        ctx.changed.update({"target", "icp", "run"})
 
 
 # ---------------------------------------------------------------------------
@@ -244,6 +374,7 @@ def _run(ctx):
         "usage": {"planning": {}, "search": {}}})
     session["run_id"] = run_id
     session["runs"].append(run_id)
+    sync_segment(session)  # the segment in use owns this table
     ctx.changed.add("run")
     return run_id
 
@@ -261,6 +392,7 @@ def _session_domains(ctx):
 # ---------------------------------------------------------------------------
 
 def discover_companies(ctx, args):
+    _use_segment(ctx, args)
     session, target = ctx.session, ctx.session["target"]
     icp = ICP.model_validate(session["icp"])
     seller_site = domain_of(normalize_url((session.get("seller") or {}).get("website") or ""))
@@ -304,6 +436,7 @@ def discover_companies(ctx, args):
 # ---------------------------------------------------------------------------
 
 def research_companies(ctx, args):
+    _use_segment(ctx, args)
     session = ctx.session
     icp = ICP.model_validate(session["icp"])
     run_id = _run(ctx)
@@ -502,37 +635,31 @@ TOOLS = {
                   "based_on": {"type": "array", "items": _S,
                                "description": "The saved offerings or facts it builds on, by name or text"}})}})),
     "set_target": (set_target,
-        "Choose whom to look for: one concrete kind of organisation, and 2-6 weighted criteria that its own "
-        "website can confirm. Replaces the current target; new criteria start a new results table.",
+        "Choose whom to look for: 1-3 distinct customer segments, each one concrete kind of organisation that "
+        "would buy a specific offering of the seller's for a specific need, with 2-6 weighted criteria that "
+        "its own website can confirm. Each segment gets its own results table. The first is searched now; "
+        "put the others in other_segments. Replaces the current segments; new criteria start a new table.",
         _obj({"seller": _nullable({**_S, "description": "The company the user sells for or works at, if they "
                                                       "named one ('for X', 'at X', 'X.com'); null only if they "
                                                       "just described what they sell"}),
-              "segment": {**_S, "description": "One kind of organisation, findable by web search, with what "
-                                              "makes it need the offering"},
-              "location": _nullable({**_S, "description": "Only if the user gave one"}),
-              "exclude": _nullable({**_S, "description": "Kinds that look similar but aren't buyers, "
-                                                       "e.g. the seller's competitors"}),
-              "why": {**_S, "description": "Why they'd buy: your inference, from the seller's facts"},
-              "criteria": {"type": "array", "items": _obj({
-                  "label": {**_S, "description": "2-5 words"},
-                  "description": {**_S, "description": "What the company's own website must plainly state to "
-                                                       "confirm it: a product, service, customer type, technology "
-                                                       "or place. Never a vague quality like innovation or growth"},
-                  "weight": {**_I, "description": "Relative importance, 5-60"}})},
+              **_SEGMENT,
+              "location": _nullable({**_S, "description": "Only if the user gave one; applies to every segment"}),
+              "other_segments": {"type": "array", "items": _obj(_SEGMENT),
+                                 "description": "Up to 2 more segments, each a different kind of organisation "
+                                                "buying a different offering. Empty if the seller has one offering "
+                                                "or the user asked for one kind"},
               "assumptions": {"type": "array", "items": _S,
-                              "description": "What you assumed instead of asking"},
-              "buyer_roles": {"type": "array", "items": _S,
-                              "description": "2-4 job titles at such an organisation who would decide on or "
-                                             "champion buying the seller's offering, most likely first"}})),
+                              "description": "What you assumed instead of asking"}})),
     "discover_companies": (discover_companies,
-        "Find real organisations matching the current target on the web and confirm their official websites. "
-        "Adds them to the results table, unresearched.",
+        "Find real organisations matching a segment on the web and confirm their official websites. "
+        "Adds them to that segment's results table, unresearched.",
         _obj({"search_query": {**_S, "description": "A web search that finds such organisations"},
-              "count": _nullable({**_I, "description": f"How many, up to {config.MAX_DISCOVERED_COMPANIES}"})})),
+              "count": _nullable({**_I, "description": f"How many, up to {config.MAX_DISCOVERED_COMPANIES}"}),
+              "segment": _SEGMENT_NAME})),
     "research_companies": (research_companies,
-        "Research and score companies against the current criteria, with quotes from their websites. "
+        "Research and score companies against a segment's criteria, with quotes from their websites. "
         "websites: sites the user gave; leave empty to research the companies discover_companies found.",
-        _obj({"websites": {"type": "array", "items": _S}})),
+        _obj({"websites": {"type": "array", "items": _S}, "segment": _SEGMENT_NAME})),
     "find_contacts": (find_contacts,
         "Find people at researched companies, from their own sites and public web pages: name, title, "
         "LinkedIn and work email when published (never guessed). Only when the user asked for people or "
