@@ -248,7 +248,7 @@ def test_discovery_finds_confirms_and_researches_in_one_call(tmp_path):
     assert meta["usage"]["search"]["cost_usd"] > 0  # stored with the run, so the daily cap counts it
     assert "error" in toolkit.research_companies(ctx, {"websites": []})  # nothing left: already researched
     acme = out["results"][0]
-    assert acme["fit"] == "High" and acme["confirmed"][0]["quote"]
+    assert acme["fit"] == "High" and acme["evidence"][0]["quote"] and acme["evidence"][0]["evidence"] == "direct"
     assert "Searching the web for wealth managers for affluent families" in events
     assert ctx.policy.counts["researched"] == 1
 

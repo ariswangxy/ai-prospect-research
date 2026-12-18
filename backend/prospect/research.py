@@ -25,6 +25,9 @@ from prospect.safety import UnsafeURLError, check_public_url, domain_of, normali
 from prospect.scoring import score_company
 from prospect.scraper import PoliteFetcher, scrape_company
 
+# Part of the research cache key: research cached by an earlier extraction (which matched words
+# rather than judging meaning) isn't reused for new runs. Runs that already hold it keep it.
+EXTRACTION_VERSION = ":meaning"
 DEMO_FILE = config.BACKEND_DIR / "data" / "demo_research.json"
 DEMO_PAGES_FILE = config.BACKEND_DIR / "data" / "demo_pages_snapshot.json"
 
@@ -116,7 +119,7 @@ class Researcher:
         company would be "Needs review" and follow_up() grants the budget, take a second look
         at its unknown criteria (see _follow_up). follow_up: None for no follow-up."""
         domain, update = company["domain"], lambda **f: self.store.update_company(run_id, company["domain"], **f)
-        key = criteria_hash(icp)
+        key = criteria_hash(icp) + EXTRACTION_VERSION
         try:
             cached = None if fresh else self.store.get_research(domain, key)
             if cached:
@@ -151,8 +154,9 @@ class Researcher:
         """A second look for a company whose unknown criteria could change its fit: up to
         FOLLOW_UP_PAGES unread pages chosen for those criteria, and one small call on them only.
         Returns (answers, pages, what was done); answers already given are never changed."""
+        scored = score_company({"status": "done", "answers": answers}, icp)
         if (config.FOLLOW_UP_PAGES <= 0
-                or score_company({"status": "done", "answers": answers}, icp)["review_status"] != "needs_review"):
+                or (scored["review_status"] != "needs_review" and not scored["missing_could_change"])):
             return answers, pages, None
         unknown = [c for c in icp.criteria if (answers.get(c.id) or {}).get("status", "unknown") == "unknown"]
         info = {"criteria": [c.id for c in unknown], "pages": [], "resolved": []}

@@ -39,6 +39,14 @@ export interface BreakdownItem {
   strength?: "direct" | "indirect" | null;
   /** Why it earned its points, in words. */
   reason?: string;
+  /** The kind of evidence: direct, indirect, contradicts (the site shows it isn't met) or missing. */
+  evidence?: "direct" | "indirect" | "contradicts" | "missing";
+  /** What the quoted passage says, in the extractor's words. */
+  reading?: string | null;
+  /** The line around the quote on its page. */
+  context?: string | null;
+  /** A passage found but judged not to show the criterion (by the extractor, or the agent on review): never scored. */
+  set_aside?: { quote: string; source_url: string | null; reading?: string | null; reason?: string; by?: string } | null;
 }
 
 export interface Profile {
@@ -63,8 +71,10 @@ export interface Company {
   pages: { kind: string; url: string }[];
   cached: boolean;
   score: number | null;
-  /** Share of the ICP (by weight) the website answered either way, 0–100. */
+  /** Share of the ICP (by weight) the website answered either way, 0–100. Not the score. */
   coverage: number | null;
+  /** The score if every criterion still missing evidence were confirmed. */
+  ceiling?: number | null;
   fit: Fit;
   review_status: ReviewStatus;
   breakdown: BreakdownItem[];

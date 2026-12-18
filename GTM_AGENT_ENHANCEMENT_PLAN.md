@@ -396,7 +396,7 @@ A test of the verification step against 16 real AI-startup sites passed 14; the 
 
 ---
 
-## Phase 2f: Qualification scoring (qualification PR 2) ✅ Implemented (offline)
+## Phase 2f: Qualification scoring (qualification PR 2) ✅ Implemented (offline); second round in review
 
 **Goal:** scores that separate commercially relevant prospects from look-alikes, with every point explained, and research made earlier scoring exactly as it did. Evidence collection, discovery, the hybrid models, quote verification and the spending limits are unchanged. Buying intent is not part of this (Phase 3).
 
@@ -490,6 +490,105 @@ The mock backend and e2e moved to three criteria (40/40/20) with a required one.
 - **Strength comes from the model.** Whether it marks "implied" consistently is untested until a live run. The instruction says to prefer indirect when unsure, which leans toward review.
 - **Required gates are strict:** a site that only implies a required criterion (Lakeshore) goes to review rather than High.
 - **Old sessions keep their old criteria** (no required gates) until new criteria are set.
+
+### Second round: evidence assessment (qualification PR 3, in review)
+
+**Goal:** scores that follow what the evidence means, not which words it shares, with the score, the evidence coverage, need and fit kept apart, and the agent's reply in agreement with the table. Discovery, the 10-company target, the hybrid models, quote verification, the $0.20 per-turn and $2 daily limits, the two-panel UI and contact enrichment are unchanged. Buying intent is still Phase 3.
+
+#### Investigation: two production runs (2026-12-18)
+- **StepFun** (10 companies: 3 High, 0 Medium, 1 Low, 6 Needs review; 71% coverage; $0.0722, 60 s) and **Wealth.com** (10: 8 High, 0 Medium, 0 Low, 2 Needs review; 82% coverage).
+- **Score equalled coverage for every Wealth.com company.** The score is the weight of confirmed criteria and coverage the weight of answered ones, so they are equal exactly when nothing is marked indirect or contradicting. The extractor never used either: whatever it found was a direct confirmation. Root cause: evidence was matched, not assessed.
+- **Teloz scored 100 on "barge-in"** about supervisors joining calls to coach staff, for a criterion about callers interrupting the voice agent. **ConnectTo scored 100 on call transfers**, which the agent's own reply said don't show interruption handling. Root causes: the extractor judged a passage by its words, with no step that states what the passage means and about whom; and the agent could see that a quote was weak but had no way to act on it, so its reply and the scores disagreed.
+- **No Medium in either run.** Medium needs a company whose shortfall is known. With no indirect or contradicting evidence, every company was either fully confirmed (High) or had unknowns, and the rule "Needs review whenever unknowns could change the tier" sent all of those to review. The tiers weren't wrong by design; they had no evidence to separate on.
+- **Identical scores for Wealth.com:** the same cause, plus criteria that saturate (Phase 2f, first round).
+
+#### Implementation
+- **Extraction (`prospect/enrichment.py`):**
+  - The model writes, per criterion, the passage, then `reading` (what it says and about whom), then the verdict. The instructions say to judge meaning, not words: another subject (a customer, partner or staff), another sense of a word, or a related but different capability doesn't confirm a criterion.
+  - A passage that only looks relevant is answered unknown with its quote kept: stored as `set_aside`, shown and never scored. Its quote must still be on the page.
+  - Each verified answer keeps `context`, the line around its quote on the page.
+  - Research cached by the earlier extraction isn't reused for new runs (`EXTRACTION_VERSION` in the cache key). Runs that already hold it keep it and are rescored by the new rules.
+- **Scoring (`prospect/scoring.py`, deterministic):**
+  - Each criterion's evidence is `direct`, `indirect`, `contradicts` or `missing`. Points as before: direct full, indirect half (none if required).
+  - Three separate numbers: `score`, `coverage` (weight with evidence either way) and `ceiling` (the score if every missing criterion were confirmed).
+  - **Need vs. fit:** High needs a need criterion confirmed directly; a company that only fits is Medium at most. The explanation gives need points and fit points apart.
+  - **Missing evidence stays unknown:** with every required criterion confirmed, the fit is the score's tier, and the explanation names what is missing and how many points it could add. Missing evidence never makes a company Low: if the evidence so far is Low but the missing criteria could lift it, it is Needs review. Criteria with no required ones (older research) keep the earlier rule exactly.
+  - A contradicted required criterion still means Low; a required criterion not confirmed directly still means Needs review.
+  - The explanation: the fit and why, score and coverage, need and fit points, what is confirmed, implied, contradicted (with quotes), set aside (with quotes), and missing (with the points it could add).
+- **The agent's reply and the scores agree (`prospect/toolkit.py`, `prospect/research_agent.py`):**
+  - Research results give the agent each company's `why` (the explanation) and each criterion's kind of evidence, quote and reading.
+  - New free tool `set_aside_evidence(company, criterion, reason)`: a confirmed or rejected answer becomes unknown, its quote kept as set aside with the reason, and the company is rescored. It can't confirm anything, so it only makes a score more cautious.
+  - The instructions say to report fit and score as given, with the reason, to set aside a quote that doesn't show its criterion before replying, and never to call a scored quote weak while leaving its points.
+  - set_target instructions: each criterion's description says what the website must state and names look-alike wording that doesn't count.
+- **Evidence collection (`prospect/evidence.py`, `prospect/research.py`):**
+  - A criterion about hiring or staffing (any industry) may read jobs and careers pages, which are otherwise read last. Other criteria are unaffected.
+  - The follow-up runs whenever missing evidence could change the tier (the same companies it ran for before), not only for Needs review, so a Medium that could be High still gets its second look.
+- **UI (layout unchanged):** the company panel shows the explanation under the score; an opened criterion shows the extractor's reading, "the website shows it isn't met" for a contradiction, and set-aside quotes struck through with the reason. The results table no longer warns about sorting by a score column that isn't shown yet.
+
+#### Measured offline (`backend/evals/scoring_eval.py`)
+- **Unseen cases** (`evals/unseen_fixtures.py`, committed in `bfae804` before any change, never tuned on): 23 invented prospects in 5 segments: StepFun → voice AI platforms (with the Teloz and ConnectTo patterns), Wealth.com → other RIAs, Artly AI → campus dining, and two unrelated industries (Coldtrace cold-chain sensors → food distributors, Ledgerly AP automation → manufacturers).
+- **Reading:** "naive" reproduces what production did (everything found counts as a direct confirmation, including passages that only share the words); "careful" reads as the new instructions ask. Only a live run can show how often the model reads carefully.
+- **Versions:** *main* = main's page collection, follow-up and scoring with naive reading (measured before this round's collection changes); *before* = main's scoring on this branch's page collection; *scoring only* = new scoring, naive reading; *after* = new scoring, careful reading.
+
+| Unseen (23 companies) | Main | Before | Scoring only | After |
+|---|---|---|---|---|
+| Agreement with expected tier | 43% | 52% | 70% | **74%** |
+| Needs review | 43% | 30% | 4% | **17%** |
+| Companies sharing a score in their segment | 39% | 30% | 30% | **17%** |
+| Score equals coverage | 74% | 74% | 74% | **57%** |
+| Evidence coverage (mean) | 78.3% | 83.0% | 83.0% | 74.6% |
+| Distinct scores | 12 | 11 | 11 | 13 |
+| Fits (High / Medium / Low / Needs review) | 11 / 1 / 1 / 10 | 14 / 1 / 1 / 7 | 14 / 4 / 4 / 1 | 8 / 7 / 4 / 4 |
+| Estimated extraction cost | $0.0149 | $0.0149 | $0.0149 | $0.0180 |
+
+| Earlier sets, after vs. before | Tuning (29) | Holdout (10) |
+|---|---|---|
+| Agreement | 41% → 62% | 50% → 80% |
+| Needs review | 45% → 28% | 30% → 20% |
+| Sharing a score | 38% → 31% | 20% → **40%** |
+| Score equals coverage | 52% → 45% | 40% → 20% |
+
+- **Fixed:**
+  - Parlant (the Teloz pattern): High 100 → Medium 62, the supervisor "barge-in" set aside.
+  - Relaydesk (the ConnectTo pattern): High 80 → Medium 55, call transfers set aside.
+  - Fulton Trading, a distributor ("components made by 40 manufacturers"): High 85 → Needs review.
+  - Quietline (recorded phone menus, "not AI"): Medium → Low.
+  - Hillcrest, Voxen: Needs review or High → Medium, as expected.
+- **Coverage drops** (83% → 75%) because passages that only shared words no longer count as evidence. That is the intended effect: the earlier coverage counted them.
+- **Medium appears** in every unseen segment where an analyst expects it, without any target distribution.
+- **Holdout ties rose** (20% → 40%): Mediums with the same evidence now share a score instead of being spread over "Needs review". They are equal on the evidence asked for.
+- **Disagreements that remain:**
+  - Indirect evidence earns half points, so Lantern (wealth "significant", never a number) and Harbor Seafood (trucks implied) are Medium where an analyst says High.
+  - A required criterion whose only passage was set aside is Needs review, not Low (Bayside Catering, Metro Food Brokers, Fulton): missing evidence stays unknown.
+- **The new rule for missing signals** was chosen on the tuning and holdout sets (where it is about even: 62% → 59% and 70% → 70% at the time) and adopted because it raised unseen agreement from 48% to 65% with unseen Needs review from 57% to 17%. The unseen fixtures and their expected tiers were not changed afterwards.
+- **Cost:** the `reading` adds about 20 output tokens per criterion: about $0.00013 more per company with gpt-4.1-mini, about $0.0015 per 10-company run (the StepFun run would have cost about $0.074 instead of $0.072). The worst case held per company ($0.006) and the turn and daily limits are unchanged. Research cached by the earlier extraction is researched again when next needed.
+
+#### Tests
+`tests/test_evidence_assessment.py` (18):
+- the model reads the passage before judging it;
+- Teloz regression: the supervisor "barge-in" passage is set aside, earns nothing and is named in the explanation;
+- a set-aside quote must be on the page;
+- context around a quote;
+- research cached by the old extraction isn't reused;
+- the four kinds of evidence; coverage apart from the score; the ceiling;
+- missing evidence never makes Low; a contradicted required criterion prevents High;
+- High needs a need criterion confirmed directly;
+- tiers follow from evidence alone (no distribution);
+- the explanation says why and what is missing;
+- ConnectTo regression: the agent sets call transfers aside and the table and the reply give the same rescored fit; set-aside never confirms and needs a reason; the instructions and the free policy check;
+- jobs pages for hiring criteria only; the follow-up for companies whose missing evidence could change the tier.
+
+`tests/test_qualification_scoring.py`: the evaluation guard now covers the unseen group, the Teloz and ConnectTo patterns (High with naive reading, Medium after) and Fulton; research from before PR #9 still scores exactly as it did (81 cases).
+
+#### Known limitations
+- **The careful reading is an assumption until a live run.** Offline, the extractor is told which passages only share words. Whether gpt-4.1-mini sets them aside as often on real sites is unmeasured. The agent's set-aside tool is the second line of defence, and it too depends on the model.
+- **The fixtures were written by the same author as the rules,** and expected tiers are one analyst's judgement. The unseen set (23) was fixed first and not tuned on, but it is small.
+- **Indirect evidence is strict:** half points can keep a strong company at Medium.
+- **The agent can only lower certainty.** If the extractor sets aside a passage that did show the criterion, nothing restores it but Retry.
+- **Old cached research is redone** on next use, at normal research cost, within the same limits.
+
+#### Ready for Phase 3?
+Not until one live run confirms the reading. The offline results support the rules, but the production errors came from the model's reading, which can't be measured offline. Suggested gate: one StepFun and one Wealth.com run (about $0.15 together, within the $0.20 per-turn limit each), checking that Teloz- and ConnectTo-like passages are set aside, that score and coverage differ, and that the reply and the table agree. If they do, Phase 3 can build on these fields: intent signals would be a new basis next to need and fit.
 
 ---
 

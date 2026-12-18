@@ -18,7 +18,7 @@ def test_unknown_lowers_coverage_not_fit():
     r = score_company(company(["confirmed", "confirmed", "confirmed", "unknown"]), ICP)
     assert r["score"] == 85 and r["coverage"] == 85 and r["missing"] == ["Based in the US"]
     assert r["fit"] == "High" and r["review_status"] == "complete"  # can't change tier
-    assert "Unknown: Based in the US" in r["explanation"]
+    assert "No evidence yet: Based in the US" in r["explanation"]
 
 
 def test_missing_information_is_never_low_fit():
@@ -30,7 +30,7 @@ def test_missing_information_is_never_low_fit():
 def test_rejections_count_toward_coverage():
     r = score_company(company(["rejected", "unknown", "rejected", "confirmed"]), ICP)
     assert r["score"] == 15 and r["coverage"] == 80 and r["fit"] == "Low"
-    assert "Rejected: Financial advisory firm and High-net-worth individuals and families" in r["explanation"]
+    assert "Contradicted: Financial advisory firm and High-net-worth individuals and families" in r["explanation"]
 
 
 def test_weights_come_from_the_icp():

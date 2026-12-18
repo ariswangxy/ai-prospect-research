@@ -11,6 +11,8 @@ policy (prospect/policy.py) has already approved the call when a tool runs.
     research_companies  research.Researcher         scrape -> enrich (quotes checked) -> score
     find_contacts       contacts.ContactResearcher  team pages, web, persona ranking, emails
     query_results       tools.filter_prospects / explain_score
+    set_aside_evidence  a confirmed or rejected answer the agent finds unconvincing becomes
+                        unknown (kept, labelled as set aside): it can only lower certainty
 
 Results go into a run (the results table) so the existing views, exports and caches work
 unchanged. A run belongs to one set of criteria: new criteria start a new run. Each customer
@@ -37,7 +39,7 @@ from prospect.safety import check_public_url, domain_of, normalize_url
 from prospect.scraper import PoliteFetcher, scrape_company
 from prospect.state import SEGMENT_KEYS, find_segment, remember, sync_segment, use_segment
 from prospect.telemetry import CallLog, Traced
-from prospect.tools import explain_score, filter_prospects
+from prospect.tools import explain_score, filter_prospects, find_company
 from prospect.website import company_named, owned_sites, page_texts, read_website, site_root
 
 
@@ -641,15 +643,16 @@ def _run_research(ctx, run_id, icp, queued, held):
 
 
 def _result(c):
-    """What the agent may say about one company: score, fit and the quoted evidence."""
+    """What the agent may say about one company: fit, score and coverage as scored, why, and the
+    evidence for each criterion (its kind, quote and the extractor's reading of it)."""
     if c.get("status") == "failed":
         return {"domain": c["domain"], "status": "failed", "error": c.get("error")}
-    confirmed = [{"criterion": b["label"], "quote": b["quote"], "source_url": b["source_url"]}
-                 for b in c.get("breakdown", []) if b["status"] == "confirmed"]
+    evidence = [{"criterion": b["label"], "evidence": b.get("evidence") or b["status"], "quote": b["quote"],
+                 **({"reading": b["reading"]} if b.get("reading") else {})}
+                for b in c.get("breakdown", []) if b["status"] != "unknown"]
     return {"name": c.get("name"), "domain": c["domain"], "fit": c["fit"], "score": c["score"],
-            "coverage": c.get("coverage"), "confirmed": confirmed[:4],
-            "not_found": [b["label"] for b in c.get("breakdown", []) if b["status"] == "unknown"],
-            "ruled_out": [b["label"] for b in c.get("breakdown", []) if b["status"] == "rejected"],
+            "coverage": c.get("coverage"), "why": c.get("explanation"), "evidence": evidence[:5],
+            "missing": [b["label"] for b in c.get("breakdown", []) if b["status"] == "unknown"],
             "industry": (c.get("profile") or {}).get("industry")}
 
 
@@ -759,6 +762,41 @@ def query_results(ctx, args):
     return filter_prospects(view["companies"], fit=args.get("fit") or None, min_score=args.get("min_score"))
 
 
+def set_aside_evidence(ctx, args):
+    """The agent judges that a quote doesn't show its criterion (another subject, another sense of
+    a word, a related but different capability): the answer becomes unknown, its quote kept under
+    set_aside with the reason, and the company is rescored. It never confirms anything, so the
+    agent can only make a score more cautious, and its reply and the scores agree."""
+    run_id = ctx.session.get("run_id")
+    reason = (args.get("reason") or "").strip()[:200]
+    if not reason:
+        return {"error": "Say why the quote doesn't show the criterion."}
+    view = run_view(ctx.store.get_run(run_id), ctx.store)
+    company = find_company([c for c in view["companies"] if c.get("status") == "done"], args.get("company") or "")
+    if company is None:
+        return {"error": f"No researched company in this table matches {args.get('company')!r}."}
+    wanted = _fold(args.get("criterion") or "")
+    criterion = next((c for c in view["icp"]["criteria"] if wanted in (_fold(c["label"]), _fold(c["id"]))), None)
+    if criterion is None:
+        return {"error": "No criterion by that name. The criteria are: "
+                         + "; ".join(c["label"] for c in view["icp"]["criteria"])}
+    answers = dict(company.get("answers") or {})
+    old = answers.get(criterion["id"]) or {}
+    if old.get("status") not in ("confirmed", "rejected"):
+        return {"error": f"{criterion['label']} has no evidence to set aside for {company['domain']}."}
+    answers[criterion["id"]] = {
+        "status": "unknown", "quote": None, "source_url": None, "strength": None, "reading": None, "context": None,
+        "note": f"Set aside on review: {reason}",
+        "set_aside": {"quote": old.get("quote"), "source_url": old.get("source_url"), "reading": old.get("reading"),
+                      "reason": reason, "by": "agent"}}
+    ctx.store.update_company(run_id, company["domain"], answers=answers)
+    ctx.changed.add("run")
+    ctx.emit(f"Set aside {criterion['label']} for {company['domain']}")
+    rescored = next(c for c in run_view(ctx.store.get_run(run_id), ctx.store)["companies"]
+                    if c["domain"] == company["domain"])
+    return {"set_aside": criterion["label"], **_result(rescored)}
+
+
 # ---------------------------------------------------------------------------
 # Registry
 # ---------------------------------------------------------------------------
@@ -836,6 +874,14 @@ TOOLS = {
         "Look at the results table: filter by fit or score, or explain one company's score.",
         _obj({"fit": _nullable(_FITS), "min_score": _nullable(_I),
               "company": _nullable({**_S, "description": "Name or domain to explain"})})),
+    "set_aside_evidence": (set_aside_evidence,
+        "Set aside a company's evidence for one criterion when its quote doesn't show that criterion (it is "
+        "about another subject, uses a word in another sense, or shows a related but different capability). "
+        "The criterion becomes unknown, the quote stays visible as set aside, and the company is rescored. "
+        "It can't confirm anything. Use it before replying instead of writing that a scored quote is weak.",
+        _obj({"company": {**_S, "description": "Name or domain from the results table"},
+              "criterion": {**_S, "description": "The criterion's label"},
+              "reason": {**_S, "description": "Why the quote doesn't show it, in one sentence"}})),
 }
 
 

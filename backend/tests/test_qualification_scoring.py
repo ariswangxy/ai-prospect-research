@@ -68,13 +68,13 @@ def test_a_rejected_required_criterion_means_low_whatever_the_score():
     r = score_company(company(independent_ria="rejected", estate_planning="confirmed", hnw_clients="confirmed",
                               team_of_advisors="confirmed"), GATED)
     assert r["score"] == 70 and r["fit"] == "Low" and r["review_status"] == "complete"
-    assert r["explanation"].startswith("Low fit: required Independent RIA (“independent_ria quote”) is rejected.")
+    assert r["explanation"].startswith("Low fit: the site contradicts required Independent RIA (“independent_ria quote”).")
 
 
 def test_an_unknown_required_criterion_means_needs_review():
     r = score_company(company(estate_planning="confirmed", hnw_clients="confirmed", team_of_advisors="confirmed"), GATED)
     assert r["fit"] == "Needs review" and r["review_status"] == "needs_review"
-    assert r["explanation"].startswith("Needs review: required Independent RIA is unknown.")
+    assert r["explanation"].startswith("Needs review: required Independent RIA has no evidence.")
 
 
 def test_a_required_criterion_needs_direct_confirmation():
@@ -82,7 +82,7 @@ def test_a_required_criterion_needs_direct_confirmation():
                               hnw_clients="confirmed", team_of_advisors="confirmed"), GATED)
     gate = r["breakdown"][0]
     assert gate["points"] == 0 and "needs a direct statement" in gate["reason"]
-    assert r["fit"] == "Needs review" and "only indirect evidence" in r["explanation"]
+    assert r["fit"] == "Needs review" and "is only implied" in r["explanation"]
 
 
 def test_with_every_required_criterion_confirmed_the_tier_comes_from_the_score():
@@ -90,9 +90,11 @@ def test_with_every_required_criterion_confirmed_the_tier_comes_from_the_score()
                               team_of_advisors="rejected"), GATED)
     assert r["score"] == 50 and r["fit"] == "Medium"
     assert "Required criteria confirmed directly: Independent RIA." in r["explanation"]
-    # Unknown signals that could still lift it a tier leave it for review, as before.
+    # Every required criterion confirmed: missing signals don't send it to review. The fit is what
+    # the evidence shows, and the explanation says what is missing and what it could add.
     r = score_company(company(independent_ria="confirmed", estate_planning="confirmed"), GATED)
-    assert r["score"] == 60 and r["fit"] == "Needs review"
+    assert r["score"] == 60 and r["fit"] == "Medium" and r["ceiling"] == 100 and r["missing_could_change"]
+    assert "No evidence yet: HNW clients and Team of advisors (up to 40 more points)." in r["explanation"]
 
 
 # ---------------------------------------------------------------------------
@@ -205,14 +207,24 @@ def test_the_schema_asks_for_required_and_basis_on_every_criterion():
 
 def test_scoring_evaluation_before_and_after():
     result = evaluate()
-    for group in ("tuning", "holdout"):
-        before, after = result[group]["overall"]["before"], result[group]["overall"]["after"]
-        assert after["coverage_mean"] == before["coverage_mean"]  # same evidence: only scoring differs
-        assert after["agreement_pct"] >= before["agreement_pct"] + 20
-        assert after["tied_pct"] < before["tied_pct"]
+    for group, gain in (("tuning", 20), ("holdout", 20), ("unseen", 15)):
+        o = result[group]["overall"]
+        assert o["scoring_only"]["coverage_mean"] == o["before"]["coverage_mean"]  # same evidence: only scoring differs
+        assert o["after"]["agreement_pct"] >= o["before"]["agreement_pct"] + gain
+        assert o["after"]["needs_review_pct"] < o["before"]["needs_review_pct"]
+    unseen = result["unseen"]["overall"]
+    assert unseen["after"]["tied_pct"] < unseen["before"]["tied_pct"]
+    assert unseen["after"]["score_is_coverage_pct"] < unseen["before"]["score_is_coverage_pct"]
     rows = {(r["segment"][:12], r["domain"]): r["after"]["fit"] for g in result.values() for r in g["rows"]}
     assert rows[("StepFun → ro", "forgebots.example")] == "Low"          # a rejected must-have
     assert rows[("Artly AI → c", "pinehollow.example")] == "Low"         # no bar at all
     assert rows[("Wealth.com →", "maplestreet.example")] in ("High", "Low")  # High only with production's criteria
     assert rows[("HOLDOUT Rota", "copperkettle.example")] == "Needs review"  # locations implied, never stated
     assert rows[("HOLDOUT Sent", "harveststate.example")] == "Low"       # a bank, not a credit union
+    # Unseen: the production errors' patterns, read for meaning.
+    naive = {(r["segment"][:12], r["domain"]): r["before"]["fit"] for r in result["unseen"]["rows"]}
+    for domain in ("parlant.example", "relaydesk.example"):           # Teloz and ConnectTo patterns
+        assert naive[("UNSEEN StepF", domain)] == "High" and rows[("UNSEEN StepF", domain)] == "Medium"
+    assert rows[("UNSEEN StepF", "quietline.example")] == "Low"          # no AI voice agent
+    assert naive[("UNSEEN Ledge", "fultontrading.example")] == "High"    # "made by 40 manufacturers"
+    assert rows[("UNSEEN Ledge", "fultontrading.example")] == "Needs review"

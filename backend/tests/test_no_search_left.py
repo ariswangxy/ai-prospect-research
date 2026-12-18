@@ -34,7 +34,7 @@ def test_a_research_request_without_searches_left_costs_one_short_call(tmp_path)
     reply = run_turn(ctx.session, "I work at StepFun. Find me potential customers.", ctx, client=agent)
     assert "free searches" in reply
     assert len(agent.calls) == 1                                  # no seller research, no grace steps
-    assert offered(agent.calls[0]) == ["query_results"]           # no research tools, no web search
+    assert offered(agent.calls[0]) == ["query_results", "set_aside_evidence"]  # no research tools, no web search
     assert NO_SEARCH_LEFT in agent.calls[0]["instructions"]
     assert allow.taken == [MESSAGE] and ctx.policy.charged == MESSAGE  # one message, as before
     assert ctx.client.calls == []                                 # discovery's models never ran
