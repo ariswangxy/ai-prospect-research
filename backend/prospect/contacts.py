@@ -540,18 +540,21 @@ def filter_contacts(contacts, *, email_status=None, persona_fit=None, company=No
                           "reason": c["reason"], "email_status": c["email_status"]} for c in rows]}
 
 
-def export_contacts_csv(contacts, ids=None, segment=None):
-    """The segment's People table as CSV: every contact, or those `ids` (the table's filtered rows)."""
+def export_contacts_csv(contacts, ids=None, segment=None, hunter=False):
+    """The segment's People table as CSV: every contact, or those `ids` (the table's filtered rows).
+    hunter: the owner-only export, with a column saying what Hunter found or verified."""
     rows = [c for c in contacts if ids is None or c["id"] in ids]
     out = io.StringIO()
     w = csv.writer(out)
     w.writerow(["Name", "Company", "Domain", "Job title", "Persona fit (inferred)", "Relevance (inferred)",
                 "Why relevant (inferred)", "Seniority (inferred)", "Department (inferred)", "Work email",
-                "Email status", "Email source", "Email provider", "LinkedIn", "Source", "Researched on", "Segment"])
+                "Email status", "Email source", "Email provider", "LinkedIn", "Source", "Researched on", "Segment"]
+               + (["Hunter check"] if hunter else []))
     for c in rows:
         w.writerow([c["name"], c["company"], c["domain"], c["title"], c["persona_fit"], c.get("relevance"),
                     c.get("reason"), c.get("seniority"), c.get("department") or "", c.get("email") or "",
                     c["email_status"], c.get("email_source_url") or "", c.get("email_provider") or "",
-                    c.get("linkedin") or "", c.get("source_url") or "", c.get("researched_on") or "", segment or ""])
+                    c.get("linkedin") or "", c.get("source_url") or "", c.get("researched_on") or "", segment or ""]
+                   + ([c.get("hunter_result") or ""] if hunter else []))
     return out.getvalue()
 

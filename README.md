@@ -68,7 +68,9 @@ Browser ──> Vercel ──/api/*──> backend service (FastAPI, api:app) �
 | `DATABASE_URL` | yes | Set automatically by the Neon integration (Storage → Neon). `POSTGRES_URL` also works |
 | `MAX_DAILY_SPEND_USD` | no (default 2.00) | Live AI stops for everyone for the day (UTC) at this estimated spend |
 | `PUBLIC_DAILY_SEARCHES`, `PUBLIC_DAILY_MESSAGES` | no (defaults 3, 10) | Free allowance per visitor per day. Set both to 0 for code holders only |
-| `LIVE_ACCESS_CODE` | no | Your own unlimited access: open the site once as `https://…/#access=CODE` |
+| `LIVE_ACCESS_CODE` | no | Your own unlimited access: open the site once as `https://…/#access=CODE`. Also the key to Hunter lookups |
+| `HUNTER_API_KEY` | no | Turns on owner-only Hunter work-email lookups ([docs/HUNTER.md](docs/HUNTER.md)); needs `LIVE_ACCESS_CODE` and `DATABASE_URL`. Server-side only |
+| `HUNTER_MONTHLY_REQUESTS` | no (default 10) | Fresh Hunter requests per UTC month, misses and errors included. 0 blocks them |
 | `VISITOR_SALT` | no | A random string for hashing visitor addresses (defaults to one derived from the key) |
 | `OPENAI_MODEL`, `MAX_DISCOVERED_COMPANIES`, `MAX_RUN_SECONDS` | no | Defaults: `gpt-4.1-mini`, 10 (companies per segment search), 295 |
 | `AGENT_MAX_RESEARCHED` | no | Companies researched per message, across segments (default 10). Research stops earlier if the $0.20 message budget runs out |
@@ -260,7 +262,9 @@ keeps using cached data and makes no API calls.
 1. **Team pages** (`prospect/team.py`). The homepage's own links are tried first (*Leadership*, *Team*, *Our people*, ...), then common paths (`/leadership`, `/team`, `/people`, `/management`, `/executives`, `/partners`, `/about`). Same polite fetcher as company research: robots.txt, crawl delay, public URLs only. LinkedIn is never fetched.
 2. **People.** schema.org `Person` data first, then the page's structure (a name line followed by a job-title line, skipping credential lines like *CFP®*). With an API key, AI extraction is a fallback for pages where the structure finds nobody, and every name and title it returns must appear on the page. People are de-duplicated per company by name, email and LinkedIn URL. Board members whose title names another employer are dropped.
 3. **Ranking** (`prospect/personas.py`). The persona (*"CEOs, Managing Partners, and Heads of Financial Planning"*) is parsed into titles. Each person is classed *Decision-maker*, *Influencer* or *Other*, with a 0–100 relevance score and a one-line reason: by the model when a key is set, otherwise by transparent title rules. People with no buying role are not returned. The top 3 per company are kept, and their own profile pages are read for a bio, a published work email and a linked LinkedIn profile.
-4. **Work email waterfall** (`prospect/email_waterfall.py`). Team page → profile page → *(Phase 4: Hunter, then a verification API)*. It stops at the first hit, records each attempt with provider and cost, and respects a per-run budget. Statuses: *Verified* (only from a verifier), *Published* (shown on the company's site), *Unverified*, *Catch-all*, *Unavailable*. Addresses are never guessed; only an address at the company's own domain built from the person's name counts (no shared inboxes, no personal addresses, no phone numbers).
+4. **Work email waterfall** (`prospect/email_waterfall.py`). Team page → profile page. It stops at the first hit, records each attempt with provider and cost, and respects a per-run budget. Statuses: *Verified* (only from a verifier), *Published* (shown on the company's site), *Unverified*, *Catch-all*, *Unavailable*. Addresses are never guessed; only an address at the company's own domain built from the person's name counts (no shared inboxes, no personal addresses, no phone numbers).
+
+5. **Optional: Hunter, owner only** (`prospect/hunter.py`, [docs/HUNTER.md](docs/HUNTER.md)). With `HUNTER_API_KEY` set, holders of `LIVE_ACCESS_CODE` get one action in the contact panel: *Verify with Hunter* (Email Verifier, for a published company-domain address) or *Find email with Hunter* (Email Finder (Found): only addresses Hunter saw on a public page, with their source, for the same first and last name). It runs only on that click, one request each. Statuses add *Invalid* (a published address Hunter rejects). Results are cached for 7 days per person, capped at `HUNTER_MONTHLY_REQUESTS` (10) a month, and kept apart from the run: visitors, shared links and the public CSV never see them; the owner's People export includes them. Hunter is deliberately not a waterfall step, which would run for every contact and store its results in the shared run.
 
 Facts and inferences are kept apart: name, title, bio, email and LinkedIn link each carry the page they came from; seniority, department, persona fit and relevance are labelled as inferred. Team and profile pages are cached per domain for 7 days, so trying a different persona re-ranks without fetching. Limits live in `prospect/config.py` (`CONTACTS_PER_COMPANY`, `MAX_TEAM_PAGES`, `MAX_PROFILE_PAGES_PER_COMPANY`, `MAX_AI_CONTACT_CALLS_PER_RUN`, `MAX_ENRICHMENT_COST_PER_RUN_USD`). Nothing is ever emailed.
 
@@ -297,6 +301,7 @@ backend/
     team.py               team-page discovery, people / bio / email extraction, de-duplication
     personas.py           persona parsing, seniority and department, decision-maker ranking
     email_waterfall.py    pluggable email providers, verifier hook, budget
+    hunter.py             optional owner-only Hunter lookups: cache, monthly cap, private CSV
     contacts.py           contact job orchestration, progress, summary, contact CSV
     strategist.py         the conversation before research: recommend segments, ask, or search
     research_agent.py     the single research agent: tool loop, prompt, briefing (POST /api/chat)
@@ -313,13 +318,15 @@ backend/
 e2e/
   mock_backend.py         the real backend with OpenAI and websites faked (offline UI tests)
   agent_ui.py             Playwright scenarios for the research UI against the mock backend
+  hunter_ui.py            the owner-only Hunter lookup (MOCK_HUNTER=1 mock backend)
 frontend/
   src/components/research/
     research-app.tsx      split layout: conversation (criteria, progress, follow-ups,
                           composer) and the prospects pane (toolbar, table, failed sites)
     data-table.tsx        shared TanStack Table v9 grid: sortable, resizable, sticky header
     prospect-grid.tsx     Companies table: one column per criterion, contacts found
-    people.tsx            People table and contact side panel
+    people.tsx            People table and contact side panel (with the Hunter action)
+    use-hunter.ts         owner-only Hunter results laid over the run's contacts
     people-pane.tsx       People toolbar (search, filters, export) and Find contacts
     company-panel.tsx     side panel: overview, score, coverage, evidence, retry
     parts.tsx             buttons, criterion and fit marks, favicons
@@ -339,5 +346,5 @@ cd backend && python scripts/build_demo.py --live   # needs OPENAI_API_KEY; cost
 
 - JavaScript-rendered sites and bot walls can't be read with Requests; a headless browser would help.
 - Headcount is rarely stated exactly on websites. A firmographic API would fill the gap; until then the size criterion is usually *unknown*.
-- Contact emails: Phase 4 adds Hunter and an email verification API behind the existing provider interface. Sites that list leaders only via JavaScript or paginated team pages (e.g. Brighton Jones) yield fewer people.
+- Contact emails: Hunter is an owner-only, per-click lookup (see above); contact searches themselves still use public websites only. Sites that list leaders only via JavaScript or paginated team pages (e.g. Brighton Jones) yield fewer people.
 - Natural extensions: push High-fit accounts to a CRM, re-research on a schedule, and stream progress over SSE instead of polling.

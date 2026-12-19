@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createColumnHelper } from "@tanstack/react-table";
 import { ArrowUpRight, X } from "lucide-react";
 import type { Contact, EmailStatus, PersonaFit } from "@/lib/api";
@@ -10,7 +10,7 @@ import { PersonaBadge, hostPath } from "./parts";
 
 const col = createColumnHelper<typeof features, Contact>();
 const FIT_RANK: Record<PersonaFit, number> = { "Decision-maker": 2, Influencer: 1, Other: 0 };
-const EMAIL_RANK: Record<EmailStatus, number> = { Verified: 4, Published: 3, "Catch-all": 2, Unverified: 1, Unavailable: 0 };
+const EMAIL_RANK: Record<EmailStatus, number> = { Verified: 4, Published: 3, "Catch-all": 2, Unverified: 1, Unavailable: 0, Invalid: -1 };
 
 export function FitWord({ fit }: { fit: PersonaFit }) {
   return <span className={fit === "Decision-maker" ? "text-app-ink" : fit === "Influencer" ? "text-app-ink2" : "text-app-ink3"}>{fit}</span>;
@@ -118,7 +118,23 @@ export function PeopleTable({ contacts, selected, onSelect }: { contacts: Contac
   );
 }
 
-export function ContactPanel({ contact: c, onClose }: { contact: Contact; onClose: () => void }) {
+export function ContactPanel({ contact: c, onClose, onEnrich }: {
+  contact: Contact; onClose: () => void; onEnrich?: () => Promise<void>;
+}) {
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState("");
+  async function check() {
+    if (!onEnrich || checking) return;
+    setChecking(true);
+    setError("");
+    try {
+      await onEnrich();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not check this contact.");
+    } finally {
+      setChecking(false);
+    }
+  }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -165,12 +181,12 @@ export function ContactPanel({ contact: c, onClose }: { contact: Contact; onClos
               </p>
               {c.email_source_url && (
                 <p className="mt-1 text-[12px] text-app-ink3">
-                  Published on <ExternalLink href={c.email_source_url} className="text-app-ink3">{hostPath(c.email_source_url)}</ExternalLink>
+                  {c.email_provider === "Hunter" ? "Hunter source" : "Published on"} <ExternalLink href={c.email_source_url} className="text-app-ink3">{hostPath(c.email_source_url)}</ExternalLink>
                 </p>
               )}
               <p className="mt-1 text-[12px] text-app-ink3">
                 {c.email_status === "Verified"
-                  ? `Confirmed deliverable${c.email_provider ? ` by ${c.email_provider}` : ""}.`
+                  ? "Delivery is not guaranteed."
                   : c.email_status === "Published" ? "Shown publicly; not checked by a verification service." : null}
               </p>
             </>
@@ -180,6 +196,23 @@ export function ContactPanel({ contact: c, onClose }: { contact: Contact; onClos
               <p className="mt-1 text-[12px] text-app-ink3">No public address found. None is guessed.</p>
             </>
           )}
+          {c.hunter_checked ? (
+            // An address Hunter found is already attributed by its "Hunter source" line.
+            c.email_provider === "Hunter" && c.hunter_result === c.email_status ? null : <p className="mt-1 text-[12px] text-app-ink3">
+              Hunter · {c.hunter_result === "Invalid" ? "Invalid address. Avoid using it." : c.hunter_result}
+            </p>
+          ) : onEnrich && c.email_status !== "Verified" ? (
+            <div className="mt-2">
+              <button type="button" className="min-h-10 font-medium text-app-accent disabled:opacity-60"
+                onClick={check} disabled={checking}>
+                {checking ? "Checking…" : c.email ? "Verify with Hunter" : "Find email with Hunter"}
+              </button>
+              <p className="text-[12px] text-app-ink3">
+                Sends {c.email ? "work email" : "name and company domain"} to Hunter · 1 request
+              </p>
+              {error && <p role="alert" className="text-app-warn">{error}</p>}
+            </div>
+          ) : null}
         </Section>
 
         <Section label="LinkedIn">

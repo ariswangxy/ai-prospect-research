@@ -4,8 +4,10 @@ Providers run in order and the waterfall stops at the first suitable result:
 
   1. Company website  - an address published on the team page
   2. Profile page     - an address published on the person's own bio page
-  3. (Phase 4) paid finders such as Hunter, only when configured
-  then an optional verifier.
+  then an optional verifier (none configured).
+
+Hunter is not a step here: it runs only when an owner clicks, outside the run
+(prospect/hunter.py), so paid lookups never happen for every contact or land in shared runs.
 
 Rules: never construct or guess an address; a found address is "Published"
 until a verifier says otherwise; "Verified" only ever comes from a verifier.

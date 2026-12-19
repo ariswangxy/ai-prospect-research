@@ -38,6 +38,9 @@ TABLES = {
     "research_cache": ("domain TEXT, criteria_hash TEXT, created_at {real}, data TEXT", "domain, criteria_hash"),
     "visitor_usage": ("day TEXT, visitor TEXT, kind TEXT, n INTEGER", "day, visitor, kind"),
     "sessions": ("id TEXT, updated_at {real}, data TEXT", "id"),
+    # Owner-only Hunter results and the monthly request count (prospect/hunter.py).
+    "hunter_cache": ("fingerprint TEXT, expires BIGINT, result TEXT", "fingerprint"),
+    "hunter_usage": ("period TEXT, n INTEGER", "period"),
 }
 DIALECT = {
     "sqlite": {"real": "REAL", "serial": "INTEGER PRIMARY KEY AUTOINCREMENT", "seq": "INTEGER"},
