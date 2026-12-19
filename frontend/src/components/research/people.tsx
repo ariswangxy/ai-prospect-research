@@ -197,7 +197,8 @@ export function ContactPanel({ contact: c, onClose, onEnrich }: {
             </>
           )}
           {c.hunter_checked ? (
-            <p className="mt-1 text-[12px] text-app-ink3">
+            // An address Hunter found is already attributed by its "Hunter source" line.
+            c.email_provider === "Hunter" && c.hunter_result === c.email_status ? null : <p className="mt-1 text-[12px] text-app-ink3">
               Hunter · {c.hunter_result === "Invalid" ? "Invalid address. Avoid using it." : c.hunter_result}
             </p>
           ) : onEnrich && c.email_status !== "Verified" ? (

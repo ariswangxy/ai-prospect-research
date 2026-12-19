@@ -109,11 +109,20 @@ Started either by a message (*"Find their CTOs."* → `find_contacts`) or by the
    - **Time:** each company has `CONTACT_COMPANY_SECONDS` (40); after that nothing more is fetched and what was read is used.
 4. **Emails** (`email_waterfall.find_work_email`): first an address published on the team page, then one on the profile page. No address is ever constructed or guessed.
    - **Published:** shown on a public page, with its source.
-   - **Verified:** only from a verification service. None is configured, so none are verified.
+   - **Verified:** only from a verification service. The waterfall has none; the owner-only Hunter check below can verify, outside the run.
    - **Unavailable:** nothing published.
 5. **Progress and results.** Each status change goes to the agent's progress stream ("Reading X's team pages", "2 contacts at X"). Contacts are stored per run (`run_contacts`), so each segment has its own, and appear in the People tab; the agent's briefing includes them for follow-ups. A search that can't read a site (an error, or no team page found this time) keeps the contacts an earlier search found there. The summary (chat), the agent's `found` / `in_people_table`, the People tab and its CSV all count the same stored rows: the summary names the segment, says which contacts were kept, and gives the table's total when earlier searches add to it.
 
 Each contact row: name, title, company, persona fit and reason (labelled inferred), work email + status + source, LinkedIn + where it was linked from, source page, research date. It can be exported as CSV (all rows, or the table's filtered rows), with the segment.
+
+## Data flow: Hunter lookup (optional, owner only)
+
+`prospect/hunter.py`, `frontend/src/components/research/use-hunter.ts`; setup and rules in [HUNTER.md](HUNTER.md). On only when `HUNTER_API_KEY` and `LIVE_ACCESS_CODE` are set, the request carries the code, and (on Vercel) the store is Postgres. `GET /api/config` reports it as `hunter_enabled`.
+
+1. **Click.** In a live run's contact panel the owner clicks *Verify with Hunter* (a published company-domain address) or *Find email with Hunter* (none published). The browser sends only the run and contact ids (`POST /api/runs/{id}/hunter/{contact_id}`); the server reads the contact from the run.
+2. **Claim.** One transaction inserts a 60-second lease in `hunter_cache` (keyed by a hash of domain, name and published address) and adds one to this month's `hunter_usage` row, both conditionally, so parallel requests and servers can't exceed `HUNTER_MONTHLY_REQUESTS` or look the same person up twice. A cached answer (7 days) returns at once; a live lease returns 409; the cap returns 429. Either refusal rolls the transaction back.
+3. **Request.** One HTTPS GET to `api.hunter.io` (key in the `X-API-KEY` header, no redirects or retries): Email Verifier with the address, or Email Finder (Found) with name and domain. A found address must be at the domain, `provenance: found`, sourced and for the same person; Hunter's status maps to Verified, Catch-all, Invalid or Unverified. Provider errors become plain messages; their text is never passed on.
+4. **Store and show.** The result is written over the lease for 7 days and returned. The browser lays it over the run's contacts for the People table and panel only (`use-hunter.ts`); on reload `GET /api/runs/{id}/hunter` restores it with no Hunter call. Runs, sessions, the agent's briefing and the public `contacts.csv` never contain it; the owner's export uses `GET /api/runs/{id}/hunter.csv`.
 
 ## Other flows
 
@@ -134,6 +143,7 @@ Each contact row: name, title, company, persona fit and reason (labelled inferre
 | Find contacts button | `api.find_contacts` | 6 best-scored companies |
 | Searches inside one model call | `max_tool_calls` | discovery 3, people 2, strategist 2, agent = turn's remaining |
 | Contact job AI calls | `contacts.py` | 40 per run |
+| Hunter requests (owner only, per click) | `hunter.enrich` | `HUNTER_MONTHLY_REQUESTS` 10 per UTC month; 7-day cache per person |
 | Running work reserves budget | `access.spent_today` | $0.10 per running search |
 | Spend ledger | runs (research, contacts) + daily keys (agent, planning, small talk, persona) | estimates from token counts |
 

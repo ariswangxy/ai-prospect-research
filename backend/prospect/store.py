@@ -26,8 +26,6 @@ from prospect import config
 
 # (table, columns, primary key). One definition for both databases.
 TABLES = {
-    "hunter_cache": ("fingerprint TEXT, run_id TEXT, expires BIGINT, result TEXT", "fingerprint"),
-    "hunter_usage": ("period TEXT, n INTEGER", "period"),
     "runs": ("id TEXT, created_at {real}, prompt TEXT, icp TEXT, source TEXT, state TEXT, usage TEXT, "
              "researched_on TEXT", "id"),
     "run_companies": ("run_id TEXT, position INTEGER, domain TEXT, data TEXT", "run_id, domain"),
@@ -40,6 +38,9 @@ TABLES = {
     "research_cache": ("domain TEXT, criteria_hash TEXT, created_at {real}, data TEXT", "domain, criteria_hash"),
     "visitor_usage": ("day TEXT, visitor TEXT, kind TEXT, n INTEGER", "day, visitor, kind"),
     "sessions": ("id TEXT, updated_at {real}, data TEXT", "id"),
+    # Owner-only Hunter results and the monthly request count (prospect/hunter.py).
+    "hunter_cache": ("fingerprint TEXT, expires BIGINT, result TEXT", "fingerprint"),
+    "hunter_usage": ("period TEXT, n INTEGER", "period"),
 }
 DIALECT = {
     "sqlite": {"real": "REAL", "serial": "INTEGER PRIMARY KEY AUTOINCREMENT", "seq": "INTEGER"},

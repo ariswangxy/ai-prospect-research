@@ -597,7 +597,7 @@ def _hunter_view(request, run_id):
 def saved_emails(run_id: str, request: Request, response: Response):
     response.headers["Cache-Control"] = "private, no-store"
     contacts = _hunter_view(request, run_id)["contacts"]
-    return hunter.private_contacts(store, run_id, contacts)
+    return hunter.private_contacts(store, contacts)
 
 
 @app.post("/api/runs/{run_id}/hunter/{contact_id}")
@@ -607,16 +607,16 @@ def check_email(run_id: str, contact_id: str, request: Request, response: Respon
     contact = next((c for c in contacts if c["id"] == contact_id), None)
     if not contact:
         raise HTTPException(404, "Contact not found.")
-    return {**contact, **hunter.enrich(store, run_id, contact)}
+    return {**contact, **hunter.enrich(store, contact)}
 
 
 @app.get("/api/runs/{run_id}/hunter.csv")
 def export_private_contacts(run_id: str, request: Request, ids: str | None = Query(None)):
     view = _hunter_view(request, run_id)
-    private = hunter.private_contacts(store, run_id, view["contacts"])
+    private = hunter.private_contacts(store, view["contacts"])
     selected = [i for i in ids.split(",") if i] if ids is not None else None
     segment = (view.get("icp") or {}).get("summary")
-    return Response(export_contacts_csv(private, selected, segment), media_type="text/csv",
+    return Response(export_contacts_csv(private, selected, segment, hunter=True), media_type="text/csv",
                     headers={"Cache-Control": "private, no-store", "Content-Disposition": 'attachment; filename="contacts.csv"'})
 
 

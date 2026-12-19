@@ -1,6 +1,7 @@
 """The real FastAPI backend with OpenAI and the web faked, for offline UI tests.
 
     cd backend && .venv/bin/python ../e2e/mock_backend.py [port]     (default 8010)
+    MOCK_HUNTER=1 ...                 also the owner-only Hunter lookup, with Hunter faked
 
 Everything runs for real (api.py, the agent loop, policy, tools, discovery checks, the
 research pipeline, scoring, the store) except two things:
@@ -304,6 +305,34 @@ api.contact_researcher.fetcher_factory = fetchers
 api.ToolContext = partial(ToolContext, fetcher_factory=fetchers, url_check=lambda u: None, scrape=scrape,
                           resolve=lambda host: False)  # a thin fake site never looks up real hosts
 api.casual_reply = lambda message, after, **k: ("Hi! (mock) Tell me what you sell.", {"cost_usd": 0.0})
+
+# MOCK_HUNTER=1: the owner-only Hunter lookup on, with Hunter itself faked (e2e/hunter_ui.py).
+# Owners send HUNTER_OWNER_CODE; anyone else is a visitor. Nothing is sent to Hunter.
+HUNTER_OWNER_CODE = "e2e-owner-code"
+HUNTER_CALLS = []
+if os.getenv("MOCK_HUNTER"):
+    from prospect import hunter
+
+    os.environ["LIVE_ACCESS_CODE"] = HUNTER_OWNER_CODE
+    os.environ["HUNTER_API_KEY"] = "offline-mock-not-a-key"
+    os.environ.setdefault("HUNTER_MONTHLY_REQUESTS", "2")
+
+    def fake_hunter(path, params, timeout):
+        HUNTER_CALLS.append(path)
+        time.sleep(SLOW)
+        if path == "email-verifier":  # every published address checks out as catch-all
+            return {"email": params["email"], "status": "accept_all", "accept_all": True}
+        if params.get("full_name") == "Tom Park":
+            return {"first_name": "Tom", "last_name": "Park", "email": "tom.park@alpha-wealth.com",
+                    "provenance": "found", "verification": {"status": "valid"},
+                    "sources": [{"uri": "https://alpha-wealth.com/news/tom-park-joins"}]}
+        return {"email": None, "sources": []}
+
+    hunter._lookup = fake_hunter
+
+    @api.app.get("/api/_mock/hunter-calls")
+    def hunter_calls():
+        return {"calls": len(HUNTER_CALLS)}
 
 if __name__ == "__main__":
     uvicorn.run(api.app, host="127.0.0.1", port=int(sys.argv[1]) if len(sys.argv) > 1 else 8010, log_level="warning")
