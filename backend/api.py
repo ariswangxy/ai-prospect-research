@@ -13,7 +13,7 @@ from fastapi.responses import Response, StreamingResponse
 from openai import OpenAI
 from pydantic import BaseModel
 
-from prospect import access, agent, config, limits
+from prospect import access, agent, config, hunter, limits
 from prospect.pricing import missing_prices
 from prospect.access import live_status, openai_refusal, public_open, record_spend
 from prospect.limits import MESSAGE, SEARCH, SMALLTALK
@@ -190,6 +190,7 @@ def get_config(request: Request):
     return {
         # Whether this visitor can run live research; the sample always works.
         "live": live,
+        "hunter_enabled": hunter.enabled(request, store),
         "live_blocked": reason,
         "access_required": config.openai_enabled() and not access.has_access(request) and not public_open(),
         # This visitor's free allowance today; null for code holders (no limits).
@@ -581,6 +582,42 @@ def find_contacts(run_id: str, req: ContactsRequest, request: Request):
     allowance(request, SEARCH)
     _, work = contact_researcher.begin(view, req.persona, domains, req.per_company, search_web=req.search_web)
     return stream_run(run_id, work)
+
+
+def _hunter_view(request, run_id):
+    if not hunter.enabled(request, store):
+        raise HTTPException(403, "Owner access required.")
+    view = _get_view(run_id)
+    if view.get("source") == "cached_demo":
+        raise HTTPException(403, "Email enrichment is disabled for the sample.")
+    return view
+
+
+@app.get("/api/runs/{run_id}/hunter")
+def saved_emails(run_id: str, request: Request, response: Response):
+    response.headers["Cache-Control"] = "private, no-store"
+    contacts = _hunter_view(request, run_id)["contacts"]
+    return hunter.private_contacts(store, run_id, contacts)
+
+
+@app.post("/api/runs/{run_id}/hunter/{contact_id}")
+def check_email(run_id: str, contact_id: str, request: Request, response: Response):
+    response.headers["Cache-Control"] = "private, no-store"
+    contacts = _hunter_view(request, run_id)["contacts"]
+    contact = next((c for c in contacts if c["id"] == contact_id), None)
+    if not contact:
+        raise HTTPException(404, "Contact not found.")
+    return {**contact, **hunter.enrich(store, run_id, contact)}
+
+
+@app.get("/api/runs/{run_id}/hunter.csv")
+def export_private_contacts(run_id: str, request: Request, ids: str | None = Query(None)):
+    view = _hunter_view(request, run_id)
+    private = hunter.private_contacts(store, run_id, view["contacts"])
+    selected = [i for i in ids.split(",") if i] if ids is not None else None
+    segment = (view.get("icp") or {}).get("summary")
+    return Response(export_contacts_csv(private, selected, segment), media_type="text/csv",
+                    headers={"Cache-Control": "private, no-store", "Content-Disposition": 'attachment; filename="contacts.csv"'})
 
 
 @app.get("/api/runs/{run_id}/contacts.csv")

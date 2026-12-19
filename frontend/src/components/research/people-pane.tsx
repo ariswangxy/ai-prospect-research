@@ -123,6 +123,7 @@ export function FindContacts({ run, checked, onFind, suggested, openSignal = 0, 
 }
 
 export function PeoplePane(props: {
+  privateExport?: boolean;
   run: RunView;
   agentFilter: { label: string; ids: string[] } | null;
   clearAgentFilter: () => void;
@@ -139,6 +140,7 @@ export function PeoplePane(props: {
   const [status, setStatus] = useState<EmailStatus | "">("");
   const [showFilters, setShowFilters] = useState(false);
   const mobile = useIsMobile();
+  const [exportFailed, setExportFailed] = useState(false);
   const all = run.contacts;
   const q = query.trim().toLowerCase();
   const t = title.trim().toLowerCase();
@@ -183,10 +185,25 @@ export function PeoplePane(props: {
           className={cn(iconBtn, (showFilters || filters) && "bg-app-line2 text-app-ink")}>
           <ListFilter />
         </button>
-        <a href={api.contactsExportUrl(run.id, filtered ? visible.map((c) => c.id) : undefined)} className={iconBtn} aria-label="Export CSV" title="Export CSV">
-          <Download />
-        </a>
+        {props.privateExport ? (
+          <button type="button" className={iconBtn} aria-label="Export CSV" title="Export CSV including Hunter emails"
+            disabled={!visible.length} onClick={async () => {
+              setExportFailed(false);
+              try {
+                await api.downloadPrivateContacts(run.id, visible.map((c) => c.id));
+              } catch {
+                setExportFailed(true);
+              }
+            }}>
+            <Download />
+          </button>
+        ) : (
+          <a href={api.contactsExportUrl(run.id, filtered ? visible.map((c) => c.id) : undefined)} className={iconBtn} aria-label="Export CSV" title="Export CSV">
+            <Download />
+          </a>
+        )}
       </div>
+      {exportFailed && <p role="alert" className="px-5 text-app-warn">Could not export contacts.</p>}
       {(showFilters || filters || agentFilter) && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 pb-3 md:px-6">
           {(showFilters || filters) && (
@@ -248,7 +265,7 @@ export function PeoplePane(props: {
         </TableScroller>
       )}
       {visible.length > 0 && (
-        <p className="shrink-0 px-5 py-2.5 text-[12px] text-app-ink3 md:px-6" title="Role fit is inferred from the job title and bio. Emails appear only when a company publishes them; none are guessed.">
+        <p className="shrink-0 px-5 py-2.5 text-[12px] text-app-ink3 md:px-6" title="Role fit is inferred from the job title and bio. Emails come from public sources. None are guessed.">
           Role fit inferred from titles · emails never guessed
         </p>
       )}

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { CompanyPanel } from "./company-panel";
 import { TableScroller } from "./data-table";
 import { Button, CompanyLogo, Disclosure, ErrorNote, Popover, SearchToggle, failureReason, field, iconBtn, menuItem, sampleLabel, useIsMobile } from "./parts";
+import { useHunter } from "./use-hunter";
 import { ContactPanel } from "./people";
 import { FindContacts, PeoplePane } from "./people-pane";
 import { ProspectList, ProspectTable, SORTS, sortCompanies, type SortKey } from "./prospect-grid";
@@ -519,7 +520,8 @@ export function ResearchApp() {
   };
 
   const selectedCompany = run?.companies.find((c) => c.domain === selected) ?? null;
-  const selectedContact = run?.contacts.find((c) => c.id === contact) ?? null;
+  const hunter = useHunter(run, !!config?.hunter_enabled && agentMode);
+  const selectedContact = hunter.contacts.find((c) => c.id === contact) ?? null;
   const job = run?.contacts_job ?? null;
   const jobAt = contactsAt ?? messages.length;
   const contactsBlock = job && (!agentMode || buttonJob) && (
@@ -814,7 +816,8 @@ export function ResearchApp() {
           )}
           {showsPeople ? (
             <PeoplePane
-              run={run}
+              privateExport={hunter.enabled}
+              run={{ ...run, contacts: hunter.contacts }}
               agentFilter={peopleFilter}
               clearAgentFilter={() => setPeopleFilter(null)}
               selected={contact}
@@ -874,7 +877,8 @@ export function ResearchApp() {
 
       {selectedContact && (
         <div className="fixed inset-x-0 bottom-0 top-0 z-40 md:left-auto md:top-[52px] md:w-[420px]">
-          <ContactPanel key={selectedContact.id} contact={selectedContact} onClose={() => setContact(null)} />
+          <ContactPanel key={run?.id + ":" + selectedContact.id} contact={selectedContact}
+            onEnrich={hunter.enabled ? () => hunter.check(selectedContact.id) : undefined} onClose={() => setContact(null)} />
         </div>
       )}
       {selectedCompany && (

@@ -26,6 +26,8 @@ from prospect import config
 
 # (table, columns, primary key). One definition for both databases.
 TABLES = {
+    "hunter_cache": ("fingerprint TEXT, run_id TEXT, expires BIGINT, result TEXT", "fingerprint"),
+    "hunter_usage": ("period TEXT, n INTEGER", "period"),
     "runs": ("id TEXT, created_at {real}, prompt TEXT, icp TEXT, source TEXT, state TEXT, usage TEXT, "
              "researched_on TEXT", "id"),
     "run_companies": ("run_id TEXT, position INTEGER, domain TEXT, data TEXT", "run_id, domain"),

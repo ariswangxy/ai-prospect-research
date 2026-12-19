@@ -121,9 +121,11 @@ export interface Discovery {
 }
 
 export type PersonaFit = "Decision-maker" | "Influencer" | "Other";
-export type EmailStatus = "Verified" | "Published" | "Unverified" | "Catch-all" | "Unavailable";
+export type EmailStatus = "Invalid" | "Verified" | "Published" | "Unverified" | "Catch-all" | "Unavailable";
 
 export interface Contact {
+  hunter_checked?: boolean;
+  hunter_result?: string;
   id: string;
   domain: string;
   company: string;
@@ -369,6 +371,7 @@ async function agentChat(message: string, sessionId: string | null, on: AgentHan
 }
 
 export interface AppConfig {
+  hunter_enabled?: boolean;
   /** This visitor can run live research. The sample always works. */
   live: boolean;
   /** Why live research is unavailable, when it is. */
@@ -462,6 +465,24 @@ function streamRun(path: string, body: unknown, onView: (view: RunView) => void)
 }
 
 export const api = {
+  savedEmails: (run: string) => request<Contact[]>(`/api/runs/${encodeURIComponent(run)}/hunter`, { cache: "no-store" }),
+  enrichEmail: (run: string, id: string) =>
+    request<Contact>(`/api/runs/${encodeURIComponent(run)}/hunter/${encodeURIComponent(id)}`, { method: "POST" }),
+  async downloadPrivateContacts(run: string, ids: string[]) {
+    const url = `/api/runs/${encodeURIComponent(run)}/hunter.csv?ids=${encodeURIComponent(ids.join(","))}`;
+    const code = accessCode.get();
+    if (!code) throw new Error("Owner access required.");
+    const response = await fetch(url, {
+      headers: { "X-Access-Code": code }, cache: "no-store", redirect: "error",
+    });
+    if (!response.ok) throw new Error("Could not export contacts.");
+    const file = URL.createObjectURL(await response.blob());
+    const a = document.createElement("a");
+    a.href = file;
+    a.download = "contacts.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(file), 10000);
+  },
   config: () => request<AppConfig>("/api/config"),
   /** One message to the research agent; events arrive through `on` as they happen. */
   agentChat,
