@@ -26,10 +26,24 @@ function reached(lines: string[]) {
   return STAGES.map((st, i) => ({ ...st, i, at: lines.findIndex((l) => st.starts.test(l)) })).filter((s) => s.at >= 0);
 }
 
+/**
+ * How far scoring has got. Only final scores count as scored: a preliminary score (still reading
+ * pages) and a site that couldn't be read are counted apart. Finished once every company is
+ * settled, while the turn may still be writing its reply.
+ */
+export function scoreProgress(run: RunView | null) {
+  const companies = run?.companies ?? [];
+  const scored = companies.filter((c) => c.status === "done" && !c.refining).length;
+  const preliminary = companies.filter((c) => c.status === "done" && c.refining).length;
+  const failed = companies.filter((c) => c.status === "failed").length;
+  const total = companies.length;
+  return { total, scored, preliminary, failed, finished: total > 0 && scored + failed === total };
+}
+
 /** One stage, worded from what is known: done stages in the past tense, the current one in the present. */
 function stageText(id: string, done: boolean, run: RunView | null, state: AgentState | null) {
   const total = run?.companies.length ?? 0;
-  const scored = run?.companies.filter((c) => c.status === "done" || c.status === "failed").length ?? 0;
+  const score = scoreProgress(run);
   const seller = state?.seller;
   const segments = state?.segments?.length ?? 0;
   switch (id) {
@@ -45,10 +59,17 @@ function stageText(id: string, done: boolean, run: RunView | null, state: AgentS
       return done
         ? { label: `Discovered ${plural(total, "company", "companies")}`, meta: state?.target?.segment ?? null }
         : { label: "Finding companies", meta: total ? `${total} found so far` : null };
-    case "score":
-      return done
-        ? { label: `Evaluated ${plural(scored, "company", "companies")}`, meta: null }
-        : { label: "Evaluating prospects", meta: total ? `${scored} of ${total} scored` : null, progress: total ? scored / total : null };
+    case "score": {
+      if (done) return { label: `Evaluated ${plural(score.scored, "company", "companies")}`, meta: null };
+      // Every company settled: what's left is the final reply, so no count to watch.
+      if (score.finished) return { label: "Finalizing results...", meta: null, final: true };
+      const meta = total ? [
+        `${score.scored} of ${total} scored`,
+        score.preliminary ? `${score.preliminary} preliminary` : null,
+        score.failed ? `${score.failed} couldn’t be read` : null,
+      ].filter(Boolean).join(" · ") : null;
+      return { label: "Evaluating prospects", meta, progress: total ? (score.scored + score.failed) / total : null };
+    }
     default:
       return done ? { label: "Looked for contacts", meta: null } : { label: "Finding contacts", meta: null };
   }
@@ -59,6 +80,8 @@ function stageText(id: string, done: boolean, run: RunView | null, state: AgentS
 export function LiveProgress({ lines, run, state }: { lines: string[]; run: RunView | null; state: AgentState | null }) {
   const stages = reached(lines);
   const last = lines.at(-1);
+  // Scoring done, the reply still being written: no step is running, so none shows a spinner.
+  const finalizing = stages.at(-1)?.id === "score" && scoreProgress(run).finished;
   if (!lines.length) {
     return (
       <p className="mt-4 inline-flex items-center gap-2 text-app-ink3" role="status">
@@ -85,12 +108,12 @@ export function LiveProgress({ lines, run, state }: { lines: string[]; run: RunV
               </li>
             );
           }
-          // What it is doing now: the latest step.
-          const detail = last && last !== t.label ? last : null;
+          // What it is doing now: the latest step (none once only the reply is left: it would be stale).
+          const detail = last && last !== t.label && !("final" in t) ? last : null;
           return <Current key={s.id} label={t.label} meta={t.meta} detail={detail} progress={"progress" in t ? t.progress : null} />;
         })}
       </ol>
-      <StepList lines={lines} active className="mt-3" />
+      <StepList lines={lines} active={!finalizing} className="mt-3" />
     </div>
   );
 }
