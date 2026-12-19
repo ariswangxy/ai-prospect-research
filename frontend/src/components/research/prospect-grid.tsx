@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { createColumnHelper } from "@tanstack/react-table";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import type { Company, ContactsJob, Criterion, CriterionStatus } from "@/lib/api";
-import { CompanyLogo, CriterionIcon, FitText, Meter } from "./parts";
+import { cn } from "@/lib/utils";
+import { CompanyLogo, CriterionIcon, FitText, FitWord, Meter } from "./parts";
 import { DataTable, features } from "./data-table";
 
 const col = createColumnHelper<typeof features, Company>();
@@ -19,19 +20,6 @@ function Skeleton({ w }: { w: number }) {
   return <span aria-hidden className="block h-2 rounded-full bg-app-line2 motion-safe:animate-pulse" style={{ width: w }} />;
 }
 
-/** What the marks in the table mean: shown under it. */
-export function TableLegend({ required }: { required: boolean }) {
-  return (
-    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[12px] text-app-ink3">
-      <span className="inline-flex items-center gap-1.5"><CriterionIcon status="confirmed" evidence="direct" label="Stated" /> Stated on the site</span>
-      <span className="inline-flex items-center gap-1.5"><CriterionIcon status="confirmed" evidence="indirect" label="Implied" /> Implied (half points)</span>
-      <span className="inline-flex items-center gap-1.5"><CriterionIcon status="unknown" label="No evidence" /> No evidence yet</span>
-      {required && <span><span className="text-app-warn">*</span> Required</span>}
-      <span>Score: points earned · Coverage: share of criteria with evidence</span>
-    </p>
-  );
-}
-
 export function ProspectTable(props: {
   companies: Company[];
   criteria: Criterion[];
@@ -41,11 +29,11 @@ export function ProspectTable(props: {
   onCheck: (domain: string, on: boolean) => void;
   job: ContactsJob | null;
   /** Columns shown only when they have something in them: scores and criteria once a company is
-   * researched, contacts once they are looked for, industry once one is known. All by default. */
-  show?: { scores: boolean; contacts: boolean; industry: boolean };
+   * researched, contacts once they are looked for. All by default. */
+  show?: { scores: boolean; contacts: boolean };
 }) {
   const { criteria, checked, onCheck, job } = props;
-  const show = props.show ?? { scores: true, contacts: true, industry: true };
+  const show = props.show ?? { scores: true, contacts: true };
   const columns = useMemo(
     () =>
       col.columns([
@@ -69,17 +57,14 @@ export function ProspectTable(props: {
         col.accessor((c) => c.name ?? c.domain, {
           id: "company",
           header: "Company",
-          size: 232,
+          size: 248,
           minSize: 150,
           cell: ({ row }) => {
             const c = row.original;
             return (
               <span className="flex min-w-0 items-center gap-2.5">
-                <CompanyLogo company={c} />
-                <span className="flex min-w-0 flex-col leading-[18px]">
-                  <span className="truncate font-medium text-app-ink">{c.name ?? c.domain}</span>
-                  {c.name && <span className="truncate text-[12px] leading-4 text-app-ink3">{c.domain}</span>}
-                </span>
+                <CompanyLogo company={c} size={24} />
+                <span className="truncate text-app-ink" title={c.domain}>{c.name ?? c.domain}</span>
               </span>
             );
           },
@@ -138,27 +123,20 @@ export function ProspectTable(props: {
               cell: ({ row }) => {
                 if (busy(row.original)) return <Skeleton w={14} />;
                 const b = row.original.breakdown.find((x) => x.criterion_id === cr.id);
-                return <CriterionIcon status={b?.status ?? null} evidence={b?.evidence} label={cr.label} />;
+                const word = !b?.status ? "Not researched" : b.status === "confirmed" ? (b.evidence === "indirect" ? "Implied (half points)" : "Stated on the site") : b.status === "rejected" ? "Not met" : "No evidence yet";
+                return <span title={word} className="inline-flex"><CriterionIcon status={b?.status ?? null} evidence={b?.evidence} label={cr.label} /></span>;
               },
               meta: { align: "center", title: `${cr.label}${cr.required ? " (required)" : ""} · weight ${cr.weight}${cr.description ? `\n${cr.description}` : ""}` },
             },
           ),
         ),
-        col.accessor((c) => c.profile?.industry ?? "", {
-          id: "industry",
-          header: "Industry",
-          size: 160,
-          minSize: 80,
-          cell: ({ row }) => <span className="truncate text-app-ink2">{row.original.profile?.industry ?? "–"}</span>,
-        }),
       ]).filter((c) => {
         const id = c.id ?? "";
         if (["score", "coverage"].includes(id) || id.startsWith("c_")) return show.scores;
         if (id === "contacts") return show.contacts;
-        if (id === "industry") return show.industry;
         return true;
       }),
-    [criteria, checked, onCheck, job, show.scores, show.contacts, show.industry],
+    [criteria, checked, onCheck, job, show.scores, show.contacts],
   );
 
   return (
@@ -171,5 +149,100 @@ export function ProspectTable(props: {
       onSelect={props.onSelect}
       initialSort={[{ id: "score", desc: true }]}
     />
+  );
+}
+
+export const SORTS = { score: "Score", fit: "Fit", name: "Name" } as const;
+export type SortKey = keyof typeof SORTS;
+
+/** Companies in the order the phone list shows them (the table sorts itself). */
+export function sortCompanies(list: Company[], key: SortKey) {
+  const name = (c: Company) => (c.name ?? c.domain).toLowerCase();
+  return [...list].sort((a, b) =>
+    key === "name" ? name(a).localeCompare(name(b))
+    : key === "fit" ? (FIT_RANK[b.fit ?? ""] ?? 0) - (FIT_RANK[a.fit ?? ""] ?? 0) || (b.score ?? -1) - (a.score ?? -1)
+    : (b.score ?? -1) - (a.score ?? -1));
+}
+
+/**
+ * The prospects on a phone: one row each with the logo, name, fit and score. Tap opens the
+ * company; a long press selects it (for Find contacts), and while any are selected a tap selects.
+ */
+export function ProspectList(props: {
+  companies: Company[];
+  criteria: number;
+  selected: string | null;
+  onSelect: (domain: string) => void;
+  checked: Set<string>;
+  onCheck: (domain: string, on: boolean) => void;
+  job: ContactsJob | null;
+}) {
+  const { checked, onCheck } = props;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pressed = useRef(false);
+  const cancel = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  return (
+    <ul>
+      {props.companies.map((c) => {
+        const on = checked.has(c.domain);
+        const met = c.breakdown.filter((b) => b.status === "confirmed").length;
+        const finding = props.job?.state === "running" && BUSY.includes(props.job.companies[c.domain]?.status ?? "");
+        return (
+          <li key={c.domain}>
+            <button
+              type="button"
+              aria-pressed={checked.size > 0 ? on : undefined}
+              aria-label={`${c.name ?? c.domain}${c.score != null ? `, score ${c.score}` : ""}${c.fit ? `, ${c.fit} fit` : ""}`}
+              onPointerDown={() => {
+                pressed.current = false;
+                timer.current = setTimeout(() => {
+                  pressed.current = true;
+                  onCheck(c.domain, !on);
+                }, 450);
+              }}
+              onPointerUp={cancel}
+              onPointerLeave={cancel}
+              onPointerCancel={cancel}
+              onContextMenu={(e) => e.preventDefault()}
+              onClick={() => {
+                if (pressed.current) return;
+                if (checked.size > 0) onCheck(c.domain, !on);
+                else props.onSelect(c.domain);
+              }}
+              className={cn(
+                "flex w-full select-none items-center gap-3.5 pl-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-app-accent/30 active:bg-app-raised [-webkit-touch-callout:none]",
+                (props.selected === c.domain || on) && "bg-app-accent-soft",
+              )}
+            >
+              <span className="relative shrink-0">
+                <CompanyLogo company={c} size={32} />
+                {on && (
+                  <span className="absolute inset-0 flex items-center justify-center rounded-[3px] bg-app-accent text-white">
+                    <Check className="size-4" strokeWidth={3} aria-hidden />
+                  </span>
+                )}
+              </span>
+              <span className="flex min-h-16 min-w-0 flex-1 items-center gap-3 border-b border-app-line2 pr-5">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-[16px] leading-6 text-app-ink">{c.name ?? c.domain}</span>
+                  <span className="flex min-w-0 items-center gap-1.5 text-[13px] leading-[18px] text-app-ink3">
+                    {busy(c) || c.refining ? <FitText company={c} /> : c.fit ? <FitWord fit={c.fit} /> : null}
+                    {c.status === "done" && <span className="truncate">· {met} of {props.criteria} criteria</span>}
+                    {finding ? <Loader2 aria-label="Finding contacts" className="size-3 shrink-0 motion-safe:animate-spin" />
+                      : !!c.contacts_found && <span className="shrink-0">· {c.contacts_found} {c.contacts_found === 1 ? "contact" : "contacts"}</span>}
+                  </span>
+                </span>
+                <span className={cn("shrink-0 text-[17px] tabular-nums", c.refining ? "text-app-ink3" : "font-semibold text-app-ink")}>
+                  {busy(c) ? <Skeleton w={20} /> : c.score ?? "–"}
+                </span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

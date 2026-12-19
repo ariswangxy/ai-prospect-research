@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowUpRight, ChevronRight, Loader2, RotateCcw, X } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Loader2, RotateCcw, X } from "lucide-react";
 import type { BreakdownItem, Company } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { Button, CompanyLogo, CriterionIcon, FitText, failureReason, hostPath } from "./parts";
+import { CompanyLogo, CriterionIcon, FitText, failureReason, hostPath, iconBtn } from "./parts";
 
 /** The first sentence of the overview: enough to place the company. */
 function firstSentence(text: string | null | undefined) {
@@ -34,117 +34,124 @@ export function CompanyPanel(props: {
 
   const busy = props.retrying || c.status === "queued" || c.status === "scraping" || c.status === "extracting";
   const overview = firstSentence(c.profile?.overview);
+  const stated = c.breakdown.filter((b) => b.status === "confirmed" && b.evidence !== "indirect").length;
+  const facts = ([
+    ["Industry", c.profile?.industry],
+    ["Size", c.profile?.employee_count_text],
+    ["Serves", c.profile?.target_customers],
+    ["Offers", c.profile?.products_and_services?.slice(0, 3).join(", ")],
+  ] as [string, string | null | undefined][]).filter((f): f is [string, string] => !!f[1]);
 
   return (
     <aside
       aria-label={c.name ?? c.domain}
-      className="flex h-full w-full flex-col border-l border-app-line bg-app-surface motion-safe:animate-[app-in_120ms_ease-out]"
+      className="flex h-full w-full flex-col bg-app-surface md:border-l md:border-app-line md:shadow-[-8px_0_24px_rgb(0_0_0/0.04)] motion-safe:animate-[app-in_120ms_ease-out]"
     >
-      <div className="flex items-start gap-2.5 border-b border-app-line px-4 py-3">
-        <span className="mt-0.5">
-          <CompanyLogo company={c} size={18} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[14px] font-medium leading-5">{c.name ?? c.domain}</h2>
-          <a
-            href={c.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-0.5 text-[12px] text-app-ink3 hover:text-app-accent hover:underline"
-          >
-            {c.domain}
-            <ArrowUpRight className="size-3" />
-          </a>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="-mr-1 rounded p-1 text-app-ink3 hover:bg-app-line2 hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30"
-        >
-          <X className="size-4" />
+      <div className="flex h-[52px] shrink-0 items-center gap-1 pl-1.5 pr-2 md:pl-3">
+        <button type="button" onClick={onClose} className="inline-flex h-11 items-center gap-0.5 pr-2 text-[16px] text-app-accent md:hidden">
+          <ChevronLeft className="size-[22px]" /> Prospects
+        </button>
+        <span className="flex-1" />
+        <button type="button" onClick={props.onRetry} disabled={busy} aria-label="Retry research" title="Retry research" className={iconBtn}>
+          {busy ? <Loader2 className="motion-safe:animate-spin" /> : <RotateCcw />}
+        </button>
+        <button type="button" onClick={onClose} aria-label="Close" title="Close" className={cn(iconBtn, "max-md:hidden")}>
+          <X />
         </button>
       </div>
+      {props.retryError && <p className="px-5 pb-2 text-[13px] text-app-bad md:px-6" role="alert">{props.retryError}</p>}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-8 pt-2 md:px-6 max-md:text-[15px] max-md:leading-6">
+        <div className="flex items-center gap-3.5">
+          <CompanyLogo company={c} size={40} />
+          <div className="min-w-0">
+            <h2 className="truncate text-[20px] font-semibold leading-7">{c.name ?? c.domain}</h2>
+            <a href={c.url} target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-0.5 text-[13px] text-app-ink3 hover:text-app-accent hover:underline">
+              {c.domain}
+              <ArrowUpRight className="size-3" />
+            </a>
+          </div>
+        </div>
+
         {c.status === "failed" ? (
-          <p className="text-app-ink2">{failureReason(c.error)}</p>
+          <p className="mt-6 text-app-ink2">{failureReason(c.error)}</p>
         ) : c.status !== "done" ? (
-          <p className="inline-flex items-center gap-1.5 text-app-ink3">
+          <p className="mt-6 inline-flex items-center gap-1.5 text-app-ink3">
             <Loader2 className="size-3.5 motion-safe:animate-spin" /> Researching
           </p>
         ) : (
           <>
-            {overview && <p className="text-app-ink2">{overview}</p>}
-
-            <dl className={cn("grid grid-cols-3 gap-3", overview && "mt-4")}>
-              <Metric label="Score" value={<>{c.score}<span className="text-app-ink3">/100</span></>} />
-              <Metric label="Coverage" value={`${c.coverage}%`} />
-              <Metric label="Fit" value={<FitText company={c} />} />
-            </dl>
+            <p className="mt-6 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <span className={cn("text-[36px] font-semibold leading-10 tabular-nums", c.refining && "text-app-ink3")}>{c.score}</span>
+              <span className="text-[15px] font-medium"><FitText company={c} /></span>
+              {c.coverage != null && <span className="text-[14px] text-app-ink3">· {c.coverage}% coverage</span>}
+            </p>
             {c.refining && (
-              <p className="mt-2 text-[12px] leading-[18px] text-app-ink2">
-                Preliminary score. Still reading more pages for{" "}
+              <p className="mt-2 text-[13px] leading-5 text-app-ink2">
+                Preliminary. Still reading pages for{" "}
                 {c.breakdown.filter((b) => b.status === "unknown").map((b) => b.label).join(", ") || "missing evidence"}.
               </p>
             )}
-            {c.explanation && <p className="mt-2 text-[12px] leading-[18px] text-app-ink3">{c.explanation}</p>}
+            {overview && <p className="mt-4 text-app-ink2">{overview}</p>}
+            {facts.length > 0 && (
+              <dl className="mt-5 grid grid-cols-[80px_minmax(0,1fr)] gap-x-3 gap-y-2 text-[14px] leading-[21px] max-md:text-[15px]">
+                {facts.map(([k, v]) => (
+                  <Fragment key={k}>
+                    <dt className="text-app-ink3">{k}</dt>
+                    <dd className="min-w-0 text-app-ink">{v}</dd>
+                  </Fragment>
+                ))}
+              </dl>
+            )}
 
-            <h3 className="mt-6 text-[12px] text-app-ink3">Qualification</h3>
+            <h3 className="mt-7 text-[13px] font-normal text-app-ink3 max-md:text-[14px]">
+              Why it fits · {stated} of {c.breakdown.length} stated on the site
+            </h3>
             <ul className="mt-1">
               {c.breakdown.map((b) => (
                 <Criterion key={b.criterion_id} item={b} open={open === b.criterion_id} onToggle={() => setOpen(open === b.criterion_id ? null : b.criterion_id)} />
               ))}
             </ul>
+          </>
+        )}
 
-            {c.pages.length > 0 && (
-              <>
-                <h3 className="mt-6 text-[12px] text-app-ink3">Pages read</h3>
-                <ul className="mt-1.5 flex flex-col gap-1">
+        {(c.pages.length > 0 || c.discovery || c.explanation) && (
+          <details className="group/s mt-6">
+            <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 text-[13px] text-app-ink3 hover:text-app-ink max-md:text-[14px] [&::-webkit-details-marker]:hidden">
+              <ChevronRight aria-hidden className="size-3.5 transition-transform duration-150 group-open/s:rotate-90" />
+              Sources
+              <span className="truncate">· {[c.pages.length ? `${c.pages.length} ${c.pages.length === 1 ? "page" : "pages"} read` : null, c.discovery ? "found via web search" : null].filter(Boolean).join(" · ")}</span>
+            </summary>
+            <div className="pl-5 text-[13px] leading-5">
+              {c.explanation && <p className="mb-3 text-app-ink2">{c.explanation}</p>}
+              {c.pages.length > 0 && (
+                <ul className="mt-1 flex flex-col gap-1">
                   {c.pages.map((p) => (
                     <li key={p.url} className="min-w-0">
-                      <a href={p.url} target="_blank" rel="noopener noreferrer" className="block truncate text-[12px] text-app-ink2 hover:text-app-accent hover:underline">
+                      <a href={p.url} target="_blank" rel="noopener noreferrer" className="block truncate text-app-ink2 hover:text-app-accent hover:underline">
                         {hostPath(p.url)}
                       </a>
                     </li>
                   ))}
                 </ul>
-              </>
-            )}
-          </>
+              )}
+              {c.discovery && (
+                <div className="mt-3">
+                  {c.discovery.why && <p className="text-app-ink2">{c.discovery.why}</p>}
+                  {c.discovery.found_on && (
+                    <a href={c.discovery.found_on} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-app-ink2 hover:text-app-accent hover:underline">
+                      {hostPath(c.discovery.found_on)}
+                    </a>
+                  )}
+                  <p className="mt-1 text-app-ink3">Website confirmed by loading it and finding the name on the page.</p>
+                </div>
+              )}
+            </div>
+          </details>
         )}
-
-        {c.discovery && (
-          <>
-            <h3 className="mt-6 text-[12px] text-app-ink3">Found via web search</h3>
-            {c.discovery.why && <p className="mt-1 text-[12px] text-app-ink2">{c.discovery.why}</p>}
-            {c.discovery.found_on && (
-              <a href={c.discovery.found_on} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-[12px] text-app-ink2 hover:text-app-accent hover:underline">
-                {hostPath(c.discovery.found_on)}
-              </a>
-            )}
-            <p className="mt-1 text-[12px] text-app-ink3">Website confirmed by loading it and finding the name on the page.</p>
-          </>
-        )}
-      </div>
-
-      <div className="flex items-center gap-3 border-t border-app-line px-4 py-2.5">
-        <Button onClick={props.onRetry} disabled={busy}>
-          {busy ? <Loader2 className="motion-safe:animate-spin" /> : <RotateCcw />}
-          Retry research
-        </Button>
-        {props.retryError && <span className="min-w-0 text-[12px] text-app-ink3">{props.retryError}</span>}
       </div>
     </aside>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-[12px] text-app-ink3">{label}</dt>
-      <dd className="mt-0.5 text-[14px] leading-5">{value}</dd>
-    </div>
   );
 }
 

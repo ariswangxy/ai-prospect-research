@@ -1,18 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, Loader2, Search, Users, X } from "lucide-react";
+import { Download, ListFilter, Loader2, Users, X } from "lucide-react";
 import { api, type EmailStatus, type RunView } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { TableScroller } from "./data-table";
-import { Button, btn } from "./parts";
-import { PeopleTable } from "./people";
+import { Button, SearchToggle, iconBtn, useIsMobile } from "./parts";
+import { FitWord, PeopleTable } from "./people";
 
 type Scope = "all" | "high" | "selected";
-const control = "h-7 rounded-[5px] border border-app-line bg-transparent px-1.5 text-[13px] text-app-ink outline-none focus:border-app-accent/50";
+const control = "h-8 rounded-[8px] border border-app-line bg-transparent px-2 text-[14px] text-app-ink outline-none focus:border-app-accent/50";
 
 /** "Find contacts": who to reach (suggested from what you sell) and at which companies. */
-export function FindContacts({ run, checked, onFind, suggested, openSignal = 0, busy: researching = false }: {
+export function FindContacts({ run, checked, onFind, suggested, openSignal = 0, busy: researching = false, block = false }: {
   run: RunView; checked: Set<string>; onFind: (persona: string, scope: Scope) => Promise<void>;
   /** Roles already recommended (by the research agent): used instead of asking for a suggestion. */
   suggested?: string;
@@ -20,6 +20,8 @@ export function FindContacts({ run, checked, onFind, suggested, openSignal = 0, 
   openSignal?: number;
   /** Research is still running: contacts wait until the companies are scored. */
   busy?: boolean;
+  /** A full-width button (the phone's bottom bar). */
+  block?: boolean;
 }) {
   const ok = run.companies.filter((c) => c.status === "done");
   const counts: Record<Scope, number> = {
@@ -75,13 +77,14 @@ export function FindContacts({ run, checked, onFind, suggested, openSignal = 0, 
   return (
     <div className="relative">
       <Button variant="primary" onClick={() => (open ? setOpen(false) : show())} disabled={running || researching || !counts.all} aria-expanded={open}
-        title={researching ? "Available once research finishes" : undefined}>
+        title={researching ? "Available once research finishes" : undefined}
+        className={block ? "h-12 w-full rounded-[12px] text-[16px] [&_svg]:size-[18px]" : "h-9 rounded-[8px] px-3.5 text-[14px]"}>
         {running ? <Loader2 className="motion-safe:animate-spin" /> : <Users />} Find contacts
       </Button>
       {open && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} aria-hidden />
-          <div role="dialog" aria-label="Find contacts" className="z-40 rounded-[6px] border border-app-line bg-app-surface p-3 max-sm:fixed max-sm:inset-x-4 max-sm:top-28 sm:absolute sm:right-0 sm:top-[calc(100%+6px)] sm:w-[320px]">
+          <div role="dialog" aria-label="Find contacts" className="z-40 rounded-[12px] bg-app-surface p-4 shadow-[0_12px_32px_rgb(0_0_0/0.14),0_0_0_1px_rgb(0_0_0/0.04)] max-md:fixed max-md:inset-x-4 max-md:bottom-[max(80px,calc(env(safe-area-inset-bottom)+80px))] md:absolute md:right-0 md:top-[calc(100%+6px)] md:w-[320px]">
             <label htmlFor="persona" className="text-[12px] text-app-ink3">Who to reach</label>
             <textarea
               id="persona"
@@ -134,6 +137,8 @@ export function PeoplePane(props: {
   const [title, setTitle] = useState("");
   const [company, setCompany] = useState("");
   const [status, setStatus] = useState<EmailStatus | "">("");
+  const [showFilters, setShowFilters] = useState(false);
+  const mobile = useIsMobile();
   const all = run.contacts;
   const q = query.trim().toLowerCase();
   const t = title.trim().toLowerCase();
@@ -152,7 +157,7 @@ export function PeoplePane(props: {
   if (!all.length) {
     return (
       <>
-      {props.lead && <div className="flex h-11 shrink-0 items-center border-b border-app-line px-4">{props.lead}</div>}
+      {props.lead && <div className="flex min-h-[60px] shrink-0 flex-wrap items-center gap-x-1 py-2 pl-5 pr-2 md:pl-6">{props.lead}</div>}
       <div className="flex flex-1 items-center justify-center px-6 text-app-ink3">
         {run.contacts_job?.state === "running" ? (
           <span className="inline-flex items-center gap-1.5"><Loader2 className="size-3.5 motion-safe:animate-spin" /> Finding contacts</span>
@@ -167,56 +172,86 @@ export function PeoplePane(props: {
     );
   }
 
+  const filters = !!(title || company || status);
   return (
     <>
-      <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-app-line px-4 py-2">
+      <div className="flex min-h-[60px] shrink-0 flex-wrap items-center gap-x-1 gap-y-1 py-2 pl-5 pr-2 md:pl-6 md:pr-5">
         {props.lead}
-        <label className="relative flex items-center">
-          <Search className="pointer-events-none absolute left-2 size-3.5 text-app-ink3" />
-          <span className="sr-only">Search people</span>
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className={cn(control, "w-40 pl-7 max-sm:w-32")} />
-        </label>
-        <label>
-          <span className="sr-only">Filter by title</span>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" className={cn(control, "w-28")} />
-        </label>
-        <label>
-          <span className="sr-only">Filter by company</span>
-          <select value={company} onChange={(e) => setCompany(e.target.value)} className={cn(control, company ? "text-app-ink" : "text-app-ink3")}>
-            <option value="">All companies</option>
-            {companies.map(([d, n]) => <option key={d} value={d}>{n}</option>)}
-          </select>
-        </label>
-        <label>
-          <span className="sr-only">Filter by email status</span>
-          <select value={status} onChange={(e) => setStatus(e.target.value as EmailStatus | "")} className={cn(control, status ? "text-app-ink" : "text-app-ink3")}>
-            <option value="">Any email status</option>
-            {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
-        {agentFilter && (
-          <span className="inline-flex items-center gap-1 text-[13px] text-app-accent">
-            {agentFilter.label}
-            <button type="button" onClick={props.clearAgentFilter} aria-label="Clear filter" className="rounded p-0.5 hover:bg-app-accent-soft">
-              <X className="size-3.5" />
-            </button>
-          </span>
-        )}
         <span className="flex-1" />
-        <span className="text-[12px] text-app-ink3">{visible.length} of {all.length}</span>
-        <a href={api.contactsExportUrl(run.id, filtered ? visible.map((c) => c.id) : undefined)} className={cn(btn.base, btn.secondary)}>
-          <Download /> Export CSV
+        <SearchToggle value={query} onChange={setQuery} label="Search people" />
+        <button type="button" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters || filters} aria-label="Filter people" title="Filter"
+          className={cn(iconBtn, (showFilters || filters) && "bg-app-line2 text-app-ink")}>
+          <ListFilter />
+        </button>
+        <a href={api.contactsExportUrl(run.id, filtered ? visible.map((c) => c.id) : undefined)} className={iconBtn} aria-label="Export CSV" title="Export CSV">
+          <Download />
         </a>
       </div>
-      <TableScroller label="People table">
-        <PeopleTable contacts={visible} selected={props.selected} onSelect={props.onSelect} />
-        {visible.length === 0 && <p className="px-4 py-4 text-app-ink3">No people match.</p>}
-        {visible.length > 0 && (
-          <p className="sticky left-0 px-4 py-2.5 text-[12px] text-app-ink3">
-            {visible.length} {visible.length === 1 ? "person" : "people"} · Role fit is inferred from the job title and bio · Emails appear only when a company publishes them; none are guessed
-          </p>
-        )}
-      </TableScroller>
+      {(showFilters || filters || agentFilter) && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 pb-3 md:px-6">
+          {(showFilters || filters) && (
+            <>
+              <label>
+                <span className="sr-only">Filter by title</span>
+                <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" className={cn(control, "w-32")} />
+              </label>
+              <label>
+                <span className="sr-only">Filter by company</span>
+                <select value={company} onChange={(e) => setCompany(e.target.value)} className={cn(control, company ? "text-app-ink" : "text-app-ink3")}>
+                  <option value="">All companies</option>
+                  {companies.map(([d, n]) => <option key={d} value={d}>{n}</option>)}
+                </select>
+              </label>
+              <label>
+                <span className="sr-only">Filter by email status</span>
+                <select value={status} onChange={(e) => setStatus(e.target.value as EmailStatus | "")} className={cn(control, status ? "text-app-ink" : "text-app-ink3")}>
+                  <option value="">Any email</option>
+                  {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </label>
+            </>
+          )}
+          {agentFilter && (
+            <span className="inline-flex h-8 items-center gap-1 rounded-full bg-app-accent-soft pl-3 pr-1 text-[13px] text-app-accent">
+              {agentFilter.label}
+              <button type="button" onClick={props.clearAgentFilter} aria-label="Clear filter" className="inline-flex size-6 items-center justify-center rounded-full hover:bg-white">
+                <X className="size-3.5" />
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+      {mobile ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <ul>
+            {visible.map((c) => (
+              <li key={c.id}>
+                <button type="button" onClick={() => props.onSelect(c.id)}
+                  className={cn("flex w-full items-center gap-3 pl-5 text-left active:bg-app-raised", props.selected === c.id && "bg-app-accent-soft")}>
+                  <span className="flex min-h-16 min-w-0 flex-1 items-center gap-3 border-b border-app-line2 pr-5">
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-[16px] leading-6 text-app-ink">{c.name}</span>
+                      <span className="truncate text-[13px] leading-[18px] text-app-ink3">{c.title} · {c.company}</span>
+                    </span>
+                    <span className="shrink-0 text-[13px]"><FitWord fit={c.persona_fit} /></span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {visible.length === 0 && <p className="px-5 py-5 text-app-ink3">No people match.</p>}
+        </div>
+      ) : (
+        <TableScroller label="People table">
+          <PeopleTable contacts={visible} selected={props.selected} onSelect={props.onSelect} />
+          {visible.length === 0 && <p className="px-6 py-5 text-app-ink3">No people match.</p>}
+        </TableScroller>
+      )}
+      {visible.length > 0 && (
+        <p className="shrink-0 px-5 py-2.5 text-[12px] text-app-ink3 md:px-6" title="Role fit is inferred from the job title and bio. Emails appear only when a company publishes them; none are guessed.">
+          Role fit inferred from titles · emails never guessed
+        </p>
+      )}
     </>
   );
 }

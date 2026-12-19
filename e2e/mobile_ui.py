@@ -69,8 +69,11 @@ def flow(page, device):
     on_screen(page, page.locator("#composer"), "composer")
     shot(page, f"{device}-2-reply")
 
-    # The criteria editor fits.
-    page.get_by_role("button", name="Edit criteria").click()
+    # The criteria editor (behind ⋯) fits.
+    page.get_by_role("button", name="More").click()
+    menu = page.get_by_role("menu", name="More")
+    on_screen(page, menu, "more menu")
+    menu.get_by_role("menuitem", name="Edit criteria").click()
     no_sideways_scroll(page, "criteria editor")
     shot(page, f"{device}-3-criteria")
     page.get_by_role("button", name="Cancel").click()
@@ -79,26 +82,42 @@ def flow(page, device):
         expect(page.locator("section[aria-label=Prospects]")).to_be_hidden()
         tab(page, "prospects")
         expect(page.locator("section[aria-label=Research]")).to_be_hidden()
-    rows = page.locator("section[aria-label=Prospects] tbody tr")
+    pane = page.locator("section[aria-label=Prospects]")
+    # Phones get a vertical list; wider screens the table.
+    rows = pane.locator("ul > li > button") if narrow else pane.locator("tbody tr")
     expect(rows).to_have_count(3)
+    if narrow:
+        expect(pane.get_by_role("region", name="Prospects table")).to_have_count(0)
     no_sideways_scroll(page, "prospects")
-    # Segment tabs wrap rather than hide off screen; the table scrolls inside its pane, Company in view.
-    tablist = page.get_by_role("tablist", name="Customer segments")
-    for t in tablist.get_by_role("tab").all():
-        on_screen(page, t, "segment tab")
-    assert tablist.evaluate("el => el.scrollWidth <= el.clientWidth"), "segment tabs scroll sideways"
-    region = page.get_by_role("region", name="Prospects table")
-    region.evaluate("el => el.scrollTo({left: 400})")
-    page.wait_for_timeout(200)
-    company = region.locator("thead th", has_text="Company")
-    assert company.bounding_box()["x"] >= region.bounding_box()["x"] - 1, "Company column scrolled away"
-    region.evaluate("el => el.scrollTo({left: 0})")
+    # The segment dropdown and its menu stay on screen.
+    seg = pane.locator("button[aria-haspopup=menu]").first
+    on_screen(page, seg, "segment dropdown")
+    seg.click()
+    on_screen(page, page.get_by_role("menu", name="Customer segments"), "segment menu")
+    page.keyboard.press("Escape")
+    if not narrow:  # the table scrolls inside its pane, Company in view
+        region = page.get_by_role("region", name="Prospects table")
+        region.evaluate("el => el.scrollTo({left: 400})")
+        page.wait_for_timeout(200)
+        company = region.locator("thead th", has_text="Company")
+        assert company.bounding_box()["x"] >= region.bounding_box()["x"] - 1, "Company column scrolled away"
+        region.evaluate("el => el.scrollTo({left: 0})")
     no_sideways_scroll(page, "table scrolled")
     shot(page, f"{device}-4-prospects")
 
+    # Select a company: a long press on a phone, the checkbox elsewhere.
+    if narrow:
+        first = rows.first
+        first.dispatch_event("pointerdown")
+        page.wait_for_timeout(600)
+        first.dispatch_event("pointerup")
+        expect(pane.get_by_text("1 selected")).to_be_visible()
+    else:
+        page.get_by_label(re.compile(r"^Select (Alpha Wealth|alpha-wealth\.com)$")).check()
     # Find contacts dialog stays on screen.
-    page.get_by_label(re.compile(r"^Select (Alpha Wealth|alpha-wealth\.com)$")).check()
-    page.locator("section[aria-label=Prospects]").get_by_role("button", name="Find contacts").click()
+    find = pane.get_by_role("button", name="Find contacts")
+    on_screen(page, find, "find contacts button")
+    find.click()
     dialog = page.get_by_role("dialog", name="Find contacts")
     expect(dialog).to_be_visible()
     on_screen(page, dialog, "find contacts dialog")
@@ -110,7 +129,7 @@ def flow(page, device):
     shot(page, f"{device}-6-people")
 
     # A contact opens as a full-width panel that can be closed.
-    page.locator("section[aria-label=Prospects] tbody tr").first.click()
+    (pane.locator("ul > li > button") if narrow else pane.locator("tbody tr")).first.click()
     panel = page.get_by_role("complementary")
     expect(panel).to_be_visible()
     on_screen(page, panel, "contact panel")
@@ -145,7 +164,7 @@ def main():
             try:
                 page.goto(BASE)
                 page.locator("#composer").wait_for()
-                expect(page.get_by_role("button", name="View sample")).to_be_enabled(timeout=10_000)
+                expect(page.get_by_role("button", name="View a sample")).to_be_enabled(timeout=10_000)
                 notes[device] = flow(page, device)
                 assert not errors, f"page errors: {errors}"
                 print(f"PASS  {device} {w}x{h}  ({time.time() - start:.1f}s)")
