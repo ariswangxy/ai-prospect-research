@@ -118,9 +118,8 @@ def results_arrive_progressively(page):
     send(page, "I work at Northwind. Find me potential customers.")
     pane = page.locator("section[aria-label=Prospects]")
     # The segment and its criteria show as soon as the agent sets them, before any company.
-    expect(pane.get_by_role("paragraph").filter(has_text=re.compile(r"^advisory practices for business owners$"))
-           ).to_be_visible(timeout=15_000)
-    expect(segment_button(page)).to_contain_text("advisory practices for business owners")  # the segment dropdown, too
+    expect(segment_button(page)).to_contain_text("advisory practices for business owners", timeout=15_000)
+    expect(pane.get_by_text("advisory practices for business owners", exact=True)).to_have_count(1)  # named once
     expect(pane.get_by_text(re.compile(r"Independent advisory firm 40 · Serves families 40 · Wealth planning 20"))
            ).to_be_visible()
     assert rows(page).count() == 0, "the criteria should show before the first company"
@@ -441,6 +440,93 @@ def replies_render_links_bold_and_lists(page):
     expect(reply.get_by_text("a made-up page")).to_be_visible()
     expect(reply.get_by_role("link", name="a made-up page")).to_have_count(0)
     assert "](" not in reply.inner_text() and "**" not in reply.inner_text()
+
+
+SEGMENT = "advisory practices for business owners"
+SEGMENT_SNAPSHOT = """seg => {
+  const pane = document.querySelector('section[aria-label=Prospects]');
+  const selectors = [...pane.querySelectorAll('button[aria-haspopup=menu]')]
+    .filter(b => !(b.getAttribute('aria-label') || '').startsWith('Sort')).length;
+  const texts = [...pane.querySelectorAll('*')].filter(e => e.children.length === 0 && e.textContent.trim() === seg).length;
+  return {selectors, texts, rows: pane.querySelectorAll('tbody tr').length};
+}"""
+
+
+def watch(page, snapshot, arg=None, until=lambda: False):
+    """Snapshots of the page every 50 ms until the reply arrives (or `until`)."""
+    seen = []
+    deadline = time.time() + 45
+    while time.time() < deadline:
+        seen.append(page.evaluate(snapshot, arg))
+        if page.get_by_text(REPLY).count() or until():
+            break
+        page.wait_for_timeout(50)
+    seen.append(page.evaluate(snapshot, arg))
+    return seen
+
+
+@scenario
+def the_segment_selector_shows_once(page):
+    """Regression: during research the segment appeared twice above the table."""
+    send(page, "I work at Northwind. Find me potential customers.")
+    seen = watch(page, SEGMENT_SNAPSHOT, SEGMENT)  # loading and streaming, then done
+    assert any(s["selectors"] == 1 and s["rows"] == 0 for s in seen), "no selector before the first company"
+    assert any(s["selectors"] == 1 and s["rows"] > 0 for s in seen), "no selector while the table fills"
+    bad = [s for s in seen if s["selectors"] > 1 or s["texts"] > 1]
+    assert not bad, f"segment shown twice: {bad[:3]}"
+    # Switching segments, a reload, and switching back: still once each time.
+    seg = segment_button(page)
+    seg.click()
+    page.get_by_role("menu", name="Customer segments").get_by_role("menuitemradio", name="outpatient clinics").click()
+    expect(page.get_by_text("Not searched yet.", exact=True)).to_be_visible()
+    for where in ("switched", "reloaded", "switched back"):
+        if where == "reloaded":
+            page.goto(page.url)
+            expect(seg).to_contain_text("outpatient clinics", timeout=10_000)
+        if where == "switched back":
+            seg.click()
+            page.get_by_role("menu", name="Customer segments").get_by_role("menuitemradio", name=SEGMENT).click()
+            expect(rows(page)).to_have_count(3)
+        name = SEGMENT if where == "switched back" else "outpatient clinics"
+        snap = page.evaluate(SEGMENT_SNAPSHOT, name)
+        assert snap["selectors"] == 1 and snap["texts"] == 1, f"{where}: {snap}"
+
+
+PROGRESS_SNAPSHOT = r"""() => {
+  const status = document.querySelector('section[aria-label=Research] [role=status]');
+  const current = status && [...status.querySelectorAll('li')].find(li => li.querySelector('[aria-label="In progress"]'));
+  const steps = status ? status.querySelectorAll('details li .animate-spin').length : 0;
+  const rows = [...document.querySelectorAll('section[aria-label=Prospects] tbody tr')];
+  const preliminary = rows.filter(r => r.querySelector('[aria-label^="Preliminary"]')).length;
+  const final = rows.filter(r => /\b(High|Medium|Low|Needs review)\b/.test(r.innerText)
+    && !r.querySelector('[aria-label^="Preliminary"]')).length;
+  return {current: current ? current.innerText.trim() : null, steps, final, preliminary, total: rows.length};
+}"""
+
+
+@scenario
+def progress_counts_only_final_scores(page):
+    """Regression: "Evaluating prospects · 10 of 10 scored" kept spinning while the reply was written."""
+    send(page, "I work at Northwind. Find me potential customers.")
+    seen = watch(page, PROGRESS_SNAPSHOT)
+    evaluating = [s for s in seen if s["current"] and s["current"].startswith("Evaluating prospects")]
+    assert evaluating, "never saw the evaluating stage"
+    for s in evaluating:
+        m = re.search(r"(\d+) of (\d+) scored", s["current"])
+        assert m, s
+        scored, total = int(m.group(1)), int(m.group(2))
+        assert scored == s["final"], f"a preliminary or unread company counted as scored: {s}"
+        assert scored < total, f"all scored but still evaluating: {s}"
+        if s["preliminary"]:
+            assert f"{s['preliminary']} preliminary" in s["current"], f"preliminary not counted apart: {s}"
+    assert any(s["preliminary"] for s in evaluating), "the preliminary score was never seen while evaluating"
+    # Once every company is settled, only the reply is left: one line, no stale step, no spinning steps.
+    finalizing = [s for s in seen if s["current"] and s["current"].startswith("Finalizing")]
+    assert finalizing, "never showed Finalizing results..."
+    assert all(s["current"] == "Finalizing results..." and s["steps"] == 0 for s in finalizing), finalizing[:3]
+    after = seen[seen.index(finalizing[0]):]
+    assert not any(s["current"] and s["current"].startswith("Evaluating") for s in after), "went back to evaluating"
+    expect(page.get_by_text("Finalizing results...")).to_have_count(0)  # gone with the reply
 
 
 TABLE_EDGES = """() => {

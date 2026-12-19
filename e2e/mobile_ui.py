@@ -89,8 +89,10 @@ def flow(page, device):
     if narrow:
         expect(pane.get_by_role("region", name="Prospects table")).to_have_count(0)
     no_sideways_scroll(page, "prospects")
-    # The segment dropdown and its menu stay on screen.
-    seg = pane.locator("button[aria-haspopup=menu]").first
+    # The segment dropdown shows once, and it and its menu stay on screen.
+    selectors = pane.locator("button[aria-haspopup=menu]:not([aria-label^=Sort])")
+    expect(selectors).to_have_count(1)
+    seg = selectors.first
     on_screen(page, seg, "segment dropdown")
     seg.click()
     on_screen(page, page.get_by_role("menu", name="Customer segments"), "segment menu")

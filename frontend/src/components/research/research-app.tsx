@@ -614,6 +614,9 @@ export function ResearchApp() {
   ) : segmentName ? (
     <span className="min-w-0 truncate text-[18px] font-semibold md:text-[16px]">{segmentName}</span>
   ) : null;
+  // Which view the prospects pane shows: its toolbar (with the segment selector) comes with either.
+  const showsPeople = !!run && view === "people" && phase === "results";
+  const showsTable = !!run && !(agentBusy && run.companies.length === 0);
   // People appear on phones once there are contacts (or a search for them), on a line of their own.
   const peopleOnPhone = !!run && (run.contacts.length > 0 || !!run.contacts_job || view === "people");
   const lead = (
@@ -805,10 +808,11 @@ export function ResearchApp() {
 
         {/* ------------------------------------------------ prospects */}
         <section aria-label="Prospects" className={cn("flex min-h-0 min-w-0 flex-1 flex-col", tab !== "prospects" && "max-md:hidden")}>
-          {segments.length > 1 && !(run && phase === "results") && (
+          {/* The segment selector shows once: in the table's toolbar, or here when there is no table yet. */}
+          {segmentLabel && !showsPeople && !showsTable && (
             <div className="flex min-h-[60px] shrink-0 items-center px-5 md:px-6">{segmentLabel}</div>
           )}
-          {run && view === "people" && phase === "results" ? (
+          {showsPeople ? (
             <PeoplePane
               run={run}
               agentFilter={peopleFilter}
@@ -818,7 +822,7 @@ export function ResearchApp() {
               onFind={() => setView("companies")}
               lead={lead}
             />
-          ) : run && !(agentBusy && run.companies.length === 0) ? (
+          ) : showsTable ? (
             <Prospects
               run={run}
               checked={checked}
@@ -861,7 +865,7 @@ export function ResearchApp() {
                 `${companies.urls.length} companies ready to research.`
               ) : (
                 <ResearchProgress lines={steps} run={run} active={agentBusy}
-                  target={agentBusy ? agentState?.target?.segment : undefined} icp={agentBusy ? agentState?.icp : undefined} />
+                  target={agentBusy && !segmentLabel ? agentState?.target?.segment : undefined} icp={agentBusy && agentState?.target ? agentState.icp : undefined} />
               )}
             </div>
           )}
@@ -916,10 +920,10 @@ function ResearchProgress({ lines, run, active, target, icp }: {
   if (!active) return <EmptyDatabase />;
   return (
     <div className="w-full max-w-xs text-left" aria-live="polite">
-      {/* The segment and criteria, as soon as the agent sets them: the search runs on these. */}
-      {target && icp && (
+      {/* The criteria (and the segment, unless the selector above names it) as soon as the agent sets them. */}
+      {icp && (
         <div className="mb-4">
-          <p className="text-[13px] text-app-ink">{target}</p>
+          {target && <p className="text-[13px] text-app-ink">{target}</p>}
           <p className="mt-0.5 text-[12px] leading-[18px] text-app-ink3">{icp.criteria.map((c) => `${c.label} ${c.weight}`).join(" · ")}</p>
         </div>
       )}
