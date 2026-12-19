@@ -1,23 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, Check, Download, FileUp, List, ListFilter, Loader2, Plus, RotateCcw, Search, X } from "lucide-react";
-import { AgentError, accessCode, api, type AgentState, type Target, type Allowance, type AppConfig, type RunStream, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan } from "@/lib/api";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowRight, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronRight, Download, FileUp, List, ListFilter, ListPlus, Loader2, MoreHorizontal, Plus, Repeat, RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { AgentError, accessCode, api, type AgentState, type Target, type Allowance, type AppConfig, type RunStream, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan, type TurnUsage } from "@/lib/api";
 import { parseCsv, parseUrls } from "@/lib/input";
 import { localReply, quickIntent } from "@/lib/intent";
 import { cn } from "@/lib/utils";
 import { CompanyPanel } from "./company-panel";
 import { TableScroller } from "./data-table";
-import { Button, CompanyLogo, Disclosure, ErrorNote, btn, failureReason, field, sampleLabel } from "./parts";
+import { Button, CompanyLogo, Disclosure, ErrorNote, Popover, SearchToggle, failureReason, field, iconBtn, menuItem, sampleLabel, useIsMobile } from "./parts";
 import { ContactPanel } from "./people";
 import { FindContacts, PeoplePane } from "./people-pane";
-import { ProspectTable, TableLegend } from "./prospect-grid";
-import { LiveProgress, ResearchSummary, StepList, isResearchTurn, receipt } from "./agent-thread";
+import { ProspectList, ProspectTable, SORTS, sortCompanies, type SortKey } from "./prospect-grid";
+import { LiveProgress, ResearchSummary, StepList, StepListInline, isResearchTurn, receipt, reviewNote } from "./agent-thread";
 import { RichText } from "./rich-text";
 
 type Companies = { kind: "sample" | "urls" | "discover"; urls: string[]; label: string };
 type FitFilter = "All" | "High" | "Medium" | "Low" | "Needs review";
-const FITS: FitFilter[] = ["All", "High", "Medium", "Low", "Needs review"];
+const FITS: FitFilter[] = ["All", "High", "Medium", "Needs review", "Low"];
 
 const inProgress = (c: Company) => c.status === "queued" || c.status === "scraping" || c.status === "extracting" || !!c.refining;
 
@@ -537,18 +537,37 @@ export function ResearchApp() {
     requestAnimationFrame(() => composerRef.current?.focus());
   };
   const nextSegment = segments.length > 1 ? segments[((agentState?.segment ?? 0) + 1) % segments.length] : null;
-  const actions = talking && run && phase === "results" && agentState?.icp ? [
-    {
-      label: "Research another segment",
-      title: nextSegment?.run_id ? `Switch to ${nextSegment.segment}` : "Fills in the request: sending it uses 1 search",
-      onClick: () => nextSegment?.run_id
-        ? switchSegment(segments.indexOf(nextSegment))
-        : prefill(nextSegment ? `Search ${nextSegment.segment}` : "Suggest another customer segment to research"),
-    },
-    { label: "Edit criteria", title: "Change the criteria or their weights", onClick: () => setEditSignal((n) => n + 1) },
-  ] : [];
-  const tableTabs = run && phase === "results" ? (
-    <div role="tablist" aria-label="Table" className="flex shrink-0 items-center gap-0.5 rounded-[6px] bg-app-line2 p-0.5">
+  const hasResults = !!run && phase === "results";
+  // Secondary actions live in the ⋯ menu. They act only when picked.
+  const moreItems: MenuAction[] = [
+    ...(talking && hasResults && agentState?.icp ? [
+      {
+        label: "Edit criteria",
+        icon: <SlidersHorizontal />,
+        title: "Change the criteria or their weights",
+        onClick: () => { setTab("research"); setEditSignal((n) => n + 1); },
+      },
+      {
+        label: "Research another segment",
+        icon: <Repeat />,
+        title: nextSegment?.run_id ? `Switch to ${nextSegment.segment}` : "Fills in the request: sending it uses 1 search",
+        onClick: () => nextSegment?.run_id
+          ? switchSegment(segments.indexOf(nextSegment))
+          : prefill(nextSegment ? `Search ${nextSegment.segment}` : "Suggest another customer segment to research"),
+      },
+      {
+        label: "Find more companies",
+        icon: <ListPlus />,
+        title: "Fills in the request: sending it uses 1 search",
+        onClick: () => prefill(`Find more ${agentState?.target?.segment ?? "companies like these"}`),
+      },
+    ] : []),
+    ...(phase !== "start" ? [{ label: "New research", icon: <Plus />, onClick: restart, mobileOnly: true, divider: true }] : []),
+  ];
+  const hasMore = (talking && hasResults && !!agentState?.icp) || phase !== "start";
+  const allowance = config?.limits && phase !== "running" && !welcome ? allowanceNote(config.limits) : null;
+  const tableTabs = hasResults ? (
+    <div role="tablist" aria-label="Table" className="flex shrink-0 items-center gap-1">
       {(["companies", "people"] as const).map((v) => (
         <button
           key={v}
@@ -557,11 +576,12 @@ export function ResearchApp() {
           aria-selected={view === v}
           onClick={() => setView(v)}
           className={cn(
-            "h-6 rounded-[5px] px-2 text-[12px] capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30",
-            view === v ? "bg-app-surface font-medium text-app-ink shadow-[0_0_0_1px_var(--color-app-line)]" : "text-app-ink3 hover:text-app-ink",
+            "h-8 rounded-[7px] px-2.5 text-[14px] capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30",
+            view === v ? "bg-[#f2f2f3] font-medium text-app-ink" : "text-app-ink3 hover:text-app-ink",
           )}
         >
-          {v} <span className="font-normal text-app-ink3">{v === "companies" ? researched.length : run.contacts.length}</span>
+          {v}
+          {v === "people" && run.contacts.length > 0 && <>{" "}<span className="font-normal text-app-ink3">{run.contacts.length}</span></>}
         </button>
       ))}
     </div>
@@ -577,9 +597,7 @@ export function ResearchApp() {
       companies={phase === "start" || phase === "criteria" ? companies : null}
       max={config?.max_companies ?? 20}
       onCompanies={setCompanies}
-      note={config?.limits && phase !== "running" && !welcome ? allowanceNote(config.limits) : null}
-      placeholder={welcome ? "Enter a company name or website..." : talking ? (agentBusy ? "Researching…" : applying ? "Applying criteria…" : run ? "Ask a follow-up or refine your search..." : "Reply…") : undefined}
-      actions={actions}
+      placeholder={welcome ? "Enter a company name or website..." : talking ? (agentBusy ? "Researching…" : applying ? "Applying criteria…" : run ? "Ask a follow-up..." : "Reply…") : undefined}
       bare={welcome}
       onSample={() => {
         setCompanies(sampleList());
@@ -587,33 +605,65 @@ export function ResearchApp() {
       }}
     />
   );
+  const openFromThread = (domain: string) => openCompany(domain);
+  const findFromThread = () => { setView("companies"); setTab("prospects"); setFindSignal((n) => n + 1); };
+  const viewAll = () => { setView("companies"); setTab("prospects"); };
+  const segmentName = agentState?.target?.segment ?? run?.discovery?.plan?.segment;
+  const segmentLabel = segments.length > 1 ? (
+    <SegmentMenu segments={segments} active={agentState?.segment ?? 0} disabled={agentBusy || applying || switching} onSelect={switchSegment} />
+  ) : segmentName ? (
+    <span className="min-w-0 truncate text-[18px] font-semibold md:text-[16px]">{segmentName}</span>
+  ) : null;
+  // People appear on phones once there are contacts (or a search for them), on a line of their own.
+  const peopleOnPhone = !!run && (run.contacts.length > 0 || !!run.contacts_job || view === "people");
+  const lead = (
+    <>
+      {segmentLabel && <div className="flex min-w-0 max-w-full items-center max-md:flex-1 max-md:basis-0">{segmentLabel}</div>}
+      {tableTabs && (
+        <div className={cn("flex items-center max-md:order-last max-md:basis-full max-md:-ml-2.5", !peopleOnPhone && "max-md:hidden")}>
+          {segmentLabel && <span aria-hidden className="mx-3 h-[18px] w-px bg-app-line max-md:hidden" />}
+          {tableTabs}
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div className="flex h-dvh flex-col bg-app-ground">
-      <header className="flex h-12 shrink-0 items-center gap-3 overflow-hidden border-b border-app-line px-4 max-[360px]:gap-2.5 max-[360px]:px-3">
-        <button type="button" onClick={restart} className="inline-flex items-center gap-2 whitespace-nowrap rounded text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30">
-          <span aria-hidden className="size-4 rounded-[4px] bg-app-accent max-[360px]:hidden" />
-          Prospect Research
+      <header className="flex h-[52px] shrink-0 items-center gap-2 border-b border-app-line2 pl-4 pr-2 md:pl-5 md:pr-3">
+        <button type="button" onClick={restart} aria-label="Prospect Research: start over" className="inline-flex h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded text-[14px] font-semibold max-md:w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30">
+          <span aria-hidden className="size-[18px] rounded-[5px] bg-app-accent" />
+          <span className="max-md:hidden">Prospect Research</span>
         </button>
-        <nav className="flex items-center gap-3 md:hidden" aria-label="View">
-          {(["research", "prospects"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTab(t)}
-              aria-current={tab === t ? "page" : undefined}
-              className={cn("h-12 border-b-2 text-[13px] capitalize", tab === t ? "border-app-ink text-app-ink" : "border-transparent text-app-ink3")}
-            >
-              {t}
-              {t === "prospects" && researched.length > 0 && <span className="ml-1 text-app-ink3">{researched.length}</span>}
-            </button>
-          ))}
+        <nav className="flex flex-1 justify-center md:hidden" aria-label="View">
+          <div className="flex rounded-[10px] bg-[#f2f2f3] p-0.5">
+            {(["research", "prospects"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTab(t)}
+                aria-current={tab === t ? "page" : undefined}
+                className={cn(
+                  "h-8 rounded-[8px] px-3.5 text-[14px] capitalize transition-colors",
+                  tab === t ? "bg-app-surface font-medium text-app-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-app-ink2",
+                )}
+              >
+                {t}
+                {t === "prospects" && researched.length > 0 && <span className="ml-1 font-normal text-app-ink3">{researched.length}</span>}
+              </button>
+            ))}
+          </div>
         </nav>
-        <span className="flex-1" />
+        <span className="flex-1 max-md:hidden" />
         {phase !== "start" && (
-          <Button variant="ghost" onClick={restart} aria-label="New research">
-            <Plus /> <span className="max-sm:hidden">New research</span>
-          </Button>
+          <button type="button" onClick={restart} aria-label="New research" title="New research" className={cn(iconBtn, "max-md:hidden")}>
+            <Plus />
+          </button>
+        )}
+        {hasMore || allowance ? (
+          <MoreMenu items={moreItems} note={allowance} />
+        ) : (
+          <span aria-hidden className="size-11 md:hidden" />
         )}
       </header>
 
@@ -623,30 +673,24 @@ export function ResearchApp() {
           aria-label="Research"
           className={cn("flex min-h-0 w-full flex-col border-app-line md:w-[400px] md:shrink-0 md:border-r xl:w-[420px]", tab !== "research" && "max-md:hidden")}
         >
-          <div ref={thread} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+          <div ref={thread} className="min-h-0 flex-1 overflow-y-auto px-5 py-5 max-md:text-[15px] max-md:leading-6 md:px-7 md:py-7">
             {welcome && (
               <div className="flex min-h-full flex-col justify-center py-6">
-                <h1 className="text-[22px] font-semibold leading-7 tracking-[-0.01em] text-app-ink">What’s your company’s name or website?</h1>
-                <p className="mt-2 leading-5 text-app-ink2">
-                  I’ll research your business, identify potential customers, and help you find the right people to contact.
-                </p>
-                <div className="mt-5 -mx-3">{composer}</div>
-                <p className="mt-1 text-[12px] leading-[18px] text-app-ink3">
-                  Or describe who you sell to, e.g. “We sell routing software to regional freight carriers.”
-                </p>
+                <h1 className="text-[24px] font-semibold leading-8 tracking-[-0.01em] text-app-ink">What’s your company’s name or website?</h1>
+                <div className="mt-6 -mx-3">{composer}</div>
+                <p className="mt-2 text-[13px] leading-5 text-app-ink3">Or describe who you sell to.</p>
                 {config?.access_required && (
-                  <p className="mt-2 text-[12px] text-app-ink3">Live research is private and needs an access code.</p>
+                  <p className="mt-2 text-[13px] text-app-ink3">Live research is private and needs an access code.</p>
                 )}
                 {config && !config.access_required && !config.live && (
-                  <p className="mt-2 text-[12px] text-app-ink3">{config.live_blocked ?? "Live research isn’t available right now."}</p>
+                  <p className="mt-2 text-[13px] text-app-ink3">{config.live_blocked ?? "Live research isn’t available right now."}</p>
                 )}
                 {config?.access_required && <AccessCode onChange={() => api.config().then(setConfig)} />}
-                <div className="mt-6 flex items-center gap-3 border-t border-app-line2 pt-4">
-                  <p className="min-w-0 flex-1 text-[12px] leading-[18px] text-app-ink3">
-                    Not ready to type? Explore a sample: estate-planning software → advisory firms.
-                  </p>
-                  <Button onClick={trySample} disabled={!config}>View sample</Button>
-                </div>
+                <button type="button" onClick={trySample} disabled={!config}
+                  title="Estate-planning software → advisory firms"
+                  className="mt-8 inline-flex h-11 items-center gap-1.5 self-start text-[14px] font-medium text-app-accent disabled:opacity-50">
+                  View a sample <ArrowRight className="size-4" />
+                </button>
               </div>
             )}
 
@@ -656,11 +700,16 @@ export function ResearchApp() {
                   note={!agentMode && i === intro.findIndex((x) => x.role === "user" && !x.local) ? companies?.label : undefined} />
               ) : (
                 i === summaryAt && run ? (
-                  <ResearchSummary key={`intro-${i}`} run={run} state={agentState} lines={m.steps ?? []} usage={m.usage} reply={m.text}
-                    onFindContacts={() => { setView("companies"); setTab("prospects"); setFindSignal((n) => n + 1); }}
-                    onFindMore={() => prefill(`Find more ${agentState?.target?.segment ?? "companies like these"}`)} />
+                  <Fragment key={`intro-${i}`}>
+                    <ResearchSummary run={run} seconds={m.usage?.seconds} onOpen={openFromThread} onFindContacts={findFromThread} onViewAll={viewAll} />
+                    {/* A reply built from the stored results says why the written one is missing: shown. */}
+                    {m.usage?.recovered && m.text && <RichText text={m.text} className="mt-4 text-app-ink2" />}
+                    <ResearchDetails key={run.id} state={agentState} icp={agentState?.icp ?? run.icp} run={run} applying={applying || agentBusy}
+                      live={!!config?.live} onApply={agentState?.icp ? applyCriteria : undefined} editSignal={editSignal}
+                      turn={{ lines: m.steps ?? [], reply: m.usage?.recovered ? "" : m.text, usage: m.usage }} />
+                  </Fragment>
                 ) : (
-                  <div key={`intro-${i}`} className="mt-3">
+                  <div key={`intro-${i}`} className="mt-4">
                     {m.text && <RichText text={m.text} className="text-app-ink" />}
                     {m.steps && m.steps.length > 0 && <StepList lines={m.steps} className="mt-2" />}
                     {m.usage && <p className="mt-1 text-[12px] tabular-nums text-app-ink3">{receipt(m.usage)}</p>}
@@ -669,8 +718,8 @@ export function ResearchApp() {
               ),
             )}
             {agentBusy && <LiveProgress lines={steps} run={run} state={agentState} />}
-            {agentMode && agentState?.icp && (
-              <AgentCriteria key={run?.id ?? "criteria"} state={agentState} icp={agentState.icp} run={run} applying={applying || agentBusy}
+            {agentMode && agentState?.icp && summaryAt < 0 && (
+              <ResearchDetails key={run?.id ?? "criteria"} state={agentState} icp={agentState.icp} run={run} applying={applying || agentBusy}
                 live={!!config?.live} onApply={applyCriteria} editSignal={editSignal} />
             )}
             {/* The request itself, unless the conversation above already shows it (web search mode). */}
@@ -680,19 +729,19 @@ export function ResearchApp() {
               <Working text={intro.filter((m) => !m.local).length > 1 ? "Thinking" : "Drafting criteria"} />
             )}
 
-            {icp && !agentMode && (
-              <div className="mt-4">
-                <p className="text-app-ink">{phase === "criteria" ? "Criteria from your description. Adjust them, then run research." : "Criteria"}</p>
+            {icp && !agentMode && phase !== "results" && (
+              <div className="mt-6">
+                <p className="text-app-ink">{phase === "criteria" ? "Adjust the criteria, then run research." : "Criteria"}</p>
                 {phase === "criteria" ? (
                   <CriteriaEditor icp={icp} onChange={setIcp} />
                 ) : (
-                  <p className="mt-1 text-[12px] leading-5 text-app-ink3">
+                  <p className="mt-1 text-[13px] leading-5 text-app-ink3">
                     {icp.criteria.map((c) => `${c.label} ${c.weight}`).join(" · ")}
                   </p>
                 )}
                 {(plan?.plan ?? run?.discovery?.plan) && <PlanLine plan={(plan?.plan ?? run?.discovery?.plan)!} />}
                 {phase === "criteria" && (
-                  <Button variant="primary" className="mt-3" onClick={runResearch} disabled={busy || !valid(icp)}>
+                  <Button variant="primary" className="mt-3 h-9 px-3.5" onClick={runResearch} disabled={busy || !valid(icp)}>
                     {busy && <Loader2 className="motion-safe:animate-spin" />}
                     Run research
                   </Button>
@@ -701,26 +750,29 @@ export function ResearchApp() {
             )}
 
             {run && !agentMode && (
-              <div className="mt-4">
-                {phase === "running" && run.discovery ? (
-                  <DiscoveryProgress run={run} />
-                ) : phase === "running" ? (
-                  <Working text={`Researching ${run.companies.filter((c) => !inProgress(c)).length} of ${run.companies.length} companies`} />
-                ) : (
-                  <>
-                    {run.discovery?.error && <p className="text-app-bad">{run.discovery.error}</p>}
-                    {run.discovery && <DiscoveryProgress run={run} />}
-                    <p className={cn("text-app-ink", run.discovery && "mt-2")}>{run.summary}</p>
-                    {sampleLabel(run.source, run.researched_on) && (
-                      <p className="mt-1 text-[12px] text-app-ink3">{sampleLabel(run.source, run.researched_on)}</p>
-                    )}
-                    {run.source !== "cached_demo" && <UsageLine run={run} />}
-                    <button type="button" onClick={() => setTab("prospects")} className="mt-1.5 font-medium text-app-accent hover:underline md:hidden">
-                      View prospects
-                    </button>
-                  </>
-                )}
-              </div>
+              phase === "running" ? (
+                <div className="mt-4">
+                  {run.discovery ? <DiscoveryProgress run={run} /> : (
+                    <Working text={`Researching ${run.companies.filter((c) => !inProgress(c)).length} of ${run.companies.length} companies`} />
+                  )}
+                </div>
+              ) : (
+                <>
+                  {run.discovery?.error && <p className="mt-4 text-app-bad">{run.discovery.error}</p>}
+                  <ResearchSummary run={run} seconds={run.source === "cached_demo" ? null : run.costs.seconds}
+                    tag={sampleLabel(run.source, run.researched_on)}
+                    onOpen={openFromThread} onFindContacts={findFromThread} onViewAll={viewAll} />
+                  <ResearchDetails key={run.id} state={null} icp={run.icp} run={run} applying={false} live={false} editSignal={0}
+                    extra={
+                      <>
+                        {run.discovery?.plan && <Row label="Search"><PlanLine plan={run.discovery.plan} /></Row>}
+                        {run.discovery && <Row label="Steps"><DiscoveryProgress run={run} /></Row>}
+                        {run.summary && <Row label="Summary">{run.summary}</Row>}
+                        {run.source !== "cached_demo" && <Row label="Usage"><UsageLine run={run} /></Row>}
+                      </>
+                    } />
+                </>
+              )
             )}
 
             {messages.map((m, i) => [
@@ -753,9 +805,8 @@ export function ResearchApp() {
 
         {/* ------------------------------------------------ prospects */}
         <section aria-label="Prospects" className={cn("flex min-h-0 min-w-0 flex-1 flex-col", tab !== "prospects" && "max-md:hidden")}>
-          {segments.length > 1 && (
-            <SegmentTabs segments={segments} active={agentState?.segment ?? 0} disabled={agentBusy || applying || switching}
-              onSelect={switchSegment} />
+          {segments.length > 1 && !(run && phase === "results") && (
+            <div className="flex min-h-[60px] shrink-0 items-center px-5 md:px-6">{segmentLabel}</div>
           )}
           {run && view === "people" && phase === "results" ? (
             <PeoplePane
@@ -765,7 +816,7 @@ export function ResearchApp() {
               selected={contact}
               onSelect={(id) => openContact(contact === id ? null : id)}
               onFind={() => setView("companies")}
-              lead={tableTabs}
+              lead={lead}
             />
           ) : run && !(agentBusy && run.companies.length === 0) ? (
             <Prospects
@@ -782,7 +833,8 @@ export function ResearchApp() {
               suggestedRoles={agentMode ? agentState?.buyer_roles : undefined}
               findSignal={findSignal}
               researching={agentBusy || applying}
-              lead={tableTabs}
+              lead={lead}
+              onClearChecked={() => setChecked(new Set())}
               fit={fit}
               setFit={setFit}
               query={query}
@@ -798,10 +850,10 @@ export function ResearchApp() {
           ) : (
             <div className="flex flex-1 items-center justify-center px-6 text-center text-app-ink3">
               {!agentBusy && segments.length > 1 && agentState?.target ? (
-                <div className="max-w-sm text-[13px] leading-5">
-                  <p>“{agentState.target.segment}” hasn’t been searched yet.</p>
-                  {agentState.icp && <p className="mt-1 text-[12px]">Criteria: {agentState.icp.criteria.map((c) => `${c.label} ${c.weight}`).join(" · ")}</p>}
-                  <Button className="mt-3" onClick={() => prefill(`Search ${agentState.target!.segment}`)} title="Fills in the request: sending it uses 1 search">
+                <div className="max-w-sm">
+                  <p>Not searched yet.</p>
+                  <Button variant="primary" className="mt-4 h-9 px-3.5" onClick={() => prefill(`Search ${agentState.target!.segment}`)}
+                    title={`Fills in the request: sending it uses 1 search${agentState.icp ? `. Criteria: ${agentState.icp.criteria.map((c) => `${c.label} ${c.weight}`).join(" · ")}` : ""}`}>
                     Search this segment
                   </Button>
                 </div>
@@ -817,12 +869,12 @@ export function ResearchApp() {
       </div>
 
       {selectedContact && (
-        <div className="fixed bottom-0 right-0 top-12 z-40 w-full md:w-[400px]">
+        <div className="fixed inset-x-0 bottom-0 top-0 z-40 md:left-auto md:top-[52px] md:w-[420px]">
           <ContactPanel key={selectedContact.id} contact={selectedContact} onClose={() => setContact(null)} />
         </div>
       )}
       {selectedCompany && (
-        <div className="fixed bottom-0 right-0 top-12 z-40 w-full md:w-[400px]">
+        <div className="fixed inset-x-0 bottom-0 top-0 z-40 md:left-auto md:top-[52px] md:w-[420px]">
           <CompanyPanel
             key={selectedCompany.domain}
             company={selectedCompany}
@@ -900,10 +952,10 @@ function ResearchProgress({ lines, run, active, target, icp }: {
 
 /** Before any research: what the table will hold, shown as a faint outline of it. */
 function EmptyDatabase() {
-  const cols = ["Company", "Fit", "Score", "Coverage", "Criteria"];
+  const cols = ["Company", "Score", "Fit", "Coverage", "Criteria"];
   return (
     <div className="flex w-full max-w-[560px] flex-col items-center text-left">
-      <div aria-hidden className="w-full overflow-hidden rounded-[6px] border border-app-line2">
+      <div aria-hidden className="w-full overflow-hidden">
         <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1.4fr] gap-3 border-b border-app-line2 px-3 py-2 text-[12px] text-[#a3a3a3]">
           {cols.map((c) => <span key={c}>{c}</span>)}
         </div>
@@ -917,18 +969,7 @@ function EmptyDatabase() {
           </div>
         ))}
       </div>
-      <h2 className="mt-8 text-[15px] font-semibold text-app-ink">Your prospect database</h2>
-      <p className="mt-1 max-w-sm text-center text-[13px] leading-5 text-app-ink3">
-        Companies that match your ideal customer appear here, scored against your criteria with evidence from their websites.
-      </p>
-      <ol className="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[13px] text-app-ink2">
-        {["Research your business", "Find and score companies", "Find the right people"].map((t, i) => (
-          <li key={t} className="flex items-center gap-2">
-            <span className="flex size-5 items-center justify-center rounded-full border border-app-line text-[11px] text-app-ink3">{i + 1}</span>
-            {t}
-          </li>
-        ))}
-      </ol>
+      <p className="mt-6 text-[14px] text-app-ink3">Your scored prospects appear here.</p>
     </div>
   );
 }
@@ -937,8 +978,8 @@ function EmptyDatabase() {
 
 function UserLine({ text, note, failed, onRetry }: { text: string; note?: string; failed?: string; onRetry?: () => void }) {
   return (
-    <div className="mt-5 flex flex-col items-end first:mt-0">
-      <p className={cn("max-w-[85%] whitespace-pre-wrap break-words rounded-[10px] bg-[#f3f3f4] px-3 py-2 text-app-ink", failed && "text-app-ink3")}>{text}</p>
+    <div className="mt-6 flex flex-col items-end first:mt-0">
+      <p className={cn("max-w-[85%] whitespace-pre-wrap break-words rounded-[18px] bg-[#f2f2f3] px-3.5 py-2.5 text-app-ink", failed && "text-app-ink3")}>{text}</p>
       {note && <p className="mt-1 text-[12px] text-app-ink3">{note}</p>}
       {failed && (
         <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] text-app-bad" role="alert">
@@ -1066,48 +1107,53 @@ function UsageLine({ run }: { run: RunView }) {
   );
 }
 
-/** The customer segments the agent proposed: one results table each. */
-function SegmentTabs({ segments, active, disabled, onSelect }: {
-  segments: (Target & { run_id: string | null })[]; active: number; disabled: boolean; onSelect: (index: number) => void;
-}) {
+/** One labelled line under Research details. */
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div role="tablist" aria-label="Customer segments" className="flex shrink-0 flex-wrap gap-x-6 border-b border-app-line px-4">
-      {segments.map((g, i) => (
-        <button
-          key={g.segment}
-          role="tab"
-          type="button"
-          aria-selected={i === active}
-          disabled={disabled}
-          onClick={() => onSelect(i)}
-          className={cn(
-            "-mb-px flex min-w-0 max-w-full items-baseline gap-2 border-b-2 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 disabled:opacity-60",
-            i === active ? "border-app-ink" : "border-transparent hover:border-app-line",
-          )}
-        >
-          <span className={cn("truncate text-[13px]", i === active ? "font-medium text-app-ink" : "text-app-ink2")}>{g.segment}</span>
-          <span className="shrink-0 truncate text-[12px] text-app-ink3">
-            {g.run_id ? g.offering ?? "" : "Not searched"}
-          </span>
-        </button>
-      ))}
-    </div>
+    <>
+      <dt className="text-app-ink3">{label}</dt>
+      <dd className="min-w-0 break-words text-app-ink2">{children}</dd>
+    </>
   );
 }
 
-/** What the agent is looking for and the criteria in use, behind a disclosure. Editing applies
- * straight away: new weights rescore the table, changed criteria research the same companies again. */
-function AgentCriteria({ state, icp, run, applying, live, onApply, editSignal }: {
-  state: AgentState; icp: ICP; run: RunView | null; applying: boolean; live: boolean; onApply: (icp: ICP) => void; editSignal: number;
+/** A nested, collapsed piece of Research details (the steps, the agent's full reply). */
+function Fold({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="group/f">
+      <summary className="inline-flex min-h-6 cursor-pointer list-none items-center gap-1 text-app-ink2 hover:text-app-ink [&::-webkit-details-marker]:hidden">
+        {title}
+        <ChevronRight aria-hidden className="size-3.5 text-app-ink3 transition-transform duration-150 group-open/f:rotate-90" />
+      </summary>
+      <div className="mt-2">{children}</div>
+    </details>
+  );
+}
+
+/**
+ * Everything behind the results, collapsed by default: whom the agent looked for, the criteria
+ * (editable once there are results), assumptions, the steps it took, its full reply and usage.
+ * Editing applies straight away: new weights rescore the table, changed criteria research the
+ * same companies again.
+ */
+function ResearchDetails({ state, icp, run, applying, live, onApply, editSignal, turn, extra }: {
+  state: AgentState | null; icp: ICP; run: RunView | null; applying: boolean; live: boolean;
+  onApply?: (icp: ICP) => void; editSignal: number;
+  turn?: { lines: string[]; reply: string; usage?: TurnUsage };
+  extra?: React.ReactNode;
 }) {
   const [draft, setDraft] = useState<ICP | null>(null);
   const [open, setOpen] = useState(false);
   const lastSignal = useRef(editSignal);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (editSignal === lastSignal.current) return;
     lastSignal.current = editSignal;
     setOpen(true);
     setDraft(icp);
+    // Opened from the ⋯ menu: bring the editor into view.
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => box.current?.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" }));
   }, [editSignal, icp]);
   const sameQuestions = (a: ICP, b: ICP) =>
     a.criteria.length === b.criteria.length &&
@@ -1115,22 +1161,45 @@ function AgentCriteria({ state, icp, run, applying, live, onApply, editSignal }:
   const changed = !!draft && JSON.stringify(draft.criteria) !== JSON.stringify(icp.criteria);
   const rescore = !!draft && sameQuestions(draft, icp);
   const n = run?.companies.length ?? 0;
-  const meta = [state.target?.segment, `${icp.criteria.length} ${icp.criteria.length === 1 ? "criterion" : "criteria"}`].filter(Boolean).join(" · ");
+  const target = state?.target;
+  const segment = target?.segment ?? run?.discovery?.plan?.segment;
+  const meta = [segment, `${icp.criteria.length} ${icp.criteria.length === 1 ? "criterion" : "criteria"}`].filter(Boolean).join(" · ");
+  const review = run ? reviewNote(run) : null;
   return (
-    <Disclosure className="mt-3" title="Research criteria" meta={meta} open={open} onToggle={setOpen}>
-      <div className="text-[12px] leading-5 text-app-ink3">
-        {state.target && (
-          <p>
-            Looking for {state.target.segment}{state.target.location ? ` in ${state.target.location}` : ""}
-            {state.seller && <> · selling for {state.seller.company}</>}
-          </p>
+    <div ref={box} className="scroll-mt-4">
+    <Disclosure className="mt-5 border-t-0" title={<span className="font-normal text-app-ink3">Research details</span>} meta={`· ${meta}`} open={open} onToggle={setOpen}>
+      <dl className="grid grid-cols-[84px_minmax(0,1fr)] gap-x-3 gap-y-2.5 pt-1 text-[13px] leading-5 max-md:grid-cols-[92px_minmax(0,1fr)] max-md:text-[14px]">
+        {target && <Row label="Segment">{target.segment}{target.location ? ` · ${target.location}` : ""}</Row>}
+        {state?.seller && <Row label="Selling for">{state.seller.company}</Row>}
+        {target?.offering && <Row label="Offering">{target.offering}</Row>}
+        {!draft && (
+          <Row label="Criteria">
+            {icp.criteria.map((c, i) => (
+              <span key={c.id}>
+                {i > 0 && " · "}
+                {c.label}{c.required && <span className="text-app-warn" aria-label="required">*</span>} <span className="tabular-nums text-app-ink3">{c.weight}</span>
+              </span>
+            ))}
+            {run && onApply && (
+              <button type="button" onClick={() => setDraft(icp)} disabled={applying}
+                className="ml-2 inline-flex min-h-6 items-center font-medium text-app-accent hover:underline disabled:opacity-50">
+                {applying ? "Applying…" : "Edit"}
+              </button>
+            )}
+          </Row>
         )}
-        {state.target?.offering && <p>Offering: {state.target.offering}</p>}
-        {state.assumptions.length > 0 && <p>Assuming: {state.assumptions.join("; ")}</p>}
-        {!!state.buyer_roles?.length && <p>Who to contact: {state.buyer_roles.join(", ")}</p>}
-      </div>
-      {draft ? (
-        <>
+        {!!state?.buyer_roles?.length && <Row label="Contact">{state.buyer_roles.join(", ")}</Row>}
+        {!!state?.assumptions.length && <Row label="Assumed">{state.assumptions.join("; ")}</Row>}
+        {review && <Row label="Review">{review}</Row>}
+        {turn && turn.lines.length > 0 && (
+          <Row label="Steps"><Fold title={`${turn.lines.length} ${turn.lines.length === 1 ? "step" : "steps"}`}><StepListInline lines={turn.lines} /></Fold></Row>
+        )}
+        {turn?.reply && <Row label="Reply"><Fold title="Full reply"><RichText text={turn.reply} className="text-app-ink" /></Fold></Row>}
+        {turn?.usage && <Row label="Usage"><span className="tabular-nums">{receipt(turn.usage)}</span></Row>}
+        {extra}
+      </dl>
+      {draft && onApply && (
+        <div className="mt-3">
           <CriteriaEditor icp={draft} onChange={setDraft} />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Button variant="primary" disabled={!changed || !valid(draft) || applying || !run || (!rescore && !live)}
@@ -1139,34 +1208,15 @@ function AgentCriteria({ state, icp, run, applying, live, onApply, editSignal }:
             </Button>
             <Button variant="ghost" onClick={() => setDraft(null)}>Cancel</Button>
             <span className="text-[12px] text-app-ink3">
-              {rescore ? "Same criteria, new weights: free." : "Changed criteria: counts as 1 search."}
+              {rescore ? "New weights: free." : "Changed criteria: 1 search."}
             </span>
           </div>
-        </>
-      ) : (
-        <>
-          <ul className="mt-2 flex flex-col gap-1 text-[12px] leading-[18px]">
-            {icp.criteria.map((c) => (
-              <li key={c.id} className="flex gap-2">
-                <span className="min-w-0 flex-1 text-app-ink2">
-                  {c.label}{c.required && <span className="text-app-warn" aria-label="required"> *</span>}
-                </span>
-                <span className="shrink-0 tabular-nums text-app-ink3">{c.weight}</span>
-              </li>
-            ))}
-          </ul>
-          {run && (
-            <button type="button" onClick={() => setDraft(icp)} disabled={applying}
-              className="mt-2 text-[12px] font-medium text-app-accent hover:underline disabled:opacity-50">
-              {applying ? "Applying…" : "Edit"}
-            </button>
-          )}
-        </>
+        </div>
       )}
     </Disclosure>
+    </div>
   );
 }
-
 
 function Working({ text }: { text: string }) {
   return (
@@ -1310,11 +1360,8 @@ function Composer({ inputRef, ...props }: {
   max: number;
   onCompanies: (c: Companies | null) => void;
   onSample: () => void;
-  note?: string | null;
   placeholder?: string;
-  /** Quick actions under the input once there are results. They act only when clicked. */
-  actions?: { label: string; title: string; onClick: () => void }[];
-  /** No top border or padding: shown inline on the welcome screen. */
+  /** No padding: shown inline on the welcome screen. */
   bare?: boolean;
   inputRef?: React.Ref<HTMLTextAreaElement>;
 }) {
@@ -1325,7 +1372,7 @@ function Composer({ inputRef, ...props }: {
     start: "Enter a company name or website...",
     criteria: "Refine the criteria…",
     running: "Researching…",
-    results: "Ask about these prospects…",
+    results: "Ask a follow-up...",
   }[phase];
   const submit = () => canSend && props.onSubmit(value.trim());
   const addUrls = (urls: string[], source: string) => {
@@ -1341,19 +1388,18 @@ function Composer({ inputRef, ...props }: {
         e.preventDefault();
         submit();
       }}
-      className={cn("shrink-0 px-3", props.bare ? "py-0" : "border-t border-app-line py-3")}
+      className={cn("shrink-0", props.bare ? "px-3" : "px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 md:px-5 md:pb-5")}
     >
-      {!!props.actions?.length && (
-        <div className="mb-2 flex flex-wrap gap-1.5">
-          {props.actions.map((a) => (
-            <button key={a.label} type="button" onClick={a.onClick} title={a.title}
-              className="h-6 rounded-[5px] border border-app-line px-2 text-[12px] text-app-ink2 transition-colors hover:border-[#d4d4d4] hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30">
-              {a.label}
-            </button>
-          ))}
-        </div>
+      {adding && companies && (
+        <p className="mb-1.5 flex min-w-0 items-center gap-1 px-3 text-[13px] text-app-ink3">
+          <span className="truncate">{companies.label}</span>
+          <button type="button" onClick={() => props.onCompanies(null)} aria-label="Remove companies" className="inline-flex size-6 items-center justify-center rounded hover:text-app-ink">
+            <X className="size-3.5" />
+          </button>
+        </p>
       )}
-      <div className="rounded-[8px] border border-app-line bg-app-surface transition-colors focus-within:border-app-accent/50">
+      <div className="flex items-end gap-1 rounded-[22px] bg-[#f2f2f3] p-1.5 transition-shadow focus-within:shadow-[0_0_0_2px_rgb(31_59_112/0.18)]">
+        {adding && <AddCompanies max={props.max} onAdd={addUrls} onSample={props.onSample} />}
         <label htmlFor="composer" className="sr-only">Message</label>
         <textarea
           ref={inputRef}
@@ -1369,30 +1415,20 @@ function Composer({ inputRef, ...props }: {
             }
           }}
           placeholder={placeholder}
-          className="field-sizing-content block max-h-40 min-h-[34px] w-full resize-none bg-transparent px-2.5 pt-2 text-[13px] leading-5 outline-none placeholder:text-app-ink3 disabled:cursor-not-allowed"
-        />
-        <div className="flex items-center gap-1.5 px-1.5 pb-1.5">
-          {adding && <AddCompanies max={props.max} onAdd={addUrls} onSample={props.onSample} />}
-          {adding && companies && (
-            <span className="inline-flex min-w-0 items-center gap-1 text-[12px] text-app-ink3">
-              <span className="truncate">{companies.label}</span>
-              <button type="button" onClick={() => props.onCompanies(null)} aria-label="Remove companies" className="rounded p-0.5 hover:text-app-ink">
-                <X className="size-3" />
-              </button>
-            </span>
+          className={cn(
+            "field-sizing-content block max-h-40 min-h-8 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-[16px] leading-5 outline-none placeholder:text-app-ink3 disabled:cursor-not-allowed md:text-[14px]",
+            !adding && "pl-2.5",
           )}
-          <span className="flex-1" />
-          <button
-            type="submit"
-            disabled={!canSend}
-            aria-label="Send"
-            className="inline-flex size-7 shrink-0 items-center justify-center rounded-[5px] bg-app-accent text-white transition-colors hover:bg-app-accent-hover disabled:bg-app-line2 disabled:text-app-ink3"
-          >
-            {busy ? <Loader2 className="size-3.5 motion-safe:animate-spin" /> : <ArrowUp className="size-3.5" />}
-          </button>
-        </div>
+        />
+        <button
+          type="submit"
+          disabled={!canSend}
+          aria-label="Send"
+          className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-app-accent text-white transition-colors hover:bg-app-accent-hover disabled:bg-[#d9d9dc] disabled:text-white"
+        >
+          {busy ? <Loader2 className="size-4 motion-safe:animate-spin" /> : <ArrowUp className="size-4" strokeWidth={2.5} />}
+        </button>
       </div>
-      {props.note && <p className="px-1 pt-1.5 text-[11px] text-app-ink3">{props.note}</p>}
     </form>
   );
 }
@@ -1418,9 +1454,10 @@ function AddCompanies({ max, onAdd, onSample }: { max: number; onAdd: (urls: str
   const item = "flex h-8 w-full items-center gap-2 rounded px-2 text-left text-[13px] text-app-ink hover:bg-app-line2 [&_svg]:size-3.5 [&_svg]:text-app-ink3";
   return (
     <div className="relative">
-      <Button variant="ghost" className="px-1.5" onClick={() => setOpen(open ? false : "menu")} aria-expanded={!!open}>
-        <Plus /> Add companies
-      </Button>
+      <button type="button" onClick={() => setOpen(open ? false : "menu")} aria-expanded={!!open} aria-label="Add companies" title="Add companies"
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-app-ink2 hover:bg-app-line hover:text-app-ink">
+        <Plus className="size-[18px]" />
+      </button>
       <input
         ref={csv}
         type="file"
@@ -1507,6 +1544,7 @@ function Prospects(props: {
   run: RunView;
   checked: Set<string>;
   onCheck: (domain: string, on: boolean) => void;
+  onClearChecked: () => void;
   job: ContactsJob | null;
   onFindContacts: (persona: string, scope: "all" | "high" | "selected") => Promise<void>;
   suggestedRoles?: string[];
@@ -1526,6 +1564,8 @@ function Prospects(props: {
   retryError: { domain: string; text: string } | null;
 }) {
   const { run, fit, query, agentFilter } = props;
+  const mobile = useIsMobile();
+  const [sort, setSort] = useState<SortKey>("score");
   const ok = run.companies.filter((c) => c.status !== "failed");
   const failed = run.companies.filter((c) => c.status === "failed");
   const q = query.trim().toLowerCase();
@@ -1542,113 +1582,240 @@ function Prospects(props: {
   const show = {
     scores: run.companies.some((c) => c.status === "done"),
     contacts: !!props.job || run.companies.some((c) => c.contacts_found != null),
-    industry: run.companies.some((c) => c.profile?.industry),
   };
+  const showAll = () => {
+    props.setFit("All");
+    props.setQuery("");
+    props.clearAgentFilter();
+  };
+  const find = (
+    <FindContacts run={run} checked={props.checked} onFind={props.onFindContacts} suggested={props.suggestedRoles?.join(", ")}
+      openSignal={props.findSignal} busy={props.researching} block={mobile} />
+  );
+
+  if (!ready) {
+    return (
+      <>
+        <div className="flex min-h-[60px] shrink-0 flex-wrap items-center gap-x-1 gap-y-1 px-4 py-2 md:px-6">{props.lead}</div>
+        <p className="flex flex-1 items-center justify-center gap-2 px-6 text-app-ink3" aria-live="polite">
+          <Loader2 className="size-4 motion-safe:animate-spin" />
+          Researching {run.companies.length} {run.companies.length === 1 ? "company" : "companies"}…
+        </p>
+      </>
+    );
+  }
 
   return (
     <>
-      {!ready ? (
-        <p className="flex min-h-11 shrink-0 items-center gap-3 border-b border-app-line px-4 py-2 text-[13px] text-app-ink3" aria-live="polite">
-          {props.lead}
-          <span><Loader2 className="mr-1.5 inline size-3.5 align-[-2px] motion-safe:animate-spin" />
-          Researching {run.companies.length} {run.companies.length === 1 ? "company" : "companies"}…</span>
-        </p>
-      ) : (
-      <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-app-line px-4 py-2">
+      <div className="flex min-h-[60px] shrink-0 flex-wrap items-center gap-x-1 gap-y-1 py-2 pl-5 pr-2 md:pl-6 md:pr-5">
         {props.lead}
-        {props.lead && <span aria-hidden className="h-4 w-px bg-app-line max-sm:hidden" />}
-        <label className="relative flex items-center">
-          <Search className="pointer-events-none absolute left-2 size-3.5 text-app-ink3" />
-          <span className="sr-only">Search companies</span>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => props.setQuery(e.target.value)}
-            placeholder="Search"
-            className="h-7 w-36 rounded-[5px] border border-app-line bg-transparent pl-7 pr-2 text-[13px] outline-none placeholder:text-app-ink3 focus:border-app-accent/50 max-sm:w-32"
-          />
-        </label>
-        <div role="group" aria-label="Filter by fit" className="flex items-center gap-0.5 overflow-x-auto text-[12px]">
-          {FITS.filter((f) => f === "All" || f === fit || count(f) > 0).map((f) => (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={fit === f}
-              onClick={() => props.setFit(f)}
-              className={cn("h-6 whitespace-nowrap rounded-[5px] px-1.5 transition-colors hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30", fit === f ? "bg-app-line2 font-medium text-app-ink" : "text-app-ink3")}
-            >
-              {f} <span className="text-app-ink3">{count(f)}</span>
-            </button>
-          ))}
-        </div>
+        <span className="flex-1" />
+        <SearchToggle value={query} onChange={props.setQuery} label="Search companies" />
+        {mobile && <SortMenu value={sort} onChange={setSort} />}
+        <a href={api.exportUrl(run.id, filtered ? visible.map((c) => c.domain) : undefined)} className={iconBtn} aria-label="Export CSV" title="Export CSV">
+          <Download />
+        </a>
+        {!mobile && <span className="ml-2">{find}</span>}
+      </div>
+
+      <div role="group" aria-label="Filter by fit" className="flex shrink-0 items-center gap-1.5 overflow-x-auto px-5 pb-3 text-[13px] [scrollbar-width:none] md:px-6 max-md:text-[14px]">
+        {FITS.filter((f) => f === "All" || f === fit || count(f) > 0).map((f) => (
+          <button
+            key={f}
+            type="button"
+            aria-pressed={fit === f}
+            onClick={() => props.setFit(f)}
+            className={cn(
+              "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 max-md:h-[34px]",
+              fit === f ? "bg-app-ink text-white" : "bg-[#f2f2f3] text-app-ink hover:bg-app-line",
+            )}
+          >
+            {mobile && f === "Needs review" ? "Review" : f}
+            <span className={fit === f ? "text-white/60" : "text-app-ink3"}>{count(f)}</span>
+          </button>
+        ))}
         {agentFilter && (
-          <span className="inline-flex items-center gap-1 text-[13px] text-app-accent">
+          <span className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-app-accent-soft pl-3 pr-1 text-app-accent max-md:h-[34px]">
             {agentFilter.label}
-            <button type="button" onClick={props.clearAgentFilter} aria-label="Clear filter" className="rounded p-0.5 hover:bg-app-accent-soft">
+            <button type="button" onClick={props.clearAgentFilter} aria-label="Clear filter" className="inline-flex size-6 items-center justify-center rounded-full hover:bg-white">
               <X className="size-3.5" />
             </button>
           </span>
         )}
-        <span className="flex-1" />
-        <a href={api.exportUrl(run.id, filtered ? visible.map((c) => c.domain) : undefined)} className={cn(btn.base, btn.secondary)}>
-          <Download /> Export CSV
-        </a>
-        <FindContacts run={run} checked={props.checked} onFind={props.onFindContacts} suggested={props.suggestedRoles?.join(", ")} openSignal={props.findSignal} busy={props.researching} />
       </div>
+
+      {mobile && props.checked.size > 0 && (
+        <p className="flex shrink-0 items-center gap-3 border-y border-app-line2 bg-app-raised px-5 py-1.5 text-[14px] text-app-ink2">
+          <span className="flex-1">{props.checked.size} selected</span>
+          <button type="button" onClick={props.onClearChecked} className="h-9 font-medium text-app-accent">Clear</button>
+        </p>
       )}
 
-      <TableScroller label="Prospects table">
-        <ProspectTable
-          companies={visible}
-          criteria={run.icp.criteria}
-          show={show}
-          selected={props.selected}
-          onSelect={props.onSelect}
-          checked={props.checked}
-          onCheck={props.onCheck}
-          job={props.job}
-        />
-        {show.scores && visible.length > 0 && <div className="sticky left-0"><TableLegend required={run.icp.criteria.some((c) => c.required)} /></div>}
-        {visible.length === 0 && ok.length > 0 && (
-          <p className="px-4 py-4 text-app-ink3">
-            No companies match.{" "}
-            <button
-              type="button"
-              className="font-medium text-app-accent hover:underline"
-              onClick={() => {
-                props.setFit("All");
-                props.setQuery("");
-                props.clearAgentFilter();
-              }}
-            >
-              Show all
-            </button>
-          </p>
-        )}
+      {mobile ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <ProspectList companies={sortCompanies(visible, sort)} criteria={run.icp.criteria.length} selected={props.selected}
+            onSelect={props.onSelect} checked={props.checked} onCheck={props.onCheck} job={props.job} />
+          {visible.length === 0 && ok.length > 0 && <NoMatch onShowAll={showAll} />}
+          <Failed failed={failed} {...props} />
+        </div>
+      ) : (
+        <TableScroller label="Prospects table">
+          <ProspectTable
+            companies={visible}
+            criteria={run.icp.criteria}
+            show={show}
+            selected={props.selected}
+            onSelect={props.onSelect}
+            checked={props.checked}
+            onCheck={props.onCheck}
+            job={props.job}
+          />
+          {visible.length === 0 && ok.length > 0 && <NoMatch onShowAll={showAll} />}
+          <div className="sticky left-0 max-w-[720px]"><Failed failed={failed} {...props} /></div>
+        </TableScroller>
+      )}
 
-        {failed.length > 0 && (
-          <div className="sticky left-0 mt-6 max-w-[720px] px-4 pb-6">
-            <h3 className="text-[12px] text-app-ink3">Couldn’t research</h3>
-            <ul className="mt-1">
-              {failed.map((c) => (
-                <li key={c.domain} className="flex min-h-9 flex-wrap items-center gap-x-3 border-b border-app-line2 py-1">
-                  <button type="button" onClick={() => props.onSelect(c.domain)} className="flex min-w-0 items-center gap-2 text-left hover:underline">
-                    <CompanyLogo company={c} />
-                    <span className="truncate">{c.domain}</span>
-                  </button>
-                  <span className="min-w-0 flex-1 truncate text-app-ink3">
-                    {props.retryError?.domain === c.domain ? props.retryError.text : failureReason(c.error)}
-                  </span>
-                  <Button variant="ghost" onClick={() => props.onRetry(c.domain)} disabled={props.retrying === c.domain}>
-                    {props.retrying === c.domain ? <Loader2 className="motion-safe:animate-spin" /> : <RotateCcw />}
-                    Retry
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </TableScroller>
+      {mobile && <div className="shrink-0 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">{find}</div>}
     </>
+  );
+}
+
+function NoMatch({ onShowAll }: { onShowAll: () => void }) {
+  return (
+    <p className="px-5 py-5 text-app-ink3 md:px-6">
+      No companies match.{" "}
+      <button type="button" className="font-medium text-app-accent hover:underline" onClick={onShowAll}>Show all</button>
+    </p>
+  );
+}
+
+/** Sites that couldn't be read: one collapsed row at the end of the list. */
+function Failed({ failed, onSelect, onRetry, retrying, retryError }: {
+  failed: Company[]; onSelect: (d: string) => void; onRetry: (d: string) => void;
+  retrying: string | null; retryError: { domain: string; text: string } | null;
+}) {
+  if (!failed.length) return null;
+  return (
+    <details className="group/x px-5 pb-6 pt-4 md:px-6">
+      <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 text-[13px] text-app-ink3 hover:text-app-ink max-md:text-[14px] [&::-webkit-details-marker]:hidden">
+        <ChevronRight aria-hidden className="size-3.5 transition-transform duration-150 group-open/x:rotate-90" />
+        Couldn’t research {failed.length}
+      </summary>
+      <ul className="mt-1">
+        {failed.map((c) => (
+          <li key={c.domain} className="flex min-h-11 flex-wrap items-center gap-x-3 border-b border-app-line2 py-1 last:border-b-0">
+            <button type="button" onClick={() => onSelect(c.domain)} className="flex min-w-0 items-center gap-2 text-left hover:underline">
+              <CompanyLogo company={c} />
+              <span className="truncate">{c.domain}</span>
+            </button>
+            <span className="min-w-0 flex-1 truncate text-[13px] text-app-ink3">
+              {retryError?.domain === c.domain ? retryError.text : failureReason(c.error)}
+            </span>
+            <Button variant="ghost" onClick={() => onRetry(c.domain)} disabled={retrying === c.domain}>
+              {retrying === c.domain ? <Loader2 className="motion-safe:animate-spin" /> : <RotateCcw />}
+              Retry
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function SortMenu({ value, onChange }: { value: SortKey; onChange: (k: SortKey) => void }) {
+  return (
+    <Popover
+      label="Sort by"
+      align="right"
+      trigger={({ open, toggle }) => (
+        <button type="button" onClick={toggle} aria-expanded={open} aria-haspopup="menu" className={iconBtn} aria-label={`Sort: ${SORTS[value]}`} title="Sort">
+          <ArrowUpDown />
+        </button>
+      )}
+    >
+      {(close) => (Object.keys(SORTS) as SortKey[]).map((k) => (
+        <button key={k} type="button" role="menuitemradio" aria-checked={value === k} className={menuItem}
+          onClick={() => { onChange(k); close(); }}>
+          <span className="flex-1">{SORTS[k]}</span>
+          {value === k && <Check className="!text-app-accent" />}
+        </button>
+      ))}
+    </Popover>
+  );
+}
+
+/** The customer segment in use, as a dropdown: the others, and those not searched yet, inside it. */
+function SegmentMenu({ segments, active, disabled, onSelect }: {
+  segments: (Target & { run_id: string | null })[]; active: number; disabled: boolean; onSelect: (index: number) => void;
+}) {
+  const searched = segments.map((g, i) => ({ g, i })).filter(({ g }) => g.run_id);
+  const unsearched = segments.map((g, i) => ({ g, i })).filter(({ g }) => !g.run_id);
+  const item = (g: Target & { run_id: string | null }, i: number, close: () => void) => (
+    <button key={g.segment} type="button" role="menuitemradio" aria-checked={i === active} className={cn(menuItem, i === active && "bg-app-line2 font-medium", !g.run_id && i !== active && "text-app-ink2")}
+      onClick={() => { onSelect(i); close(); }}>
+      <span className="min-w-0 flex-1 truncate">{g.segment}</span>
+      {i === active && <Check className="!text-app-accent" />}
+    </button>
+  );
+  return (
+    <Popover
+      label="Customer segments"
+      className="min-w-0 max-w-full"
+      panelClassName="w-[280px] max-w-[calc(100vw-24px)]"
+      trigger={({ open, toggle }) => (
+        <button type="button" onClick={toggle} disabled={disabled} aria-expanded={open} aria-haspopup="menu"
+          className="flex h-11 min-w-0 max-w-full items-center gap-1 rounded text-[18px] font-semibold text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 disabled:opacity-60 md:h-9 md:text-[16px]">
+          <span className="truncate">{segments[active]?.segment}</span>
+          <ChevronDown className={cn("size-[18px] shrink-0 text-app-ink3 transition-transform duration-150", open && "rotate-180")} />
+        </button>
+      )}
+    >
+      {(close) => (
+        <>
+          {searched.map(({ g, i }) => item(g, i, close))}
+          {unsearched.length > 0 && (
+            <>
+              <p className="px-2.5 pb-0.5 pt-2.5 text-[12px] text-app-ink3 max-md:text-[13px]">Not searched yet</p>
+              {unsearched.map(({ g, i }) => item(g, i, close))}
+            </>
+          )}
+        </>
+      )}
+    </Popover>
+  );
+}
+
+type MenuAction = { label: string; icon: React.ReactNode; onClick: () => void; title?: string; mobileOnly?: boolean; divider?: boolean };
+
+/** Secondary actions, behind ⋯ in the header. */
+function MoreMenu({ items, note }: { items: MenuAction[]; note: string | null }) {
+  const desktopEmpty = items.every((a) => a.mobileOnly) && !note;
+  return (
+    <Popover
+      label="More"
+      align="right"
+      className={cn(desktopEmpty && "md:hidden")}
+      panelClassName="w-[260px]"
+      trigger={({ open, toggle }) => (
+        <button type="button" onClick={toggle} aria-expanded={open} aria-haspopup="menu" className={iconBtn} aria-label="More" title="More">
+          <MoreHorizontal />
+        </button>
+      )}
+    >
+      {(close) => (
+        <>
+          {items.map((a, i) => (
+            <div key={a.label} className={cn(a.mobileOnly && "md:hidden")}>
+              {a.divider && i > 0 && <div className="mx-2.5 my-1 h-px bg-app-line2" />}
+              <button type="button" role="menuitem" title={a.title} className={menuItem} onClick={() => { close(); a.onClick(); }}>
+                {a.icon}
+                {a.label}
+              </button>
+            </div>
+          ))}
+          {note && <p className={cn("px-2.5 pb-1 text-[12px] leading-[18px] text-app-ink3 max-md:text-[13px]", items.length > 0 && "mt-1 border-t border-app-line2 pt-2")}>{note}</p>}
+        </>
+      )}
+    </Popover>
   );
 }

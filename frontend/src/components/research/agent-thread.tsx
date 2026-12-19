@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowUpRight, Check, Loader2, Search, Users } from "lucide-react";
+import { ArrowRight, Check, Loader2, Users } from "lucide-react";
 import type { AgentState, Company, RunView, TurnUsage } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { Badge, Button, Disclosure, FIT_DOT } from "./parts";
+import { Button, CompanyLogo, Disclosure, FIT_DOT, FIT_TEXT } from "./parts";
 import { RichText } from "./rich-text";
 
 /* ------------------------------------------------------------- live progress */
@@ -147,18 +147,6 @@ export function isResearchTurn(lines: string[] | undefined) {
   return !!lines?.some((l) => STAGES[2].starts.test(l) || STAGES[3].starts.test(l));
 }
 
-/** The collapsed line for a finished research turn: what it did, in a few words. */
-function doneLine(lines: string[], run: RunView, state: AgentState | null, usage?: TurnUsage) {
-  const ids = new Set(reached(lines).map((s) => s.id));
-  const segments = state?.segments?.length ?? 0;
-  const parts = [
-    ids.has("seller") && state?.seller ? `Researched ${state.seller.company}` : null,
-    ids.has("segments") && segments > 1 ? plural(segments, "segment") : null,
-    plural(run.companies.length, "company", "companies"),
-  ].filter(Boolean);
-  return `${parts.join(", ")}${usage ? ` · ${Math.round(usage.seconds)}s` : ""}`;
-}
-
 /* ------------------------------------------------------------- summary */
 
 const FIT_ORDER = ["High", "Medium", "Needs review", "Low"] as const;
@@ -173,16 +161,17 @@ function sentence(text: string | null | undefined, max = 160) {
 
 /** Why a company is recommended, in one sentence: how it was found, else what it does. */
 function reasonFor(c: Company) {
-  return sentence(c.discovery?.why) ?? sentence(c.profile?.overview) ?? null;
+  return sentence(c.discovery?.why, 90) ?? sentence(c.profile?.overview, 90) ?? null;
 }
 
 /**
  * A finished research turn, summarised from the results table: no model call. Only High and
  * Medium fits are recommended; companies still missing evidence are counted, never recommended.
+ * Everything else (steps, criteria, the agent's own reply, usage) sits under Research details.
  */
-export function ResearchSummary({ run, state, lines, usage, reply, note, onFindContacts, onFindMore }: {
-  run: RunView; state: AgentState | null; lines: string[]; usage?: TurnUsage; reply: string; note?: string | null;
-  onFindContacts: () => void; onFindMore: () => void;
+export function ResearchSummary({ run, seconds, tag, onOpen, onFindContacts, onViewAll }: {
+  run: RunView; seconds?: number | null; tag?: string | null;
+  onOpen: (domain: string) => void; onFindContacts: () => void; onViewAll: () => void;
 }) {
   const done = run.companies.filter((c) => c.status === "done");
   const settled = done.filter((c) => !c.refining);
@@ -192,33 +181,22 @@ export function ResearchSummary({ run, state, lines, usage, reply, note, onFindC
     .filter((c) => FIT_RANK[c.fit ?? ""])
     .sort((a, b) => FIT_RANK[b.fit!] - FIT_RANK[a.fit!] || (b.score ?? 0) - (a.score ?? 0))
     .slice(0, 3);
-  const review = count("Needs review");
-  const segment = state?.target?.segment;
-  const seller = state?.seller?.company;
-  const roles = state?.buyer_roles ?? [];
   const n = done.length;
 
   return (
-    <div className="mt-4">
-      <Disclosure
-        className="border-t-0"
-        title={<span className="inline-flex items-center gap-1.5 font-normal text-app-ink2"><Check className="size-3.5 text-app-ok" strokeWidth={2.5} />{doneLine(lines, run, state, usage)}</span>}
-      >
-        <StepListInline lines={lines} />
-      </Disclosure>
-
-      <h2 className="mt-2 text-[15px] font-semibold text-app-ink">Research complete</h2>
-      <p className="mt-1 text-app-ink2">
-        {n === 0
-          ? "No companies could be researched this time."
-          : <>I found {plural(n, "potential customer")}{seller ? ` for ${seller}` : ""}{segment ? <> among <span className="text-app-ink">{segment}</span></> : ""}.</>}
+    <div className="mt-8">
+      <p className="flex items-center gap-2 font-medium text-app-ink">
+        {n > 0 && <Check className="size-4 shrink-0 text-app-ok" strokeWidth={2.5} aria-hidden />}
+        {n === 0 ? "No companies could be researched this time." : <>Found {plural(n, "prospect")}</>}
+        {seconds != null && <span className="font-normal text-app-ink3">· {Math.round(seconds)}s</span>}
+        {tag && <span className="font-normal text-app-ink3">· {tag}</span>}
       </p>
       {n > 0 && (
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-app-ink2">
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 pl-6 text-[13px] text-app-ink2 max-md:text-[14px]">
           {FIT_ORDER.filter((f) => count(f)).map((f) => (
             <span key={f} className="inline-flex items-center gap-1.5">
               <span aria-hidden className={cn("size-1.5 rounded-full", FIT_DOT[f])} />
-              {count(f)} {f === "Needs review" ? "need review" : `${f} fit`}
+              {count(f)} {f === "Needs review" ? "to review" : f.toLowerCase()}
             </span>
           ))}
           {preliminary > 0 && <span className="text-app-ink3">{preliminary} still being checked</span>}
@@ -226,60 +204,55 @@ export function ResearchSummary({ run, state, lines, usage, reply, note, onFindC
       )}
 
       {top.length > 0 && (
-        <section className="mt-4">
-          <h3 className="text-[12px] font-medium text-app-ink3">Top recommendations</h3>
-          <ol className="mt-1.5 flex flex-col">
+        <>
+          <p className="mb-0.5 mt-7 text-[13px] text-app-ink3 max-md:text-[14px]">Top matches</p>
+          <ol>
             {top.map((c) => (
-              <li key={c.domain} className="border-b border-app-line2 py-2 last:border-b-0">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="truncate font-medium text-app-ink">{c.name ?? c.domain}</span>
-                  <Badge tone={c.fit!}>{c.fit}</Badge>
-                  <span className="flex-1" />
-                  <span className="shrink-0 text-[12px] tabular-nums text-app-ink3">Score {c.score}</span>
-                </div>
-                {reasonFor(c) && <p className="mt-0.5 text-[13px] leading-5 text-app-ink2">{reasonFor(c)}</p>}
-                <a href={c.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex items-center gap-0.5 text-[12px] text-app-ink3 hover:text-app-accent hover:underline">
-                  {c.domain}<ArrowUpRight className="size-3" />
-                </a>
+              <li key={c.domain}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(c.domain)}
+                  className="flex min-h-14 w-full items-center gap-3 border-b border-app-line2 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 max-md:min-h-16"
+                >
+                  <CompanyLogo company={c} size={28} />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-app-ink">{c.name ?? c.domain}</span>
+                    <span className="flex min-w-0 items-center gap-1.5 text-[13px] leading-[18px] text-app-ink3">
+                      <span className={cn("shrink-0", FIT_TEXT[c.fit!])}>{c.fit}</span>
+                      {reasonFor(c) && <span className="truncate">· {reasonFor(c)}</span>}
+                    </span>
+                  </span>
+                  <span className="shrink-0 font-semibold tabular-nums text-app-ink">{c.score}</span>
+                </button>
               </li>
             ))}
           </ol>
-        </section>
+        </>
       )}
       {n > 0 && top.length === 0 && (
-        <p className="mt-3 text-[13px] text-app-ink2">None is a confirmed High or Medium fit yet, so there is nothing to recommend.</p>
-      )}
-
-      {roles.length > 0 && (
-        <section className="mt-3">
-          <h3 className="text-[12px] font-medium text-app-ink3">Who to contact</h3>
-          <p className="mt-0.5 text-[13px] text-app-ink">{roles.join(" · ")}</p>
-        </section>
+        <p className="mt-4 text-app-ink2">No confirmed High or Medium fit yet.</p>
       )}
 
       {n > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button variant="primary" onClick={onFindContacts}><Users /> Find contacts</Button>
-          <Button onClick={onFindMore} title="Fills in the request: sending it uses 1 search"><Search /> Find more companies</Button>
+        <div className="mt-4 flex items-center gap-4 md:hidden">
+          <Button variant="primary" className="h-10 rounded-full px-4 text-[15px]" onClick={onFindContacts}><Users /> Find contacts</Button>
+          <button type="button" onClick={onViewAll} className="inline-flex h-11 items-center gap-1.5 text-[15px] font-medium text-app-accent">
+            View all {n} <ArrowRight className="size-4" />
+          </button>
         </div>
       )}
-      {review > 0 && (
-        <p className="mt-3 text-[12px] leading-[18px] text-app-ink3">
-          The {review === 1 ? "one that needs" : `${review} that need`} review {review === 1 ? "is" : "are"} missing evidence for a required criterion or most of the others. Open any company for its quotes and sources.
-        </p>
-      )}
-      {note && <p className="mt-2 text-[12px] leading-[18px] text-app-ink3">{note}</p>}
-
-      <div className="mt-3">
-        {/* A reply built from the stored results says why the written one is missing: shown open. */}
-        {reply && <FullReply text={reply} open={!!usage?.recovered} />}
-        {usage && <UsageRow usage={usage} />}
-      </div>
     </div>
   );
 }
 
-function StepListInline({ lines }: { lines: string[] }) {
+/** Why a short list of companies needs review: shown under Research details. */
+export function reviewNote(run: RunView) {
+  const review = run.companies.filter((c) => c.status === "done" && !c.refining && c.fit === "Needs review").length;
+  if (!review) return null;
+  return `The ${review === 1 ? "one that needs" : `${review} that need`} review ${review === 1 ? "is" : "are"} missing evidence for a required criterion or most of the others. Open any company for its quotes and sources.`;
+}
+
+export function StepListInline({ lines }: { lines: string[] }) {
   return (
     <ul className="flex flex-col gap-1 text-[12px] text-app-ink3">
       {lines.map((line, i) => (

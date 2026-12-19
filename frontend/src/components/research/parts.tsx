@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { Check, ChevronRight, Circle, Loader2, X } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Check, ChevronRight, Circle, Loader2, Search, X } from "lucide-react";
 import type { BreakdownItem, Company, CriterionStatus, PersonaFit, RunView } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +25,68 @@ export function Button({
 /** An input that reads as text until hovered or focused. */
 export const field =
   "h-7 w-full rounded-[5px] border border-transparent bg-transparent px-1.5 text-[13px] text-app-ink outline-none transition-colors duration-150 placeholder:text-app-ink3 hover:border-app-line focus:border-app-accent/50";
+
+/** Whether the viewport is phone-sized (below Tailwind's md breakpoint). */
+export function useIsMobile() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const mq = window.matchMedia("(max-width: 767px)");
+      mq.addEventListener("change", onChange);
+      return () => mq.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia("(max-width: 767px)").matches,
+    () => false,
+  );
+}
+
+/** An icon-only button: 36px on desktop, 44px touch target on phones. */
+export const iconBtn =
+  "inline-flex size-9 shrink-0 items-center justify-center rounded-[8px] text-app-ink2 transition-colors hover:bg-app-line2 hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 disabled:pointer-events-none disabled:opacity-50 max-md:size-11 [&_svg]:size-[18px]";
+
+/** A small menu that opens under its trigger and closes on a pick, a click outside or Escape. */
+export function Popover({ trigger, label, children, align = "left", className, panelClassName }: {
+  trigger: (props: { open: boolean; toggle: () => void }) => ReactNode;
+  label: string;
+  children: (close: () => void) => ReactNode;
+  align?: "left" | "right";
+  className?: string;
+  panelClassName?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className={cn("relative", className)}>
+      {trigger({ open, toggle: () => setOpen((o) => !o) })}
+      {open && (
+        <div
+          role="menu"
+          aria-label={label}
+          className={cn(
+            "absolute top-[calc(100%+6px)] z-40 min-w-[220px] rounded-[12px] bg-app-surface p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.14),0_0_0_1px_rgb(0_0_0/0.04)] motion-safe:animate-[app-in_100ms_ease-out]",
+            align === "right" ? "right-0" : "left-0",
+            panelClassName,
+          )}
+        >
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export const menuItem =
+  "flex min-h-9 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left text-[14px] text-app-ink hover:bg-app-line2 focus-visible:bg-app-line2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 max-md:min-h-11 max-md:text-[15px] [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-app-ink3";
 
 /* ------------------------------------------------------------------- marks */
 
@@ -87,7 +149,19 @@ export function FitText({ company }: { company: Company }) {
         <span title="Preliminary: still collecting evidence">Preliminary</span>
       </Badge>
     );
-  return company.fit ? <Badge tone={company.fit}>{company.fit}</Badge> : <span className="text-app-ink3">–</span>;
+  return company.fit ? <FitWord fit={company.fit} /> : <span className="text-app-ink3">–</span>;
+}
+
+export const FIT_TEXT: Record<string, string> = { High: "text-app-ok", Medium: "text-app-accent", "Needs review": "text-app-warn", Low: "text-app-ink3" };
+
+/** Fit as a coloured dot and one word: no pill. */
+export function FitWord({ fit, short = false }: { fit: string; short?: boolean }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", FIT_TEXT[fit] ?? "text-app-ink3")}>
+      <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", FIT_DOT[fit] ?? "bg-[#a3a3a3]")} />
+      {short && fit === "Needs review" ? "Review" : fit}
+    </span>
+  );
 }
 
 export function PersonaBadge({ fit }: { fit: PersonaFit }) {
@@ -195,5 +269,38 @@ export function ErrorNote({ text, onDismiss }: { text: string; onDismiss?: () =>
         </button>
       )}
     </p>
+  );
+}
+
+/** Search behind an icon: opens to a field, and stays open while it holds a query. */
+export function SearchToggle({ value, onChange, label }: { value: string; onChange: (q: string) => void; label: string }) {
+  const [open, setOpen] = useState(!!value);
+  if (!open && !value) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={iconBtn} aria-label={label} title="Search">
+        <Search />
+      </button>
+    );
+  }
+  return (
+    <label className="relative flex items-center">
+      <Search className="pointer-events-none absolute left-2.5 size-4 text-app-ink3" />
+      <span className="sr-only">{label}</span>
+      <input
+        type="search"
+        autoFocus
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={() => !value && setOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            onChange("");
+            setOpen(false);
+          }
+        }}
+        placeholder="Search"
+        className="h-9 w-44 rounded-full bg-[#f2f2f3] pl-8 pr-3 text-[14px] outline-none placeholder:text-app-ink3 focus:shadow-[0_0_0_2px_rgb(31_59_112/0.18)] max-md:h-10 max-md:w-36 max-md:text-[16px]"
+      />
+    </label>
   );
 }

@@ -53,18 +53,32 @@ def research(page, text="I work at Northwind. Find me potential customers.", rep
 
 
 def disclosure(page, title):
-    """A collapsed section in the conversation (Research criteria, Full reply), opened."""
+    """A collapsed section in the conversation (Research details, Full reply), opened."""
     box = page.locator("section[aria-label=Research] details").filter(
-        has=page.locator("summary", has_text=re.compile(rf"^{re.escape(title)}"))).last
+        has=page.locator(":scope > summary", has_text=re.compile(rf"^{re.escape(title)}"))).last
     if box.get_attribute("open") is None:
-        box.locator("summary").click()
+        box.locator(":scope > summary").click()
     return box
 
 
+def details(page):
+    """Research details: the segment, criteria, steps, full reply and usage behind the summary."""
+    return disclosure(page, "Research details")
+
+
 def criterion(page, label, weight):
-    """The criteria in use (behind Research criteria) include this one, with this weight."""
-    item = disclosure(page, "Research criteria").locator("li").filter(has_text=label)
-    expect(item).to_contain_text(str(weight), timeout=10_000)
+    """The criteria in use (under Research details) include this one, with this weight."""
+    expect(details(page)).to_contain_text(re.compile(rf"{re.escape(label)}\*? {weight}\b"), timeout=10_000)
+
+
+def segment_button(page):
+    """The segment dropdown at the top of the prospects pane."""
+    return page.locator("section[aria-label=Prospects] button[aria-haspopup=menu]").first
+
+
+def full_reply(page):
+    details(page)
+    return disclosure(page, "Full reply")
 
 
 @scenario
@@ -79,19 +93,23 @@ def one_message_researches_end_to_end(page):
     shot(page, "1-working")
     expect(page.get_by_text(REPLY)).to_be_attached(timeout=30_000)
     expect(rows(page)).to_have_count(3)
-    expect(page.get_by_text(re.compile(r"counted as 1 search"))).to_be_visible()
-    # The reply becomes a summary built from the table: counts, top picks, who to contact.
+    expect(page.get_by_text(re.compile(r"counted as 1 search"))).to_be_attached()
+    # The reply becomes a short summary built from the table: the count, fits and top matches.
     research = page.locator("section[aria-label=Research]")
-    expect(research.get_by_text("Research complete")).to_be_visible()
-    expect(research.get_by_text("Top recommendations")).to_be_visible()
-    expect(research.get_by_text("CEO · Managing Partner")).to_be_visible()
-    disclosure(page, "Research criteria")
-    expect(page.get_by_text("Looking for advisory practices for business owners · selling for Northwind")).to_be_visible()
+    expect(research.get_by_text("Found 3 prospects")).to_be_visible()
+    expect(research.get_by_text("Top matches")).to_be_visible()
+    expect(research.get_by_text("Research complete")).to_have_count(0)
+    # Everything else sits under Research details.
+    box = details(page)
+    expect(box).to_contain_text("advisory practices for business owners")
+    expect(box).to_contain_text("Northwind")
+    expect(box).to_contain_text("CEO, Managing Partner")
+    expect(page.get_by_text(re.compile(r"counted as 1 search"))).to_be_visible()
     criterion(page, "Independent advisory firm", 40)
     criterion(page, "Serves families", 40)
     assert "session=" in page.url
     # The agent's own reply is kept, behind a disclosure.
-    expect(disclosure(page, "Full reply").get_by_text(REPLY)).to_be_visible()
+    expect(full_reply(page).get_by_text(REPLY)).to_be_visible()
     shot(page, "1-done")
 
 
@@ -102,7 +120,7 @@ def results_arrive_progressively(page):
     # The segment and its criteria show as soon as the agent sets them, before any company.
     expect(pane.get_by_role("paragraph").filter(has_text=re.compile(r"^advisory practices for business owners$"))
            ).to_be_visible(timeout=15_000)
-    expect(page.get_by_role("tablist", name="Customer segments")).to_be_visible()  # the segment tabs, too
+    expect(segment_button(page)).to_contain_text("advisory practices for business owners")  # the segment dropdown, too
     expect(pane.get_by_text(re.compile(r"Independent advisory firm 40 · Serves families 40 · Wealth planning 20"))
            ).to_be_visible()
     assert rows(page).count() == 0, "the criteria should show before the first company"
@@ -113,17 +131,15 @@ def results_arrive_progressively(page):
     assert page.get_by_text(REPLY).count() == 0, "a preliminary score shows before the reply"
     gamma = rows(page).filter(has_text="gamma-capital.com")
     expect(gamma).to_contain_text("Preliminary")
-    tab = page.get_by_role("tablist", name="Customer segments").get_by_role("tab").first
-    expect(tab).not_to_contain_text(re.compile("not searched", re.I))  # the segment being searched is shown as searched
     shot(page, "progressive-preliminary")
     gamma.click()
     panel = page.locator("aside[aria-label='Gamma Capital'], aside[aria-label='gamma-capital.com']")
-    expect(panel.get_by_text(re.compile(r"Preliminary score\. Still reading more pages for Serves families"))
+    expect(panel.get_by_text(re.compile(r"Preliminary\. Still reading pages for Serves families"))
            ).to_be_visible()
     # Once the follow-up is read, the mark goes and the final score stands.
     expect(preliminary).to_have_count(0, timeout=20_000)
     expect(gamma).to_contain_text("High")
-    expect(panel.get_by_text(re.compile(r"Preliminary score"))).to_have_count(0)
+    expect(panel.get_by_text(re.compile(r"Preliminary\. Still reading"))).to_have_count(0)
     expect(page.get_by_text(REPLY)).to_be_attached(timeout=30_000)
 
 
@@ -133,7 +149,7 @@ def a_company_website_alone_starts_research(page):
     expect(page.get_by_role("heading", name="What’s your company’s name or website?")).to_be_visible()
     expect(page.get_by_placeholder("Enter a company name or website...")).to_be_visible()
     pane = page.locator("section[aria-label=Prospects]")
-    expect(pane.get_by_text("Your prospect database")).to_be_visible()
+    expect(pane.get_by_text("Your scored prospects appear here.")).to_be_visible()
     expect(pane.get_by_role("link", name="Export")).to_have_count(0)
     send(page, "northwind.ai")
     # The results pane shows how far research has got while the table is empty...
@@ -142,8 +158,7 @@ def a_company_website_alone_starts_research(page):
     shot(page, "onboarding-progress")
     expect(page.get_by_text(REPLY)).to_be_attached(timeout=30_000)
     # ...and the seller was researched without being asked to "find customers".
-    disclosure(page, "Research criteria")
-    expect(page.get_by_text("Looking for advisory practices for business owners · selling for Northwind")).to_be_visible()
+    expect(details(page)).to_contain_text("Northwind")
     expect(rows(page)).to_have_count(3)
     expect(pane.get_by_role("link", name="Export")).to_be_visible()
     shot(page, "onboarding-done")
@@ -152,20 +167,24 @@ def a_company_website_alone_starts_research(page):
 @scenario
 def each_customer_segment_has_its_own_table(page):
     research(page)
-    tabs = page.get_by_role("tablist", name="Customer segments").get_by_role("tab")
-    expect(tabs).to_have_count(2)
-    expect(tabs.nth(0)).to_have_attribute("aria-selected", "true")
-    expect(tabs.nth(0)).to_contain_text("Scheduling software")
-    expect(tabs.nth(1)).to_contain_text("outpatient clinics")
-    expect(tabs.nth(1)).to_contain_text("Not searched")
-    tabs.nth(1).click()
-    expect(page.get_by_text(re.compile(r"outpatient clinics. hasn.t been searched yet"))).to_be_visible()
-    expect(page.get_by_text(re.compile(r"Criteria: Runs clinics 40 · Online booking 40"))).to_be_visible()
+    seg = segment_button(page)
+    expect(seg).to_contain_text("advisory practices for business owners")
+    seg.click()
+    menu = page.get_by_role("menu", name="Customer segments")
+    items = menu.get_by_role("menuitemradio")
+    expect(items).to_have_count(2)
+    expect(items.nth(0)).to_have_attribute("aria-checked", "true")
+    expect(menu).to_contain_text("Not searched yet")  # unsearched segments live inside the dropdown
+    menu.get_by_role("menuitemradio", name="outpatient clinics").click()
+    expect(page.get_by_text("Not searched yet.", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Search this segment")).to_have_attribute(
+        "title", re.compile(r"Runs clinics 40 · Online booking 40"))
     expect(rows(page)).to_have_count(0)
     shot(page, "segment-2")
     page.goto(page.url)  # the segment in use is kept with the conversation
-    expect(tabs.nth(1)).to_have_attribute("aria-selected", "true", timeout=10_000)
-    tabs.nth(0).click()
+    expect(seg).to_contain_text("outpatient clinics", timeout=10_000)
+    seg.click()
+    menu.get_by_role("menuitemradio", name="advisory practices for business owners").click()
     expect(rows(page)).to_have_count(3)
     criterion(page, "Independent advisory firm", 40)
 
@@ -185,10 +204,11 @@ def a_reload_restores_the_conversation_and_table(page):
 def new_weights_rescore_without_research(page):
     research(page)
     before = page.locator("section[aria-label=Prospects] tbody").inner_text()
-    page.get_by_role("button", name="Edit criteria").click()  # the quick action opens the editor
+    page.get_by_role("button", name="More").click()  # secondary actions live behind ⋯
+    page.get_by_role("menuitem", name="Edit criteria").click()
     page.get_by_label("Weight for Independent advisory firm").fill("20")
     page.get_by_label("Weight for Serves families").fill("60")
-    expect(page.get_by_text("Same criteria, new weights: free.")).to_be_visible()
+    expect(page.get_by_text("New weights: free.")).to_be_visible()
     page.get_by_role("button", name="Rescore").click()
     criterion(page, "Independent advisory firm", 20)
     criterion(page, "Serves families", 60)
@@ -200,9 +220,9 @@ def new_weights_rescore_without_research(page):
 @scenario
 def changed_criteria_research_the_same_companies_again(page):
     research(page)
-    disclosure(page, "Research criteria").get_by_role("button", name="Edit", exact=True).click()
+    details(page).get_by_role("button", name="Edit", exact=True).click()
     page.get_by_label("Criterion").first.fill("Independent advisory practice")
-    expect(page.get_by_text("Changed criteria: counts as 1 search.")).to_be_visible()
+    expect(page.get_by_text("Changed criteria: 1 search.")).to_be_visible()
     page.get_by_role("button", name="Research 3 companies again").click()
     criterion(page, "Independent advisory practice", 40)
     expect(rows(page)).to_have_count(3)
@@ -241,7 +261,7 @@ def out_of_credits_keeps_the_partial_results(page):
     expect(research.get_by_text(re.compile(r"research finished and is saved, but the written summary couldn't be "
                                            r"generated .*spending limit for this project has been reached"))
            ).to_be_visible(timeout=30_000)
-    expect(research.get_by_role("link", name="alpha-wealth.com").first).to_be_visible()
+    expect(research.get_by_role("button", name=re.compile(r"alpha-wealth\.com|Alpha Wealth")).first).to_be_visible()
     expect(rows(page)).to_have_count(3)
     expect(page.get_by_text(re.compile(r"Send your message again"))).to_have_count(0)  # it wouldn't help
     expect(page.locator("#composer")).to_be_enabled()
@@ -307,7 +327,7 @@ def greetings_never_reach_the_agent(page):
 
 @scenario
 def the_sample_still_uses_the_free_cached_flow(page):
-    page.get_by_role("button", name="View sample").click()
+    page.get_by_role("button", name="View a sample").click()
     page.get_by_role("button", name="Run research").click(timeout=10_000)
     rows(page).first.wait_for(timeout=15_000)
     expect(page.get_by_text(re.compile(r"Sample data"))).to_be_visible()
@@ -326,10 +346,8 @@ def tick(page, name, domain):
 @scenario
 def buyer_roles_are_recommended_and_contacts_stay_optional(page):
     research(page)
-    expect(page.get_by_text("CEO · Managing Partner")).to_be_visible()  # in the summary
-    disclosure(page, "Research criteria")
-    expect(page.get_by_text("Who to contact: CEO, Managing Partner")).to_be_visible()
-    expect(page.get_by_role("tab", name=re.compile(r"people 0"))).to_be_visible()  # nothing found unasked
+    expect(details(page)).to_contain_text("CEO, Managing Partner")  # under Research details
+    expect(page.get_by_role("tab", name=re.compile(r"^people$", re.I))).to_be_visible()  # nothing found unasked
     page.get_by_role("tab", name=re.compile("people")).click()
     expect(page.get_by_text("No contacts yet.")).to_be_visible()
 
@@ -412,7 +430,7 @@ def contacts_survive_a_reload(page):
 @scenario
 def replies_render_links_bold_and_lists(page):
     research(page)
-    reply = disclosure(page, "Full reply")
+    reply = full_reply(page)
     link = reply.get_by_role("link", name="alpha-wealth.com")
     expect(link).to_have_attribute("href", "https://alpha-wealth.com/")
     expect(link).to_have_attribute("target", "_blank")
@@ -458,14 +476,16 @@ def a_wide_table_scrolls_with_the_company_column_in_view(page):
 
 
 @scenario
-def segment_tabs_wrap_instead_of_hiding(page):
+def the_segment_menu_fits_a_small_tablet(page):
     page.set_viewport_size({"width": 768, "height": 900})
     research(page)
-    tabs = page.get_by_role("tablist", name="Customer segments")
-    sizes = tabs.evaluate("el => [el.scrollWidth, el.clientWidth, el.getBoundingClientRect().right,"
-                          " ...[...el.children].map(t => t.getBoundingClientRect().right)]")
-    assert sizes[0] <= sizes[1], f"segment tabs scroll sideways: {sizes}"
-    assert all(right <= sizes[2] + 1 for right in sizes[3:]), f"a segment tab is cut off: {sizes}"
+    pane = page.locator("section[aria-label=Prospects]").bounding_box()
+    seg = segment_button(page)
+    box = seg.bounding_box()
+    assert box["x"] >= pane["x"] and box["x"] + box["width"] <= pane["x"] + pane["width"] + 1, (box, pane)
+    seg.click()
+    menu = page.get_by_role("menu", name="Customer segments").bounding_box()
+    assert menu["x"] >= 0 and menu["x"] + menu["width"] <= 768 + 1, menu
 
 
 def main():
@@ -484,7 +504,7 @@ def main():
             try:
                 page.goto(BASE)
                 page.locator("#composer").wait_for()
-                expect(page.get_by_role("button", name="View sample")).to_be_enabled(timeout=10_000)
+                expect(page.get_by_role("button", name="View a sample")).to_be_enabled(timeout=10_000)
                 fn(page)
                 assert not errors, f"page errors: {errors}"
                 print(f"PASS  {fn.__name__}  ({time.time() - start:.1f}s)")
