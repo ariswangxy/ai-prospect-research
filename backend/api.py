@@ -187,10 +187,12 @@ def smalltalk(req: SmallTalkRequest, request: Request):
 def get_config(request: Request):
     demo = load_demo()
     live, reason = live_status(request, store)
+    hunter_on = hunter.enabled(request, store)
     return {
         # Whether this visitor can run live research; the sample always works.
         "live": live,
-        "hunter_enabled": hunter.enabled(request, store),
+        "hunter_enabled": hunter_on,
+        "hunter_auto": hunter_on and hunter.auto_per_search() > 0,
         "live_blocked": reason,
         "access_required": config.openai_enabled() and not access.has_access(request) and not public_open(),
         # This visitor's free allowance today; null for code holders (no limits).
@@ -598,6 +600,16 @@ def saved_emails(run_id: str, request: Request, response: Response):
     response.headers["Cache-Control"] = "private, no-store"
     contacts = _hunter_view(request, run_id)["contacts"]
     return hunter.private_contacts(store, contacts)
+
+
+@app.post("/api/runs/{run_id}/hunter/auto")  # before /hunter/{contact_id}, which would match "auto"
+def auto_emails(run_id: str, request: Request):
+    """The automatic pass after an owner's contact search, streamed as NDJSON events."""
+    view = _hunter_view(request, run_id)
+    job = view.get("contacts_job")
+    if not job or job["state"] != "done":
+        raise HTTPException(409, "No finished contact search to look up.")
+    return _ndjson(hunter.auto_enrich(store, run_id, job, view["contacts"]))
 
 
 @app.post("/api/runs/{run_id}/hunter/{contact_id}")

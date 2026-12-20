@@ -11,6 +11,13 @@ looked up twice. They are never written into runs, sessions or the public contac
 hunter_usage caps fresh requests per UTC month (HUNTER_MONTHLY_REQUESTS, default 10);
 misses and errors count too. This sits outside email_waterfall on purpose: the waterfall
 runs for every contact during Find contacts and stores its results in shared runs.
+
+Automatic pass (auto_enrich): when an owner's contact search finishes, their browser asks for
+one pass over that search's contacts without a published address, decision-makers first, at
+most HUNTER_AUTO_MAX_PER_SEARCH (5) of them. Each goes through enrich(), so the cache, the lease
+and the monthly cap apply as for a click. One pass per search, claimed in hunter_auto, so a
+reload or a second tab can't repeat it. It stops at the monthly cap or Hunter's first failure
+and never retries; the contact panel's button stays for manual retries. No AI calls.
 """
 import hashlib
 import http.client
@@ -25,6 +32,9 @@ from fastapi import HTTPException
 LEASE_SECONDS = 60  # a claimed lookup blocks duplicates (double clicks, other workers) this long
 CACHE_SECONDS = 7 * 86400
 OPTED_OUT = "Opted out of lookups"
+AUTO_SECONDS = 120  # an automatic pass stops starting lookups after this long
+FIT_RANK = {"Decision-maker": 2, "Influencer": 1}
+DOMAIN = r"(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,63}"
 
 # Hunter's documented non-200 answers, as (our status, message). Anything else is a 502.
 PROVIDER_ERRORS = {
@@ -49,6 +59,23 @@ def monthly_cap():
         return int(os.getenv("HUNTER_MONTHLY_REQUESTS", "10"))
     except ValueError:
         return 0  # a typo blocks lookups rather than lifting the cap
+
+
+def auto_per_search():
+    """Lookups one automatic pass may start: 0 when HUNTER_AUTO_ENRICH is off."""
+    if os.getenv("HUNTER_AUTO_ENRICH", "1").strip().lower() in ("0", "false", "off", "no"):
+        return 0
+    try:
+        return max(int(os.getenv("HUNTER_AUTO_MAX_PER_SEARCH", "5")), 0)
+    except ValueError:
+        return 0
+
+
+def left_this_month(store):
+    month = time.strftime("%Y-%m", time.gmtime())
+    with store._db() as db:
+        row = db.execute("SELECT n FROM hunter_usage WHERE period=?", (month,)).fetchone()
+    return max(monthly_cap() - (row["n"] if row else 0), 0)
 
 
 def _lookup(path, params, timeout):
@@ -158,7 +185,7 @@ def _fetch(c, domain):
 
 def enrich(store, c):
     domain = _domain(c)
-    if not re.fullmatch(r"(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,63}", domain):
+    if not re.fullmatch(DOMAIN, domain):
         raise HTTPException(422, "A company domain is required.")
     if c.get("email") and not _address(c["email"], domain):
         raise HTTPException(422, "Only company-domain addresses can be verified.")
@@ -195,9 +222,8 @@ def enrich(store, c):
     return result
 
 
-def private_contacts(store, contacts):
-    """The contacts with any unexpired Hunter results laid over them."""
-    keys = [_identity(c) for c in contacts]
+def _cached(store, keys):
+    """Unexpired results for these fingerprints."""
     found = {}
     for i in range(0, len(keys), 500):
         chunk = keys[i:i + 500]
@@ -206,4 +232,70 @@ def private_contacts(store, contacts):
                 f"SELECT fingerprint, result FROM hunter_cache WHERE fingerprint IN ({', '.join('?' * len(chunk))}) "
                 "AND expires>? AND result IS NOT NULL", (*chunk, int(time.time()))).fetchall()
         found.update({r["fingerprint"]: json.loads(r["result"]) for r in rows})
+    return found
+
+
+def private_contacts(store, contacts):
+    """The contacts with any unexpired Hunter results laid over them."""
+    keys = [_identity(c) for c in contacts]
+    found = _cached(store, keys)
     return [{**c, **found.get(k, {})} for c, k in zip(contacts, keys)]
+
+
+def auto_queue(store, job, contacts):
+    """The search's contacts the finder can look for, best first: no published address, a full
+    name, a company domain and no cached answer. Decision-makers, then influencers, then by
+    relevance."""
+    covered = set(job.get("companies") or {})
+    wanted = [c for c in contacts if not c.get("email") and c.get("domain") in covered
+              and len(c["name"].split()) >= 2 and re.fullmatch(DOMAIN, _domain(c))]
+    cached = _cached(store, [_identity(c) for c in wanted])
+    ranked = sorted(enumerate(c for c in wanted if _identity(c) not in cached),
+                    key=lambda ic: (-FIT_RANK.get(ic[1].get("persona_fit"), 0), -(ic[1].get("relevance") or 0), ic[0]))
+    return [c for _, c in ranked]
+
+
+def auto_enrich(store, run_id, job, contacts):
+    """One automatic pass for a finished contact search, as events (see the module docstring):
+    start {total, ids}, result {contact}, skipped {id, detail}, error {id, status, detail},
+    done {found, verified, catch_all, not_found, failed, stopped, unchecked, left_this_month}."""
+    per_search = auto_per_search()
+    if per_search <= 0:
+        yield {"type": "done", "disabled": True}
+        return
+    with store._db() as db:
+        claimed = db.execute("INSERT INTO hunter_auto (job, claimed_at) VALUES (?, ?) ON CONFLICT (job) DO NOTHING "
+                             "RETURNING job", (f"{run_id}:{job.get('started_at')}", int(time.time()))).fetchone()
+    if not claimed:
+        yield {"type": "done", "already": True}
+        return
+    queue = auto_queue(store, job, contacts)
+    batch = queue[:per_search]
+    yield {"type": "start", "total": len(batch), "ids": [c["id"] for c in batch]}
+    counts = {"found": 0, "verified": 0, "catch_all": 0, "not_found": 0, "failed": 0}
+    stopped, attempted = None, 0
+    deadline = time.monotonic() + AUTO_SECONDS
+    for c in batch:
+        if time.monotonic() > deadline:
+            stopped = "time"
+            break
+        attempted += 1
+        try:
+            result = enrich(store, c)
+        except HTTPException as exc:
+            if exc.status_code in (409, 422):  # another tab has it, or it can't be looked up
+                yield {"type": "skipped", "id": c["id"], "detail": exc.detail}
+                continue
+            counts["failed"] += 1
+            yield {"type": "error", "id": c["id"], "status": exc.status_code, "detail": exc.detail}
+            stopped = "limit" if exc.status_code == 429 else "provider"  # no more requests this pass
+            break
+        if result.get("email"):
+            counts["found"] += 1
+            counts["verified"] += result.get("email_status") == "Verified"
+            counts["catch_all"] += result.get("email_status") == "Catch-all"
+        else:
+            counts["not_found"] += 1
+        yield {"type": "result", "contact": {**c, **result}}
+    yield {"type": "done", **counts, "stopped": stopped, "unchecked": len(queue) - attempted,
+           "left_this_month": left_this_month(store)}
