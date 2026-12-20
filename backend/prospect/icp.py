@@ -125,9 +125,21 @@ def criteria_hash(icp):
     return hashlib.sha256(json.dumps(payload).encode()).hexdigest()[:16]
 
 
+# Criteria sent with a request: the editor allows 6 and the agent writes 3-5, so these only stop
+# oversized requests (each company researched pays for every criterion's text).
+MAX_REQUEST_CRITERIA = 10
+MAX_LABEL_CHARS, MAX_TEXT_CHARS = 200, 1000
+
+
 def validate_icp(icp):
     """Return a list of problems that block a research run (empty = OK)."""
     problems = []
+    if len(icp.criteria) > MAX_REQUEST_CRITERIA:
+        problems.append(f"Use at most {MAX_REQUEST_CRITERIA} criteria")
+    if len(icp.summary) > MAX_TEXT_CHARS or any(
+            len(c.id) > MAX_LABEL_CHARS or len(c.label) > MAX_LABEL_CHARS or len(c.description) > MAX_TEXT_CHARS
+            for c in icp.criteria):
+        problems.append("Shorten the criteria: a label can be 200 characters, a description 1,000")
     if not icp.criteria:
         problems.append("Add at least one criterion")
     if sum(c.weight for c in icp.criteria) != 100:
