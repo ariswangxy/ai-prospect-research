@@ -188,6 +188,88 @@ def each_customer_segment_has_its_own_table(page):
     criterion(page, "Independent advisory firm", 40)
 
 
+def chat_posts(page):
+    """Agent turns this page sends (each may be charged), counted from now."""
+    posts = []
+    page.on("request", lambda r: posts.append(r.url) if r.method == "POST" and r.url.endswith("/api/chat") else None)
+    return posts
+
+
+def at_bottom(page, overflowing=False):
+    """The conversation is scrolled to its latest message (and, if asked, is long enough to scroll)."""
+    gap, extra = page.evaluate("""() => {
+        const el = document.querySelector("section[aria-label=Research] .overflow-y-auto");
+        return [el.scrollHeight - el.scrollTop - el.clientHeight, el.scrollHeight - el.clientHeight];
+    }""")
+    assert not overflowing or extra > 100, f"the conversation fits on screen ({extra}px): nothing to scroll"
+    return gap < 4
+
+
+@scenario
+def search_this_segment_is_one_click(page):
+    research(page)
+    seg = segment_button(page)
+    posts = chat_posts(page)
+    seg.click()
+    page.get_by_role("menu", name="Customer segments").get_by_role("menuitemradio", name="outpatient clinics").click()
+    expect(page.get_by_text("Not searched yet.", exact=True)).to_be_visible()
+    page.wait_for_timeout(500)
+    assert posts == [], posts  # choosing a segment is free
+    page.locator("#composer").fill("a draft of my own")
+    button = page.get_by_role("button", name="Search this segment")
+    button.evaluate("b => { b.click(); b.click(); }")  # a double click, before React re-renders
+    # Sent at once, no Enter: the message and live progress show in the conversation.
+    research_pane = page.locator("section[aria-label=Research]")
+    expect(research_pane.get_by_text("Search outpatient clinics", exact=True)).to_be_visible()
+    expect(research_pane.locator("[role=status][aria-live=polite]")).to_be_visible(timeout=10_000)
+    expect(page.locator("#composer")).to_have_value("a draft of my own")  # what was typed stays
+    shot(page, "search-segment-running")
+    # The segment stays selected and its table fills as companies are researched.
+    expect(seg).to_contain_text("outpatient clinics")
+    expect(rows(page).first).to_be_visible(timeout=20_000)
+    expect(page.get_by_text(REPLY)).to_have_count(2, timeout=30_000)
+    page.wait_for_timeout(300)
+    assert at_bottom(page), "conversation not scrolled to the latest message"
+    expect(seg).to_contain_text("outpatient clinics")
+    expect(rows(page)).to_have_count(3)
+    criterion(page, "Runs clinics", 40)  # the segment's saved criteria
+    assert len(posts) == 1, posts  # one turn, one charge
+    shot(page, "search-segment-done")
+    # The first segment and the conversation before are untouched.
+    expect(research_pane.get_by_text("I work at Northwind. Find me potential customers.")).to_be_attached()
+    seg.click()
+    page.get_by_role("menu", name="Customer segments").get_by_role("menuitemradio", name="advisory practices for business owners").click()
+    expect(rows(page)).to_have_count(3)
+    criterion(page, "Independent advisory firm", 40)
+    assert len(posts) == 1, posts
+
+
+@scenario
+def search_this_segment_on_a_phone(page):
+    page.set_viewport_size({"width": 360, "height": 640})
+    research(page)
+    nav = page.get_by_role("navigation", name="View")
+    nav.get_by_role("button", name=re.compile("prospects", re.I)).click()
+    posts = chat_posts(page)
+    segment_button(page).click()
+    page.get_by_role("menu", name="Customer segments").get_by_role("menuitemradio", name="outpatient clinics").click()
+    page.get_by_role("button", name="Search this segment").click()
+    # The conversation comes to the front with the message and its progress, scrolled to them.
+    research_pane = page.locator("section[aria-label=Research]")
+    expect(research_pane).to_be_visible()
+    expect(research_pane.get_by_text("Search outpatient clinics", exact=True)).to_be_in_viewport()
+    expect(page.get_by_text(REPLY)).to_have_count(2, timeout=30_000)
+    page.wait_for_timeout(300)
+    assert at_bottom(page, overflowing=True), "conversation not scrolled to the latest message"
+    shot(page, "search-segment-phone")
+    nav.get_by_role("button", name=re.compile("prospects", re.I)).click()
+    expect(segment_button(page)).to_contain_text("outpatient clinics")
+    expect(page.locator("section[aria-label=Prospects] ul > li button.row-open")).to_have_count(3)
+    width = page.evaluate("() => [document.documentElement.scrollWidth, window.innerWidth]")
+    assert width[0] <= width[1], width
+    assert len(posts) == 1, posts
+
+
 @scenario
 def a_reload_restores_the_conversation_and_table(page):
     research(page)

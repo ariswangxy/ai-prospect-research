@@ -14,6 +14,7 @@ Costs it reports are computed from fake token counts: nothing is spent.
 Requests the fake agent understands (any wording around them):
   "I work at <Name>"            research the seller, target, discover, research, reply
   "... instead"                 new target (clinics), discover, research, reply
+  "Search <segment>"            discover and research that saved segment, with its criteria
   "Websites: a.com, b.com"      research those websites
   "... credits ..."             like "I work at", then OpenAI refuses for lack of credits
   "Find their CTOs" / "... contacts ..."
@@ -185,6 +186,9 @@ class FakeAgent:
         elif "instead" in text.lower():
             plan = [("set_target", target("clinics", None)),
                     ("discover_companies", {"search_query": "outpatient clinics", "count": 3})]
+        elif re.match(r"Search (.+)$", text.strip()):  # "Search this segment": that segment's criteria
+            name = re.match(r"Search (.+)$", text.strip()).group(1)
+            plan = [("discover_companies", {"segment": name, "search_query": name, "count": 3})]
         elif seller:
             name = seller.group(1)
             plan = [("read_website", {"url": f"{name.lower()}.ai"}),
