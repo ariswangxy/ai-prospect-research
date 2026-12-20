@@ -84,7 +84,7 @@ def flow(page, device):
         expect(page.locator("section[aria-label=Research]")).to_be_hidden()
     pane = page.locator("section[aria-label=Prospects]")
     # Phones get a vertical list; wider screens the table.
-    rows = pane.locator("ul > li > button") if narrow else pane.locator("tbody tr")
+    rows = pane.locator("ul > li button.row-open") if narrow else pane.locator("tbody tr")
     expect(rows).to_have_count(3)
     if narrow:
         expect(pane.get_by_role("region", name="Prospects table")).to_have_count(0)

@@ -1,17 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Contact, type HunterAutoDone, type RunView } from "@/lib/api";
 
 // Keep owner-only information outside run/session objects sent to the agent.
 type Overlay = { key: string; rows: Record<string, Contact> };
-export type HunterAuto = { state: "running" | "done"; total: number; checked: number; summary: string | null };
+export type HunterAuto = {
+  kind: "auto" | "retry"; state: "running" | "done"; total: number; checked: number; summary: string | null;
+  /** Contacts this pass will still look up. */
+  pending: string[];
+};
 
 /**
  * Owner-only Hunter results laid over the run's contacts, plus the automatic pass: after a
  * contact search this tab saw start (chat or button) finishes, and once `idle` (the reply is
  * in), one pass looks up the missing work emails. Results arrive one by one. Opening a session
  * or switching segments never starts one; the server also allows only one pass per search.
+ * retry() runs the same pass over the contacts Hunter has no answer for yet; cached answers
+ * are never requested again.
  */
 export function useHunter(run: RunView | null, allowed: boolean,
   options: { auto?: boolean; idle?: boolean; onSummary?: (text: string) => void } = {}) {
@@ -20,6 +26,7 @@ export function useHunter(run: RunView | null, allowed: boolean,
   const [overlay, setOverlay] = useState<Overlay | null>(null);
   const [auto, setAuto] = useState<HunterAuto | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [loads, setLoads] = useState(0);  // bumped to re-read the saved results after a pass
   const firstJob = useRef(new Map<string, string | null>());  // the search each run had when first seen
   const started = useRef(new Set<string>());
   const summarize = useRef(options.onSummary);
@@ -33,11 +40,42 @@ export function useHunter(run: RunView | null, allowed: boolean,
     let active = true;
     api.savedEmails(id).then(contacts => {
       if (!active) return;
-      const rows = Object.fromEntries(contacts.filter(c => c.hunter_checked).map(c => [c.id, c]));
-      setOverlay(prev => ({ key, rows: { ...rows, ...(prev?.key === key ? prev.rows : {}) } }));
+      const saved = Object.fromEntries(contacts.filter(c => c.hunter_checked || c.hunter_skipped).map(c => [c.id, c]));
+      setOverlay(prev => {
+        const rows = { ...(prev?.key === key ? prev.rows : {}) };
+        // The server knows best, except for an answer that arrived while it was being read.
+        for (const [cid, row] of Object.entries(saved)) if (row.hunter_checked || !rows[cid]?.hunter_checked) rows[cid] = row;
+        return { key, rows };
+      });
     }).catch(() => { /* Keep public results available if the private cache cannot load. */ });
     return () => { active = false; };
-  }, [id, key]);
+  }, [id, key, loads]);
+
+  /** One pass, streamed: results appear one by one; then the saved results are read again. */
+  function runPass(target: string, kind: HunterAuto["kind"]) {
+    let total = 0;
+    const done = (contact: string) =>
+      setAuto(a => a && { ...a, checked: a.checked + 1, pending: a.pending.filter(p => p !== contact) });
+    setAuto({ kind, state: "running", total: 0, checked: 0, summary: null, pending: [] });
+    return api.autoEmails(target, event => {
+      if (event.type === "start") {
+        total = event.total;
+        setAuto(a => a && { ...a, total, pending: event.ids });
+      } else if (event.type === "result") {
+        put(event.contact);
+        setErrors(e => drop(e, event.contact.id));
+        done(event.contact.id);
+      } else if (event.type === "error" || event.type === "skipped") {
+        if (event.type === "error") setErrors(e => ({ ...e, [event.id]: event.detail }));
+        done(event.id);
+      } else {
+        const summary = autoSummary(event, total);
+        setAuto(a => a && { ...a, state: "done", summary, pending: [] });
+        if (summary && kind === "auto") summarize.current?.(summary);
+      }
+    }, kind).catch(() => setAuto(a => a && { ...a, state: "done", pending: [] }))  // manual lookups stay available
+      .finally(() => setLoads(n => n + 1));
+  }
 
   const job = run?.contacts_job ?? null;
   const jobKey = run && job ? `${run.id}:${job.started_at ?? ""}` : null;
@@ -48,46 +86,50 @@ export function useHunter(run: RunView | null, allowed: boolean,
     // Only a search that finished after this run was first seen here, once.
     if (!ready || !id || !jobKey || firstJob.current.get(id) === jobKey || started.current.has(jobKey)) return;
     started.current.add(jobKey);
-    let total = 0;
-    setAuto({ state: "running", total: 0, checked: 0, summary: null });
-    api.autoEmails(id, event => {
-      if (event.type === "start") {
-        total = event.total;
-        setAuto(a => a && { ...a, total });
-      } else if (event.type === "result") {
-        put(event.contact);
-        setAuto(a => a && { ...a, checked: a.checked + 1 });
-      } else if (event.type === "error" || event.type === "skipped") {
-        if (event.type === "error") setErrors(e => ({ ...e, [event.id]: event.detail }));
-        setAuto(a => a && { ...a, checked: a.checked + 1 });
-      } else {
-        const summary = autoSummary(event, total);
-        setAuto(a => a && { ...a, state: "done", summary });
-        if (summary) summarize.current?.(summary);
-      }
-    }).catch(() => setAuto(a => a && { ...a, state: "done" }));  // manual lookups stay available
-    // put depends only on key, which the pass doesn't change.
+    runPass(id, "auto");
+    // runPass depends only on key, which the pass doesn't change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, id, runId, jobKey]);
 
   async function check(contact: string) {
     if (!id) return;
-    const row = await api.enrichEmail(id, contact);
-    put(row);
-    setErrors(e => {
-      const rest = { ...e };
-      delete rest[contact];
-      return rest;
-    });
+    try {
+      const row = await api.enrichEmail(id, contact);
+      put(row);
+      setErrors(e => drop(e, contact));
+    } finally {
+      setLoads(n => n + 1);  // a refused click (the limit) can change what the others say
+    }
   }
 
-  const contacts = (run?.contacts ?? []).map(c => {
-    const result = overlay?.key === key ? overlay.rows[c.id] : undefined;
-    return result ? { ...c, email: result.email, email_status: result.email_status,
-      email_source_url: result.email_source_url, email_provider: result.email_provider,
-      hunter_checked: true, hunter_result: result.hunter_result } : c;
-  });
-  return { contacts, enabled: !!id, check, auto: id && auto ? auto : null, errors };
+  const base = run?.contacts;
+  const contacts = useMemo(() => {
+    const rows = overlay?.key === key ? overlay.rows : {};
+    return (base ?? []).map(c => {
+      const r = rows[c.id];
+      if (!r) return c;
+      if (!r.hunter_checked) return { ...c, hunter_skipped: r.hunter_skipped };
+      return { ...c, email: r.email, email_status: r.email_status, email_source_url: r.email_source_url,
+        email_provider: r.email_provider, hunter_checked: true, hunter_result: r.hunter_result };
+    });
+  }, [base, overlay, key]);
+  const running = !!id && auto?.state === "running";
+  const waiting = running ? auto!.pending : null;
+  const pending = useMemo(() => new Set(waiting ?? []), [waiting]);
+  const retryable = id && !running ? contacts.filter(c => c.hunter_skipped === "unchecked").length : 0;
+  return {
+    contacts, enabled: !!id, check, auto: id && auto ? auto : null, errors, retryable,
+    /** Contacts still waiting for this pass, for the Companies table's spinners. */
+    pending,
+    retry: () => { if (id && !running) void runPass(id, "retry"); },
+  };
+}
+
+function drop(errors: Record<string, string>, id: string) {
+  if (!(id in errors)) return errors;
+  const rest = { ...errors };
+  delete rest[id];
+  return rest;
 }
 
 /** What the pass did, from its counts. Null when there was nothing to look up. */
@@ -105,8 +147,8 @@ export function autoSummary(d: HunterAutoDone, total: number): string | null {
   }
   const left = unchecked + failed;
   if (d.stopped === "limit") parts.push(`The monthly Hunter limit is reached${left ? `: ${n(left, "person wasn’t", "people weren’t")} looked up` : ""}.`);
-  else if (d.stopped === "provider") parts.push(`Hunter couldn’t complete the lookups: ${n(left, "person wasn’t", "people weren’t")} looked up. Retry from each contact.`);
-  else if (d.stopped === "time") parts.push(`${n(left, "person wasn’t", "people weren’t")} looked up in time. Look them up from each contact.`);
-  else if (unchecked) parts.push(`${n(unchecked, "more person", "more people")} can be looked up from each contact.`);
+  else if (d.stopped === "provider") parts.push(`Hunter couldn’t complete the lookups: ${n(left, "person wasn’t", "people weren’t")} looked up.`);
+  else if (d.stopped === "time") parts.push(`${n(left, "person wasn’t", "people weren’t")} looked up in time.`);
+  else if (unchecked) parts.push(`${n(unchecked, "more person", "more people")} can be looked up.`);
   return parts.join(" ") || null;
 }

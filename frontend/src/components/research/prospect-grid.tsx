@@ -3,10 +3,11 @@
 import { useMemo, useRef } from "react";
 import { createColumnHelper } from "@tanstack/react-table";
 import { Check, Loader2 } from "lucide-react";
-import type { Company, ContactsJob, Criterion, CriterionStatus } from "@/lib/api";
+import type { Company, Contact, ContactsJob, Criterion, CriterionStatus } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { CompanyLogo, CriterionIcon, FitText, FitWord, Meter } from "./parts";
 import { DataTable, features } from "./data-table";
+import { hasEmail } from "./people";
 
 const col = createColumnHelper<typeof features, Company>();
 const STATUS_RANK: Record<CriterionStatus, number> = { confirmed: 2, unknown: 1, rejected: 0 };
@@ -15,6 +16,36 @@ const BUSY = ["queued", "discovering", "ranking", "enriching"];
 
 /** Still being read: no score to show yet. */
 const busy = (c: Company) => c.status === "queued" || c.status === "scraping" || c.status === "extracting";
+
+/** Per company: contacts with a work email, whether a Hunter pass is still on one of them, and
+ * whether Hunter hasn't run for any yet (owners only: visitors' contacts never say so). */
+export type CompanyEmails = { emails: number; pending: boolean; unrun: boolean };
+export function companyEmails(contacts: Contact[], pending: Set<string>) {
+  const out = new Map<string, CompanyEmails>();
+  for (const c of contacts) {
+    const e = out.get(c.domain) ?? { emails: 0, pending: false, unrun: false };
+    if (hasEmail(c)) e.emails++;
+    if (pending.has(c.id)) e.pending = true;
+    if (c.hunter_skipped) e.unrun = true;
+    out.set(c.domain, e);
+  }
+  return out;
+}
+
+/** Opens the People tab at a company: all its contacts, or those with a work email. */
+export type OpenPeople = (domain: string, withEmail: boolean) => void;
+
+const countLink =
+  "-mx-1 rounded-[4px] px-1 tabular-nums text-app-ink underline-offset-2 hover:text-app-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30";
+
+function Count({ n, label, onOpen }: { n: number; label: string; onOpen: () => void }) {
+  return (
+    <button type="button" aria-label={label} title={label} className={countLink}
+      onClick={(e) => { e.stopPropagation(); onOpen(); }} onKeyDown={(e) => e.stopPropagation()}>
+      {n}
+    </button>
+  );
+}
 
 function Skeleton({ w }: { w: number }) {
   return <span aria-hidden className="block h-2 rounded-full bg-app-line2 motion-safe:animate-pulse" style={{ width: w }} />;
@@ -31,8 +62,10 @@ export function ProspectTable(props: {
   /** Columns shown only when they have something in them: scores and criteria once a company is
    * researched, contacts once they are looked for. All by default. */
   show?: { scores: boolean; contacts: boolean };
+  emails: Map<string, CompanyEmails>;
+  onPeople: OpenPeople;
 }) {
-  const { criteria, checked, onCheck, job } = props;
+  const { criteria, checked, onCheck, job, emails, onPeople } = props;
   const show = props.show ?? { scores: true, contacts: true };
   const columns = useMemo(
     () =>
@@ -104,10 +137,30 @@ export function ProspectTable(props: {
             const status = job?.companies[row.original.domain]?.status;
             if (job?.state === "running" && status && BUSY.includes(status))
               return <Loader2 aria-label="Finding contacts" className="size-3 text-app-ink3 motion-safe:animate-spin" />;
-            if (row.original.contacts_found) return <span className="text-app-ink">{row.original.contacts_found}</span>;
-            return <span className="text-app-ink3">{status && status !== "queued" ? "0" : "–"}</span>;
+            const c = row.original;
+            if (c.contacts_found)
+              return <Count n={c.contacts_found} label={`Show the contacts at ${c.name ?? c.domain}`} onOpen={() => onPeople(c.domain, false)} />;
+            return <span className="text-app-ink3">{status && status !== "queued" ? "0" : "—"}</span>;
           },
           meta: { align: "right", title: "Relevant contacts found" },
+        }),
+        col.accessor((c) => emails.get(c.domain)?.emails ?? -1, {
+          id: "emails",
+          header: "Emails",
+          size: 80,
+          minSize: 64,
+          cell: ({ row }) => {
+            const c = row.original;
+            const status = job?.companies[c.domain]?.status;
+            const e = emails.get(c.domain);
+            if ((job?.state === "running" && status && BUSY.includes(status)) || e?.pending)
+              return <Loader2 aria-label="Finding work emails" className="size-3 text-app-ink3 motion-safe:animate-spin" />;
+            if (!c.contacts_found) return <span className="text-app-ink3">{status && status !== "queued" ? "0" : "—"}</span>;
+            if (e?.emails)
+              return <Count n={e.emails} label={`Show the contacts with a work email at ${c.name ?? c.domain}`} onOpen={() => onPeople(c.domain, true)} />;
+            return <span className="text-app-ink3">{e?.unrun ? "—" : "0"}</span>;
+          },
+          meta: { align: "right", title: "Contacts with a work email" },
         }),
         ...criteria.map((cr) =>
           col.accessor(
@@ -133,10 +186,10 @@ export function ProspectTable(props: {
       ]).filter((c) => {
         const id = c.id ?? "";
         if (["score", "coverage"].includes(id) || id.startsWith("c_")) return show.scores;
-        if (id === "contacts") return show.contacts;
+        if (id === "contacts" || id === "emails") return show.contacts;
         return true;
       }),
-    [criteria, checked, onCheck, job, show.scores, show.contacts],
+    [criteria, checked, onCheck, job, show.scores, show.contacts, emails, onPeople],
   );
 
   return (
@@ -167,6 +220,7 @@ export function sortCompanies(list: Company[], key: SortKey) {
 /**
  * The prospects on a phone: one row each with the logo, name, fit and score. Tap opens the
  * company; a long press selects it (for Find contacts), and while any are selected a tap selects.
+ * The row's button covers it (::after) so the contact and email counts can be buttons too.
  */
 export function ProspectList(props: {
   companies: Company[];
@@ -176,8 +230,10 @@ export function ProspectList(props: {
   checked: Set<string>;
   onCheck: (domain: string, on: boolean) => void;
   job: ContactsJob | null;
+  emails: Map<string, CompanyEmails>;
+  onPeople: OpenPeople;
 }) {
-  const { checked, onCheck } = props;
+  const { checked, onCheck, onPeople } = props;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pressed = useRef(false);
   const cancel = () => {
@@ -191,32 +247,11 @@ export function ProspectList(props: {
         const met = c.breakdown.filter((b) => b.status === "confirmed").length;
         const finding = props.job?.state === "running" && BUSY.includes(props.job.companies[c.domain]?.status ?? "");
         return (
-          <li key={c.domain}>
-            <button
-              type="button"
-              aria-pressed={checked.size > 0 ? on : undefined}
-              aria-label={`${c.name ?? c.domain}${c.score != null ? `, score ${c.score}` : ""}${c.fit ? `, ${c.fit} fit` : ""}`}
-              onPointerDown={() => {
-                pressed.current = false;
-                timer.current = setTimeout(() => {
-                  pressed.current = true;
-                  onCheck(c.domain, !on);
-                }, 450);
-              }}
-              onPointerUp={cancel}
-              onPointerLeave={cancel}
-              onPointerCancel={cancel}
-              onContextMenu={(e) => e.preventDefault()}
-              onClick={() => {
-                if (pressed.current) return;
-                if (checked.size > 0) onCheck(c.domain, !on);
-                else props.onSelect(c.domain);
-              }}
-              className={cn(
-                "flex w-full select-none items-center gap-3.5 pl-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-app-accent/30 active:bg-app-raised [-webkit-touch-callout:none]",
-                (props.selected === c.domain || on) && "bg-app-accent-soft",
-              )}
-            >
+          <li key={c.domain} className="relative">
+            <div className={cn(
+              "flex w-full select-none items-center gap-3.5 pl-5 transition-colors has-[.row-open:active]:bg-app-raised has-[.row-open:focus-visible]:ring-2 has-[.row-open:focus-visible]:ring-inset has-[.row-open:focus-visible]:ring-app-accent/30",
+              (props.selected === c.domain || on) && "bg-app-accent-soft",
+            )}>
               <span className="relative shrink-0">
                 <CompanyLogo company={c} size={32} />
                 {on && (
@@ -227,22 +262,68 @@ export function ProspectList(props: {
               </span>
               <span className="flex min-h-16 min-w-0 flex-1 items-center gap-3 border-b border-app-line2 pr-5">
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[16px] leading-6 text-app-ink">{c.name ?? c.domain}</span>
+                  <button
+                    type="button"
+                    aria-pressed={checked.size > 0 ? on : undefined}
+                    aria-label={`${c.name ?? c.domain}${c.score != null ? `, score ${c.score}` : ""}${c.fit ? `, ${c.fit} fit` : ""}`}
+                    onPointerDown={() => {
+                      pressed.current = false;
+                      timer.current = setTimeout(() => {
+                        pressed.current = true;
+                        onCheck(c.domain, !on);
+                      }, 450);
+                    }}
+                    onPointerUp={cancel}
+                    onPointerLeave={cancel}
+                    onPointerCancel={cancel}
+                    onContextMenu={(e) => e.preventDefault()}
+                    onClick={() => {
+                      if (pressed.current) return;
+                      if (checked.size > 0) onCheck(c.domain, !on);
+                      else props.onSelect(c.domain);
+                    }}
+                    className="row-open truncate text-left text-[16px] leading-6 text-app-ink outline-none after:absolute after:inset-0 [-webkit-touch-callout:none]"
+                  >
+                    {c.name ?? c.domain}
+                  </button>
                   <span className="flex min-w-0 items-center gap-1.5 text-[13px] leading-[18px] text-app-ink3">
                     {busy(c) || c.refining ? <FitText company={c} /> : c.fit ? <FitWord fit={c.fit} /> : null}
                     {c.status === "done" && <span className="truncate">· {met} of {props.criteria} criteria</span>}
                     {finding ? <Loader2 aria-label="Finding contacts" className="size-3 shrink-0 motion-safe:animate-spin" />
-                      : !!c.contacts_found && <span className="shrink-0">· {c.contacts_found} {c.contacts_found === 1 ? "contact" : "contacts"}</span>}
+                      : !!c.contacts_found && (
+                        <PhoneCounts contacts={c.contacts_found} emails={props.emails.get(c.domain)}
+                          onOpen={(withEmail) => onPeople(c.domain, withEmail)} />
+                      )}
                   </span>
                 </span>
                 <span className={cn("shrink-0 text-[17px] tabular-nums", c.refining ? "text-app-ink3" : "font-semibold text-app-ink")}>
                   {busy(c) ? <Skeleton w={20} /> : c.score ?? "–"}
                 </span>
               </span>
-            </button>
+            </div>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/** "· 3 contacts · 1 email" on a phone row: each count opens the People tab. */
+function PhoneCounts({ contacts, emails, onOpen }: { contacts: number; emails?: CompanyEmails; onOpen: (withEmail: boolean) => void }) {
+  const tap = "relative z-10 -my-3 shrink-0 py-3 underline-offset-2 active:text-app-accent active:underline";
+  const n = emails?.emails ?? 0;
+  return (
+    <>
+      <span aria-hidden className="shrink-0">·</span>
+      <button type="button" className={tap} onClick={() => onOpen(false)}>{contacts} {contacts === 1 ? "contact" : "contacts"}</button>
+      {emails?.pending ? <Loader2 aria-label="Finding work emails" className="size-3 shrink-0 motion-safe:animate-spin" />
+        : !emails?.unrun || n > 0 ? (
+          <>
+            <span aria-hidden className="shrink-0">·</span>
+            {n > 0 ? <button type="button" className={tap} onClick={() => onOpen(true)}>{n} {n === 1 ? "email" : "emails"}</button>
+              : <span className="shrink-0">0 emails</span>}
+          </>
+        ) : null}
+    </>
   );
 }

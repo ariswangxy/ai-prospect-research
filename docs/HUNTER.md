@@ -35,8 +35,14 @@ When a contact search an owner started finishes, by message (*"Find their CTOs"*
   never verified or replaced automatically; that stays a click. No AI calls.
 - **Once:** one pass per search, recorded in `hunter_auto`, so a reload or a second tab can't
   repeat it. Opening a session, switching segments and reloading never start one.
-- **Stops** at the monthly limit or Hunter's first failure, and never retries. The contact panel
-  then says why ("Automatic lookup failed: …") and keeps **Find email with Hunter** for a retry.
+- **Stops** at the monthly limit or Hunter's first failure, and never retries on its own. Reaching
+  the limit is not a failure: those contacts show *Unavailable · Monthly limit reached*, apart
+  from *Not found* (Hunter answered, no sourced address). After a failure the contact panel says
+  why ("Automatic lookup failed: …") and keeps **Find email with Hunter**.
+- **Retry skipped** (People, owners only) runs the same pass over every contact in the segment
+  Hunter has no answer for yet: skipped for the limit, a failure or the per-search cap. Answers
+  already cached, found or not, are never requested again. The per-pass cap
+  (`HUNTER_AUTO_MAX_PER_SEARCH`) and the monthly limit apply; it shows while the limit has room.
 - **Shows** progress ("Finding work emails with Hunter · 2 of 4") in the conversation and above
   the People table, each address in the table as it arrives, and then a summary ("Hunter found 2
   work emails (1 verified). 1 person has no address Hunter could source."). The summary is a note
@@ -84,7 +90,21 @@ and shown, and not asked again.
 **Privacy.** Results are an owner-only overlay. They are never written into runs, sessions, the
 agent's context, the public `contacts.csv` or anything a shared link shows. The owner's Export CSV
 in People uses `GET /api/runs/{id}/hunter.csv` (code required, `Cache-Control: no-store`) and adds a
-*Hunter check* column.
+*Hunter check* column ("Not checked: monthly limit reached" for people the limit skipped).
+
+## Companies counts and CSV
+
+The Companies table has **Contacts** and **Emails** (contacts with a work email; an *Invalid*
+address doesn't count). Each count opens People at that company; Emails also selects *Has email*.
+Emails shows "—" before contacts are looked for, or while Hunter hasn't run for any of the
+company's contacts, and a spinner while a lookup for one of them runs. Visitors' counts come from
+published addresses only: Hunter results never change what they see.
+
+People filters by *All*, *Has email* or *Verified*. **Export CSV** offers *Contacts with emails*
+(default), *Verified emails only* and *All contacts*, of the people shown, with empty options
+disabled. It reads stored results only. Columns: name, job title, company, domain, work email,
+email status, LinkedIn, role fit, company fit score, source, email source, then relevance, reason,
+seniority, department, email provider, research date and segment (and *Hunter check* for owners).
 
 ## Endpoints
 
@@ -93,9 +113,10 @@ All need the code and return 403 otherwise, and for the sample run.
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/config` → `hunter_enabled` | Whether this request may use Hunter |
-| `GET /api/runs/{id}/hunter` | The run's contacts with cached Hunter results laid over them (no Hunter call) |
+| `GET /api/runs/{id}/hunter` | The run's contacts with cached Hunter results laid over them (no Hunter call); others Hunter could look up carry `hunter_skipped`: `limit` or `unchecked` |
 | `POST /api/runs/{id}/hunter/{contact_id}` | One lookup for one stored contact; the server takes name, domain and email from the run, never from the request |
 | `POST /api/runs/{id}/hunter/auto` | The automatic pass for the run's finished contact search, streamed as NDJSON (`start`, `result`, `skipped`, `error`, `done`). 409 while the search runs |
+| `POST /api/runs/{id}/hunter/retry` | Retry skipped: the same pass over every contact with no cached answer, streamed the same way |
 | `GET /api/runs/{id}/hunter.csv?ids=…` | The People CSV with Hunter results and a *Hunter check* column |
 
 ## Testing without spending

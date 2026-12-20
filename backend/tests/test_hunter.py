@@ -121,7 +121,7 @@ class HunterTests(TestCase):
         self.assertEqual(hunter.private_contacts(self.store, [again])[0]["email"], FOUND["email"])
         self.conn.request.assert_called_once()
         changed = {**CONTACT, "name": "New Name"}
-        self.assertEqual(hunter.private_contacts(self.store, [changed]), [changed])
+        self.assertEqual(hunter.private_contacts(self.store, [changed]), [{**changed, "hunter_skipped": "unchecked"}])
         published = {**CONTACT, "email": "ada@demo.example", "email_status": "Published"}
         self.assertEqual(hunter.private_contacts(self.store, [published]), [published])
 
@@ -129,7 +129,7 @@ class HunterTests(TestCase):
         self.check()
         later = hunter.time.time() + hunter.CACHE_SECONDS + 1
         with patch.object(hunter.time, "time", return_value=later):
-            self.assertEqual(hunter.private_contacts(self.store, [CONTACT]), [CONTACT])
+            self.assertEqual(hunter.private_contacts(self.store, [CONTACT]), [{**CONTACT, "hunter_skipped": "unchecked"}])
             self.check()
         self.assertEqual(self.conn.request.call_count, 2)
 
@@ -264,8 +264,11 @@ class HunterTests(TestCase):
         header, row = csv.text.splitlines()[:2]
         self.assertTrue(header.endswith(",Hunter check"))
         self.assertIn(FOUND["email"], row)
-        self.assertIn("Verified,https://demo.example/team,Hunter", row)
-        self.assertTrue(row.endswith(",Verified"))
+        self.assertTrue(header.startswith("Name,Job title,Company,Domain,Work email,Email status,LinkedIn,"
+                                          "Role fit (inferred),Company fit score,Source,Email source,"))
+        self.assertIn(f"{FOUND['email']},Verified,", row)
+        self.assertIn(",https://demo.example/team,", row)
+        self.assertTrue(row.endswith(",Hunter,,Test,Verified"))
         self.conn.request.assert_called_once()
 
     def test_failure_returns_plain_error(self):
@@ -362,10 +365,16 @@ class HunterTests(TestCase):
         os.environ["HUNTER_MONTHLY_REQUESTS"] = "1"
         calls = self.fake_hunter()
         events = self.run_pass([self.person("Ann Aa"), self.person("Ben Bb"), self.person("Cy Cc")])
-        self.assertEqual([e["type"] for e in events], ["start", "result", "error", "done"])
-        self.assertEqual((events[2]["status"], events[2]["detail"]), (429, "Monthly Hunter request limit reached."))
-        self.assertEqual((events[-1]["stopped"], events[-1]["unchecked"], events[-1]["left_this_month"]), ("limit", 1, 0))
+        # The limit is not a failure: Ben and Cy wait, and say so, apart from "not found".
+        self.assertEqual([e["type"] for e in events], ["start", "result", "skipped", "done"])
+        self.assertEqual((events[2]["reason"], events[2]["detail"]), ("limit", "Monthly Hunter request limit reached."))
+        done = events[-1]
+        self.assertEqual((done["stopped"], done["failed"], done["unchecked"], done["left_this_month"]), ("limit", 0, 2, 0))
         self.assertEqual(len(calls), 1)
+        private = {c["name"]: c for c in hunter.private_contacts(self.store, [self.person(n) for n in ("Ann Aa", "Ben Bb")])}
+        self.assertTrue(private["Ann Aa"]["hunter_checked"])
+        self.assertNotIn("hunter_skipped", private["Ann Aa"])
+        self.assertEqual(private["Ben Bb"]["hunter_skipped"], "limit")
 
     def test_provider_failure_stops_the_pass_and_manual_retry_works(self):
         def down(path, params, timeout):
@@ -417,6 +426,66 @@ class HunterTests(TestCase):
         self.assertNotIn(FOUND["email"], client.get("/api/runs/r/contacts.csv").text)
         self.assertTrue(client.get("/api/config", headers=OWNER).json()["hunter_auto"])
         self.assertFalse(client.get("/api/config").json()["hunter_auto"])
+
+    def test_skipped_contacts_say_why(self):
+        self.fake_hunter()
+        hunter.enrich(self.store, self.person("Ann Aa"))  # answered: nothing found
+        people = [self.person("Ann Aa"), self.person("Ben Bb"), self.person("Mononym"),
+                  self.person("Pat Published", email="pat@demo.example", email_status="Published")]
+        skipped = lambda: {c["name"]: c.get("hunter_skipped") for c in hunter.private_contacts(self.store, people)}
+        self.assertEqual(skipped(), {"Ann Aa": None, "Ben Bb": "unchecked", "Mononym": None, "Pat Published": None})
+        os.environ["HUNTER_MONTHLY_REQUESTS"] = "1"
+        self.assertEqual(skipped()["Ben Bb"], "limit")
+
+    def test_retry_looks_up_only_what_has_no_answer(self):
+        calls = self.fake_hunter(found={"Ben Bb"})
+        os.environ["HUNTER_MONTHLY_REQUESTS"] = "1"
+        people = [self.person("Ann Aa"), self.person("Ben Bb", relevance=10),
+                  self.person("Oz Other", domain="other.example", relevance=5)]
+        self.run_pass(people)  # Ann answered (not found); Ben skipped for the limit; Oz not in that search
+        self.assertEqual([e["type"] for e in hunter.retry_skipped(self.store, people)][1:3], ["skipped", "done"])
+        self.assertEqual(len(calls), 1)  # still at the limit: nothing sent
+        os.environ["HUNTER_MONTHLY_REQUESTS"] = "10"
+        events = list(hunter.retry_skipped(self.store, people))
+        self.assertEqual(events[0]["ids"], ["ben", "oz"])  # every company, never Ann again
+        self.assertEqual(events[1]["contact"]["email"], "ben@demo.example")
+        self.assertEqual([c[1] for c in calls], ["Ann Aa", "Ben Bb", "Oz Other"])
+        self.assertEqual(list(hunter.retry_skipped(self.store, people))[0]["total"], 0)  # all answered
+        self.assertEqual(len(calls), 3)
+
+    def test_retry_ignores_the_auto_switch_but_keeps_the_cap(self):
+        calls = self.fake_hunter()
+        os.environ.update(HUNTER_AUTO_ENRICH="off", HUNTER_AUTO_MAX_PER_SEARCH="1")
+        events = list(hunter.retry_skipped(self.store, [self.person("Ann Aa"), self.person("Ben Bb")]))
+        self.assertEqual((events[0]["total"], events[-1]["unchecked"], len(calls)), (1, 1, 1))
+
+    def test_retry_endpoint(self):
+        self.fake_hunter(found={"Ada Stone"})
+        client = self.client()
+        url = "/api/runs/r/hunter/retry"
+        self.assertEqual(client.post(url).status_code, 403)
+        self.assertEqual(client.post(url, headers={"X-Access-Code": "wrong"}).status_code, 403)
+        self.assertEqual(client.get("/api/runs/r/hunter", headers=OWNER).json()[0]["hunter_skipped"], "unchecked")
+        res = client.post(url, headers=OWNER)
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("no-store", res.headers["cache-control"])
+        events = [json.loads(line) for line in res.text.splitlines()]
+        self.assertEqual([e["type"] for e in events], ["start", "result", "done"])
+        saved = client.get("/api/runs/r/hunter", headers=OWNER).json()[0]
+        self.assertEqual((saved["email"], saved.get("hunter_skipped")), (FOUND["email"], None))
+        self.assertNotIn(FOUND["email"], client.get("/api/runs/r/contacts.csv").text)
+
+    def test_exports_carry_company_scores_and_skipped_reasons(self):
+        client = self.client()
+        self.view["companies"] = [{"domain": "demo.example", "score": 82}]
+        os.environ["HUNTER_MONTHLY_REQUESTS"] = "0"
+        public = client.get("/api/runs/r/contacts.csv").text.splitlines()
+        self.assertEqual(public[0].split(",")[8], "Company fit score")
+        self.assertEqual(public[1].split(",")[8], "82")
+        self.assertNotIn("Not checked", "\n".join(public))
+        private = client.get("/api/runs/r/hunter.csv?ids=a1", headers=OWNER).text.splitlines()
+        self.assertTrue(private[1].endswith(",Not checked: monthly limit reached"))
+        self.conn.request.assert_not_called()
 
     def test_auto_endpoint_refuses_the_sample(self):
         client = self.client("cached_demo")

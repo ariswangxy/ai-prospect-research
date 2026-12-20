@@ -540,21 +540,33 @@ def filter_contacts(contacts, *, email_status=None, persona_fit=None, company=No
                           "reason": c["reason"], "email_status": c["email_status"]} for c in rows]}
 
 
-def export_contacts_csv(contacts, ids=None, segment=None, hunter=False):
-    """The segment's People table as CSV: every contact, or those `ids` (the table's filtered rows).
-    hunter: the owner-only export, with a column saying what Hunter found or verified."""
+def _hunter_check(c):
+    skipped = c.get("hunter_skipped")
+    if skipped == "limit":
+        return "Not checked: monthly limit reached"
+    return "Not checked" if skipped else c.get("hunter_result") or ""
+
+
+def export_contacts_csv(contacts, ids=None, segment=None, hunter=False, scores=None):
+    """The segment's People table as CSV: every contact, or those `ids` (the rows the export
+    option picked). Stored results only: nothing is looked up. scores: each company's fit score
+    by domain. hunter: the owner-only export, with a column saying what Hunter found or verified."""
     rows = [c for c in contacts if ids is None or c["id"] in ids]
+    scores = scores or {}
     out = io.StringIO()
     w = csv.writer(out)
-    w.writerow(["Name", "Company", "Domain", "Job title", "Persona fit (inferred)", "Relevance (inferred)",
-                "Why relevant (inferred)", "Seniority (inferred)", "Department (inferred)", "Work email",
-                "Email status", "Email source", "Email provider", "LinkedIn", "Source", "Researched on", "Segment"]
+    w.writerow(["Name", "Job title", "Company", "Domain", "Work email", "Email status", "LinkedIn",
+                "Role fit (inferred)", "Company fit score", "Source", "Email source", "Relevance (inferred)",
+                "Why relevant (inferred)", "Seniority (inferred)", "Department (inferred)", "Email provider",
+                "Researched on", "Segment"]
                + (["Hunter check"] if hunter else []))
     for c in rows:
-        w.writerow([c["name"], c["company"], c["domain"], c["title"], c["persona_fit"], c.get("relevance"),
-                    c.get("reason"), c.get("seniority"), c.get("department") or "", c.get("email") or "",
-                    c["email_status"], c.get("email_source_url") or "", c.get("email_provider") or "",
-                    c.get("linkedin") or "", c.get("source_url") or "", c.get("researched_on") or "", segment or ""]
-                   + ([c.get("hunter_result") or ""] if hunter else []))
+        score = scores.get(c["domain"])
+        w.writerow([c["name"], c["title"], c["company"], c["domain"], c.get("email") or "", c["email_status"],
+                    c.get("linkedin") or "", c["persona_fit"], "" if score is None else score,
+                    c.get("source_url") or "", c.get("email_source_url") or "", c.get("relevance"),
+                    c.get("reason"), c.get("seniority"), c.get("department") or "", c.get("email_provider") or "",
+                    c.get("researched_on") or "", segment or ""]
+                   + ([_hunter_check(c)] if hunter else []))
     return out.getvalue()
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronRight, Download, FileUp, List, ListFilter, ListPlus, Loader2, MoreHorizontal, Plus, Repeat, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { AgentError, accessCode, api, type AgentState, type Target, type Allowance, type AppConfig, type RunStream, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan, type TurnUsage } from "@/lib/api";
 import { parseCsv, parseUrls } from "@/lib/input";
@@ -10,9 +10,9 @@ import { CompanyPanel } from "./company-panel";
 import { TableScroller } from "./data-table";
 import { Button, CompanyLogo, Disclosure, ErrorNote, Popover, SearchToggle, failureReason, field, iconBtn, menuItem, sampleLabel, useIsMobile } from "./parts";
 import { useHunter } from "./use-hunter";
-import { ContactPanel } from "./people";
+import { ContactPanel, type EmailFilter } from "./people";
 import { FindContacts, PeoplePane } from "./people-pane";
-import { ProspectList, ProspectTable, SORTS, sortCompanies, type SortKey } from "./prospect-grid";
+import { ProspectList, ProspectTable, SORTS, companyEmails, sortCompanies, type CompanyEmails, type OpenPeople, type SortKey } from "./prospect-grid";
 import { LiveProgress, ResearchSummary, StepList, StepListInline, isResearchTurn, receipt, reviewNote } from "./agent-thread";
 import { RichText } from "./rich-text";
 
@@ -68,6 +68,7 @@ export function ResearchApp() {
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [contact, setContact] = useState<string | null>(null);
   const [peopleFilter, setPeopleFilter] = useState<{ label: string; ids: string[] } | null>(null);
+  const [peopleView, setPeopleView] = useState<{ company: string; email: EmailFilter }>({ company: "", email: "all" });
   const [contactsAt, setContactsAt] = useState<number | null>(null);
   const [plan, setPlan] = useState<{ id: string; plan: SearchPlan } | null>(null);
   // The conversation before research starts: the request, and any clarifying questions.
@@ -373,6 +374,7 @@ export function ResearchApp() {
         }
         if (a.type === "people_filter") {
           setPeopleFilter({ label: a.label, ids: a.ids });
+          setPeopleView({ company: "", email: "all" });
           setView("people");
         }
       }
@@ -458,6 +460,7 @@ export function ResearchApp() {
       setContact(null);
       setAgentFilter(null);
       setPeopleFilter(null);
+      setPeopleView({ company: "", email: "all" });
       setView("companies");
     } catch (e) {
       setError(humanize((e as Error).message));
@@ -508,6 +511,7 @@ export function ResearchApp() {
     setChecked(new Set());
     setContact(null);
     setPeopleFilter(null);
+    setPeopleView({ company: "", email: "all" });
     setContactsAt(null);
     setPlan(null);
     setIntro([]);
@@ -526,6 +530,13 @@ export function ResearchApp() {
     // Owner-only and kept in this browser: local messages never reach the agent or the session.
     onSummary: (text) => setIntro((m) => [...m, { role: "assistant", text, local: true }]),
   });
+  const emails = useMemo(() => companyEmails(hunter.contacts, hunter.pending), [hunter.contacts, hunter.pending]);
+  const openPeople = useCallback<OpenPeople>((domain, withEmail) => {
+    setPeopleFilter(null);
+    setPeopleView({ company: domain, email: withEmail ? "email" : "all" });
+    setContact(null);
+    setView("people");
+  }, []);
   const hunterProgress = hunter.auto?.state === "running"
     ? `Finding work emails with Hunter${hunter.auto.total ? ` · ${Math.min(hunter.auto.checked + 1, hunter.auto.total)} of ${hunter.auto.total}` : ""}`
     : null;
@@ -731,7 +742,7 @@ export function ResearchApp() {
               ),
             )}
             {agentBusy && <LiveProgress lines={steps} run={run} state={agentState} />}
-            {hunterProgress && <Working text={hunterProgress} />}
+            {hunterProgress && hunter.auto?.kind === "auto" && <Working text={hunterProgress} />}
             {agentMode && agentState?.icp && summaryAt < 0 && (
               <ResearchDetails key={run?.id ?? "criteria"} state={agentState} icp={agentState.icp} run={run} applying={applying || agentBusy}
                 live={!!config?.live} onApply={applyCriteria} editSignal={editSignal} />
@@ -830,6 +841,10 @@ export function ResearchApp() {
               run={{ ...run, contacts: hunter.contacts }}
               agentFilter={peopleFilter}
               clearAgentFilter={() => setPeopleFilter(null)}
+              filter={peopleView}
+              setFilter={setPeopleView}
+              retryable={hunter.retryable}
+              onRetry={hunter.retry}
               selected={contact}
               onSelect={(id) => openContact(contact === id ? null : id)}
               onFind={() => setView("companies")}
@@ -846,6 +861,8 @@ export function ResearchApp() {
                 return next;
               })}
               job={job}
+              emails={emails}
+              onPeople={openPeople}
               onFindContacts={findContacts}
               suggestedRoles={agentMode ? agentState?.buyer_roles : undefined}
               findSignal={findSignal}
@@ -1565,6 +1582,8 @@ function Prospects(props: {
   onCheck: (domain: string, on: boolean) => void;
   onClearChecked: () => void;
   job: ContactsJob | null;
+  emails: Map<string, CompanyEmails>;
+  onPeople: OpenPeople;
   onFindContacts: (persona: string, scope: "all" | "high" | "selected") => Promise<void>;
   suggestedRoles?: string[];
   findSignal: number;
@@ -1673,7 +1692,8 @@ function Prospects(props: {
       {mobile ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <ProspectList companies={sortCompanies(visible, sort)} criteria={run.icp.criteria.length} selected={props.selected}
-            onSelect={props.onSelect} checked={props.checked} onCheck={props.onCheck} job={props.job} />
+            onSelect={props.onSelect} checked={props.checked} onCheck={props.onCheck} job={props.job}
+            emails={props.emails} onPeople={props.onPeople} />
           {visible.length === 0 && ok.length > 0 && <NoMatch onShowAll={showAll} />}
           <Failed failed={failed} {...props} />
         </div>
@@ -1688,6 +1708,8 @@ function Prospects(props: {
             checked={props.checked}
             onCheck={props.onCheck}
             job={props.job}
+            emails={props.emails}
+            onPeople={props.onPeople}
           />
           {visible.length === 0 && ok.length > 0 && <NoMatch onShowAll={showAll} />}
           <div className="sticky left-0 max-w-[720px]"><Failed failed={failed} {...props} /></div>
