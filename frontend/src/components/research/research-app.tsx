@@ -169,19 +169,24 @@ export function ResearchApp() {
 
   // One message to the research agent: it researches, searches and scores on its own, and
   // the table fills as companies are researched. Rate limits and spending are the server's.
-  const agentSend = async (text: string, retryIndex?: number) => {
-    if (agentBusy) return;
-    const urls = companies?.kind === "urls" ? companies.urls : [];
+  // `sending` blocks a second turn before agentBusy re-renders (a double click, click + Enter):
+  // each turn may be charged.
+  const sending = useRef(false);
+  const agentSend = async (text: string, retryIndex?: number, options: { fromButton?: boolean } = {}) => {
+    if (agentBusy || sending.current) return;
+    // A button sends only its own text: what's typed in the composer, or attached, stays there.
+    const urls = companies?.kind === "urls" && !options.fromButton ? companies.urls : [];
     const message = urls.length ? `${text}\n\nWebsites: ${urls.join(", ")}` : text;
     const before = retryIndex == null ? intro : intro.filter((_, i) => i !== retryIndex);
     setIntro([...before, { role: "user", text: message }]);
-    setDraft("");
+    if (!options.fromButton) setDraft("");
     setError(null);
     if (!config?.live) {
       const reason = config?.live_blocked ?? "Live research isn’t available right now. Try the sample.";
       setIntro([...before, { role: "user", text: message, failed: reason }]);
       return;
     }
+    sending.current = true;
     if (urls.length) setCompanies(null);
     const lines: string[] = [];
     setSteps([]);
@@ -233,6 +238,7 @@ export function ResearchApp() {
       }
     } finally {
       streams.current -= 1;
+      sending.current = false;
       setAgentBusy(false);
       setSteps([]);
     }
@@ -552,6 +558,13 @@ export function ResearchApp() {
   const summaryAt = agentMode && run && !agentBusy
     ? intro.findLastIndex((m) => m.role === "assistant" && isResearchTurn(m.steps))
     : -1;
+  /** "Search this segment": the same message as typing "Search …" and pressing Enter, sent at
+   * once. The agent searches the segment in use with its saved criteria and seller profile. */
+  const searchSegment = (segment: string) => {
+    if (agentBusy || applying || switching) return;
+    setTab("research");  // phones: the message and its progress show in the conversation
+    void agentSend(`Search ${segment}`, undefined, { fromButton: true });
+  };
   const prefill = (text: string) => {
     setDraft(text);
     setTab("research");
@@ -886,8 +899,9 @@ export function ResearchApp() {
               {!agentBusy && segments.length > 1 && agentState?.target ? (
                 <div className="max-w-sm">
                   <p>Not searched yet.</p>
-                  <Button variant="primary" className="mt-4 h-9 px-3.5" onClick={() => prefill(`Search ${agentState.target!.segment}`)}
-                    title={`Fills in the request: sending it uses 1 search${agentState.icp ? `. Criteria: ${agentState.icp.criteria.map((c) => `${c.label} ${c.weight}`).join(" · ")}` : ""}`}>
+                  <Button variant="primary" className="mt-4 h-9 px-3.5" onClick={() => searchSegment(agentState.target!.segment)}
+                    disabled={applying || switching}
+                    title={`Uses 1 search${agentState.icp ? `. Criteria: ${agentState.icp.criteria.map((c) => `${c.label} ${c.weight}`).join(" · ")}` : ""}`}>
                     Search this segment
                   </Button>
                 </div>
