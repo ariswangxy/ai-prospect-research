@@ -159,6 +159,8 @@ export type ContactCompanyStatus = "queued" | "discovering" | "ranking" | "enric
 
 export interface ContactsJob {
   persona: string;
+  /** When this search started (server clock); identifies it. */
+  started_at?: number;
   targets: string[];
   state: "running" | "done";
   per_company: number;
@@ -372,6 +374,8 @@ async function agentChat(message: string, sessionId: string | null, on: AgentHan
 
 export interface AppConfig {
   hunter_enabled?: boolean;
+  /** Owners only: look up missing work emails with Hunter after each contact search. */
+  hunter_auto?: boolean;
   /** This visitor can run live research. The sample always works. */
   live: boolean;
   /** Why live research is unavailable, when it is. */
@@ -464,7 +468,45 @@ function streamRun(path: string, body: unknown, onView: (view: RunView) => void)
   return { first, done };
 }
 
+/** Events of the automatic Hunter pass after a contact search (POST /api/runs/{id}/hunter/auto). */
+export type HunterAutoDone = {
+  type: "done"; already?: boolean; disabled?: boolean; found?: number; verified?: number; catch_all?: number;
+  not_found?: number; failed?: number; stopped?: "limit" | "provider" | "time" | null; unchecked?: number;
+  left_this_month?: number;
+};
+export type HunterAutoEvent =
+  | { type: "start"; total: number; ids: string[] }
+  | { type: "result"; contact: Contact }
+  | { type: "skipped"; id: string; detail: string }
+  | { type: "error"; id: string; status: number; detail: string }
+  | HunterAutoDone;
+
 export const api = {
+  async autoEmails(run: string, onEvent: (event: HunterAutoEvent) => void) {
+    const code = accessCode.get();
+    const res = await fetch(`/api/runs/${encodeURIComponent(run)}/hunter/auto`, {
+      method: "POST", headers: code ? { "X-Access-Code": code } : {}, cache: "no-store",
+    });
+    if (!res.ok || !res.body) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(typeof body.detail === "string" ? body.detail : `Request failed (${res.status})`);
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      let end;
+      while ((end = buffer.indexOf("\n")) >= 0) {
+        const line = buffer.slice(0, end).trim();
+        buffer = buffer.slice(end + 1);
+        if (line) onEvent(JSON.parse(line) as HunterAutoEvent);
+      }
+      if (done) break;
+    }
+    if (buffer.trim()) onEvent(JSON.parse(buffer) as HunterAutoEvent);
+  },
   savedEmails: (run: string) => request<Contact[]>(`/api/runs/${encodeURIComponent(run)}/hunter`, { cache: "no-store" }),
   enrichEmail: (run: string, id: string) =>
     request<Contact>(`/api/runs/${encodeURIComponent(run)}/hunter/${encodeURIComponent(id)}`, { method: "POST" }),

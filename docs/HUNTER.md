@@ -1,8 +1,9 @@
 # Optional Hunter work-email lookup
 
-Holders of `LIVE_ACCESS_CODE` can ask Hunter.io for a contact's work email, one contact at a
-time and only when they click. Everyone with the code has the same rights: treat it as the
-owner's password. Visitors never see the feature or its results.
+Holders of `LIVE_ACCESS_CODE` get Hunter.io work-email lookups: automatically after their own
+contact searches, for people with no published address, and on click in the contact panel.
+Everyone with the code has the same rights: treat it as the owner's password. Visitors never see
+the feature or its results.
 
 ## Setup
 
@@ -13,13 +14,36 @@ Set these on the backend service (Vercel → Project Settings → Environment Va
 | `HUNTER_API_KEY` | yes | Your Hunter API key. Server-side only: never a `NEXT_PUBLIC_` variable, never in the repo. Remove it to hide the feature and its cached results |
 | `LIVE_ACCESS_CODE` | yes | A long random code. Only requests that send it (`X-Access-Code`) can use Hunter |
 | `DATABASE_URL` | yes on Vercel | Shared Postgres (Neon). On Vercel the feature stays off without it, because a per-instance SQLite file could not hold the cache or the monthly count |
-| `HUNTER_MONTHLY_REQUESTS` | no (default 10) | Fresh Hunter requests per UTC calendar month, per database. Misses and errors count. `0` (or a value that isn't a number) blocks fresh requests; cached results still show |
+| `HUNTER_MONTHLY_REQUESTS` | no (default 10) | Fresh Hunter requests per UTC calendar month, per database, automatic and manual together. Misses and errors count. `0` (or a value that isn't a number) blocks fresh requests; cached results still show |
+| `HUNTER_AUTO_ENRICH` | no (default on) | `0`/`off` turns the automatic pass off; the contact panel's buttons still work |
+| `HUNTER_AUTO_MAX_PER_SEARCH` | no (default 5) | Lookups one automatic pass may start, so one search can't use the whole month. The rest stay available on click |
 
 Redeploy after changing them. Use a dedicated key on a free Hunter plan if you want no paid
 usage at all. The counter is this app's own, not Hunter's invoice: other apps, other databases
 and the Hunter dashboard aren't counted.
 
-## Using it
+## Automatic lookups after a contact search
+
+When a contact search an owner started finishes, by message (*"Find their CTOs"*) or with the
+**Find contacts** button, and once the reply is in, the browser asks for one automatic pass
+(`POST /api/runs/{id}/hunter/auto`):
+
+- **Who:** that search's contacts with no published address, a full name and no cached answer.
+  Decision-makers first, then influencers, each by relevance; at most `HUNTER_AUTO_MAX_PER_SEARCH`.
+- **What:** Email Finder (Found) only, through the same lookup as a click: the 7-day cache, the
+  claim against duplicates, the monthly count and every rule below apply. Published addresses are
+  never verified or replaced automatically; that stays a click. No AI calls.
+- **Once:** one pass per search, recorded in `hunter_auto`, so a reload or a second tab can't
+  repeat it. Opening a session, switching segments and reloading never start one.
+- **Stops** at the monthly limit or Hunter's first failure, and never retries. The contact panel
+  then says why ("Automatic lookup failed: …") and keeps **Find email with Hunter** for a retry.
+- **Shows** progress ("Finding work emails with Hunter · 2 of 4") in the conversation and above
+  the People table, each address in the table as it arrives, and then a summary ("Hunter found 2
+  work emails (1 verified). 1 person has no address Hunter could source."). The summary is a note
+  in this browser only: the agent, the saved conversation and shared links never get it. The
+  agent's own reply and the search's summary keep counting published addresses only.
+
+## Lookups on click
 
 In a live run (never the sample), open People and select a contact. The Work email section has
 one action:
@@ -31,8 +55,8 @@ one action:
   addresses Hunter has seen on a public page, never ones inferred from a name pattern. Sends the
   name and company domain.
 
-Each click makes at most one request. Opening People, opening a contact, reloading, exporting and
-Find contacts make none, and nothing retries automatically.
+Each click makes at most one request. Opening People, opening a contact, reloading and exporting
+make none, and nothing retries automatically.
 
 **What counts as a result.** A found address is used only if it is at the company's domain, its
 provenance is `found`, it has an http(s) source link, and Hunter's first and last name match the
@@ -71,18 +95,23 @@ All need the code and return 403 otherwise, and for the sample run.
 | `GET /api/config` → `hunter_enabled` | Whether this request may use Hunter |
 | `GET /api/runs/{id}/hunter` | The run's contacts with cached Hunter results laid over them (no Hunter call) |
 | `POST /api/runs/{id}/hunter/{contact_id}` | One lookup for one stored contact; the server takes name, domain and email from the run, never from the request |
+| `POST /api/runs/{id}/hunter/auto` | The automatic pass for the run's finished contact search, streamed as NDJSON (`start`, `result`, `skipped`, `error`, `done`). 409 while the search runs |
 | `GET /api/runs/{id}/hunter.csv?ids=…` | The People CSV with Hunter results and a *Hunter check* column |
 
 ## Testing without spending
 
 - `cd backend && pytest tests/test_hunter.py`: transport mocked (no network). Covers the finder and
   verifier rules, statuses, caching and expiry, per-person reuse, the monthly cap across parallel
-  workers, double clicks, provider errors, authorization, the sample, and both CSVs. Set
-  `TEST_DATABASE_URL` to run them on Postgres too.
+  workers, double clicks, provider errors, authorization, the sample, both CSVs, and the automatic
+  pass (order, who is skipped, once per search, the per-search and monthly limits, stopping on a
+  failure, manual retry, the endpoint). Set `TEST_DATABASE_URL` to run them on Postgres too.
 - `e2e/hunter_ui.py`: the browser flow against `MOCK_HUNTER=1 e2e/mock_backend.py`, where Hunter
-  is faked (cap 2): an owner finds and verifies, reloads and exports; a visitor opening the same
-  link sees nothing of it; on a phone a cached person is reused and the cap shows its message.
+  is faked: a chat search and a button search look up the missing email on their own, with
+  progress and a summary; verifying stays a click; a reload starts nothing; the owner's export has
+  it and a visitor opening the same link sees none of it; a failed lookup is retried by hand; on a
+  phone the monthly limit stops the pass and says so.
 
-To try the real thing once deployed: open `https://…/#access=CODE`, run a live search, Find
-contacts, open a contact without a published email and click **Find email with Hunter**. That is
-one Hunter request (a credit only if an address is found). Leave `HUNTER_MONTHLY_REQUESTS` low.
+To try the real thing once deployed: open `https://…/#access=CODE`, run a live search and Find
+contacts. Up to `HUNTER_AUTO_MAX_PER_SEARCH` people without a published address are looked up
+(a credit each only if an address is found); the summary says what happened. Leave
+`HUNTER_MONTHLY_REQUESTS` low, or set `HUNTER_AUTO_MAX_PER_SEARCH=1` for a first try.

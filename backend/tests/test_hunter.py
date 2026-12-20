@@ -29,7 +29,8 @@ class HunterTests(TestCase):
         self.path = folder + "/store.db"
         self.store = self.new_store()
         self.enterContext(patch.dict(os.environ, {"HUNTER_API_KEY": "dummy", "LIVE_ACCESS_CODE": "owner",
-                                                  "HUNTER_MONTHLY_REQUESTS": "10", "VERCEL": ""}))
+                                                  "HUNTER_MONTHLY_REQUESTS": "10", "VERCEL": "",
+                                                  "HUNTER_AUTO_ENRICH": "1", "HUNTER_AUTO_MAX_PER_SEARCH": "5"}))
         self.conn = self.enterContext(patch.object(hunter.http.client, "HTTPSConnection")).return_value
         self.response = self.conn.getresponse.return_value
         self.response.status = 200
@@ -219,7 +220,7 @@ class HunterTests(TestCase):
         import api
         from fastapi.testclient import TestClient
         self.enterContext(patch.object(api, "store", self.store))
-        view = {"contacts": [CONTACT, PUBLISHED], "source": source, "icp": {"summary": "Test"}}
+        self.view = view = {"contacts": [CONTACT, PUBLISHED], "source": source, "icp": {"summary": "Test"}}
         self.enterContext(patch.object(api, "_get_view", return_value=view))
         return TestClient(api.app)
 
@@ -280,6 +281,148 @@ class HunterTests(TestCase):
         self.assertEqual(res.status_code, 404)
         self.conn.request.assert_not_called()
 
+    # --- automatic pass after a contact search ------------------------------------
+    def person(self, name, fit="Decision-maker", relevance=50, **extra):
+        return {**CONTACT, "id": name.split()[0].lower(), "name": name, "persona_fit": fit,
+                "relevance": relevance, **extra}
+
+    def fake_hunter(self, found=()):
+        """Hunter finds a sourced, valid address for the names in `found`; nothing for others."""
+        calls = []
+
+        def lookup(path, params, timeout):
+            calls.append((path, params.get("full_name") or params.get("email")))
+            name = params.get("full_name")
+            if name in found:
+                first, last = name.split()
+                return {**FOUND, "first_name": first, "last_name": last, "email": f"{first.lower()}@demo.example"}
+            return {"email": None, "sources": []}
+
+        self.enterContext(patch.object(hunter, "_lookup", lookup))
+        return calls
+
+    def run_pass(self, contacts, started_at=1.0, domains=("demo.example",)):
+        job = {"state": "done", "started_at": started_at, "companies": {d: {} for d in domains}}
+        return list(hunter.auto_enrich(self.store, "r", job, contacts))
+
+    def test_auto_queue_puts_decision_makers_first(self):
+        hunter.enrich(self.store, self.person("Cached Person"))  # answered before: no new lookup
+        contacts = [
+            self.person("Dee Low", relevance=50),
+            self.person("Ian Fluence", fit="Influencer", relevance=90),
+            self.person("Dan High", relevance=80),
+            self.person("Pat Published", email="pat@demo.example", email_status="Published"),
+            self.person("Mononym"),
+            self.person("Oz Elsewhere", domain="other.example"),  # not in this search
+            self.person("Cached Person"),
+        ]
+        job = {"companies": {"demo.example": {}}}
+        self.assertEqual([c["name"] for c in hunter.auto_queue(self.store, job, contacts)],
+                         ["Dan High", "Dee Low", "Ian Fluence"])
+
+    def test_auto_pass_streams_results_into_the_private_cache(self):
+        calls = self.fake_hunter(found={"Dan High"})
+        contacts = [self.person("Dee Low"), self.person("Dan High", relevance=80),
+                    self.person("Pat Published", email="pat@demo.example", email_status="Published")]
+        events = self.run_pass(contacts)
+        self.assertEqual([e["type"] for e in events], ["start", "result", "result", "done"])
+        self.assertEqual(events[0]["ids"], ["dan", "dee"])
+        self.assertEqual(events[1]["contact"]["email"], "dan@demo.example")
+        self.assertEqual(events[1]["contact"]["email_provider"], "Hunter")
+        self.assertNotIn("email", {k for k, v in events[2]["contact"].items() if v})  # no address: none shown
+        done = events[-1]
+        self.assertEqual({k: done[k] for k in ("found", "verified", "not_found", "failed", "stopped", "unchecked")},
+                         {"found": 1, "verified": 1, "not_found": 1, "failed": 0, "stopped": None, "unchecked": 0})
+        self.assertEqual(done["left_this_month"], 8)
+        # Only the finder, only for people with no published address: nothing verified or replaced.
+        self.assertEqual([c[0] for c in calls], ["email-finder/found"] * 2)
+        private = {c["name"]: c for c in hunter.private_contacts(self.store, contacts)}
+        self.assertEqual(private["Dan High"]["email"], "dan@demo.example")
+        self.assertEqual(private["Pat Published"]["email"], "pat@demo.example")
+        self.assertNotIn("hunter_checked", private["Pat Published"])
+
+    def test_one_pass_per_search(self):
+        calls = self.fake_hunter()
+        contacts = [self.person("Dee Low")]
+        self.run_pass(contacts)
+        self.assertEqual(self.run_pass(contacts), [{"type": "done", "already": True}])  # reload, second tab
+        later = self.run_pass(contacts + [self.person("New Person")], started_at=2.0)  # the next search
+        self.assertEqual(later[0]["ids"], ["new"])  # Dee's answer is cached
+        self.assertEqual(len(calls), 2)
+
+    def test_pass_is_limited_per_search(self):
+        os.environ["HUNTER_AUTO_MAX_PER_SEARCH"] = "2"
+        calls = self.fake_hunter()
+        names = ["Ann Aa", "Ben Bb", "Cy Cc", "Di Dd", "Ed Ee"]
+        done = self.run_pass([self.person(n, relevance=90 - i) for i, n in enumerate(names)])[-1]
+        self.assertEqual([c[1] for c in calls], ["Ann Aa", "Ben Bb"])
+        self.assertEqual((done["not_found"], done["unchecked"]), (2, 3))
+
+    def test_pass_stops_at_the_monthly_cap(self):
+        os.environ["HUNTER_MONTHLY_REQUESTS"] = "1"
+        calls = self.fake_hunter()
+        events = self.run_pass([self.person("Ann Aa"), self.person("Ben Bb"), self.person("Cy Cc")])
+        self.assertEqual([e["type"] for e in events], ["start", "result", "error", "done"])
+        self.assertEqual((events[2]["status"], events[2]["detail"]), (429, "Monthly Hunter request limit reached."))
+        self.assertEqual((events[-1]["stopped"], events[-1]["unchecked"], events[-1]["left_this_month"]), ("limit", 1, 0))
+        self.assertEqual(len(calls), 1)
+
+    def test_provider_failure_stops_the_pass_and_manual_retry_works(self):
+        def down(path, params, timeout):
+            raise HTTPException(502, "Hunter unavailable. Existing contact saved.")
+        with patch.object(hunter, "_lookup", down):
+            events = self.run_pass([self.person("Ann Aa"), self.person("Ben Bb")])
+        self.assertEqual([e["type"] for e in events], ["start", "error", "done"])
+        self.assertEqual((events[-1]["stopped"], events[-1]["failed"], events[-1]["unchecked"]), ("provider", 1, 1))
+        self.fake_hunter(found={"Ann Aa"})
+        later = hunter.time.time() + hunter.LEASE_SECONDS + 1
+        with patch.object(hunter.time, "time", return_value=later):  # the click, after the lease
+            self.assertEqual(hunter.enrich(self.store, self.person("Ann Aa"))["email"], "ann@demo.example")
+
+    def test_a_lookup_already_running_is_skipped(self):
+        self.fake_hunter()
+        with self.store._db() as db:  # a click in another tab holds Ann's lease
+            db.execute("INSERT INTO hunter_cache (fingerprint, expires, result) VALUES (?, ?, NULL)",
+                       (hunter._identity(self.person("Ann Aa")), int(hunter.time.time()) + 60))
+        events = self.run_pass([self.person("Ann Aa"), self.person("Ben Bb")])
+        self.assertEqual([e["type"] for e in events], ["start", "skipped", "result", "done"])
+
+    def test_pass_off_or_out_of_time(self):
+        calls = self.fake_hunter()
+        os.environ["HUNTER_AUTO_ENRICH"] = "off"
+        self.assertEqual(self.run_pass([self.person("Ann Aa")]), [{"type": "done", "disabled": True}])
+        os.environ["HUNTER_AUTO_ENRICH"] = "1"
+        with patch.object(hunter, "AUTO_SECONDS", -1):
+            done = self.run_pass([self.person("Ann Aa")], started_at=5.0)[-1]
+        self.assertEqual((done["stopped"], done["unchecked"]), ("time", 1))
+        self.assertEqual(calls, [])
+
+    def test_auto_endpoint(self):
+        self.fake_hunter(found={"Ada Stone"})
+        client = self.client()
+        url = "/api/runs/r/hunter/auto"
+        self.assertEqual(client.post(url).status_code, 403)
+        self.assertEqual(client.post(url, headers={"X-Access-Code": "wrong"}).status_code, 403)
+        self.assertEqual(client.post(url, headers=OWNER).status_code, 409)  # no finished search
+        self.view["contacts_job"] = {"state": "running", "started_at": 1.0, "companies": {"demo.example": {}}}
+        self.assertEqual(client.post(url, headers=OWNER).status_code, 409)
+        self.view["contacts_job"]["state"] = "done"
+        res = client.post(url, headers=OWNER)
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("no-store", res.headers["cache-control"])
+        events = [json.loads(line) for line in res.text.splitlines()]
+        self.assertEqual([e["type"] for e in events], ["start", "result", "done"])  # Bo has a published address
+        self.assertEqual(events[1]["contact"]["email"], FOUND["email"])
+        self.assertEqual(client.get("/api/runs/r/hunter", headers=OWNER).json()[0]["email"], FOUND["email"])
+        self.assertNotIn(FOUND["email"], client.get("/api/runs/r/contacts.csv").text)
+        self.assertTrue(client.get("/api/config", headers=OWNER).json()["hunter_auto"])
+        self.assertFalse(client.get("/api/config").json()["hunter_auto"])
+
+    def test_auto_endpoint_refuses_the_sample(self):
+        client = self.client("cached_demo")
+        self.view["contacts_job"] = {"state": "done", "started_at": 1.0, "companies": {"demo.example": {}}}
+        self.assertEqual(client.post("/api/runs/r/hunter/auto", headers=OWNER).status_code, 403)
+
 
 @unittest.skipUnless(os.environ.get("TEST_DATABASE_URL"), "set TEST_DATABASE_URL to run against Postgres")
 class HunterPostgresTests(HunterTests):
@@ -293,3 +436,4 @@ class HunterPostgresTests(HunterTests):
         with self.store._db() as db:
             db.execute("DELETE FROM hunter_cache")
             db.execute("DELETE FROM hunter_usage")
+            db.execute("DELETE FROM hunter_auto")

@@ -132,6 +132,8 @@ export function PeoplePane(props: {
   onFind: () => void;
   /** The Companies / People switch, at the start of the toolbar. */
   lead?: React.ReactNode;
+  /** Owners only: the automatic Hunter pass, while it runs and what it found. */
+  hunterStatus?: string | null;
 }) {
   const { run, agentFilter } = props;
   const [query, setQuery] = useState("");
@@ -204,6 +206,7 @@ export function PeoplePane(props: {
         )}
       </div>
       {exportFailed && <p role="alert" className="px-5 text-app-warn">Could not export contacts.</p>}
+      {props.hunterStatus && <p role="status" className="shrink-0 px-5 pb-2 text-[12px] text-app-ink3 md:px-6">{props.hunterStatus}</p>}
       {(showFilters || filters || agentFilter) && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 pb-3 md:px-6">
           {(showFilters || filters) && (

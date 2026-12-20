@@ -118,8 +118,10 @@ export function PeopleTable({ contacts, selected, onSelect }: { contacts: Contac
   );
 }
 
-export function ContactPanel({ contact: c, onClose, onEnrich }: {
+export function ContactPanel({ contact: c, onClose, onEnrich, autoError }: {
   contact: Contact; onClose: () => void; onEnrich?: () => Promise<void>;
+  /** Why the automatic Hunter lookup failed for this contact; the button retries it. */
+  autoError?: string;
 }) {
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
@@ -203,6 +205,7 @@ export function ContactPanel({ contact: c, onClose, onEnrich }: {
             </p>
           ) : onEnrich && c.email_status !== "Verified" ? (
             <div className="mt-2">
+              {autoError && !error && <p className="text-[12px] text-app-warn">Automatic lookup failed: {autoError}</p>}
               <button type="button" className="min-h-10 font-medium text-app-accent disabled:opacity-60"
                 onClick={check} disabled={checking}>
                 {checking ? "Checking…" : c.email ? "Verify with Hunter" : "Find email with Hunter"}

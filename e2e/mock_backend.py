@@ -1,7 +1,7 @@
 """The real FastAPI backend with OpenAI and the web faked, for offline UI tests.
 
     cd backend && .venv/bin/python ../e2e/mock_backend.py [port]     (default 8010)
-    MOCK_HUNTER=1 ...                 also the owner-only Hunter lookup, with Hunter faked
+    MOCK_HUNTER=1 ...                 also the owner-only Hunter lookup (manual and automatic), with Hunter faked
 
 Everything runs for real (api.py, the agent loop, policy, tools, discovery checks, the
 research pipeline, scoring, the store) except two things:
@@ -317,9 +317,16 @@ if os.getenv("MOCK_HUNTER"):
     os.environ["HUNTER_API_KEY"] = "offline-mock-not-a-key"
     os.environ.setdefault("HUNTER_MONTHLY_REQUESTS", "2")
 
+    from fastapi import HTTPException
+
+    HUNTER_MOCK = {"fail": False}
+    hunter.LEASE_SECONDS = 2  # a retry after a failure needn't wait a minute here
+
     def fake_hunter(path, params, timeout):
         HUNTER_CALLS.append(path)
         time.sleep(SLOW)
+        if HUNTER_MOCK["fail"]:
+            raise HTTPException(502, "Hunter unavailable. Existing contact saved.")
         if path == "email-verifier":  # every published address checks out as catch-all
             return {"email": params["email"], "status": "accept_all", "accept_all": True}
         if params.get("full_name") == "Tom Park":
@@ -332,6 +339,21 @@ if os.getenv("MOCK_HUNTER"):
 
     @api.app.get("/api/_mock/hunter-calls")
     def hunter_calls():
+        return {"calls": len(HUNTER_CALLS)}
+
+    @api.app.post("/api/_mock/hunter")
+    def hunter_control(body: dict):
+        """Test controls: {"reset": true} empties the Hunter cache, count and passes; "fail" makes
+        fake Hunter fail; "cap" sets HUNTER_MONTHLY_REQUESTS."""
+        if body.get("reset"):
+            with api.store._db() as db:
+                for table in ("hunter_cache", "hunter_usage", "hunter_auto"):
+                    db.execute(f"DELETE FROM {table}")
+            HUNTER_CALLS.clear()
+        if "fail" in body:
+            HUNTER_MOCK["fail"] = bool(body["fail"])
+        if "cap" in body:
+            os.environ["HUNTER_MONTHLY_REQUESTS"] = str(body["cap"])
         return {"calls": len(HUNTER_CALLS)}
 
 if __name__ == "__main__":

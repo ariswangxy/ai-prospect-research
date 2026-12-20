@@ -520,7 +520,15 @@ export function ResearchApp() {
   };
 
   const selectedCompany = run?.companies.find((c) => c.domain === selected) ?? null;
-  const hunter = useHunter(run, !!config?.hunter_enabled && agentMode);
+  const hunter = useHunter(run, !!config?.hunter_enabled && agentMode, {
+    auto: !!config?.hunter_auto,
+    idle: !agentBusy && !buttonJob,
+    // Owner-only and kept in this browser: local messages never reach the agent or the session.
+    onSummary: (text) => setIntro((m) => [...m, { role: "assistant", text, local: true }]),
+  });
+  const hunterProgress = hunter.auto?.state === "running"
+    ? `Finding work emails with Hunter${hunter.auto.total ? ` · ${Math.min(hunter.auto.checked + 1, hunter.auto.total)} of ${hunter.auto.total}` : ""}`
+    : null;
   const selectedContact = hunter.contacts.find((c) => c.id === contact) ?? null;
   const job = run?.contacts_job ?? null;
   const jobAt = contactsAt ?? messages.length;
@@ -723,6 +731,7 @@ export function ResearchApp() {
               ),
             )}
             {agentBusy && <LiveProgress lines={steps} run={run} state={agentState} />}
+            {hunterProgress && <Working text={hunterProgress} />}
             {agentMode && agentState?.icp && summaryAt < 0 && (
               <ResearchDetails key={run?.id ?? "criteria"} state={agentState} icp={agentState.icp} run={run} applying={applying || agentBusy}
                 live={!!config?.live} onApply={applyCriteria} editSignal={editSignal} />
@@ -817,6 +826,7 @@ export function ResearchApp() {
           {showsPeople ? (
             <PeoplePane
               privateExport={hunter.enabled}
+              hunterStatus={hunterProgress ?? hunter.auto?.summary}
               run={{ ...run, contacts: hunter.contacts }}
               agentFilter={peopleFilter}
               clearAgentFilter={() => setPeopleFilter(null)}
@@ -878,7 +888,8 @@ export function ResearchApp() {
       {selectedContact && (
         <div className="fixed inset-x-0 bottom-0 top-0 z-40 md:left-auto md:top-[52px] md:w-[420px]">
           <ContactPanel key={run?.id + ":" + selectedContact.id} contact={selectedContact}
-            onEnrich={hunter.enabled ? () => hunter.check(selectedContact.id) : undefined} onClose={() => setContact(null)} />
+            onEnrich={hunter.enabled ? () => hunter.check(selectedContact.id) : undefined}
+            autoError={hunter.errors[selectedContact.id]} onClose={() => setContact(null)} />
         </div>
       )}
       {selectedCompany && (

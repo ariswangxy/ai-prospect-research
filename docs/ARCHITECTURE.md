@@ -122,7 +122,8 @@ Each contact row: name, title, company, persona fit and reason (labelled inferre
 1. **Click.** In a live run's contact panel the owner clicks *Verify with Hunter* (a published company-domain address) or *Find email with Hunter* (none published). The browser sends only the run and contact ids (`POST /api/runs/{id}/hunter/{contact_id}`); the server reads the contact from the run.
 2. **Claim.** One transaction inserts a 60-second lease in `hunter_cache` (keyed by a hash of domain, name and published address) and adds one to this month's `hunter_usage` row, both conditionally, so parallel requests and servers can't exceed `HUNTER_MONTHLY_REQUESTS` or look the same person up twice. A cached answer (7 days) returns at once; a live lease returns 409; the cap returns 429. Either refusal rolls the transaction back.
 3. **Request.** One HTTPS GET to `api.hunter.io` (key in the `X-API-KEY` header, no redirects or retries): Email Verifier with the address, or Email Finder (Found) with name and domain. A found address must be at the domain, `provenance: found`, sourced and for the same person; Hunter's status maps to Verified, Catch-all, Invalid or Unverified. Provider errors become plain messages; their text is never passed on.
-4. **Store and show.** The result is written over the lease for 7 days and returned. The browser lays it over the run's contacts for the People table and panel only (`use-hunter.ts`); on reload `GET /api/runs/{id}/hunter` restores it with no Hunter call. Runs, sessions, the agent's briefing and the public `contacts.csv` never contain it; the owner's export uses `GET /api/runs/{id}/hunter.csv`.
+4. **Automatic pass.** After an owner's contact search finishes (chat or button) and the reply is in, the browser calls `POST /api/runs/{id}/hunter/auto` once. `hunter.auto_enrich` claims the search in `hunter_auto` (one pass per search), picks its contacts with no published address and no cached answer (decision-makers first, by relevance, at most `HUNTER_AUTO_MAX_PER_SEARCH`), runs steps 2-3 for each and streams each result (NDJSON). It stops at the monthly cap or the first provider failure; nothing retries. Progress and the summary are owner-only, in the browser (a local note, never sent to the agent or saved).
+5. **Store and show.** The result is written over the lease for 7 days and returned. The browser lays it over the run's contacts for the People table and panel only (`use-hunter.ts`); on reload `GET /api/runs/{id}/hunter` restores it with no Hunter call. Runs, sessions, the agent's briefing and the public `contacts.csv` never contain it; the owner's export uses `GET /api/runs/{id}/hunter.csv`.
 
 ## Other flows
 
@@ -143,7 +144,7 @@ Each contact row: name, title, company, persona fit and reason (labelled inferre
 | Find contacts button | `api.find_contacts` | 6 best-scored companies |
 | Searches inside one model call | `max_tool_calls` | discovery 3, people 2, strategist 2, agent = turn's remaining |
 | Contact job AI calls | `contacts.py` | 40 per run |
-| Hunter requests (owner only, per click) | `hunter.enrich` | `HUNTER_MONTHLY_REQUESTS` 10 per UTC month; 7-day cache per person |
+| Hunter requests (owner only: automatic after a contact search, or per click) | `hunter.enrich`, `hunter.auto_enrich` | `HUNTER_MONTHLY_REQUESTS` 10 per UTC month; `HUNTER_AUTO_MAX_PER_SEARCH` 5; 7-day cache per person; one automatic pass per search |
 | Running work reserves budget | `access.spent_today` | $0.10 per running search |
 | Spend ledger | runs (research, contacts) + daily keys (agent, planning, small talk, persona) | estimates from token counts |
 

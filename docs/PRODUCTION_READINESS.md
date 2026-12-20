@@ -107,12 +107,12 @@ backend.
 - [ ] `VISITOR_SALT` set. Without it, visitor hashes are derived from the API key and change when the key rotates.
 - [ ] `MAX_DAILY_SPEND_USD`, `PUBLIC_DAILY_*` reviewed for launch, and the turn budgets for `AGENT_MODEL` (see the gpt-6.2-sol note above).
 - [ ] `LIVE_ACCESS_CODE` decided (public demo or private).
-- [ ] Hunter: `HUNTER_API_KEY` set only if wanted (needs `LIVE_ACCESS_CODE` and `DATABASE_URL`), `HUNTER_MONTHLY_REQUESTS` reviewed. See `docs/HUNTER.md`.
+- [ ] Hunter: `HUNTER_API_KEY` set only if wanted (needs `LIVE_ACCESS_CODE` and `DATABASE_URL`), `HUNTER_MONTHLY_REQUESTS`, `HUNTER_AUTO_ENRICH` and `HUNTER_AUTO_MAX_PER_SEARCH` reviewed. See `docs/HUNTER.md`.
 - [ ] `maxDuration` 300 s (set in `vercel.json`) matches `AGENT_TURN_SECONDS` 270.
 
 **Code and data**
 - [ ] Secret scan of the full diff against `main` (keys, `.env`, `.db`, database URLs).
-- [ ] New tables (`sessions`, `hunter_cache`, `hunter_usage`) are created automatically (`CREATE TABLE IF NOT EXISTS`); confirm on a Neon branch or preview database first.
+- [ ] New tables (`sessions`, `hunter_cache`, `hunter_usage`, `hunter_auto`) are created automatically (`CREATE TABLE IF NOT EXISTS`); confirm on a Neon branch or preview database first.
 - [ ] Legacy endpoints stay until the agent is verified live (phase 5).
 - [ ] README and `docs/` up to date.
 
