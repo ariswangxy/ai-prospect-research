@@ -1,6 +1,6 @@
 # Architecture and data flow
 
-State of branch `refactor/single-agent` (phases 1-4). One research agent handles each
+State of `main` (V1). One research agent handles each
 conversation end to end: it reads about the seller, sets the target and criteria,
 discovers companies, researches and scores them, and finds contacts when asked. Policy
 code that does not use an LLM decides what each tool call may do and what it costs. The
