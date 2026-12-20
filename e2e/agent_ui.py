@@ -363,7 +363,7 @@ def find_their_ctos_in_the_conversation(page):
     expect(people(page)).to_contain_text("Chief Technology Officer")
     expect(people(page)).to_contain_text("ana.ruiz@alpha-wealth.com")
     expect(people(page)).to_contain_text("Published")
-    expect(people(page)).to_contain_text("Not published")
+    expect(people(page)).to_contain_text("Unavailable")
     expect(people(page)).to_contain_text("alpha-wealth.com/team")
     shot(page, "4-ctos")
     page.get_by_role("button", name="Open Tom Park").click()

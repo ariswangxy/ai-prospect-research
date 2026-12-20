@@ -54,6 +54,26 @@ def pane(page):
     return page.locator("section[aria-label=Prospects]")
 
 
+def export(page, option):
+    """Export CSV from the People tab with one of its options; returns the file's text."""
+    pane(page).get_by_role("button", name="Export CSV").click()
+    dialog = page.get_by_role("dialog", name="Export CSV")
+    dialog.get_by_label(re.compile(option)).check()
+    with page.expect_download() as download:
+        dialog.get_by_role("button", name="Download").click()
+    return Path(download.value.path()).read_text()
+
+
+def view(page, name):
+    """The Companies / People switch."""
+    pane(page).get_by_role("tab", name=re.compile(name, re.I)).click()
+
+
+def alpha_count(page, emails):
+    label = "Show the contacts with a work email at" if emails else "Show the contacts at"
+    return pane(page).get_by_role("button", name=re.compile(f"^{label} (Alpha Wealth|alpha-wealth\\.com)$"))
+
+
 def research_and_find_ctos(page):
     send(page, "I work at Northwind. Find me potential customers.", 1)
     send(page, "Find their CTOs.", 2)
@@ -87,6 +107,22 @@ def a_chat_search_looks_up_missing_emails(page):
     assert calls(page) == 2
     panel.get_by_role("button", name="Close").click()
 
+    # Companies counts the work emails (Ana's and the one Hunter found) and opens People there.
+    view(page, "companies")
+    expect(alpha_count(page, emails=True)).to_have_text("2")
+    shot(page, "1-companies")
+    alpha_count(page, emails=False).click()
+    expect(pane(page).get_by_label("Filter by company")).to_have_value("alpha-wealth.com")
+    expect(pane(page).get_by_role("button", name=re.compile("^All")).first).to_have_attribute("aria-pressed", "true")
+    view(page, "companies")
+    alpha_count(page, emails=True).click()
+    expect(pane(page).get_by_role("button", name=re.compile("^Has email"))).to_have_attribute("aria-pressed", "true")
+    expect(pane(page).locator("tbody tr")).to_have_count(2)
+    pane(page).get_by_role("button", name=re.compile("^Verified")).click()
+    expect(pane(page).locator("tbody tr")).to_have_count(1)
+    expect(pane(page).locator("tbody")).to_contain_text(TOM)
+    shot(page, "1-people-verified")
+
     # A reload shows the cached results and starts no new pass.
     page.goto(page.url)
     expect(page.get_by_text(REPLY)).to_have_count(2, timeout=10_000)
@@ -95,11 +131,22 @@ def a_chat_search_looks_up_missing_emails(page):
     page.wait_for_timeout(1500)
     assert calls(page) == 2
 
-    # The owner's export includes it; the public CSV and API do not.
-    with page.expect_download() as download:
-        pane(page).get_by_role("button", name="Export CSV").click()
-    text = Path(download.value.path()).read_text()
-    assert text.splitlines()[0].endswith(",Hunter check") and TOM in text and "Catch-all" in text, text
+    # The owner's export includes it; the public CSV and API do not. Each option is a filter of
+    # stored results: no lookups.
+    pane(page).get_by_role("button", name="Export CSV").click()
+    dialog = page.get_by_role("dialog", name="Export CSV")
+    expect(dialog.get_by_label(re.compile("Contacts with emails"))).to_be_checked()
+    shot(page, "1-export")
+    page.keyboard.press("Escape")
+    text = export(page, "Contacts with emails")
+    lines = text.splitlines()
+    assert lines[0].startswith("Name,Job title,Company,Domain,Work email,Email status,LinkedIn,Role fit (inferred),"
+                               "Company fit score,Source,Email source,"), lines[0]
+    assert lines[0].endswith(",Hunter check") and TOM in text and "Catch-all" in text, text
+    assert len(lines) == 3 and ",Company fit score," in lines[0] and ",100," in lines[1], text
+    verified = export(page, "Verified emails only").splitlines()
+    assert len(verified) == 2 and TOM in verified[1], verified
+    assert len(export(page, "All contacts").splitlines()) == 3  # both have an address
     run = run_ids[0]
     public = page.request.get(f"{BASE}/api/runs/{run}/contacts.csv").text()
     assert TOM not in public and "Catch-all" not in public, public
@@ -114,7 +161,15 @@ def a_visitor_never_sees_hunter(page):
     page.goto(state["url"])  # the owner's conversation link, opened without the code
     expect(page.get_by_text(REPLY)).to_have_count(2, timeout=10_000)
     page.get_by_role("tab", name=re.compile(r"people 2")).click()
-    expect(pane(page).locator("tbody")).to_contain_text("Not published")
+    expect(pane(page).locator("tbody")).to_contain_text("Unavailable")
+    expect(pane(page).locator("tbody")).not_to_contain_text("Not looked up")
+    # Only published addresses count for visitors: Ana's, not the one Hunter found for Tom.
+    view(page, "companies")
+    expect(alpha_count(page, emails=True)).to_have_text("1")
+    view(page, "people")
+    pane(page).get_by_role("button", name="Export CSV").click()
+    expect(page.get_by_role("dialog", name="Export CSV").get_by_label(re.compile("Verified emails only"))).to_be_disabled()
+    page.keyboard.press("Escape")
     page.get_by_role("button", name="Open Tom Park").click()
     panel = page.get_by_role("complementary", name="Tom Park")
     expect(panel).to_contain_text("No public address found. None is guessed.")
@@ -167,24 +222,73 @@ def on_a_phone_the_monthly_limit_holds(page):
     page.get_by_role("navigation", name="View").get_by_role("button", name=re.compile("prospects", re.I)).click()
     expect(pane(page).get_by_role("status")).to_have_text(
         "The monthly Hunter limit is reached: 1 person wasn’t looked up.", timeout=15_000)
-    pane(page).locator("ul > li > button", has_text="Tom Park").click()
+    tom = pane(page).locator("ul > li > button", has_text="Tom Park")
+    expect(tom).to_contain_text(re.compile("Unavailable.*Monthly limit reached"))  # not "not found"
+    export_bar = pane(page).get_by_role("button", name="Export CSV")
+    box = export_bar.bounding_box()
+    assert box["width"] >= 300 and box["height"] >= 44, box
+    shot(page, "5-phone-people")
+    tom.click()
     panel = page.get_by_role("complementary", name="Tom Park")
-    expect(panel).to_contain_text("Automatic lookup failed: Monthly Hunter request limit reached.")
+    expect(panel).to_contain_text("Not looked up: the monthly Hunter limit is reached.")
+    expect(panel).not_to_contain_text("Automatic lookup failed")
     find = panel.get_by_role("button", name="Find email with Hunter")
     box = find.bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= 390 and box["height"] >= 40, box
-    find.click()
-    expect(panel.get_by_role("alert")).to_have_text("Monthly Hunter request limit reached.", timeout=10_000)
+    expect(find).to_be_disabled()
+    panel.get_by_role("button", name="Close").click()
     assert calls(page) == 0
+    # The phone's company rows: the email count (Ana's published address) opens People.
+    view(page, "companies")
+    row = pane(page).locator("ul > li", has_text="alpha-wealth.com")
+    expect(row).to_contain_text("1 email")
+    shot(page, "5-phone-companies")
+    row.get_by_role("button", name="1 email").click()
+    expect(pane(page).get_by_role("button", name=re.compile("^Has email"))).to_have_attribute("aria-pressed", "true")
+    expect(pane(page).locator("ul > li > button")).to_have_count(1)
     width = page.evaluate("() => [document.documentElement.scrollWidth, window.innerWidth]")
     assert width[0] <= width[1], width
     shot(page, "5-phone-limit")
     control(page, cap=10)
 
 
+def skipped_contacts_can_be_retried(page):
+    control(page, reset=True, cap=0)
+    research_and_find_ctos(page)
+    status = pane(page).get_by_role("status")
+    expect(status).to_have_text("The monthly Hunter limit is reached: 1 person wasn’t looked up.", timeout=15_000)
+    expect(status.get_by_role("button")).to_have_count(0)  # nothing to retry while at the limit
+    expect(pane(page).locator("tbody tr", has_text="Tom Park")).to_contain_text("Monthly limit reached")
+    view(page, "companies")
+    expect(alpha_count(page, emails=True)).to_have_text("1")
+    # Next month (a higher cap here): the skipped contact can be retried, once.
+    control(page, cap=10)
+    page.goto(page.url)
+    expect(page.get_by_text(REPLY)).to_have_count(2, timeout=10_000)
+    view(page, "people")
+    retry = pane(page).get_by_role("button", name="Retry 1 skipped")
+    expect(retry).to_be_visible(timeout=10_000)
+    expect(pane(page).locator("tbody tr", has_text="Tom Park")).to_contain_text("Not looked up yet")
+    shot(page, "6-retry")
+    assert calls(page) == 0
+    retry.click()
+    expect(pane(page).locator("tbody")).to_contain_text(TOM, timeout=10_000)
+    expect(retry).to_have_count(0)
+    assert calls(page) == 1
+    view(page, "companies")
+    expect(alpha_count(page, emails=True)).to_have_text("2")
+    page.goto(page.url)  # answers are kept: nothing to retry, nothing sent again
+    expect(page.get_by_text(REPLY)).to_have_count(2, timeout=10_000)
+    view(page, "people")
+    expect(pane(page).locator("tbody")).to_contain_text(TOM)
+    page.wait_for_timeout(1500)
+    expect(pane(page).get_by_role("button", name=re.compile("^Retry"))).to_have_count(0)
+    assert calls(page) == 1
+
+
 STEPS = [(a_chat_search_looks_up_missing_emails, True), (a_visitor_never_sees_hunter, False),
          (a_button_search_looks_up_missing_emails, True), (a_failed_lookup_can_be_retried_by_hand, True),
-         (on_a_phone_the_monthly_limit_holds, True)]
+         (on_a_phone_the_monthly_limit_holds, True), (skipped_contacts_can_be_retried, True)]
 
 
 def main():

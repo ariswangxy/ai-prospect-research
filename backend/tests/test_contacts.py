@@ -290,7 +290,7 @@ def test_filters_and_export(tmp_path):
     published = filter_contacts(contacts, email_status=["Published"])
     assert published["count"] == 2
     csv_text = export_contacts_csv(contacts, published["ids"])
-    assert csv_text.count("\n") == 3 and "Persona fit (inferred)" in csv_text and "jane.doe@acme.com" in csv_text
+    assert csv_text.count("\n") == 3 and "Role fit (inferred)" in csv_text and "jane.doe@acme.com" in csv_text
 
 
 def test_summary_counts_come_from_results():

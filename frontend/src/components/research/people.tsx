@@ -21,6 +21,35 @@ export function EmailStatusText({ status }: { status: EmailStatus }) {
   return <span className={tone}>{status}</span>;
 }
 
+export type EmailFilter = "all" | "email" | "verified";
+export const EMAIL_FILTERS: Record<EmailFilter, string> = { all: "All", email: "Has email", verified: "Verified" };
+
+/** A work email someone can use: any address but one a verifier called invalid. */
+export const hasEmail = (c: Contact) => !!c.email && c.email_status !== "Invalid";
+export const emailMatches = (c: Contact, f: EmailFilter) =>
+  f === "all" || (f === "verified" ? hasEmail(c) && c.email_status === "Verified" : hasEmail(c));
+
+/** Why a contact has no address, for owners: Hunter's answer, or why it hasn't been asked. */
+export function missingReason(c: Contact) {
+  if (c.email) return null;
+  if (c.hunter_skipped === "limit") return "Monthly limit reached";
+  if (c.hunter_skipped) return "Not looked up yet";
+  if (c.hunter_checked) return c.hunter_result === "Opted out of lookups" ? "Opted out" : "Not found";
+  return null;
+}
+
+/** The address and its status, or Unavailable and why. */
+export function EmailCell({ contact: c }: { contact: Contact }) {
+  const why = missingReason(c);
+  return (
+    <span className="flex min-w-0 flex-col leading-[18px]">
+      {c.email ? <span className="truncate text-app-ink">{c.email}</span> : <EmailStatusText status="Unavailable" />}
+      {c.email ? <span className="text-[12px] leading-4"><EmailStatusText status={c.email_status} /></span>
+        : why && <span className={cn("truncate text-[12px] leading-4", c.hunter_skipped === "limit" ? "text-app-warn" : "text-app-ink3")}>{why}</span>}
+    </span>
+  );
+}
+
 function ExternalLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
   return (
     <a
@@ -71,22 +100,13 @@ export function PeopleTable({ contacts, selected, onSelect }: { contacts: Contac
           cell: ({ row }) => <PersonaBadge fit={row.original.persona_fit} />,
           meta: { title: "Inferred from the job title and bio" },
         }),
-        col.accessor((c) => EMAIL_RANK[c.email_status] * 1000 + (c.email ? 1 : 0), {
+        col.accessor((c) => (c.email ? EMAIL_RANK[c.email_status] : -2) * 1000 + (c.email ? 1 : 0), {
           id: "email",
           header: "Work email",
           size: 230,
           minSize: 110,
-          cell: ({ row }) => {
-            const c = row.original;
-            if (!c.email) return <span className="text-app-ink3">Not published</span>;
-            return (
-              <span className="flex min-w-0 flex-col leading-[18px]">
-                <span className="truncate text-app-ink">{c.email}</span>
-                <span className="text-[12px] leading-4"><EmailStatusText status={c.email_status} /></span>
-              </span>
-            );
-          },
-          meta: { title: "Verified: confirmed by a verification service. Published: shown on a public page (not verified). Not published: no public address found; none is guessed." },
+          cell: ({ row }) => <EmailCell contact={row.original} />,
+          meta: { title: "Verified: confirmed by a verification service. Published: shown on a public page (not verified). Unavailable: no address found; none is guessed." },
         }),
         col.accessor((c) => (c.linkedin ? 1 : 0), {
           id: "linkedin",
@@ -196,6 +216,7 @@ export function ContactPanel({ contact: c, onClose, onEnrich, autoError }: {
             <>
               <EmailStatusText status="Unavailable" />
               <p className="mt-1 text-[12px] text-app-ink3">No public address found. None is guessed.</p>
+              {c.hunter_skipped === "limit" && <p className="mt-1 text-[12px] text-app-warn">Not looked up: the monthly Hunter limit is reached.</p>}
             </>
           )}
           {c.hunter_checked ? (
@@ -207,7 +228,7 @@ export function ContactPanel({ contact: c, onClose, onEnrich, autoError }: {
             <div className="mt-2">
               {autoError && !error && <p className="text-[12px] text-app-warn">Automatic lookup failed: {autoError}</p>}
               <button type="button" className="min-h-10 font-medium text-app-accent disabled:opacity-60"
-                onClick={check} disabled={checking}>
+                onClick={check} disabled={checking || c.hunter_skipped === "limit"}>
                 {checking ? "Checking…" : c.email ? "Verify with Hunter" : "Find email with Hunter"}
               </button>
               <p className="text-[12px] text-app-ink3">

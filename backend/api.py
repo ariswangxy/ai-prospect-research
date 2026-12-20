@@ -612,6 +612,12 @@ def auto_emails(run_id: str, request: Request):
     return _ndjson(hunter.auto_enrich(store, run_id, job, view["contacts"]))
 
 
+@app.post("/api/runs/{run_id}/hunter/retry")  # before /hunter/{contact_id}
+def retry_emails(run_id: str, request: Request):
+    """Look up the contacts Hunter has no answer for yet (skipped or failed), streamed as NDJSON."""
+    return _ndjson(hunter.retry_skipped(store, _hunter_view(request, run_id)["contacts"]))
+
+
 @app.post("/api/runs/{run_id}/hunter/{contact_id}")
 def check_email(run_id: str, contact_id: str, request: Request, response: Response):
     response.headers["Cache-Control"] = "private, no-store"
@@ -622,13 +628,18 @@ def check_email(run_id: str, contact_id: str, request: Request, response: Respon
     return {**contact, **hunter.enrich(store, contact)}
 
 
+def _scores(view):
+    """Each company's fit score, for the contacts export."""
+    return {c["domain"]: c.get("score") for c in view.get("companies") or []}
+
+
 @app.get("/api/runs/{run_id}/hunter.csv")
 def export_private_contacts(run_id: str, request: Request, ids: str | None = Query(None)):
     view = _hunter_view(request, run_id)
     private = hunter.private_contacts(store, view["contacts"])
     selected = [i for i in ids.split(",") if i] if ids is not None else None
     segment = (view.get("icp") or {}).get("summary")
-    return Response(export_contacts_csv(private, selected, segment, hunter=True), media_type="text/csv",
+    return Response(export_contacts_csv(private, selected, segment, hunter=True, scores=_scores(view)), media_type="text/csv",
                     headers={"Cache-Control": "private, no-store", "Content-Disposition": 'attachment; filename="contacts.csv"'})
 
 
@@ -636,7 +647,8 @@ def export_private_contacts(run_id: str, request: Request, ids: str | None = Que
 def export_contacts(run_id: str, ids: str | None = Query(None)):
     view = _get_view(run_id)
     selected = [i for i in ids.split(",") if i] if ids else None
-    return Response(export_contacts_csv(view["contacts"], selected, (view.get("icp") or {}).get("summary")),
+    return Response(export_contacts_csv(view["contacts"], selected, (view.get("icp") or {}).get("summary"),
+                                        scores=_scores(view)),
                     media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="contacts.csv"'})
 

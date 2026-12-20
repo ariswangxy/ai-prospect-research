@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Download, ListFilter, Loader2, Users, X } from "lucide-react";
-import { api, type EmailStatus, type RunView } from "@/lib/api";
+import { api, type Contact, type RunView } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { TableScroller } from "./data-table";
 import { Button, SearchToggle, iconBtn, useIsMobile } from "./parts";
-import { FitWord, PeopleTable } from "./people";
+import { EMAIL_FILTERS, EmailStatusText, FitWord, PeopleTable, emailMatches, missingReason, type EmailFilter } from "./people";
 
 type Scope = "all" | "high" | "selected";
 const control = "h-8 rounded-[8px] border border-app-line bg-transparent px-2 text-[14px] text-app-ink outline-none focus:border-app-accent/50";
@@ -122,41 +122,139 @@ export function FindContacts({ run, checked, onFind, suggested, openSignal = 0, 
   );
 }
 
+type ExportKind = "email" | "verified" | "all";
+const EXPORTS: Record<ExportKind, string> = { email: "Contacts with emails", verified: "Verified emails only", all: "All contacts" };
+
+/** Export CSV, the People tab's main action: contacts with emails (the default), verified
+ * emails only, or everyone, from the people shown. Stored results only; nothing is looked up. */
+export function ExportContacts({ run, contacts, filtered, owner, block = false }: {
+  run: RunView; contacts: Contact[];
+  /** Fewer people are shown than the segment has. */
+  filtered: boolean;
+  /** Includes the owner's Hunter results (fetched with the access code). */
+  owner: boolean;
+  block?: boolean;
+}) {
+  const picks: Record<ExportKind, Contact[]> = {
+    email: contacts.filter((c) => emailMatches(c, "email")),
+    verified: contacts.filter((c) => emailMatches(c, "verified")),
+    all: contacts,
+  };
+  const first = (["email", "verified", "all"] as const).find((k) => picks[k].length) ?? "email";
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<ExportKind>("email");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+  const show = () => {
+    setKind(first);
+    setError(null);
+    setOpen(true);
+  };
+  const download = async () => {
+    const ids = picks[kind].map((c) => c.id);
+    setError(null);
+    if (!owner) {
+      const a = document.createElement("a");
+      a.href = api.contactsExportUrl(run.id, ids);
+      a.click();
+      setOpen(false);
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.downloadPrivateContacts(run.id, ids);
+      setOpen(false);
+    } catch {
+      setError("Could not export contacts.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="relative">
+      <Button variant="primary" onClick={() => (open ? setOpen(false) : show())} disabled={!contacts.length} aria-expanded={open}
+        className={block ? "h-12 w-full rounded-[12px] text-[16px] [&_svg]:size-[18px]" : "h-9 rounded-[8px] px-3.5 text-[14px]"}>
+        <Download /> Export CSV
+      </Button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} aria-hidden />
+          <div role="dialog" aria-label="Export CSV" className="z-40 rounded-[12px] bg-app-surface p-4 shadow-[0_12px_32px_rgb(0_0_0/0.14),0_0_0_1px_rgb(0_0_0/0.04)] max-md:fixed max-md:inset-x-4 max-md:bottom-[max(80px,calc(env(safe-area-inset-bottom)+80px))] md:absolute md:right-0 md:top-[calc(100%+6px)] md:w-[300px]">
+            <fieldset>
+              <legend className="text-[12px] text-app-ink3">Export</legend>
+              <div className="mt-1 flex flex-col gap-1">
+                {(["email", "verified", "all"] as const).map((k) => (
+                  <label key={k} className={cn("flex min-h-7 items-center gap-2 text-[13px] max-md:min-h-10 max-md:text-[15px]", !picks[k].length && "text-app-ink3")}>
+                    <input type="radio" name="export" checked={kind === k} disabled={!picks[k].length} onChange={() => setKind(k)} className="accent-app-accent" />
+                    {EXPORTS[k]}
+                    <span className="text-app-ink3">{picks[k].length}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {error && <p className="mt-2 text-[12px] text-app-bad" role="alert">{error}</p>}
+            <div className="mt-3 flex items-center gap-2">
+              <span className="flex-1 text-[12px] text-app-ink3">{filtered ? `Of the ${contacts.length} shown` : ""}</span>
+              <Button variant="primary" onClick={download} disabled={busy || !picks[kind].length}>
+                {busy && <Loader2 className="motion-safe:animate-spin" />}
+                Download
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function PeoplePane(props: {
   privateExport?: boolean;
   run: RunView;
   agentFilter: { label: string; ids: string[] } | null;
   clearAgentFilter: () => void;
+  /** Company and email filters, kept by the page so a count on Companies can open them. */
+  filter: { company: string; email: EmailFilter };
+  setFilter: (f: { company: string; email: EmailFilter }) => void;
   selected: string | null;
   onSelect: (id: string) => void;
   onFind: () => void;
   /** The Companies / People switch, at the start of the toolbar. */
   lead?: React.ReactNode;
-  /** Owners only: the automatic Hunter pass, while it runs and what it found. */
+  /** Owners only: the Hunter pass, while it runs and what it found. */
   hunterStatus?: string | null;
+  /** Owners only: contacts Hunter has no answer for yet, and the retry for them. */
+  retryable?: number;
+  onRetry?: () => void;
 }) {
-  const { run, agentFilter } = props;
+  const { run, agentFilter, filter } = props;
   const [query, setQuery] = useState("");
   const [title, setTitle] = useState("");
-  const [company, setCompany] = useState("");
-  const [status, setStatus] = useState<EmailStatus | "">("");
   const [showFilters, setShowFilters] = useState(false);
   const mobile = useIsMobile();
-  const [exportFailed, setExportFailed] = useState(false);
   const all = run.contacts;
   const q = query.trim().toLowerCase();
   const t = title.trim().toLowerCase();
-  const visible = all.filter((c) => {
+  // The people shown before the email filter: what the chips count and the export offers.
+  const shown = all.filter((c) => {
     if (agentFilter && !agentFilter.ids.includes(c.id)) return false;
-    if (company && c.domain !== company) return false;
-    if (status && c.email_status !== status) return false;
+    if (filter.company && c.domain !== filter.company) return false;
     if (t && !c.title.toLowerCase().includes(t)) return false;
     if (q && ![c.name, c.company, c.title, c.email].some((v) => v?.toLowerCase().includes(q))) return false;
     return true;
   });
+  const visible = shown.filter((c) => emailMatches(c, filter.email));
   const companies = [...new Map(all.map((c) => [c.domain, c.company])).entries()];
-  const statuses = [...new Set(all.map((c) => c.email_status))];
-  const filtered = visible.length !== all.length;
+  const limited = all.some((c) => c.hunter_skipped === "limit");
+  const export_ = (block: boolean) => (
+    <ExportContacts run={run} contacts={shown} filtered={shown.length !== all.length} owner={!!props.privateExport} block={block} />
+  );
 
   if (!all.length) {
     return (
@@ -176,7 +274,8 @@ export function PeoplePane(props: {
     );
   }
 
-  const filters = !!(title || company || status);
+  const filters = !!(title || filter.company);
+  const status = props.hunterStatus ?? (limited ? "The monthly Hunter limit is reached." : null);
   return (
     <>
       <div className="flex min-h-[60px] shrink-0 flex-wrap items-center gap-x-1 gap-y-1 py-2 pl-5 pr-2 md:pl-6 md:pr-5">
@@ -187,59 +286,62 @@ export function PeoplePane(props: {
           className={cn(iconBtn, (showFilters || filters) && "bg-app-line2 text-app-ink")}>
           <ListFilter />
         </button>
-        {props.privateExport ? (
-          <button type="button" className={iconBtn} aria-label="Export CSV" title="Export CSV including Hunter emails"
-            disabled={!visible.length} onClick={async () => {
-              setExportFailed(false);
-              try {
-                await api.downloadPrivateContacts(run.id, visible.map((c) => c.id));
-              } catch {
-                setExportFailed(true);
-              }
-            }}>
-            <Download />
+        {!mobile && <span className="ml-2">{export_(false)}</span>}
+      </div>
+      {(showFilters || filters) && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 pb-3 md:px-6">
+          <label>
+            <span className="sr-only">Filter by title</span>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" className={cn(control, "w-32")} />
+          </label>
+          <label>
+            <span className="sr-only">Filter by company</span>
+            <select value={filter.company} onChange={(e) => props.setFilter({ ...filter, company: e.target.value })}
+              className={cn(control, filter.company ? "text-app-ink" : "text-app-ink3")}>
+              <option value="">All companies</option>
+              {companies.map(([d, n]) => <option key={d} value={d}>{n}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
+      <div role="group" aria-label="Filter by email" className="flex shrink-0 items-center gap-1.5 overflow-x-auto px-5 pb-3 text-[13px] [scrollbar-width:none] md:px-6 max-md:text-[14px]">
+        {(["all", "email", "verified"] as const).map((f) => (
+          <button
+            key={f}
+            type="button"
+            aria-pressed={filter.email === f}
+            onClick={() => props.setFilter({ ...filter, email: f })}
+            className={cn(
+              "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 max-md:h-[34px]",
+              filter.email === f ? "bg-app-ink text-white" : "bg-[#f2f2f3] text-app-ink hover:bg-app-line",
+            )}
+          >
+            {EMAIL_FILTERS[f]}
+            <span className={filter.email === f ? "text-white/60" : "text-app-ink3"}>{shown.filter((c) => emailMatches(c, f)).length}</span>
           </button>
-        ) : (
-          <a href={api.contactsExportUrl(run.id, filtered ? visible.map((c) => c.id) : undefined)} className={iconBtn} aria-label="Export CSV" title="Export CSV">
-            <Download />
-          </a>
+        ))}
+        {agentFilter && (
+          <span className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-app-accent-soft pl-3 pr-1 text-app-accent max-md:h-[34px]">
+            {agentFilter.label}
+            <button type="button" onClick={props.clearAgentFilter} aria-label="Clear filter" className="inline-flex size-6 items-center justify-center rounded-full hover:bg-white">
+              <X className="size-3.5" />
+            </button>
+          </span>
         )}
       </div>
-      {exportFailed && <p role="alert" className="px-5 text-app-warn">Could not export contacts.</p>}
-      {props.hunterStatus && <p role="status" className="shrink-0 px-5 pb-2 text-[12px] text-app-ink3 md:px-6">{props.hunterStatus}</p>}
-      {(showFilters || filters || agentFilter) && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 pb-3 md:px-6">
-          {(showFilters || filters) && (
+      {(status || !!props.retryable) && (
+        <p role="status" className="shrink-0 px-5 pb-2 text-[12px] text-app-ink3 md:px-6">
+          {status}
+          {!!props.retryable && props.onRetry && (
             <>
-              <label>
-                <span className="sr-only">Filter by title</span>
-                <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" className={cn(control, "w-32")} />
-              </label>
-              <label>
-                <span className="sr-only">Filter by company</span>
-                <select value={company} onChange={(e) => setCompany(e.target.value)} className={cn(control, company ? "text-app-ink" : "text-app-ink3")}>
-                  <option value="">All companies</option>
-                  {companies.map(([d, n]) => <option key={d} value={d}>{n}</option>)}
-                </select>
-              </label>
-              <label>
-                <span className="sr-only">Filter by email status</span>
-                <select value={status} onChange={(e) => setStatus(e.target.value as EmailStatus | "")} className={cn(control, status ? "text-app-ink" : "text-app-ink3")}>
-                  <option value="">Any email</option>
-                  {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </label>
+              {status && " "}
+              <button type="button" onClick={props.onRetry} className="font-medium text-app-accent hover:underline"
+                title="Sends their names and company domains to Hunter. Each lookup uses 1 request of the monthly limit; answers already saved are not requested again.">
+                Retry {props.retryable} skipped
+              </button>
             </>
           )}
-          {agentFilter && (
-            <span className="inline-flex h-8 items-center gap-1 rounded-full bg-app-accent-soft pl-3 pr-1 text-[13px] text-app-accent">
-              {agentFilter.label}
-              <button type="button" onClick={props.clearAgentFilter} aria-label="Clear filter" className="inline-flex size-6 items-center justify-center rounded-full hover:bg-white">
-                <X className="size-3.5" />
-              </button>
-            </span>
-          )}
-        </div>
+        </p>
       )}
       {mobile ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -248,10 +350,11 @@ export function PeoplePane(props: {
               <li key={c.id}>
                 <button type="button" onClick={() => props.onSelect(c.id)}
                   className={cn("flex w-full items-center gap-3 pl-5 text-left active:bg-app-raised", props.selected === c.id && "bg-app-accent-soft")}>
-                  <span className="flex min-h-16 min-w-0 flex-1 items-center gap-3 border-b border-app-line2 pr-5">
+                  <span className="flex min-h-16 min-w-0 flex-1 items-center gap-3 border-b border-app-line2 py-2 pr-5">
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-[16px] leading-6 text-app-ink">{c.name}</span>
                       <span className="truncate text-[13px] leading-[18px] text-app-ink3">{c.title} · {c.company}</span>
+                      <PhoneEmail contact={c} />
                     </span>
                     <span className="shrink-0 text-[13px]"><FitWord fit={c.persona_fit} /></span>
                   </span>
@@ -267,11 +370,25 @@ export function PeoplePane(props: {
           {visible.length === 0 && <p className="px-6 py-5 text-app-ink3">No people match.</p>}
         </TableScroller>
       )}
-      {visible.length > 0 && (
+      {mobile ? (
+        <div className="shrink-0 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">{export_(true)}</div>
+      ) : visible.length > 0 && (
         <p className="shrink-0 px-5 py-2.5 text-[12px] text-app-ink3 md:px-6" title="Role fit is inferred from the job title and bio. Emails come from public sources. None are guessed.">
           Role fit inferred from titles · emails never guessed
         </p>
       )}
     </>
+  );
+}
+
+/** A phone row's third line: the address and its status, or Unavailable and why. */
+function PhoneEmail({ contact: c }: { contact: Contact }) {
+  const why = missingReason(c);
+  return (
+    <span className="flex min-w-0 items-center gap-1.5 text-[13px] leading-[18px]">
+      {c.email ? <span className="truncate text-app-ink2">{c.email}</span> : null}
+      <span className="shrink-0"><EmailStatusText status={c.email ? c.email_status : "Unavailable"} /></span>
+      {why && <span className={cn("truncate", c.hunter_skipped === "limit" ? "text-app-warn" : "text-app-ink3")}>· {why}</span>}
+    </span>
   );
 }

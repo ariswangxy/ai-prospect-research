@@ -17,7 +17,9 @@ one pass over that search's contacts without a published address, decision-maker
 most HUNTER_AUTO_MAX_PER_SEARCH (5) of them. Each goes through enrich(), so the cache, the lease
 and the monthly cap apply as for a click. One pass per search, claimed in hunter_auto, so a
 reload or a second tab can't repeat it. It stops at the monthly cap or Hunter's first failure
-and never retries; the contact panel's button stays for manual retries. No AI calls.
+and never retries on its own. Retries are the owner's: the contact panel's button, or
+retry_skipped, the same pass over every contact Hunter has no answer for yet. Cached answers,
+found or not, are never requested again. No AI calls.
 """
 import hashlib
 import http.client
@@ -32,6 +34,7 @@ from fastapi import HTTPException
 LEASE_SECONDS = 60  # a claimed lookup blocks duplicates (double clicks, other workers) this long
 CACHE_SECONDS = 7 * 86400
 OPTED_OUT = "Opted out of lookups"
+CAP_REACHED = "Monthly Hunter request limit reached."
 AUTO_SECONDS = 120  # an automatic pass stops starting lookups after this long
 FIT_RANK = {"Decision-maker": 2, "Influencer": 1}
 DOMAIN = r"(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,63}"
@@ -65,6 +68,11 @@ def auto_per_search():
     """Lookups one automatic pass may start: 0 when HUNTER_AUTO_ENRICH is off."""
     if os.getenv("HUNTER_AUTO_ENRICH", "1").strip().lower() in ("0", "false", "off", "no"):
         return 0
+    return per_pass()
+
+
+def per_pass():
+    """Lookups one pass may start, automatic or a retry of skipped contacts."""
     try:
         return max(int(os.getenv("HUNTER_AUTO_MAX_PER_SEARCH", "5")), 0)
     except ValueError:
@@ -211,7 +219,7 @@ def enrich(store, c):
                 "INSERT INTO hunter_usage (period, n) VALUES (?, 1) ON CONFLICT (period) "
                 "DO UPDATE SET n=hunter_usage.n+1 WHERE hunter_usage.n < ? RETURNING n",
                 (month, cap)).fetchone():
-            raise HTTPException(429, "Monthly Hunter request limit reached.")
+            raise HTTPException(429, CAP_REACHED)
         db.execute("DELETE FROM hunter_cache WHERE expires <= ?", (now,))
     # The request is counted even if it fails. Until the lease ends, retries get a 409
     # instead of a second paid call.
@@ -235,20 +243,27 @@ def _cached(store, keys):
     return found
 
 
+def _findable(c):
+    """The finder can look for this person: no published address, a full name, a company domain."""
+    return not c.get("email") and len(c["name"].split()) >= 2 and bool(re.fullmatch(DOMAIN, _domain(c)))
+
+
 def private_contacts(store, contacts):
-    """The contacts with any unexpired Hunter results laid over them."""
+    """The contacts with any unexpired Hunter results laid over them. A findable contact with no
+    result yet says why: hunter_skipped "limit" (the monthly limit is reached) or "unchecked"."""
     keys = [_identity(c) for c in contacts]
     found = _cached(store, keys)
-    return [{**c, **found.get(k, {})} for c, k in zip(contacts, keys)]
+    skipped = "limit" if left_this_month(store) <= 0 else "unchecked"
+    return [{**c, **found[k]} if k in found else {**c, "hunter_skipped": skipped} if _findable(c) else c
+            for c, k in zip(contacts, keys)]
 
 
 def auto_queue(store, job, contacts):
-    """The search's contacts the finder can look for, best first: no published address, a full
-    name, a company domain and no cached answer. Decision-makers, then influencers, then by
-    relevance."""
-    covered = set(job.get("companies") or {})
-    wanted = [c for c in contacts if not c.get("email") and c.get("domain") in covered
-              and len(c["name"].split()) >= 2 and re.fullmatch(DOMAIN, _domain(c))]
+    """The contacts the finder can look for and has no cached answer for, best first:
+    decision-makers, then influencers, then by relevance. With a job, only that search's
+    companies; without one (a retry), all of them."""
+    covered = set(job.get("companies") or {}) if job else None
+    wanted = [c for c in contacts if _findable(c) and (covered is None or c.get("domain") in covered)]
     cached = _cached(store, [_identity(c) for c in wanted])
     ranked = sorted(enumerate(c for c in wanted if _identity(c) not in cached),
                     key=lambda ic: (-FIT_RANK.get(ic[1].get("persona_fit"), 0), -(ic[1].get("relevance") or 0), ic[0]))
@@ -269,8 +284,18 @@ def auto_enrich(store, run_id, job, contacts):
     if not claimed:
         yield {"type": "done", "already": True}
         return
-    queue = auto_queue(store, job, contacts)
-    batch = queue[:per_search]
+    yield from _pass(store, auto_queue(store, job, contacts), per_search)
+
+
+def retry_skipped(store, contacts):
+    """An owner's retry: the same pass over every findable contact in the segment Hunter has no
+    answer for yet (skipped for the limit, a failure or the per-search cap). Cached answers,
+    found or not, are never looked up again; the monthly limit and per-pass cap still apply."""
+    yield from _pass(store, auto_queue(store, None, contacts), per_pass())
+
+
+def _pass(store, queue, size):
+    batch = queue[:size]
     yield {"type": "start", "total": len(batch), "ids": [c["id"] for c in batch]}
     counts = {"found": 0, "verified": 0, "catch_all": 0, "not_found": 0, "failed": 0}
     stopped, attempted = None, 0
@@ -286,6 +311,11 @@ def auto_enrich(store, run_id, job, contacts):
             if exc.status_code in (409, 422):  # another tab has it, or it can't be looked up
                 yield {"type": "skipped", "id": c["id"], "detail": exc.detail}
                 continue
+            if exc.detail == CAP_REACHED:  # no request was made: this one and the rest wait
+                attempted -= 1
+                yield {"type": "skipped", "id": c["id"], "detail": exc.detail, "reason": "limit"}
+                stopped = "limit"
+                break
             counts["failed"] += 1
             yield {"type": "error", "id": c["id"], "status": exc.status_code, "detail": exc.detail}
             stopped = "limit" if exc.status_code == 429 else "provider"  # no more requests this pass

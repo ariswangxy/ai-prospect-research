@@ -126,6 +126,8 @@ export type EmailStatus = "Invalid" | "Verified" | "Published" | "Unverified" | 
 export interface Contact {
   hunter_checked?: boolean;
   hunter_result?: string;
+  /** Owners only: findable, but Hunter has no answer yet: the monthly limit, or not looked up. */
+  hunter_skipped?: "limit" | "unchecked";
   id: string;
   domain: string;
   company: string;
@@ -477,14 +479,15 @@ export type HunterAutoDone = {
 export type HunterAutoEvent =
   | { type: "start"; total: number; ids: string[] }
   | { type: "result"; contact: Contact }
-  | { type: "skipped"; id: string; detail: string }
+  | { type: "skipped"; id: string; detail: string; reason?: "limit" }
   | { type: "error"; id: string; status: number; detail: string }
   | HunterAutoDone;
 
 export const api = {
-  async autoEmails(run: string, onEvent: (event: HunterAutoEvent) => void) {
+  /** A Hunter pass, streamed: "auto" after a contact search, or "retry" for skipped contacts. */
+  async autoEmails(run: string, onEvent: (event: HunterAutoEvent) => void, kind: "auto" | "retry" = "auto") {
     const code = accessCode.get();
-    const res = await fetch(`/api/runs/${encodeURIComponent(run)}/hunter/auto`, {
+    const res = await fetch(`/api/runs/${encodeURIComponent(run)}/hunter/${kind}`, {
       method: "POST", headers: code ? { "X-Access-Code": code } : {}, cache: "no-store",
     });
     if (!res.ok || !res.body) {
