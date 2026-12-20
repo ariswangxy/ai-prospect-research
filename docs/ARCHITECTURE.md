@@ -138,6 +138,7 @@ Each contact row: name, title, company, persona fit and reason (labelled inferre
 | Live access (key, public allowance or code, daily cap) | `access.live_status` | `MAX_DAILY_SPEND_USD` 2.00 |
 | Visitor allowances per IP per UTC day | `limits.py` | searches 3, messages 10, small talk 20 |
 | One end-to-end request = one search | `Policy._charge_search` | |
+| User text sent to the model | `api.py` request models, `icp.validate_icp` | messages and prompts 4,000 characters, persona 500; criteria at most 10, labels 200, descriptions 1,000 |
 | Turn: model calls, own searches, reads, discoveries, researched, contact companies, seconds, USD | `Policy` + `config` | 12, 3, 5, 2, 6, 6, 270 s, $0.20 |
 | Free message turns (no search charged yet) | `Policy.budget`, `paid_only` | $0.05, then ≤3 steps toward paid work |
 | Paid tools reserve their worst case and shrink to fit | `Policy.room_usd`, `toolkit._affordable` | $0.045 per discovery call, $0.006 per company researched, $0.03 per contact company |

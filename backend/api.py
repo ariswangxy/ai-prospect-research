@@ -7,11 +7,12 @@ import queue
 import threading
 import time
 import uuid
+from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
 from openai import OpenAI
-from pydantic import BaseModel
+from pydantic import AfterValidator, BaseModel
 
 from prospect import access, agent, config, hunter, limits
 from prospect.pricing import missing_prices
@@ -41,8 +42,15 @@ contact_researcher = ContactResearcher(store)
 discoverer = Discoverer(store, researcher, contact_researcher)
 
 
+# User text that reaches the model is capped, as in /api/chat. A request body can be megabytes,
+# and every character would be billed, again on each agent step and in later turns.
+MAX_MESSAGE_CHARS = 4000
+MAX_PERSONA_CHARS = 500
+Message = Annotated[str, AfterValidator(lambda s: s[:MAX_MESSAGE_CHARS])]
+
+
 class ICPRequest(BaseModel):
-    prompt: str
+    prompt: Message
     use_demo: bool = False
     discover: bool = False  # no company list: find companies on the web
     history: list[dict] = []  # earlier turns before research: [{role, text}]
@@ -50,7 +58,7 @@ class ICPRequest(BaseModel):
 
 
 class RunRequest(BaseModel):
-    prompt: str
+    prompt: Message
     icp: ICP
     urls: list[str] = []
     use_demo: bool = False
@@ -58,7 +66,7 @@ class RunRequest(BaseModel):
 
 
 class ContactsRequest(BaseModel):
-    persona: str
+    persona: Annotated[str, AfterValidator(lambda s: s[:MAX_PERSONA_CHARS])]
     scope: str = "high"  # all | high | selected
     domains: list[str] = []
     per_company: int | None = None
@@ -76,7 +84,7 @@ def scope_domains(view, scope, domains=()):
 
 
 class ChatRequest(BaseModel):
-    message: str
+    message: Message
 
 
 class SmallTalkRequest(BaseModel):
@@ -212,7 +220,8 @@ def get_config(request: Request):
 @app.post("/api/icp")
 def create_icp(req: ICPRequest, request: Request):
     """Step 3: turn the description into editable criteria."""
-    history = [m for m in req.history if m.get("role") in ("user", "assistant") and m.get("text")][-10:]
+    history = [{**m, "text": str(m["text"])[:MAX_MESSAGE_CHARS]} for m in req.history
+               if m.get("role") in ("user", "assistant") and m.get("text")][-10:]
     quick = quick_intent(req.prompt, awaiting_answer(history))
     if quick:  # greetings, acknowledgements, gibberish: nothing happens and nothing is spent
         return {"intent": quick, "action": "none"}
@@ -323,7 +332,7 @@ def agent_chat(req: AgentChatRequest, request: Request):
     state is also sent mid-turn, as soon as the seller, segments or criteria are set. done carries
     the turn's latency milestones, in seconds from when this request arrived (prospect/telemetry.py)."""
     received = time.monotonic()
-    text = req.message.strip()[:4000]
+    text = req.message.strip()[:MAX_MESSAGE_CHARS]
     if not text:
         raise HTTPException(422, "Write a message.")
     session = sessions.load(store, req.session_id)
