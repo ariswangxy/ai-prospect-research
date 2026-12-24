@@ -188,6 +188,8 @@ export type Intent =
 export interface ChatMessage {
   role: "user" | "assistant";
   text: string;
+  /** Research agent: the next-step question the app asked after this reply. */
+  ask?: string | null;
   actions?: ChatAction[];
   mode?: "agent" | "offline" | "local";
   /** Research agent: what it did during this turn, in order (real tool events). */
@@ -253,10 +255,39 @@ export interface Target {
   why: string;
 }
 
+/** A quick reply under the latest response: clicking it sends `message` with the chip's `id`. */
+export interface Chip {
+  id: string;
+  label: string;
+  message: string;
+  /** Uses one search (finding companies or contacts, researching again). */
+  paid: boolean;
+  /** Browser only: an owner action run here (Hunter), never sent to the server. */
+  local?: "hunter";
+}
+
+/** The next step the app offers: one question (its action is what "yes" means) and up to 3 chips. */
+export interface NextStep {
+  question: string | null;
+  pending: string | null;
+  chips: Chip[];
+}
+
+/** What a chat action asks the browser to show, from the same handlers as the toolbar. */
+export type UiAction =
+  | { type: "filter"; fit: string[] | null }
+  | { type: "view"; view: "companies" | "people" }
+  | { type: "export"; target: "companies"; domains: string[] | null }
+  | { type: "export"; target: "contacts"; kind: "email" | "verified" | "all" }
+  | { type: "segment" }
+  | { type: "edit_criteria" }
+  | { type: "hunter" };
+
 /** The conversation as the server keeps it (POST /api/chat, GET /api/sessions/{id}). */
 export interface AgentState {
   id: string;
-  messages: { role: "user" | "assistant"; text: string }[];
+  messages: { role: "user" | "assistant"; text: string; ask?: string | null }[];
+  next?: NextStep;
   seller: Seller | null;
   /** The segment in use; its criteria are icp and its results table run_id. */
   target: Target | null;
@@ -276,8 +307,9 @@ export interface AgentState {
 export interface AgentHandlers {
   session: (id: string) => void;
   progress: (text: string) => void;
-  run: (view: RunView) => void;
+  run: (view: RunView | null) => void;
   state: (state: AgentState) => void;
+  ui?: (action: UiAction) => void;
 }
 
 export interface AgentReply {
@@ -300,9 +332,9 @@ export class AgentError extends Error {
 /** No event for this long (the server pings every 10 s during slow steps): give up. */
 export const AGENT_SILENCE_MS = 45_000;
 
-/** selected: companies ticked in the table, so "find their CTOs" means those. */
+/** selected: companies ticked in the table, so "find their CTOs" means those. action: a chip's id. */
 async function agentChat(message: string, sessionId: string | null, on: AgentHandlers,
-  { selected = [], silenceMs = AGENT_SILENCE_MS }: { selected?: string[]; silenceMs?: number } = {}): Promise<AgentReply> {
+  { selected = [], silenceMs = AGENT_SILENCE_MS, action }: { selected?: string[]; silenceMs?: number; action?: string } = {}): Promise<AgentReply> {
   const code = accessCode.get();
   const abort = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -320,7 +352,7 @@ async function agentChat(message: string, sessionId: string | null, on: AgentHan
     res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(code ? { "X-Access-Code": code } : {}) },
-      body: JSON.stringify({ message, session_id: sessionId, selected }),
+      body: JSON.stringify({ message, session_id: sessionId, selected, ...(action ? { action } : {}) }),
       signal: abort.signal,
     });
   } catch {
@@ -332,7 +364,7 @@ async function agentChat(message: string, sessionId: string | null, on: AgentHan
   if (!res.ok || !res.body) {
     clearTimeout(timer);
     const data = await res.json().catch(() => ({}));
-    throw new AgentError(typeof data.detail === "string" ? data.detail : `Request failed (${res.status})`, true);
+    throw new AgentError(typeof data.detail === "string" ? data.detail : `Request failed (${res.status})`, true, false, res.status);
   }
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
@@ -345,7 +377,8 @@ async function agentChat(message: string, sessionId: string | null, on: AgentHan
     const e = JSON.parse(line);
     if (e.type === "session") on.session(e.session_id);
     else if (e.type === "progress") on.progress(e.text);
-    else if (e.type === "run") on.run(e.view as RunView);
+    else if (e.type === "run") on.run(e.view as RunView | null);
+    else if (e.type === "ui") on.ui?.(e.action as UiAction);
     else if (e.type === "state") on.state(e as AgentState);
     else if (e.type === "message") reply = { text: e.text, casual: !!e.casual };
     else if (e.type === "error") failure = new AgentError(e.detail, false, false, e.status ?? 0);

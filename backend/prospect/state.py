@@ -22,6 +22,9 @@ learned, and nobody can forge earlier turns:
     assumptions  what the agent assumed instead of asking
     buyer_roles  job titles the agent recommends contacting at the target (no extra cost:
                  chosen with the target)
+    next         the next step offered: one question, the action a "yes" means, up to three
+                 quick-reply chips (prospect/conversation.py). Assistant messages keep the question
+                 they asked as `ask`
     usage        totals for the whole session: calls, tokens, searches, cost
 """
 
@@ -102,5 +105,6 @@ def public_view(session):
                                     "assumptions", "usage")}
     sync_segment(session)
     segments = [{**s["target"], "run_id": s.get("run_id")} for s in session.get("segments") or []]
+    from prospect.conversation import public
     return {**view, "buyer_roles": session.get("buyer_roles") or [], "segments": segments,
-            "segment": session.get("segment") or 0}
+            "segment": session.get("segment") or 0, "next": public(session.get("next"))}

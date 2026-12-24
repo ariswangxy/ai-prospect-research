@@ -122,8 +122,33 @@ export function FindContacts({ run, checked, onFind, suggested, openSignal = 0, 
   );
 }
 
-type ExportKind = "email" | "verified" | "all";
+export type ExportKind = "email" | "verified" | "all";
 const EXPORTS: Record<ExportKind, string> = { email: "Contacts with emails", verified: "Verified emails only", all: "All contacts" };
+
+/** Which contacts each export holds. */
+export function exportPicks(contacts: Contact[]): Record<ExportKind, Contact[]> {
+  return {
+    email: contacts.filter((c) => emailMatches(c, "email")),
+    verified: contacts.filter((c) => emailMatches(c, "verified")),
+    all: contacts,
+  };
+}
+
+/** Download contacts as CSV: the Export button's download, also asked for in the conversation.
+ * The owner's file includes their Hunter results (fetched with the access code). Returns how many. */
+export async function downloadContacts(run: RunView, contacts: Contact[], kind: ExportKind, owner: boolean) {
+  const picks = exportPicks(contacts);
+  const rows = picks[kind].length ? picks[kind] : picks.all;  // none with an email: everyone
+  const ids = rows.map((c) => c.id);
+  if (!owner) {
+    const a = document.createElement("a");
+    a.href = api.contactsExportUrl(run.id, ids);
+    a.click();
+  } else {
+    await api.downloadPrivateContacts(run.id, ids);
+  }
+  return rows.length;
+}
 
 /** Export CSV, the People tab's main action: contacts with emails (the default), verified
  * emails only, or everyone, from the people shown. Stored results only; nothing is looked up. */
@@ -135,11 +160,7 @@ export function ExportContacts({ run, contacts, filtered, owner, block = false }
   owner: boolean;
   block?: boolean;
 }) {
-  const picks: Record<ExportKind, Contact[]> = {
-    email: contacts.filter((c) => emailMatches(c, "email")),
-    verified: contacts.filter((c) => emailMatches(c, "verified")),
-    all: contacts,
-  };
+  const picks = exportPicks(contacts);
   const first = (["email", "verified", "all"] as const).find((k) => picks[k].length) ?? "email";
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<ExportKind>("email");
@@ -157,18 +178,10 @@ export function ExportContacts({ run, contacts, filtered, owner, block = false }
     setOpen(true);
   };
   const download = async () => {
-    const ids = picks[kind].map((c) => c.id);
     setError(null);
-    if (!owner) {
-      const a = document.createElement("a");
-      a.href = api.contactsExportUrl(run.id, ids);
-      a.click();
-      setOpen(false);
-      return;
-    }
     setBusy(true);
     try {
-      await api.downloadPrivateContacts(run.id, ids);
+      await downloadContacts(run, contacts, kind, owner);
       setOpen(false);
     } catch {
       setError("Could not export contacts.");

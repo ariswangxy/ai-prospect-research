@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronRight, Download, FileUp, List, ListFilter, ListPlus, Loader2, MoreHorizontal, Plus, Repeat, RotateCcw, SlidersHorizontal, X } from "lucide-react";
-import { AgentError, accessCode, api, type AgentState, type Target, type Allowance, type AppConfig, type RunStream, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan, type TurnUsage } from "@/lib/api";
+import { AgentError, accessCode, api, type AgentState, type Target, type Allowance, type AppConfig, type Chip, type RunStream, type ChatMessage, type Company, type ContactsJob, type ICP, type RunView, type SearchPlan, type TurnUsage, type UiAction } from "@/lib/api";
 import { parseCsv, parseUrls } from "@/lib/input";
 import { localReply, quickIntent } from "@/lib/intent";
 import { cn } from "@/lib/utils";
@@ -11,7 +11,7 @@ import { TableScroller } from "./data-table";
 import { Button, CompanyLogo, Disclosure, ErrorNote, Popover, SearchToggle, failureReason, field, iconBtn, menuItem, sampleLabel, useIsMobile } from "./parts";
 import { useHunter } from "./use-hunter";
 import { ContactPanel, type EmailFilter } from "./people";
-import { FindContacts, PeoplePane } from "./people-pane";
+import { FindContacts, PeoplePane, downloadContacts } from "./people-pane";
 import { ProspectList, ProspectTable, SORTS, companyEmails, sortCompanies, type CompanyEmails, type OpenPeople, type SortKey } from "./prospect-grid";
 import { LiveProgress, ResearchSummary, StepList, StepListInline, isResearchTurn, receipt, reviewNote } from "./agent-thread";
 import { RichText } from "./rich-text";
@@ -85,6 +85,10 @@ export function ResearchApp() {
   // Bumped to open the Find contacts dialog, or the criteria editor, from the thread or composer.
   const [findSignal, setFindSignal] = useState(0);
   const [editSignal, setEditSignal] = useState(0);
+  // What the conversation's actions ask to show (a filter, People, a download), applied once the
+  // turn's reply is on screen, with the same handlers as the toolbar.
+  const uiQueue = useRef<UiAction[]>([]);
+  const [uiTick, setUiTick] = useState(0);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const agentMode = companies?.kind !== "sample" && run?.source !== "cached_demo";
   const talking = agentMode && (agentBusy || intro.some((m) => !m.local));
@@ -119,7 +123,7 @@ export function ResearchApp() {
       api.getSession(resume).then((saved) => {
         setSessionId(saved.id);
         setAgentState(saved);
-        setIntro(saved.messages.map(({ role, text }) => ({ role, text })));
+        setIntro(saved.messages.map(({ role, text, ask }) => ({ role, text, ask })));
         if (saved.icp) setIcp(saved.icp);
         if (saved.run) setRun(saved.run);
       }).catch(() => setSessionInUrl(null));
@@ -165,14 +169,14 @@ export function ResearchApp() {
   const thread = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     thread.current?.scrollTo({ top: thread.current.scrollHeight });
-  }, [phase, messages.length, intro.length, chatBusy, replying, icp?.criteria.length, steps.length]);
+  }, [phase, messages.length, intro.length, chatBusy, replying, icp?.criteria.length, steps.length, agentState?.next?.chips.length, agentBusy]);
 
   // One message to the research agent: it researches, searches and scores on its own, and
   // the table fills as companies are researched. Rate limits and spending are the server's.
   // `sending` blocks a second turn before agentBusy re-renders (a double click, click + Enter):
   // each turn may be charged.
   const sending = useRef(false);
-  const agentSend = async (text: string, retryIndex?: number, options: { fromButton?: boolean } = {}) => {
+  const agentSend = async (text: string, retryIndex?: number, options: { fromButton?: boolean; action?: string } = {}) => {
     if (agentBusy || sending.current) return;
     // A button sends only its own text: what's typed in the composer, or attached, stays there.
     const urls = companies?.kind === "urls" && !options.fromButton ? companies.urls : [];
@@ -195,6 +199,8 @@ export function ResearchApp() {
     let session = sessionId;
     const contactsBefore = run?.contacts.length ?? 0;
     let contactsNow = contactsBefore;
+    let last: AgentState | null = null;
+    const ui: UiAction[] = [];
     try {
       const reply = await api.agentChat(message, sessionId, {
         session: (id) => {
@@ -208,16 +214,27 @@ export function ResearchApp() {
         },
         run: (view) => {
           lastStreamed.current = Date.now();
-          contactsNow = view.contacts.length;
+          contactsNow = view?.contacts.length ?? 0;
           setRun(view);
         },
         state: (next) => {
+          last = next;
           setAgentState(next);
           if (next.icp) setIcp(next.icp);
         },
-      }, { selected: [...checked] });
-      setIntro((m) => [...m, { role: "assistant", text: reply.text, steps: lines, usage: reply.casual ? undefined : reply.usage, local: reply.casual }]);
-      if (contactsNow !== contactsBefore) setView("people"); // the agent found contacts: show them
+        ui: (action) => ui.push(action),
+      }, { selected: [...checked], action: options.action });
+      // The question the app asked after this reply (kept with it on the server).
+      const final = last as AgentState | null;
+      const answered = final?.messages.at(-1);
+      const ask = !reply.casual && answered?.role === "assistant" ? answered.ask ?? null : null;
+      setIntro((m) => [...m, { role: "assistant", text: reply.text, steps: lines, usage: reply.casual ? undefined : reply.usage, local: reply.casual, ask }]);
+      if (contactsNow !== contactsBefore) setView("people"); // contacts were found: show them
+      else if (isResearchTurn(lines)) setView("companies"); // companies were found or researched: show them
+      if (ui.length) {
+        uiQueue.current.push(...ui);
+        setUiTick((n) => n + 1);
+      }
     } catch (e) {
       const err = e instanceof AgentError ? e : new AgentError((e as Error).message);
       if (err.notSent) {
@@ -260,6 +277,7 @@ export function ResearchApp() {
       }
       setIcp(next);
       setAgentState((s) => (s ? { ...s, icp: next } : s));
+      refreshSession();
     } catch (e) {
       setError(humanize((e as Error).message));
     } finally {
@@ -397,7 +415,8 @@ export function ResearchApp() {
     // and the research on screen stays as it is.
     const last = intro.filter((m) => !m.local).at(-1);
     // With the agent, a short reply ("yes", "the second one") answers its question when it asked one.
-    const lastAsked = last?.role === "assistant" && (!agentMode || last.text.trim().endsWith("?"));
+    const lastAsked = (last?.role === "assistant" && (!agentMode || last.text.trim().endsWith("?") || !!last.ask))
+      || (agentMode && !!(agentState?.next?.question || agentState?.next?.pending));
     const casual = phase !== "running" && quickIntent(text, (phase !== "results" || agentMode) && lastAsked);
     if (casual) {
       setDraft("");
@@ -461,18 +480,26 @@ export function ResearchApp() {
       setAgentState(next);
       if (next.icp) setIcp(next.icp);
       setRun(next.run);
-      setChecked(new Set());
-      setSelected(null);
-      setContact(null);
-      setAgentFilter(null);
-      setPeopleFilter(null);
-      setPeopleView({ company: "", email: "all" });
-      setView("companies");
+      showSegment();
     } catch (e) {
       setError(humanize((e as Error).message));
     } finally {
       setSwitching(false);
     }
+  };
+  /** Another segment's table is on screen: nothing ticked, filtered or open from the last one. */
+  const showSegment = () => {
+    setChecked(new Set());
+    setSelected(null);
+    setContact(null);
+    setAgentFilter(null);
+    setFit("All");
+    setPeopleFilter(null);
+    setPeopleView({ company: "", email: "all" });
+    setView("companies");
+  };
+  const refreshSession = () => {
+    if (sessionId) api.getSession(sessionId).then((s) => setAgentState(s)).catch(() => {});
   };
   const segments = agentMode ? agentState?.segments ?? [] : [];
   const openContact = (id: string | null) => {
@@ -495,6 +522,7 @@ export function ResearchApp() {
         const summary = view.contacts_job?.summary;
         if (summary) setIntro((m) => [...m, { role: "assistant", text: summary, local: true }]);
         if (view.contacts.length) setView("people");
+        refreshSession(); // the next step follows the button's search too
       })
       .catch((e) => setError(humanize((e as Error).message)))
       .finally(() => setButtonJob(false));
@@ -547,6 +575,64 @@ export function ResearchApp() {
     ? `Finding work emails with Hunter${hunter.auto.total ? ` · ${Math.min(hunter.auto.checked + 1, hunter.auto.total)} of ${hunter.auto.total}` : ""}`
     : null;
   const selectedContact = hunter.contacts.find((c) => c.id === contact) ?? null;
+
+  /** What a chat action asks to show: the toolbar's own handlers (fit filter, tabs, Export, the
+   * segment menu's reset, the criteria editor's Edit, People's Retry skipped). */
+  const runUi = (a: UiAction) => {
+    if (a.type === "filter") {
+      const fits = a.fit ?? [];
+      setQuery("");
+      if (fits.length <= 1) {
+        setAgentFilter(null);
+        setFit((fits[0] as FitFilter | undefined) ?? "All");
+      } else {
+        setFit("All");
+        setAgentFilter({ label: fits.join(" or "), domains: (run?.companies ?? []).filter((c) => fits.includes(c.fit ?? "")).map((c) => c.domain) });
+      }
+      setView("companies");
+    } else if (a.type === "view") {
+      if (a.view === "people") setPeopleFilter(null);
+      setView(a.view);
+    } else if (a.type === "export") {
+      if (!run) return;
+      if (a.target === "companies") window.location.assign(api.exportUrl(run.id, a.domains ?? undefined));
+      else downloadContacts(run, hunter.contacts, a.kind, hunter.enabled).catch(() => setError("Could not export contacts."));
+    } else if (a.type === "segment") {
+      showSegment();
+    } else if (a.type === "edit_criteria") {
+      setEditSignal((n) => n + 1);
+    } else if (a.type === "hunter") {
+      if (hunter.enabled && hunter.retryable > 0) hunter.retry(true);
+      else setIntro((m) => [...m, { role: "assistant", text: "Every contact has already been looked up.", local: true }]);
+    }
+  };
+  const runUiRef = useRef(runUi);
+  useEffect(() => { runUiRef.current = runUi; });
+  useEffect(() => {
+    if (agentBusy) return;
+    uiQueue.current.splice(0).forEach((a) => runUiRef.current(a));
+  }, [agentBusy, uiTick]);
+
+  // Quick replies under the latest response: the server's (from the results), and for the owner the
+  // Hunter lookups still waiting, run here (their results never leave this browser).
+  const next = agentMode ? agentState?.next ?? null : null;
+  const hunterChip: Chip | null = hunter.enabled && hunter.retryable > 0 && hunter.auto?.state !== "running"
+    ? { id: "hunter", label: `Find ${hunter.retryable} missing ${hunter.retryable === 1 ? "email" : "emails"}`, message: "Find the missing work emails", paid: false, local: "hunter" }
+    : null;
+  // A filter the table already shows isn't offered again (the server doesn't see the browser's filters).
+  const chips = [...(hunterChip ? [hunterChip] : []), ...(next?.chips ?? [])]
+    .filter((c) => !(c.id.startsWith("filter:") && c.id.slice(7) === fit && !agentFilter))
+    .slice(0, 3);
+  const sendChip = (c: Chip) => {
+    if (agentBusy || sending.current || applying || switching) return;
+    if (c.local === "hunter") {
+      setIntro((m) => [...m, { role: "user", text: c.message, local: true }]);
+      hunter.retry(true);
+      return;
+    }
+    setTab("research");
+    void agentSend(c.message, undefined, { fromButton: true, action: c.id });
+  };
   const job = run?.contacts_job ?? null;
   const jobAt = contactsAt ?? messages.length;
   const contactsBlock = job && (!agentMode || buttonJob) && (
@@ -563,7 +649,8 @@ export function ResearchApp() {
   const searchSegment = (segment: string) => {
     if (agentBusy || applying || switching) return;
     setTab("research");  // phones: the message and its progress show in the conversation
-    void agentSend(`Search ${segment}`, undefined, { fromButton: true });
+    const index = segments.findIndex((g) => g.segment === segment);
+    void agentSend(`Search ${segment}`, undefined, { fromButton: true, ...(index >= 0 ? { action: `search:${index}` } : {}) });
   };
   const prefill = (text: string) => {
     setDraft(text);
@@ -744,15 +831,20 @@ export function ResearchApp() {
                     <ResearchDetails key={run.id} state={agentState} icp={agentState?.icp ?? run.icp} run={run} applying={applying || agentBusy}
                       live={!!config?.live} onApply={agentState?.icp ? applyCriteria : undefined} editSignal={editSignal}
                       turn={{ lines: m.steps ?? [], reply: m.usage?.recovered ? "" : m.text, usage: m.usage }} />
+                    {m.ask && <Ask text={m.ask} />}
                   </Fragment>
                 ) : (
                   <div key={`intro-${i}`} className="mt-4">
                     {m.text && <RichText text={m.text} className="text-app-ink" />}
                     {m.steps && m.steps.length > 0 && <StepList lines={m.steps} className="mt-2" />}
-                    {m.usage && <p className="mt-1 text-[12px] tabular-nums text-app-ink3">{receipt(m.usage)}</p>}
+                    {m.usage && m.usage.charged && <p className="mt-1 text-[12px] tabular-nums text-app-ink3">{receipt(m.usage)}</p>}
+                    {m.ask && <Ask text={m.ask} />}
                   </div>
                 )
               ),
+            )}
+            {chips.length > 0 && !agentBusy && !applying && !switching && !buttonJob && hunter.auto?.state !== "running" && (
+              <QuickReplies chips={chips} onPick={sendChip} costs={!!config?.limits} />
             )}
             {agentBusy && <LiveProgress lines={steps} run={run} state={agentState} />}
             {hunterProgress && hunter.auto?.kind === "auto" && <Working text={hunterProgress} />}
@@ -857,7 +949,7 @@ export function ResearchApp() {
               filter={peopleView}
               setFilter={setPeopleView}
               retryable={hunter.retryable}
-              onRetry={hunter.retry}
+              onRetry={() => hunter.retry()}
               selected={contact}
               onSelect={(id) => openContact(contact === id ? null : id)}
               onFind={() => setView("companies")}
@@ -1039,6 +1131,34 @@ function UserLine({ text, note, failed, onRetry }: { text: string; note?: string
           </button>
         </p>
       )}
+    </div>
+  );
+}
+
+/** The next-step question the app asked after a reply. */
+function Ask({ text }: { text: string }) {
+  return <p className="mt-5 text-app-ink">{text}</p>;
+}
+
+/** Up to three quick replies under the latest response. Each sends its words as a message. */
+function QuickReplies({ chips, onPick, costs }: { chips: Chip[]; onPick: (c: Chip) => void; costs: boolean }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  return (
+    <div role="group" aria-label="Suggested replies" className="mt-3 flex flex-wrap gap-1.5">
+      {chips.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          disabled={picked !== null}
+          title={c.paid ? "Uses 1 search" : undefined}
+          onClick={() => { setPicked(c.id); onPick(c); }}
+          className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-app-line bg-app-surface px-3 text-[13px] text-app-ink transition-colors hover:bg-[#f2f2f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 disabled:opacity-50 max-md:h-9 max-md:text-[14px]"
+        >
+          <span className="truncate">{c.label}</span>
+          {c.paid && costs && <span className="shrink-0 text-app-ink3">· 1 search</span>}
+          {c.paid && !costs && <span className="sr-only">(uses 1 search)</span>}
+        </button>
+      ))}
     </div>
   );
 }

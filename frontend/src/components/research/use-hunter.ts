@@ -52,7 +52,7 @@ export function useHunter(run: RunView | null, allowed: boolean,
   }, [id, key, loads]);
 
   /** One pass, streamed: results appear one by one; then the saved results are read again. */
-  function runPass(target: string, kind: HunterAuto["kind"]) {
+  function runPass(target: string, kind: HunterAuto["kind"], announce = false) {
     let total = 0;
     const done = (contact: string) =>
       setAuto(a => a && { ...a, checked: a.checked + 1, pending: a.pending.filter(p => p !== contact) });
@@ -71,7 +71,7 @@ export function useHunter(run: RunView | null, allowed: boolean,
       } else {
         const summary = autoSummary(event, total);
         setAuto(a => a && { ...a, state: "done", summary, pending: [] });
-        if (summary && kind === "auto") summarize.current?.(summary);
+        if (summary && (kind === "auto" || announce)) summarize.current?.(summary);
       }
     }, kind).catch(() => setAuto(a => a && { ...a, state: "done", pending: [] }))  // manual lookups stay available
       .finally(() => setLoads(n => n + 1));
@@ -121,7 +121,8 @@ export function useHunter(run: RunView | null, allowed: boolean,
     contacts, enabled: !!id, check, auto: id && auto ? auto : null, errors, retryable,
     /** Contacts still waiting for this pass, for the Companies table's spinners. */
     pending,
-    retry: () => { if (id && !running) void runPass(id, "retry"); },
+    /** announce: started from the conversation, so its summary is a note there too. */
+    retry: (announce = false) => { if (id && !running) void runPass(id, "retry", announce); },
   };
 }
 
