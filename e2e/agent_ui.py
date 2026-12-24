@@ -481,7 +481,10 @@ def select_companies_and_click_find_contacts(page):
 def the_agent_searches_the_ticked_companies(page):
     research(page)
     tick(page, "Beta Advisors", "beta-advisors.com")
-    research(page, "Find contacts at these companies.", replies=2)
+    # A request in general words is the Find contacts button's search, run without the agent.
+    send(page, "Find contacts at these companies.")
+    expect(page.get_by_text(re.compile(r"^Found 1 contact across 1 company"))).to_be_visible(timeout=20_000)
+    expect(page.get_by_text(REPLY)).to_have_count(1)
     expect(people(page)).to_contain_text("Maya Patel")
     expect(people(page)).not_to_contain_text("Ana Ruiz")
     step = page.get_by_text("Finding CEO, Managing Partner at 1 company")

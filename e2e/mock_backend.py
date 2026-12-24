@@ -15,6 +15,8 @@ Requests the fake agent understands (any wording around them):
   "I work at <Name>"            research the seller, target, discover, research, reply
   "... instead"                 new target (clinics), discover, research, reply
   "Search <segment>"            discover and research that saved segment, with its criteria
+  "Find more <segment>"         another discovery for the segment in use (companies found are skipped)
+  "yes" to an offer             what the app's note says was accepted ("Search outpatient clinics")
   "Websites: a.com, b.com"      research those websites
   "... credits ..."             like "I work at", then OpenAI refuses for lack of credits
   "Find their CTOs" / "... contacts ..."
@@ -167,6 +169,11 @@ class FakeAgent:
         items = kw["input"]
         last_user = max(i for i, m in enumerate(items) if isinstance(m, dict) and m.get("role") == "user")
         text = items[last_user]["content"]
+        # A short reply ("yes") that accepted the app's offer: the server says what it accepted.
+        accepted = next((m["content"] for m in items[last_user:] if isinstance(m, dict) and m.get("role") == "developer"
+                         and "as if they had written it: " in m.get("content", "")), None)
+        if accepted:
+            text = accepted.split("as if they had written it: ", 1)[1]
         outputs = [json.loads(m["output"]) for m in items[last_user:] if isinstance(m, dict)
                    and m.get("type") == "function_call_output"]
         n = len(outputs)
@@ -186,6 +193,8 @@ class FakeAgent:
         elif "instead" in text.lower():
             plan = [("set_target", target("clinics", None)),
                     ("discover_companies", {"search_query": "outpatient clinics", "count": 3})]
+        elif re.match(r"Find more (.+)$", text.strip()):
+            plan = [("discover_companies", {"segment": None, "search_query": text.strip()[10:], "count": 3})]
         elif re.match(r"Search (.+)$", text.strip()):  # "Search this segment": that segment's criteria
             name = re.match(r"Search (.+)$", text.strip()).group(1)
             plan = [("discover_companies", {"segment": name, "search_query": name, "count": 3})]

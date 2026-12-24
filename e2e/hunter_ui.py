@@ -286,9 +286,36 @@ def skipped_contacts_can_be_retried(page):
     assert calls(page) == 1
 
 
+def the_conversation_offers_the_skipped_lookups(page):
+    """The owner's quick reply runs the People tab's Retry skipped: once, its result a local note."""
+    control(page, reset=True, cap=0)
+    research_and_find_ctos(page)
+    expect(pane(page).get_by_role("status")).to_have_text(re.compile("monthly Hunter limit is reached"), timeout=15_000)
+    group = page.get_by_role("group", name="Suggested replies")
+    expect(group.get_by_role("button", name=re.compile("missing email"))).to_have_count(0)  # nothing to retry yet
+    control(page, cap=10)
+    page.goto(page.url)
+    expect(page.get_by_text(REPLY)).to_have_count(2, timeout=10_000)
+    lookup = group.get_by_role("button", name="Find 1 missing email")
+    expect(lookup).to_be_visible(timeout=10_000)
+    shot(page, "7-chip")
+    assert calls(page) == 0
+    lookup.click()
+    expect(page.locator("section[aria-label=Research]").get_by_text(FOUND_TOM)).to_be_visible(timeout=10_000)
+    expect(lookup).to_have_count(0)
+    assert calls(page) == 1
+    # Asked in words with nothing left to look up: said so, nothing sent.
+    page.locator("#composer").fill("find the missing emails")
+    page.locator("#composer").press("Enter")
+    expect(page.get_by_text("Every contact has already been looked up.")).to_be_visible(timeout=10_000)
+    page.wait_for_timeout(1000)
+    assert calls(page) == 1
+
+
 STEPS = [(a_chat_search_looks_up_missing_emails, True), (a_visitor_never_sees_hunter, False),
          (a_button_search_looks_up_missing_emails, True), (a_failed_lookup_can_be_retried_by_hand, True),
-         (on_a_phone_the_monthly_limit_holds, True), (skipped_contacts_can_be_retried, True)]
+         (on_a_phone_the_monthly_limit_holds, True), (skipped_contacts_can_be_retried, True),
+         (the_conversation_offers_the_skipped_lookups, True)]
 
 
 def main():

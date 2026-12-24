@@ -42,6 +42,8 @@ TABLES = {
     "hunter_cache": ("fingerprint TEXT, expires BIGINT, result TEXT", "fingerprint"),
     "hunter_usage": ("period TEXT, n INTEGER", "period"),
     "hunter_auto": ("job TEXT, claimed_at BIGINT", "job"),  # one automatic pass per contact search
+    # One piece of work per conversation at a time (a turn, a criteria change), across servers.
+    "turn_locks": ("session TEXT, held_until {real}, token TEXT", "session"),
 }
 DIALECT = {
     "sqlite": {"real": "REAL", "serial": "INTEGER PRIMARY KEY AUTOINCREMENT", "seq": "INTEGER"},
@@ -257,6 +259,27 @@ class Store:
         with self._db() as db:
             db.execute(self._upsert("sessions", ("id", "updated_at", "data"), "id"),
                        (session["id"], time.time(), json.dumps(session)))
+
+    def claim_turn(self, session_id, seconds):
+        """Hold the conversation for `seconds`, atomically, unless another request holds it.
+        Returns a token for release_turn, or None while it is held. A holder that dies lets go
+        when its time runs out."""
+        token, now = uuid.uuid4().hex, time.time()
+        with self._db() as db:
+            row = db.execute(
+                "INSERT INTO turn_locks (session, held_until, token) VALUES (?, ?, ?) "
+                "ON CONFLICT (session) DO UPDATE SET held_until = excluded.held_until, token = excluded.token "
+                "WHERE turn_locks.held_until < ? RETURNING token", (session_id, now + seconds, token, now)).fetchone()
+        return token if row and row["token"] == token else None
+
+    def release_turn(self, session_id, token):
+        with self._db() as db:
+            db.execute("DELETE FROM turn_locks WHERE session = ? AND token = ?", (session_id, token))
+
+    def turn_held(self, session_id):
+        with self._db() as db:
+            row = db.execute("SELECT held_until FROM turn_locks WHERE session = ?", (session_id,)).fetchone()
+        return bool(row) and row["held_until"] > time.time()
 
     # --- visitor allowances -----------------------------------------------
     def take_allowance(self, day, visitor, kind, limit):

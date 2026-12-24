@@ -123,7 +123,7 @@ Grounding:
   (those prove the use case; look for more organisations like them). Add a location criterion only if the
   user gave a place.
 
-The reply, under 160 words: plain sentences and short "- " lists, **bold** sparingly, links as
+The reply, under 120 words: plain sentences and short "- " lists, **bold** sparingly, links as
 [name](https://address) only to addresses the tools returned; no tables or headings:
 - One line on the seller and its source, if there is one.
 - Whom you targeted and why (marked as inference), and your assumptions. With several segments, name
@@ -133,8 +133,8 @@ The reply, under 160 words: plain sentences and short "- " lists, **bold** spari
   Say how many were found if fewer than asked, and why (the rejected reasons: competitors excluded,
   websites that didn't load or didn't name the organisation). Never fill the list with organisations the
   tools didn't confirm.
-- One short suggestion of what to refine next, and the buyer roles worth contacting (the user can ask
-  you to find them, or tick companies and use Find contacts).
+Don't end with a question, an offer or a list of next steps: the app asks the one next question itself,
+with quick replies, from the results.
 After find_contacts, report instead: how many people at which companies, how many emails are published or
 verified and how many unavailable, and any company where no one matching was found."""
 INSTRUCTIONS = INSTRUCTIONS.replace("{max_found}", str(config.MAX_DISCOVERED_COMPANIES))
@@ -292,10 +292,20 @@ def _problem(failure, settled):
     return f"This turn stopped before it finished ({failure['stage']}: {reason}). What's saved so far:"
 
 
-def run_turn(session, message, ctx, client=None, model=None):
+def _content(m):
+    """A message as the model sees it: a reply with the question the app asked after it."""
+    return f"{m['text']}\n\n{m['ask']}" if m.get("ask") else m["text"]
+
+
+ACCEPTED = ("The user's message accepts what the app offered after the last reply (“{asked}”). "
+            "Carry out this request now, as if they had written it: {request}")
+
+
+def run_turn(session, message, ctx, client=None, model=None, request=None):
     """One user message, handled end to end. ctx: a toolkit.ToolContext for this session,
     whose policy has already charged the turn (policy.begin()). Returns the reply text;
-    the session is updated in place (the caller saves it).
+    the session is updated in place (the caller saves it). request: what a short reply ("yes")
+    accepted, in words ("Search outpatient clinics"), when it isn't the message itself.
 
     When the agent's own model call fails, or the step or time limit leaves no reply, after the
     turn did work, the reply is written from the stored results (recovery.results_reply: no model
@@ -304,10 +314,13 @@ def run_turn(session, message, ctx, client=None, model=None):
     model = model or config.AGENT_MODEL
     policy, emit = ctx.policy, ctx.emit
     resumed = interrupted(session)  # the last turn never replied: its work is saved, don't redo it
+    asked = next((m.get("ask") for m in reversed(session["messages"]) if m["role"] == "assistant"), None)
     add_message(session, "user", message)
     seller_cache.prepare(session, message, ctx.store, emit)
     ctx.checkpoint()
-    inputs = [{"role": m["role"], "content": m["text"]} for m in session["messages"][-20:]]
+    inputs = [{"role": m["role"], "content": _content(m)} for m in session["messages"][-20:]]
+    if request and request.strip().lower() != message.strip().lower():
+        inputs.append({"role": "developer", "content": ACCEPTED.format(asked=asked or "", request=request)})
     if note := seller_only_note(session, message):
         inputs.append({"role": "developer", "content": note})
     if resumed:

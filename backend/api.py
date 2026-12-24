@@ -7,6 +7,7 @@ import queue
 import threading
 import time
 import uuid
+from types import SimpleNamespace
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -14,7 +15,7 @@ from fastapi.responses import Response, StreamingResponse
 from openai import OpenAI
 from pydantic import AfterValidator, BaseModel
 
-from prospect import access, agent, config, hunter, limits
+from prospect import access, agent, config, conversation, hunter, limits
 from prospect.pricing import missing_prices
 from prospect.access import live_status, openai_refusal, public_open, record_spend
 from prospect.limits import MESSAGE, SEARCH, SMALLTALK
@@ -33,7 +34,7 @@ from prospect.policy import LimitReached, Policy, ground_links
 from prospect.recovery import interrupted, is_continuation, research_settled, results_reply
 from prospect.research_agent import known_sites, run_turn
 from prospect.telemetry import CallLog
-from prospect.toolkit import ToolContext
+from prospect.toolkit import ToolContext, _follow_job
 
 app = FastAPI(title="AI Prospect Research")
 store = Store()
@@ -312,6 +313,7 @@ class AgentChatRequest(BaseModel):
     message: str
     session_id: str | None = None
     selected: list[str] = []  # domains ticked in the results table ("find their CTOs")
+    action: str | None = None  # a quick-reply chip's id (prospect/conversation.py); message is its words
 
 
 GREETING_REPLY = "Hi! Tell me what you sell, or which organisations you'd like to find."
@@ -327,23 +329,264 @@ def _ndjson(events):
 @app.post("/api/chat")
 def agent_chat(req: AgentChatRequest, request: Request):
     """One message to the research agent, streamed as NDJSON events:
-    session, progress {text}, run {view}, message {text}, state {...}, done {usage, seconds},
+    session, progress {text}, run {view}, ui {action}, message {text}, state {...}, done {usage, seconds},
     or error {status, detail}. The conversation lives on the server (prospect/state.py).
     state is also sent mid-turn, as soon as the seller, segments or criteria are set. done carries
-    the turn's latency milestones, in seconds from when this request arrived (prospect/telemetry.py)."""
+    the turn's latency milestones, in seconds from when this request arrived (prospect/telemetry.py).
+
+    Before the agent, prospect/conversation.py reads the message (or the chip's action) against the
+    session's next step. The app's own actions run here without the agent: free ones at once
+    (filter, export, show people, switch segment, rescore, a short answer), paid ones the way their
+    toolbar button runs them (a contact search, changed criteria: one search each). Anything else is
+    the agent's turn, as before. ui events tell the browser what to show (a filter, the People tab,
+    a download). One request per conversation works at a time (409 otherwise)."""
     received = time.monotonic()
     text = req.message.strip()[:MAX_MESSAGE_CHARS]
     if not text:
         raise HTTPException(422, "Write a message.")
+    selected = [d for d in req.selected if isinstance(d, str)][:50]
+    action = (req.action or "")[:80] or None
     session = sessions.load(store, req.session_id)
-    history = [m for m in session["messages"] if m["role"] in ("user", "assistant")]
-    asked = bool(history) and history[-1]["role"] == "assistant" and history[-1]["text"].rstrip().endswith("?")
-    if quick_intent(text, asked) in NO_ACTION:  # "yes" answers a question; otherwise it's small talk
+    if not _resumable(session, text) and conversation.resolve(text, session, store, action, selected) is None \
+            and quick_intent(text, _asked(session)) in NO_ACTION:  # "yes" answers a question; otherwise small talk
         return _ndjson([{"type": "session", "session_id": session["id"]}, *_casual(text, request, session)])
-    if interrupted(session) and is_continuation(text) and research_settled(session, store):
-        # The last turn's research finished but its reply never arrived: answer from the table,
-        # free, instead of running (and charging) the whole turn again.
-        return _ndjson([{"type": "session", "session_id": session["id"]}, *_resumed(text, session)])
+    # One piece of work per conversation at a time: a second tab, a double click or a resend waits.
+    release = _claim(session["id"])
+    handed_off = False  # the work's own thread lets the conversation go when it is saved
+    try:
+        session = sessions.load(store, session["id"])  # as the last turn left it
+        opening = {"type": "session", "session_id": session["id"]}
+        if _resumable(session, text):
+            # The last turn's research finished but its reply never arrived: answer from the table,
+            # free, instead of running (and charging) the whole turn again.
+            return _ndjson([opening, *list(_resumed(text, session))])
+        step = conversation.resolve(text, session, store, action, selected)
+        if step and step.kind in QUICK:
+            return _ndjson([opening, *_quick(step, text, session, request)])
+        if step and step.kind in PAID_STEPS:
+            response = _ndjson(_paid_step(step, text, session, request, received, release))
+        else:
+            response = _agent_turn(text, session, request, selected, received, release,
+                                   step.message if step and step.kind == "agent" else None)
+        handed_off = True
+        return response
+    finally:
+        if not handed_off:
+            release()
+
+
+TURN_LOCK_SECONDS = config.MAX_RUN_SECONDS + 30  # longer than any request: a holder that dies lets go
+BUSY = "Still working on the last message in this conversation: wait for it to finish."
+QUICK = {"reply", "ui", "segment", "rescore", "confirm"}
+PAID_STEPS = {"contacts", "research"}
+
+
+def _claim(session_id):
+    """Hold the conversation for one piece of work. Returns release(); 409 while another holds it."""
+    token = store.claim_turn(session_id, TURN_LOCK_SECONDS)
+    if token is None:
+        raise HTTPException(409, BUSY)
+    released = []
+
+    def release():
+        if not released:
+            released.append(True)
+            store.release_turn(session_id, token)
+    return release
+
+
+def _asked(session):
+    """The last reply asked something: the agent's own question, or the app's next step."""
+    history = [m for m in session["messages"] if m["role"] in ("user", "assistant")]
+    return bool(history) and history[-1]["role"] == "assistant" and (
+        history[-1]["text"].rstrip().endswith("?") or bool(history[-1].get("ask")))
+
+
+def _resumable(session, text):
+    return interrupted(session) and is_continuation(text) and research_settled(session, store)
+
+
+def _settle(session):
+    """The next step for what the turn left, kept with the session and its reply."""
+    try:
+        conversation.attach(session, conversation.refresh(session, store))
+    except Exception:
+        logging.exception("working out the next step failed")  # the reply stands without one
+
+
+def _app_reply(session, text, reply):
+    sessions.add_message(session, "user", text)
+    sessions.add_message(session, "assistant", reply)
+    session["messages"][-1]["by"] = "app"  # written here from the results, not by the agent
+
+
+def _quick(step, text, session, request):
+    """A free step, done here at once (no AI, nothing charged). Returns its events."""
+    out, reply = [], step.reply
+    if step.kind == "ui" and step.ui["type"] == "hunter":
+        # Owner-only lookups run in the owner's browser (prospect/hunter.py); nobody else hears of them.
+        if hunter.enabled(request, store) and session.get("run_id") and _view_of(session)["contacts"]:
+            reply = "Checking for missing work emails."
+            out.append({"type": "ui", "action": step.ui})
+        else:
+            reply = "Contacts show the work emails their websites publish. I never guess an address."
+    elif step.ui:
+        out.append({"type": "ui", "action": step.ui})
+    if step.kind == "segment":
+        view = _switch_segment(session, step.segment)
+        name = session["target"]["segment"]
+        n = len(view["companies"]) if view else 0
+        reply = (f"Switched to {name}: {n} {'company' if n == 1 else 'companies'}." if n
+                 else f"Switched to {name}. It isn't searched yet.") + step.reply.split(".", 1)[1].rstrip()
+        out += [{"type": "ui", "action": {"type": "segment"}}, {"type": "run", "view": view}]
+    if step.kind == "rescore":
+        _apply_criteria(session, ICP.model_validate(step.icp))
+        out += [{"type": "run", "view": _view_of(session)}, {"type": "ui", "action": {"type": "view", "view": "companies"}}]
+    _app_reply(session, text, reply)
+    if step.kind == "confirm":
+        conversation.ask_to_confirm(session, step, store)
+        conversation.attach(session, session["next"])
+    else:
+        if step.id in ("decline", "criteria:keep"):
+            conversation.decline(session)
+        _settle(session)
+    sessions.save(store, session)
+    return [*out, {"type": "message", "text": reply}, {"type": "state", **sessions.public_view(session)},
+            {"type": "done", "usage": {}, "seconds": 0, "charged": None}]
+
+
+def _view_of(session):
+    run = store.get_run(session["run_id"]) if session.get("run_id") else None
+    return run_view(run, store) if run else None
+
+
+def _stream(session, events, started, done=lambda: {}):
+    """Events from the work's queue, with the run view whenever it changes (the table fills while it
+    works) and a ping during long quiet steps; then the final state and done. None ends the work."""
+    yield {"type": "session", "session_id": session["id"]}
+    last_view, quiet = None, 0.0
+    while True:
+        try:
+            event = events.get(timeout=STREAM_INTERVAL)
+            quiet = 0.0
+        except queue.Empty:
+            event, quiet = "tick", quiet + STREAM_INTERVAL
+            if quiet >= PING_SECONDS:  # keeps proxies and the browser's inactivity timer from giving up
+                quiet = 0.0
+                yield {"type": "ping"}
+        if session.get("run_id"):
+            run = store.get_run(session["run_id"])
+            view = run_view(run, store) if run else None
+            # The cost panel's running timer changes every second: not worth a new event.
+            line = json.dumps({**view, "costs": {**view["costs"], "seconds": None}}, default=str) if view else None
+            if line and line != last_view:
+                last_view = line
+                yield {"type": "run", "view": view}
+        if event is None:
+            break
+        if event != "tick":
+            yield event
+    yield {"type": "state", **sessions.public_view(session)}
+    yield {"type": "done", "seconds": round(time.monotonic() - started, 1), **done()}
+
+
+def _paid_step(step, text, session, request, received, release):
+    """A paid step the way its toolbar button runs it, charged one search: a contact search (Find
+    contacts) or the same companies researched against changed criteria (the criteria editor).
+    Checked and charged here, before streaming; then run on its own thread, which saves the session
+    and lets it go. The reply is built from the results (no AI)."""
+    require_live(request)
+    view = _view_of(session)
+    if view is None:
+        raise HTTPException(409, "There are no results for that yet.")
+    refund = allowance(request, SEARCH)
+    try:
+        if step.kind == "contacts":
+            _, work = _contact_search(view, step.persona, step.domains, search_web=True)
+            first = f"Finding {step.persona} at {len(step.domains)} {'company' if len(step.domains) == 1 else 'companies'}"
+        else:
+            icp = ICP.model_validate(step.icp)
+            if problems := validate_icp(icp):
+                raise HTTPException(422, problems[0])
+            _, work = _apply_criteria(session, icp)
+            n = len(view["companies"])
+            first = f"Researching {n} {'company' if n == 1 else 'companies'} against the new criteria"
+    except ValueError as exc:
+        refund()
+        raise HTTPException(422, str(exc))
+    except BaseException:
+        refund()
+        raise
+    sessions.add_message(session, "user", text)
+    sessions.save(store, session)  # a checkpoint: the request is kept even if the work is cut off
+    run_id = session["run_id"]
+    events = queue.Queue()
+    events.put({"type": "progress", "text": first})
+    failed = []
+
+    def run():
+        try:
+            if step.kind == "contacts":
+                _follow_job(SimpleNamespace(store=store, contacts=contact_researcher,
+                                            emit=lambda line: events.put({"type": "progress", "text": line})),
+                            run_id, work)
+            else:
+                work()
+        except Exception as exc:
+            logging.exception("%s step failed", step.kind)
+            failed.append(exc)
+            if step.kind == "contacts" and (job := store.get_contact_job(run_id)) and job["state"] == "running":
+                store.put_contact_job(run_id, {**job, "state": "done"})  # never left looking busy
+            store.set_run_state(run_id, "done")
+        try:
+            reply = _step_reply(step, run_id, bool(failed))
+            sessions.add_message(session, "assistant", reply)
+            session["messages"][-1]["by"] = "app"
+            _settle(session)
+            sessions.save(store, session)
+            if failed:
+                events.put({"type": "error", "status": 502, "detail": reply})
+            else:
+                events.put({"type": "ui", "action": {"type": "view",
+                                                     "view": "people" if step.kind == "contacts" else "companies"}})
+                events.put({"type": "message", "text": reply})
+        finally:
+            release()
+            events.put(None)
+
+    threading.Thread(target=run, daemon=True).start()
+    return _stream(session, events, received, lambda: {"usage": _step_usage(step, run_id), "charged": SEARCH})
+
+
+def _step_usage(step, run_id):
+    """What a paid step cost, as the run's own cost report counts it (estimates from token counts)."""
+    if step.kind == "contacts":
+        u = (store.get_contact_job(run_id) or {}).get("usage") or {}
+        return {"calls": u.get("ai_calls", 0), "web_searches": u.get("web_searches", 0),
+                "cost_usd": round(u.get("cost_usd", 0) + u.get("email_cost_usd", 0), 6)}
+    total = run_view(store.get_run(run_id), store)["costs"]["total"]
+    return {k: total.get(k, 0) for k in ("calls", "web_searches", "cost_usd")}
+
+
+def _step_reply(step, run_id, failed):
+    """What a paid step did, from the stored results."""
+    view = run_view(store.get_run(run_id), store)
+    if step.kind == "contacts":
+        if failed:
+            return "The contact search stopped before it finished. Contacts found so far are in the People tab."
+        return (view.get("contacts_job") or {}).get("summary") or "The contact search finished."
+    if failed:
+        return "Researching against the new criteria stopped before it finished. Results so far are in the table."
+    done = [c for c in view["companies"] if c["status"] == "done"]
+    tally = ", ".join(f"{n} {f.lower()}" for f in ("High", "Medium", "Needs review", "Low")
+                      if (n := sum(c.get("fit") == f for c in done)))
+    return (f"Researched {len(done)} {'company' if len(done) == 1 else 'companies'} against the new criteria"
+            + (f": {tally}." if tally else "."))
+
+
+def _agent_turn(text, session, request, selected, received, release, accepted=None):
+    """The research agent's turn, streamed. accepted: what a short reply ("yes") accepted, in words.
+    The turn's thread saves the session and then lets it go (release)."""
     require_live(request)
     unlimited = access.has_access(request)
     policy = Policy(store, session, allowance=None if unlimited else (lambda kind: limits.take(store, request, kind)),
@@ -365,13 +608,11 @@ def agent_chat(req: AgentChatRequest, request: Request):
 
     ctx = ToolContext(store=store, session=session, policy=policy, client=OpenAI(), researcher=researcher,
                       contacts=contact_researcher, emit=emit, publish=publish, calls=calls,
-                      checkpoint=lambda: sessions.save(store, session),
-                      selected=[d for d in req.selected if isinstance(d, str)][:50])
-    started = received
+                      checkpoint=lambda: sessions.save(store, session), selected=selected)
 
     def work():
         try:
-            reply = run_turn(session, text, ctx)
+            reply = run_turn(session, text, ctx, **({"request": accepted} if accepted else {}))
             events.put({"type": "message", "text": reply})
         except Exception as exc:
             logging.exception("agent turn failed")
@@ -380,40 +621,17 @@ def agent_chat(req: AgentChatRequest, request: Request):
             detail = openai_refusal(exc) or "Couldn't finish that. Try again, or rephrase it."
             events.put({"type": "error", "status": 429 if openai_refusal(exc) else 502, "detail": detail})
         finally:
-            sessions.save(store, session)
-            events.put(None)
-
-    def stream():
-        yield {"type": "session", "session_id": session["id"]}
-        threading.Thread(target=work, daemon=True).start()
-        last_view, quiet = None, 0.0
-        while True:
             try:
-                event = events.get(timeout=STREAM_INTERVAL)
-                quiet = 0.0
-            except queue.Empty:
-                event, quiet = "tick", quiet + STREAM_INTERVAL
-                if quiet >= PING_SECONDS:  # keeps proxies and the browser's inactivity timer from giving up
-                    quiet = 0.0
-                    yield {"type": "ping"}
-            if session.get("run_id"):  # the table fills while the agent works
-                run = store.get_run(session["run_id"])
-                view = run_view(run, store) if run else None
-                # The cost panel's running timer changes every second: not worth a new event.
-                line = json.dumps({**view, "costs": {**view["costs"], "seconds": None}}, default=str) if view else None
-                if line and line != last_view:
-                    last_view = line
-                    yield {"type": "run", "view": view}
-            if event is None:
-                break
-            if event != "tick":
-                yield event
-        yield {"type": "state", **sessions.public_view(session)}
-        yield {"type": "done", "usage": policy.usage, "seconds": round(time.monotonic() - started, 1),
-               "charged": policy.charged, "milestones": calls.milestones()["milestones"],
-               **({"recovered": dict(ctx.outcome)} if ctx.outcome else {})}
+                _settle(session)
+                sessions.save(store, session)
+            finally:
+                release()
+                events.put(None)
 
-    return _ndjson(stream())
+    threading.Thread(target=work, daemon=True).start()
+    return _ndjson(_stream(session, events, received, lambda: {
+        "usage": policy.usage, "charged": policy.charged, "milestones": calls.milestones()["milestones"],
+        **({"recovered": dict(ctx.outcome)} if ctx.outcome else {})}))
 
 
 RESUMED = "Your last message's research finished, but its reply didn't arrive. From the results table:"
@@ -424,6 +642,7 @@ def _resumed(text, session):
     sessions.add_message(session, "user", text)
     reply = ground_links(results_reply(session, store, RESUMED), known_sites(session, store))
     sessions.add_message(session, "assistant", reply)
+    _settle(session)
     sessions.save(store, session)
     logging.info("resumed an interrupted turn from stored results (session %s)", session["id"])
     yield {"type": "message", "text": reply}
@@ -449,31 +668,88 @@ class CriteriaRequest(BaseModel):
     icp: ICP
 
 
+# ---------------------------------------------------------------------------
+# Actions shared by the toolbar's endpoints and the conversation (POST /api/chat)
+# ---------------------------------------------------------------------------
+
+def _same_questions(session, icp):
+    """The criteria ask the same questions as the table's (only weights or required changed)."""
+    run = store.get_run(session["run_id"])
+    return criteria_hash(icp) == criteria_hash(ICP.model_validate_json(run["icp"]))
+
+
+def _apply_criteria(session, icp):
+    """Edited criteria for the segment in use. The same questions with new weights (or a changed
+    requirement) rescore the table in place: free, no AI. Changed, added or removed criteria
+    research the same companies again in a new table (the caller charges one search; cached pages
+    are reused). Returns (run_id, work): work is None for a rescore. Later turns use the new criteria."""
+    run = store.get_run(session["run_id"])
+    session["icp"] = icp.model_dump()
+    if _same_questions(session, icp):
+        store.set_run_icp(run["id"], icp)
+        return run["id"], None
+    companies = [new_company(c["url"]) for c in run["companies"]]
+    run_id = store.create_run(run["prompt"], icp, companies, source="agent")
+    session["run_id"] = run_id
+    session["runs"].append(run_id)
+    return run_id, lambda: researcher.run(run_id, icp, companies)
+
+
+def _switch_segment(session, index):
+    """Make another of the conversation's segments the one in use. Returns its run view (None when
+    it isn't searched yet). Free."""
+    sessions.use_segment(session, index)
+    return _view_of(session)
+
+
+def _contact_search(view, persona, domains, per_company=None, search_web=False):
+    """Begin the contact search the Find contacts button and the conversation both run: the
+    best-scored of the given companies, at most AGENT_MAX_CONTACT_COMPANIES (one search covers
+    them). Returns (job, work). The caller has charged the search."""
+    if contact_researcher.running(view["id"]):
+        raise HTTPException(409, "Already finding contacts for this research.")
+    score = {c["domain"]: c.get("score") or 0 for c in view["companies"]}
+    domains = sorted(domains, key=lambda d: -score.get(d, 0))[: config.AGENT_MAX_CONTACT_COMPANIES]
+    return contact_researcher.begin(view, persona, domains, per_company, search_web=search_web)
+
+
 @app.post("/api/sessions/{session_id}/criteria")
 def apply_criteria(session_id: str, req: CriteriaRequest, request: Request):
-    """Edited criteria for a conversation's results, streamed as run views (NDJSON).
-    New weights for the same criteria rescore the table in place: free, no AI. Changed,
-    added or removed criteria research the same companies again in a new table, charged
-    as one search (cached pages are reused). Later agent turns use the new criteria."""
+    """Edited criteria for a conversation's results, streamed as run views (NDJSON); see
+    _apply_criteria. Waits for no one: 409 while the conversation is working on a message."""
     found = store.get_session(session_id)
-    if not found or not found.get("run_id") or not (run := store.get_run(found["run_id"])):
+    if not found or not found.get("run_id") or not store.get_run(found["run_id"]):
         raise HTTPException(404, "No results to apply criteria to.")
     if problems := validate_icp(req.icp):
         raise HTTPException(422, problems[0])
-    current = ICP.model_validate_json(run["icp"])
-    found["icp"] = req.icp.model_dump()
-    if criteria_hash(req.icp) == criteria_hash(current):
-        store.set_run_icp(run["id"], req.icp)
+    release = _claim(session_id)
+    try:
+        found = store.get_session(session_id)
+        if not _same_questions(found, req.icp):
+            require_live(request)
+            allowance(request, SEARCH)
+        run_id, work = _apply_criteria(found, req.icp)
+        if work is None:
+            _settle(found)
+            sessions.save(store, found)
+            release()
+            return stream_run(run_id)
         sessions.save(store, found)
-        return stream_run(run["id"])
-    require_live(request)
-    allowance(request, SEARCH)
-    companies = [new_company(c["url"]) for c in run["companies"]]
-    run_id = store.create_run(run["prompt"], req.icp, companies, source="agent")
-    found["run_id"] = run_id
-    found["runs"].append(run_id)
-    sessions.save(store, found)
-    return stream_run(run_id, lambda: researcher.run(run_id, req.icp, companies))
+    except BaseException:
+        release()
+        raise
+
+    def research():
+        try:
+            work()
+        finally:
+            try:
+                after = store.get_session(session_id)
+                _settle(after)
+                sessions.save(store, after)
+            finally:
+                release()
+    return stream_run(run_id, research)
 
 
 class SegmentRequest(BaseModel):
@@ -489,10 +765,15 @@ def use_segment(session_id: str, req: SegmentRequest):
         raise HTTPException(404, "Conversation not found")
     if not 0 <= req.index < len(found.get("segments") or []):
         raise HTTPException(422, "No such segment.")
-    sessions.use_segment(found, req.index)
-    sessions.save(store, found)
-    run = store.get_run(found["run_id"]) if found.get("run_id") else None
-    return {**sessions.public_view(found), "run": run_view(run, store) if run else None}
+    release = _claim(session_id)
+    try:
+        found = store.get_session(session_id)
+        view = _switch_segment(found, req.index)
+        _settle(found)
+        sessions.save(store, found)
+    finally:
+        release()
+    return {**sessions.public_view(found), "run": view}
 
 
 @app.get("/api/sessions/{session_id}")
@@ -501,6 +782,9 @@ def get_session(session_id: str):
     found = store.get_session(session_id)
     if not found:
         raise HTTPException(404, "Conversation not found")
+    # The next step for the state as it is now (a toolbar search may have changed it), not saved:
+    # a turn under way saves the session itself. A confirmation waiting for its answer stays.
+    conversation.refresh(found, store, keep_confirm=True)
     view = sessions.public_view(found)
     run = store.get_run(found["run_id"]) if found.get("run_id") else None
     return {**view, "run": run_view(run, store) if run else None}
@@ -586,12 +870,17 @@ def find_contacts(run_id: str, req: ContactsRequest, request: Request):
     domains = scope_domains(view, req.scope, req.domains)
     if not domains:
         raise HTTPException(422, "No companies match. Pick another set of companies.")
-    # One search covers the best-fitting few, like the agent's find_contacts: each company
-    # can mean several page reads, AI calls and a web search.
-    score = {c["domain"]: c.get("score") or 0 for c in view["companies"]}
-    domains = sorted(domains, key=lambda d: -score[d])[: config.AGENT_MAX_CONTACT_COMPANIES]
-    allowance(request, SEARCH)
-    _, work = contact_researcher.begin(view, req.persona, domains, req.per_company, search_web=req.search_web)
+    # One search covers the best-fitting few, like the conversation's: each company can mean
+    # several page reads, AI calls and a web search.
+    refund = allowance(request, SEARCH)
+    try:
+        _, work = _contact_search(view, req.persona, domains, req.per_company, search_web=req.search_web)
+    except ValueError as exc:
+        refund()
+        raise HTTPException(422, str(exc))
+    except BaseException:
+        refund()
+        raise
     return stream_run(run_id, work)
 
 
