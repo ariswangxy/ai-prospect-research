@@ -42,7 +42,10 @@ def chat_posts(page):
     return posts
 
 
-CONTACTS_QUESTION = re.compile(r"^Find the CEO or Managing Partner at the \d+ high-fit compan(y|ies)\?$")
+# The strongest prospects by name, then one question about them.
+CONTACTS_QUESTION = re.compile(r" fits? best\. Find their CEO or Managing Partner\?$")
+CONTACTS_DONE = re.compile(r"^Found \d+ contacts? at \d+ compan")  # the contact search's one summary
+EXPORT_QUESTION = "Export the contacts with work emails?"
 
 
 @scenario
@@ -62,14 +65,14 @@ def a_chip_finds_contacts_then_offers_export(page):
     posts = chat_posts(page)
     chip(page, "Find decision-makers").click()
     # The Find contacts button's search, from the conversation, then the People tab.
-    expect(thread(page).get_by_text(re.compile(r"^Found \d+ contacts? across \d+ compan"))).to_be_visible(timeout=30_000)
+    expect(thread(page).get_by_text(CONTACTS_DONE)).to_be_visible(timeout=30_000)
     thread(page).get_by_text(re.compile(r"^\d+ steps$")).last.click()
     expect(thread(page).get_by_text(re.compile(r"^Finding CEO, Managing Partner at \d+ compan"))).to_be_visible()
     expect(thread(page).get_by_text(re.compile(r"counted as 1 search"))).to_have_count(2)  # research, then contacts
     expect(page.get_by_role("tab", name=re.compile(r"people \d"))).to_have_attribute("aria-selected", "true")
     expect(people(page)).to_contain_text("Ana Ruiz")
     assert len(posts) == 1 and json.loads(posts[0])["action"] == "contacts:high", posts
-    expect(thread(page).get_by_text(re.compile(r"^Export the \d+ contacts? with work emails\?$"))).to_be_visible()
+    expect(thread(page).get_by_text(EXPORT_QUESTION, exact=True)).to_be_visible()
     expect(chip(page, "Export contacts")).to_be_visible()
     expect(page.get_by_text(REPLY)).to_have_count(1)  # no second agent reply: built from the results
     shot(page, "conv-2-contacts-then-export")
@@ -107,7 +110,7 @@ def natural_replies_filter_decline_and_export(page):
 def typed_yes_runs_the_offered_search(page):
     research(page)
     send(page, "sure")
-    expect(thread(page).get_by_text(re.compile(r"^Found \d+ contacts? across"))).to_be_visible(timeout=30_000)
+    expect(thread(page).get_by_text(CONTACTS_DONE)).to_be_visible(timeout=30_000)
     expect(page.get_by_role("tab", name=re.compile(r"people \d"))).to_have_attribute("aria-selected", "true")
 
 
@@ -151,10 +154,10 @@ def criteria_change_in_words(page):
 def a_reload_keeps_the_history_and_the_next_step(page):
     research(page)
     chip(page, "Find decision-makers").click()
-    expect(thread(page).get_by_text(re.compile(r"^Found \d+ contacts? across"))).to_be_visible(timeout=30_000)
+    expect(thread(page).get_by_text(CONTACTS_DONE)).to_be_visible(timeout=30_000)
     page.goto(page.url)
-    expect(thread(page).get_by_text(re.compile(r"^Found \d+ contacts? across"))).to_be_visible(timeout=10_000)
-    expect(thread(page).get_by_text(re.compile(r"^Export the \d+ contacts? with work emails\?$"))).to_be_visible()
+    expect(thread(page).get_by_text(CONTACTS_DONE)).to_be_visible(timeout=10_000)
+    expect(thread(page).get_by_text(EXPORT_QUESTION, exact=True)).to_be_visible()
     expect(chip(page, "Export contacts")).to_be_visible()
     expect(thread(page).get_by_text(CONTACTS_QUESTION)).to_be_visible()  # the earlier question stays in the history
 
@@ -175,7 +178,7 @@ def a_failed_action_keeps_its_chips_and_can_be_tried_again(page):
     expect(chip(page, "Find decision-makers")).to_be_visible()  # nothing ran: still offered
     shot(page, "conv-6-failed")
     chip(page, "Find decision-makers").click()
-    expect(thread(page).get_by_text(re.compile(r"^Found \d+ contacts? across"))).to_be_visible(timeout=30_000)
+    expect(thread(page).get_by_text(CONTACTS_DONE)).to_be_visible(timeout=30_000)
 
 
 @scenario
@@ -183,7 +186,7 @@ def a_double_click_sends_one_request(page):
     research(page)
     posts = chat_posts(page)
     chip(page, "Find decision-makers").dblclick()
-    expect(thread(page).get_by_text(re.compile(r"^Found \d+ contacts? across"))).to_be_visible(timeout=30_000)
+    expect(thread(page).get_by_text(CONTACTS_DONE)).to_be_visible(timeout=30_000)
     page.wait_for_timeout(500)
     assert len(posts) == 1, posts
 
@@ -194,7 +197,7 @@ def the_toolbar_and_the_chips_stay_in_step(page):
     # The Find contacts button runs the same search; the chips then offer what comes after it.
     page.locator("section[aria-label=Prospects]").get_by_role("button", name="Find contacts").click()
     page.get_by_role("dialog", name="Find contacts").get_by_role("button", name="Find contacts").click()
-    expect(page.get_by_text(re.compile(r"^Found \d+ contacts? across"))).to_be_visible(timeout=30_000)
+    expect(page.get_by_text(CONTACTS_DONE)).to_be_visible(timeout=30_000)
     expect(chip(page, "Export contacts")).to_be_visible(timeout=10_000)
     expect(chip(page, "Find decision-makers")).to_have_count(0)
 

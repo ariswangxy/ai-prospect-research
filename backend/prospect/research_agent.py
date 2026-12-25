@@ -123,20 +123,21 @@ Grounding:
   (those prove the use case; look for more organisations like them). Add a location criterion only if the
   user gave a place.
 
-The reply, under 120 words: plain sentences and short "- " lists, **bold** sparingly, links as
-[name](https://address) only to addresses the tools returned; no tables or headings:
-- One line on the seller and its source, if there is one.
-- Whom you targeted and why (marked as inference), and your assumptions. With several segments, name
-  each with the offering it would buy, say which was searched, and offer the others: the user can ask
-  for them, and switch between their tables above the results.
-- What was found: for each researched organisation, name, fit and score, and one piece of evidence.
-  Say how many were found if fewer than asked, and why (the rejected reasons: competitors excluded,
-  websites that didn't load or didn't name the organisation). Never fill the list with organisations the
-  tools didn't confirm.
-Don't end with a question, an offer or a list of next steps: the app asks the one next question itself,
-with quick replies, from the results.
-After find_contacts, report instead: how many people at which companies, how many emails are published or
-verified and how many unavailable, and any company where no one matching was found."""
+The reply is one short paragraph of 2-4 sentences (under 70 words), in plain words, like a colleague
+reporting back: no lists, tables or headings, **bold** sparingly, links as [name](https://address) only
+to addresses the tools returned. Under it the app shows the results table, the counts, the top matches
+and the one next question with quick replies, so never repeat counts, scores, fits or a list of the
+companies, and never end with a question, an offer or next steps. Say only what the user can't see there:
+- After research: whom you targeted and why (marked as inference), the strongest one or two prospects by
+  name with the one piece of evidence that makes them strong, and anything that limited the results
+  (fewer found than asked and why, websites that couldn't be read, look-alikes excluded). With several
+  segments, say which you searched; the app offers the others. On a first search, one clause on the
+  seller and its source.
+- After find_contacts: one or two sentences on whom you found and where no one matching was listed; the
+  app shows the people, their emails and the counts.
+- For a question: answer it directly from the results.
+Never mention tools, steps, costs or searches used. Never ask for anything the briefing below already
+says: the seller, the segments, the criteria, the results, the contacts, what was done and declined."""
 INSTRUCTIONS = INSTRUCTIONS.replace("{max_found}", str(config.MAX_DISCOVERED_COMPANIES))
 
 WEB_SEARCH = {"type": "web_search"}
@@ -235,9 +236,61 @@ def briefing(session, store, selected=()):
         if selected:
             known["ticked_in_table"] = [c.get("name") or c["domain"] for c in view["companies"]
                                         if c["domain"] in set(selected)]
+    if talk := conversation_brief(session, store):
+        known["conversation"] = talk
     if not known:
         return "\n\nNothing is known yet: this is the start of the conversation."
     return "\n\nWhat this conversation has established so far:\n" + json.dumps(known, indent=1, ensure_ascii=False)
+
+
+def conversation_brief(session, store):
+    """What the app itself asked and did between the agent's turns: its last question and what a
+    "yes" to it means, what the user declined, and what was already done (searches, contacts,
+    exports), so the agent never asks for it again or repeats it."""
+    from prospect.conversation import fingerprint, options
+    nxt = session.get("next") or {}
+    out = {}
+    if nxt.get("question"):
+        out["app_asked"] = nxt["question"]
+        chip = next((c for c in nxt.get("chips") or [] if c["id"] == nxt.get("pending")), None)
+        if chip:
+            out["a_yes_means"] = chip["message"]
+    names = {c["id"]: c["message"] for o in _safe_options(session, store, options) for c in o["chips"]}
+    if declined := [names.get(d, d) for d in nxt.get("declined") or []]:
+        out["declined"] = declined
+    done = []
+    for i, g in enumerate(session.get("segments") or []):
+        run = store.get_run(g["run_id"]) if g.get("run_id") else None
+        if run:
+            view = run_view(run, store)
+            job = view.get("contacts_job") or {}
+            line = f"searched {g['target']['segment']}: {len(view['companies'])} companies"
+            if job.get("state") == "done":
+                people = view["contacts"]
+                at = len({c["domain"] for c in people})
+                line += (f"; contacts ({job.get('persona')}) searched: {len(people)} people at {at} "
+                         f"{'company' if at == 1 else 'companies'}, {sum(bool(c.get('email')) for c in people)} "
+                         "with a work email")
+            marks = set(session.get("completed") or [])
+            exported = [what for what in ("contacts", "companies")
+                        if fingerprint(f"export:{what}", {**session, "run_id": g["run_id"]}, view) in marks]
+            if exported:
+                line += "; exported " + " and ".join(exported)
+            done.append(line)
+    if done:
+        out["done"] = done
+    return out
+
+
+def _safe_options(session, store, options):
+    try:
+        if not session.get("target") or not session.get("run_id"):
+            return []
+        run = store.get_run(session["run_id"])
+        return options(session, run_view(run, store)) if run else []
+    except Exception:
+        logging.exception("listing the next steps failed")
+        return []
 
 
 def _searches(response):

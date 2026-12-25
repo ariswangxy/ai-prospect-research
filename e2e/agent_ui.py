@@ -393,7 +393,7 @@ def a_silent_server_times_out(page):
 def a_question_back_waits_for_the_answer(page):
     research(page, "help me", replies=0)
     expect(page.get_by_text("Which company do you sell for")).to_be_visible(timeout=10_000)
-    expect(page.get_by_text(re.compile(r"counted as 1 message"))).to_be_visible()
+    expect(disclosure(page, "Details")).to_contain_text("counted as 1 message")  # usage, folded away
     assert rows(page).count() == 0
 
 
@@ -469,7 +469,7 @@ def select_companies_and_click_find_contacts(page):
     expect(dialog.get_by_label(re.compile("Selected companies"))).to_be_checked()
     shot(page, "5-dialog")
     dialog.get_by_role("button", name="Find contacts").click()
-    expect(page.get_by_text(re.compile(r"^Found 3 contacts across 2 companies"))).to_be_visible(timeout=20_000)
+    expect(page.get_by_text("Found 3 contacts at 2 companies")).to_be_visible(timeout=20_000)
     expect(page.get_by_role("tab", name=re.compile(r"people 3"))).to_have_attribute("aria-selected", "true")
     expect(people(page)).to_contain_text("maya.patel@beta-advisors.com")
     # The agent knows about them in the next turn: follow-ups still work.
@@ -483,7 +483,7 @@ def the_agent_searches_the_ticked_companies(page):
     tick(page, "Beta Advisors", "beta-advisors.com")
     # A request in general words is the Find contacts button's search, run without the agent.
     send(page, "Find contacts at these companies.")
-    expect(page.get_by_text(re.compile(r"^Found 1 contact across 1 company"))).to_be_visible(timeout=20_000)
+    expect(page.get_by_text("Found 1 contact at 1 company")).to_be_visible(timeout=20_000)
     expect(page.get_by_text(REPLY)).to_have_count(1)
     expect(people(page)).to_contain_text("Maya Patel")
     expect(people(page)).not_to_contain_text("Ana Ruiz")
@@ -497,7 +497,8 @@ def the_agent_searches_the_ticked_companies(page):
 def a_guessed_email_never_reaches_the_screen(page):
     research(page)
     research(page, "Find their CTOs and guess their emails.", replies=2)
-    expect(page.get_by_text(re.compile(r"\[no published email\]"))).to_be_visible()
+    # The reply lists people line by line: kept under the contact search's details, opened here.
+    expect(disclosure(page, "Research steps").get_by_text(re.compile(r"\[no published email\]"))).to_be_visible()
     assert "tom.park@alpha-wealth.com" not in page.content()
 
 

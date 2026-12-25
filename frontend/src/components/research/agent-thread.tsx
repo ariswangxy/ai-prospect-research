@@ -1,9 +1,11 @@
 "use client";
 
 import { ArrowRight, Check, Loader2, Users } from "lucide-react";
-import type { AgentState, Company, RunView, TurnUsage } from "@/lib/api";
+import type { ReactNode } from "react";
+import type { AgentState, Company, Contact, RunView, TurnUsage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Button, CompanyLogo, Disclosure, FIT_DOT, FIT_TEXT } from "./parts";
+import { hasEmail } from "./people";
 import { RichText } from "./rich-text";
 
 /* ------------------------------------------------------------- live progress */
@@ -136,10 +138,15 @@ function Current({ label, meta, detail, progress }: { label: string; meta?: stri
   );
 }
 
-/** Every step a turn took, as the server reported it: behind a disclosure. */
-export function StepList({ lines, active = false, className }: { lines: string[]; active?: boolean; className?: string }) {
+/** Every step a turn took, as the server reported it, and what it cost: behind one disclosure. */
+export function StepList({ lines, active = false, usage, extra, className }: {
+  lines: string[]; active?: boolean; usage?: TurnUsage; extra?: string; className?: string;
+}) {
   return (
-    <Disclosure className={className} title="Research steps" meta={active ? `${lines.length} so far` : plural(lines.length, "step")}>
+    <Disclosure className={className} title={lines.length ? "Research steps" : "Details"}
+      meta={active ? `${lines.length} so far` : lines.length ? plural(lines.length, "step") : null}>
+      {extra && <RichText text={extra} className="mb-2 text-app-ink" />}
+      {usage && <p className="mb-1.5 text-[12px] tabular-nums text-app-ink3">{receipt(usage)}</p>}
       <ul className="flex flex-col gap-1 text-[12px] text-app-ink3">
         {lines.map((line, i) => (
           <li key={i} className="flex items-start gap-1.5">
@@ -192,8 +199,10 @@ function reasonFor(c: Company) {
  * Medium fits are recommended; companies still missing evidence are counted, never recommended.
  * Everything else (steps, criteria, the agent's own reply, usage) sits under Research details.
  */
-export function ResearchSummary({ run, seconds, tag, onOpen, onFindContacts, onViewAll }: {
+export function ResearchSummary({ run, seconds, tag, lead, onOpen, onFindContacts, onViewAll }: {
   run: RunView; seconds?: number | null; tag?: string | null;
+  /** The agent's own short take on the results (who was targeted, what stands out), shown first. */
+  lead?: string | null;
   onOpen: (domain: string) => void; onFindContacts: () => void; onViewAll: () => void;
 }) {
   const done = run.companies.filter((c) => c.status === "done");
@@ -225,6 +234,7 @@ export function ResearchSummary({ run, seconds, tag, onOpen, onFindContacts, onV
           {preliminary > 0 && <span className="text-app-ink3">{preliminary} still being checked</span>}
         </p>
       )}
+      {lead && <RichText text={lead} className="mt-4 text-app-ink" />}
 
       {top.length > 0 && (
         <>
@@ -252,7 +262,7 @@ export function ResearchSummary({ run, seconds, tag, onOpen, onFindContacts, onV
           </ol>
         </>
       )}
-      {n > 0 && top.length === 0 && (
+      {n > 0 && top.length === 0 && !lead && (
         <p className="mt-4 text-app-ink2">No confirmed High or Medium fit yet.</p>
       )}
 
@@ -303,5 +313,66 @@ export function UsageRow({ usage }: { usage: TurnUsage }) {
     <Disclosure title="Usage" meta={receipt(usage)}>
       <p className="text-[12px] leading-5 text-app-ink3">Cost is estimated from token counts and list prices.</p>
     </Disclosure>
+  );
+}
+
+
+/* ------------------------------------------------------------- contacts */
+
+const companyName = (run: RunView, domain: string) =>
+  run.companies.find((c) => c.domain === domain)?.name ?? run.contacts_job?.companies[domain]?.name ?? domain;
+
+const names = (list: string[]) =>
+  list.length <= 2 ? list.join(" and ") : `${list.slice(0, 2).join(", ")} and ${plural(list.length - 2, "other")}`;
+
+/**
+ * A finished contact search in one place, built from the People table: who was found where, how
+ * many have a work email, and (for the owner, as the automatic Hunter pass runs) how many Hunter
+ * found. It updates in place while the pass runs, so there is one summary, not a note per step.
+ * contacts: the table's rows (the owner's include Hunter's answers, never sent to the server).
+ */
+export function ContactsSummary({ run, contacts, lookingUp, note, children }: {
+  run: RunView; contacts: Contact[]; lookingUp?: { checked: number; total: number } | null;
+  /** Why the owner's automatic lookups left someone out (a failure, the monthly limit). */
+  note?: string | null; children?: ReactNode;
+}) {
+  const job = run.contacts_job;
+  const withEmail = contacts.filter(hasEmail);
+  const byHunter = withEmail.filter((c) => c.email_provider === "Hunter").length;
+  const missing = contacts.length - withEmail.length;
+  const companies = new Set(contacts.map((c) => c.domain)).size;
+  const none = Object.entries(job?.companies ?? {})
+    .filter(([d, c]) => c.status !== "failed" && !contacts.some((x) => x.domain === d))
+    .map(([d]) => companyName(run, d));
+  const failed = Object.entries(job?.companies ?? {}).filter(([, c]) => c.status === "failed").map(([d]) => companyName(run, d));
+  const facts = [
+    contacts.length ? `${withEmail.length} with a work email` : null,
+    byHunter ? `${byHunter} found by Hunter` : null,
+    contacts.length && missing && !lookingUp ? `${missing} without` : null,
+  ].filter(Boolean);
+  return (
+    <div className="mt-6">
+      <p className="flex items-center gap-2 font-medium text-app-ink">
+        {contacts.length > 0 && <Check className="size-4 shrink-0 text-app-ok" strokeWidth={2.5} aria-hidden />}
+        {contacts.length
+          ? <>Found {plural(contacts.length, "contact")} at {plural(companies, "company", "companies")}</>
+          : "No one matching was found"}
+      </p>
+      {facts.length > 0 && <p className="mt-1.5 pl-6 text-[13px] text-app-ink2 max-md:text-[14px]">{facts.join(" · ")}</p>}
+      {lookingUp && (
+        <p className="mt-1.5 inline-flex items-center gap-2 pl-6 text-[13px] text-app-ink3" role="status">
+          <Loader2 className="size-3 motion-safe:animate-spin" />
+          Looking up missing work emails{lookingUp.total ? ` · ${Math.min(lookingUp.checked + 1, lookingUp.total)} of ${lookingUp.total}` : ""}
+        </p>
+      )}
+      {note && <p className="mt-1.5 pl-6 text-[13px] text-app-ink3">{note}</p>}
+      {(none.length > 0 || failed.length > 0) && (
+        <p className="mt-3 text-app-ink2">
+          {none.length > 0 && <>{names(none)} {none.length === 1 ? "doesn’t" : "don’t"} list anyone matching publicly. </>}
+          {failed.length > 0 && <>{names(failed)} couldn’t be read.</>}
+        </p>
+      )}
+      {children}
+    </div>
   );
 }

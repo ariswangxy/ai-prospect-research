@@ -72,6 +72,7 @@ class ContactsRequest(BaseModel):
     domains: list[str] = []
     per_company: int | None = None
     search_web: bool = False  # also look for missing roles on the open web (discovered runs)
+    session_id: str | None = None  # the conversation the button belongs to: the search joins it
 
 
 def scope_domains(view, scope, domains=()):
@@ -432,6 +433,8 @@ def _quick(step, text, session, request):
             reply = "Contacts show the work emails their websites publish. I never guess an address."
     elif step.ui:
         out.append({"type": "ui", "action": step.ui})
+        if step.ui["type"] == "export":
+            conversation.mark_done(session, store, step.id)
     if step.kind == "segment":
         view = _switch_segment(session, step.segment)
         name = session["target"]["segment"]
@@ -499,7 +502,15 @@ def _paid_step(step, text, session, request, received, release):
     view = _view_of(session)
     if view is None:
         raise HTTPException(409, "There are no results for that yet.")
-    refund = allowance(request, SEARCH)
+    try:
+        refund = allowance(request, SEARCH)
+    except HTTPException as exc:
+        if exc.status_code != 429:
+            raise
+        try:
+            return _out_of_searches(step, text, session, exc.detail)
+        finally:
+            release()
     try:
         if step.kind == "contacts":
             _, work = _contact_search(view, step.persona, step.domains, search_web=True)
@@ -541,21 +552,53 @@ def _paid_step(step, text, session, request, received, release):
         try:
             reply = _step_reply(step, run_id, bool(failed))
             sessions.add_message(session, "assistant", reply)
-            session["messages"][-1]["by"] = "app"
+            session["messages"][-1].update(by="app", kind="contacts" if step.kind == "contacts" else "research")
             _settle(session)
+            if not (access.has_access(request) or limits.has_left(store, request, limits.SEARCH)):
+                _free_only(session)  # that was today's last search: offer only what's free
             sessions.save(store, session)
             if failed:
                 events.put({"type": "error", "status": 502, "detail": reply})
             else:
                 events.put({"type": "ui", "action": {"type": "view",
                                                      "view": "people" if step.kind == "contacts" else "companies"}})
-                events.put({"type": "message", "text": reply})
+                events.put({"type": "message", "text": reply,
+                            "kind": "contacts" if step.kind == "contacts" else "research"})
         finally:
             release()
             events.put(None)
 
     threading.Thread(target=run, daemon=True).start()
     return _stream(session, events, received, lambda: {"usage": _step_usage(step, run_id), "charged": SEARCH})
+
+
+def _out_of_searches(step, text, session, detail):
+    """A paid step with no search left today: said in the conversation, nothing charged, and the
+    step not offered again for these results; what's free (filters, exports) still works."""
+    what = "find contacts" if step.kind == "contacts" else "research them again"
+    reply = (f"{detail.rstrip('.')}, so I can't {what} right now. "
+             "You can still filter, switch segments or export what's here.")
+    _app_reply(session, text, reply)
+    nxt = session.get("next") or {}
+    nxt["declined"] = list(dict.fromkeys([*(nxt.get("declined") or []), step.id, *(
+        [nxt["pending"]] if nxt.get("pending") else [])]))
+    session["next"] = nxt
+    _settle(session)
+    _free_only(session)
+    sessions.save(store, session)
+    return [{"type": "session", "session_id": session["id"]}, {"type": "message", "text": reply, "limit": True},
+            {"type": "state", **sessions.public_view(session)}, {"type": "done", "usage": {}, "seconds": 0, "charged": None}]
+
+
+def _free_only(session):
+    """No search left today: the next step offers only what's free (paid chips and a paid question go)."""
+    nxt = session.get("next") or {}
+    nxt["chips"] = [c for c in nxt.get("chips") or [] if not c.get("paid")]
+    if nxt.get("pending") and not any(c["id"] == nxt["pending"] for c in nxt["chips"]):
+        if session["messages"] and session["messages"][-1].get("ask") == nxt.get("question"):
+            session["messages"][-1].pop("ask", None)
+        nxt.update(question=None, pending=None)
+    session["next"] = nxt
 
 
 def _step_usage(step, run_id):
@@ -577,11 +620,7 @@ def _step_reply(step, run_id, failed):
         return (view.get("contacts_job") or {}).get("summary") or "The contact search finished."
     if failed:
         return "Researching against the new criteria stopped before it finished. Results so far are in the table."
-    done = [c for c in view["companies"] if c["status"] == "done"]
-    tally = ", ".join(f"{n} {f.lower()}" for f in ("High", "Medium", "Needs review", "Low")
-                      if (n := sum(c.get("fit") == f for c in done)))
-    return (f"Researched {len(done)} {'company' if len(done) == 1 else 'companies'} against the new criteria"
-            + (f": {tally}." if tally else "."))
+    return "Researched them again against the new criteria."
 
 
 def _agent_turn(text, session, request, selected, received, release, accepted=None):
@@ -613,7 +652,9 @@ def _agent_turn(text, session, request, selected, received, release, accepted=No
     def work():
         try:
             reply = run_turn(session, text, ctx, **({"request": accepted} if accepted else {}))
-            events.put({"type": "message", "text": reply})
+            if kind := _turn_kind(ctx.trace):
+                session["messages"][-1]["kind"] = kind
+            events.put({"type": "message", "text": reply, **({"kind": kind} if kind else {})})
         except Exception as exc:
             logging.exception("agent turn failed")
             session["last_error"] = {"at": time.time(), "error": f"{type(exc).__name__}: {str(exc)[:300]}"}
@@ -623,6 +664,8 @@ def _agent_turn(text, session, request, selected, received, release, accepted=No
         finally:
             try:
                 _settle(session)
+                if policy.no_search or not (unlimited or limits.has_left(store, request, limits.SEARCH)):
+                    _free_only(session)  # the agent said today's searches are used up: don't offer one
                 sessions.save(store, session)
             finally:
                 release()
@@ -632,6 +675,17 @@ def _agent_turn(text, session, request, selected, received, release, accepted=No
     return _ndjson(_stream(session, events, received, lambda: {
         "usage": policy.usage, "charged": policy.charged, "milestones": calls.milestones()["milestones"],
         **({"recovered": dict(ctx.outcome)} if ctx.outcome else {})}))
+
+
+def _turn_kind(trace):
+    """What a turn did, for the conversation to show its summary (also after a reload):
+    contacts (a contact search ran), research (companies were found or researched), else None."""
+    ran = {t["tool"] for t in trace if t.get("tool") and not t.get("refused") and not t.get("error")}
+    if "find_contacts" in ran:
+        return "contacts"
+    if ran & {"discover_companies", "research_companies"}:
+        return "research"
+    return None
 
 
 RESUMED = "Your last message's research finished, but its reply didn't arrive. From the results table:"
@@ -870,18 +924,51 @@ def find_contacts(run_id: str, req: ContactsRequest, request: Request):
     domains = scope_domains(view, req.scope, req.domains)
     if not domains:
         raise HTTPException(422, "No companies match. Pick another set of companies.")
+    # The conversation it belongs to, if any: held while it runs (no chat step starts a second
+    # search meanwhile), and told what it found, so a reload and the agent see it too.
+    found = store.get_session(req.session_id) if req.session_id else None
+    session_id = found["id"] if found and run_id in (found.get("runs") or []) else None
+    release = _claim(session_id) if session_id else (lambda: None)
     # One search covers the best-fitting few, like the conversation's: each company can mean
     # several page reads, AI calls and a web search.
-    refund = allowance(request, SEARCH)
     try:
-        _, work = _contact_search(view, req.persona, domains, req.per_company, search_web=req.search_web)
-    except ValueError as exc:
-        refund()
-        raise HTTPException(422, str(exc))
+        refund = allowance(request, SEARCH)
+        try:
+            _, work = _contact_search(view, req.persona, domains, req.per_company, search_web=req.search_web)
+        except ValueError as exc:
+            refund()
+            raise HTTPException(422, str(exc))
+        except BaseException:
+            refund()
+            raise
     except BaseException:
-        refund()
+        release()
         raise
-    return stream_run(run_id, work)
+
+    def search():
+        try:
+            work()
+        finally:
+            try:
+                if session_id:
+                    _told(session_id, run_id)
+            finally:
+                release()
+    return stream_run(run_id, search)
+
+
+def _told(session_id, run_id):
+    """A toolbar contact search's outcome, added to its conversation as the app's reply."""
+    try:
+        session = sessions.load(store, session_id)
+        summary = (store.get_contact_job(run_id) or {}).get("summary")
+        if summary and session.get("run_id") == run_id:
+            sessions.add_message(session, "assistant", summary)
+            session["messages"][-1].update(by="app", kind="contacts")
+        _settle(session)
+        sessions.save(store, session)
+    except Exception:
+        logging.exception("adding the contact search to the conversation failed")
 
 
 def _hunter_view(request, run_id):

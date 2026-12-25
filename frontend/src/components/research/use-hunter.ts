@@ -7,6 +7,8 @@ import { api, type Contact, type HunterAutoDone, type RunView } from "@/lib/api"
 type Overlay = { key: string; rows: Record<string, Contact> };
 export type HunterAuto = {
   kind: "auto" | "retry"; state: "running" | "done"; total: number; checked: number; summary: string | null;
+  /** The pass left someone not looked up (a failure, the monthly limit): its summary says why. */
+  problem?: boolean;
   /** Contacts this pass will still look up. */
   pending: string[];
 };
@@ -70,8 +72,10 @@ export function useHunter(run: RunView | null, allowed: boolean,
         done(event.id);
       } else {
         const summary = autoSummary(event, total);
-        setAuto(a => a && { ...a, state: "done", summary, pending: [] });
-        if (summary && (kind === "auto" || announce)) summarize.current?.(summary);
+        const problem = !!(event.failed || event.unchecked);
+        setAuto(a => a && { ...a, state: "done", summary, problem, pending: [] });
+        // The automatic pass shows in the contact search's own summary; one asked for says so too.
+        if (summary && announce) summarize.current?.(summary);
       }
     }, kind).catch(() => setAuto(a => a && { ...a, state: "done", pending: [] }))  // manual lookups stay available
       .finally(() => setLoads(n => n + 1));

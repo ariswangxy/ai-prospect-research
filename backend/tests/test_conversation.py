@@ -110,7 +110,8 @@ def ids(chips):
 def test_after_company_research_it_offers_decision_makers_at_the_high_fit_companies():
     s = seed({"alpha.com": "High", "beta.com": "High", "gamma.com": "Medium", "delta.com": "Low"})
     n = nxt(s)
-    assert n["question"] == "Find the CEO or Managing Partner at the 2 high-fit companies?"
+    # It names the strongest prospects (best score first) and asks one question about them.
+    assert n["question"] == "Alpha and Beta fit best. Find their CEO or Managing Partner?"
     assert n["pending"] == "contacts:high"
     assert ids(n["chips"]) == ["contacts:high", "filter:High", "search:1"]
     assert [c["paid"] for c in n["chips"]] == [True, False, True]
@@ -118,17 +119,34 @@ def test_after_company_research_it_offers_decision_makers_at_the_high_fit_compan
 
 def test_with_only_medium_fits_it_offers_those():
     n = nxt(seed({"alpha.com": "Medium", "beta.com": "Low"}))
-    assert n["pending"] == "contacts:medium" and "2" not in n["question"] and "medium-fit company?" in n["question"]
+    assert n["pending"] == "contacts:medium"
+    assert n["question"] == "Alpha is the closest fit (medium). Find their CEO or Managing Partner?"
+
+
+def test_many_strong_prospects_are_named_briefly_and_roles_fall_back_to_decision_makers():
+    s = seed({"alpha.com": "High", "beta.com": "High", "gamma.com": "High"}, roles=["CTO", "CEO", "COO"])
+    assert nxt(s)["question"] == "Alpha, Beta and 1 more fit best. Find decision-makers there?"
 
 
 def test_weak_results_recommend_another_segment_or_refining():
     s = seed({"alpha.com": "Low", "beta.com": "Low"})
     n = nxt(s)
-    assert n["pending"] == "search:1" and "outpatient clinics" in n["question"]
-    assert ids(n["chips"]) == ["search:1", "edit", "more"]
+    # Two ways on, so no single action for a bare "yes": refining comes first.
+    assert n["question"] == "None of these is a high or medium fit. Refine the criteria, or try outpatient clinics?"
+    assert n["pending"] is None and ids(n["chips"]) == ["edit", "search:1", "more"]
     one = seed({"alpha.com": "Low"}, segments=1)
     n = nxt(one)
-    assert n["pending"] == "more" and "other wording" in n["question"] and "edit" in ids(n["chips"])
+    assert n["pending"] == "edit" and n["question"].endswith("Refine the criteria?")
+    assert ids(n["chips"])[:2] == ["edit", "more"]
+    # Declined: searching again with other wording is next.
+    conversation.decline(one)
+    assert nxt(one)["pending"] == "more"
+
+
+def test_mostly_unclear_results_say_why():
+    s = seed({"alpha.com": "Low"}, segments=1)
+    api.store.update_company(s["run_id"], "alpha.com", answers={})  # nothing stated: needs review
+    assert nxt(s)["question"].startswith("Most websites don't state the required criteria plainly.")
 
 
 def test_no_readable_websites_suggests_searching_again():
@@ -145,11 +163,31 @@ def test_after_contacts_it_summarises_and_offers_the_remaining_companies_then_ex
     s = seed({"alpha.com": "High", "beta.com": "Medium"})
     add_contacts(s, {"alpha.com": [("Ana Ruiz", "ana@alpha.com")]})
     n = nxt(s)
-    assert n["pending"] == "contacts:more" and "1 other qualified company" in n["question"]
+    assert n["pending"] == "contacts:more" and n["question"] == "Beta is also a fit. Find contacts there too?"
     assert ids(n["chips"])[:2] == ["contacts:more", "export:contacts"]
     add_contacts(s, {"alpha.com": [("Ana Ruiz", "ana@alpha.com")], "beta.com": [("Maya Patel", None)]})
     n = nxt(s)
-    assert n["question"] == "Export the 1 contact with work emails?" and n["pending"] == "export:contacts"
+    assert n["question"] == "Export the contacts with work emails?" and n["pending"] == "export:contacts"
+
+
+def test_after_an_export_the_next_segment_is_offered_and_the_export_isnt_asked_again():
+    s = seed({"alpha.com": "High"})
+    add_contacts(s, {"alpha.com": [("Ana Ruiz", "ana@alpha.com")]})
+    assert nxt(s)["pending"] == "export:contacts"
+    conversation.mark_done(s, api.store, "export:contacts:email")
+    n = nxt(s)
+    assert n["question"] == "Search outpatient clinics next?" and n["pending"] == "search:1"
+    assert "export:contacts" not in ids(n["chips"])
+    # New contacts are new results: exporting them is worth offering again.
+    add_contacts(s, {"alpha.com": [("Ana Ruiz", "ana@alpha.com"), ("Tom Park", "tom@alpha.com")]})
+    assert nxt(s)["pending"] == "export:contacts"
+
+
+def test_with_every_segment_searched_and_exported_it_offers_more_companies():
+    s = seed({"alpha.com": "High"}, segments=1)
+    add_contacts(s, {"alpha.com": [("Ana Ruiz", "ana@alpha.com")]})
+    conversation.mark_done(s, api.store, "export:contacts")
+    assert nxt(s)["pending"] == "more"
 
 
 def test_nothing_is_offered_while_work_runs_or_after_the_agent_asked_its_own_question():
@@ -171,7 +209,9 @@ def test_a_no_holds_until_the_results_change():
     nxt(s)
     conversation.decline(s)
     n = nxt(s)
-    assert n["pending"] is None and "contacts:high" not in ids(n["chips"])
+    # The next way on is offered instead: the other segment.
+    assert n["pending"] == "search:1" and n["question"] == "Search outpatient clinics next?"
+    assert "contacts:high" not in ids(n["chips"])
     api.store.update_company(s["run_id"], "beta.com", answers=ANSWERS["Medium"])  # the state changed
     assert nxt(s)["pending"] == "contacts:high"
 
@@ -241,8 +281,7 @@ def test_export_means_companies_before_contacts_and_contacts_after():
 
 
 def test_a_yes_to_a_question_with_several_answers_asks_which():
-    s = seed({"alpha.com": "High"})
-    add_contacts(s, {"alpha.com": []})
+    s = seed({"alpha.com": "Low"})
     n = nxt(s)
     assert n["pending"] is None and n["question"]
     assert resolve("yes", s, api.store).id == "ambiguous"
@@ -380,14 +419,17 @@ def test_yes_finds_contacts_without_the_agent_for_one_search_then_offers_export(
     assert message.startswith("Found 2 contacts across 1 company") and "1 has a published work email" in message
     assert out[-1]["charged"] == SEARCH and used(me) == {"search": 1, "message": 0}
     final = of(out, "state")[-1]
-    assert final["next"]["pending"] == "export:contacts" and final["next"]["question"] == "Export the 1 contact with work emails?"
+    assert final["next"]["pending"] == "export:contacts" and final["next"]["question"] == "Export the contacts with work emails?"
     msgs = saved(s)["messages"]
     assert [m["text"] for m in msgs[-2:]] == ["yes", message] and msgs[-1]["by"] == "app"
-    assert msgs[-1]["ask"] == "Export the 1 contact with work emails?"
+    assert msgs[-1]["ask"] == "Export the contacts with work emails?" and msgs[-1]["kind"] == "contacts"
+    assert of(out, "message")[0]["kind"] == "contacts"
     # A second yes exports (free): the search is never run or charged again.
     out = chat(me, s, "yes")
     assert of(out, "ui")[0]["action"] == {"type": "export", "target": "contacts", "kind": "email"}
     assert out[-1]["charged"] is None and used(me) == {"search": 1, "message": 0}
+    # Exported: the next step moves on to the other segment instead of offering the export again.
+    assert of(out, "state")[-1]["next"]["question"] == "Search outpatient clinics next?"
 
 
 def test_a_chip_click_runs_the_same_search(public, people, no_agent):  # noqa: F811
@@ -423,9 +465,15 @@ def test_a_paid_step_with_no_search_left_is_refused_and_nothing_is_charged(publi
     me = public()
     s = seed({"alpha.com": "High"})
     monkeypatch.setattr(limits, "limits", lambda: {SEARCH: 0, MESSAGE: 10, "smalltalk": 20})
-    r = http.post("/api/chat", json={"message": "find decision-makers", "session_id": s["id"]}, headers=me)
-    assert r.status_code == 429 and "search" in r.json()["detail"]
+    nxt(s)
+    api.store.put_session(s)
+    out = chat(me, s, "find decision-makers")
+    # Said in the conversation, not as an error: nothing charged, nothing paid offered for now.
+    reply = of(out, "message")[0]
+    assert reply["limit"] and "can't find contacts right now" in reply["text"] and out[-1]["charged"] is None
+    assert not any(c["paid"] for c in of(out, "state")[-1]["next"]["chips"])
     assert api.store.get_contact_job(s["run_id"]) is None
+    assert [m["text"] for m in saved(s)["messages"]][-2:] == ["find decision-makers", reply["text"]]
     assert used(me)["message"] == 0
     # The conversation isn't left locked: the next message goes through.
     assert chat(me, s, "only high fit")[-1]["type"] == "done"
@@ -506,7 +554,8 @@ def test_a_confirmation_survives_a_reload_and_its_yes_researches_for_one_search(
     monkeypatch.setattr(api.researcher, "run", research)
     out = chat(me, s, "yes")
     assert researched == [["independent_advisory_firm", "serves_families"]]
-    assert of(out, "message")[0]["text"] == "Researched 2 companies against the new criteria: 2 high."
+    assert of(out, "message")[0]["text"] == "Researched them again against the new criteria."
+    assert of(out, "message")[0]["kind"] == "research"
     assert out[-1]["charged"] == SEARCH and used(me)["search"] == 1
     after = saved(s)
     assert len(after["runs"]) == 2 and [c["id"] for c in after["icp"]["criteria"]] == [
@@ -543,7 +592,9 @@ def test_switching_segments_in_words_is_the_menus_switch(public, no_agent):  # n
 
 def test_a_yes_to_searching_a_segment_is_the_agents_turn_with_the_request(public, monkeypatch):  # noqa: F811
     me = public()
-    s = seed({"alpha.com": "Low"})
+    s = seed({"alpha.com": "High"})
+    nxt(s)
+    conversation.decline(s)  # not the contacts: the other segment is offered next
     nxt(s)
     api.store.put_session(s)
     seen = []
