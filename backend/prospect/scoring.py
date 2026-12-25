@@ -11,6 +11,13 @@ Each criterion's evidence is direct, indirect, contradicts (the site shows the c
 doesn't meet it) or missing. Missing is never treated as a "no": when it could change the
 tier, the fit is "Needs review" instead of a guess. A passage the extractor (or the agent, on
 review) judged not to show the criterion counts as missing and is listed as set aside.
+
+Segment membership is kept apart from the criteria, like missing evidence from negative: a
+company whose own website shows it is another kind of organisation than the segment (quoted)
+is Low whatever its points; one whose website doesn't show its kind can't be High (Needs
+review instead). Research from before membership was judged has none and scores as before.
+A company the seller's own site names (a partner, a logo, a customer) is scored like any
+other; its explanation says so.
 """
 
 
@@ -140,11 +147,40 @@ def score_company(company, icp):
 
     explanation = _explain(breakdown, fit, settled, best, score, coverage, ceiling, failed_gate, open_gate,
                            need, need_shown, icp)
+    membership = company.get("membership") or {}
+    if membership.get("status") == "outside":
+        what = f" (“{membership['quote']}”)" if membership.get("quote") else ""
+        explanation = (f"Low fit: its website shows it isn't one of {icp.summary}{what}, whatever the criteria "
+                       "score." + _after_head(explanation))
+        fit, needs_review = "Low", False
+    elif membership.get("status") == "unclear" and fit == "High":
+        explanation = (f"Needs review: High on the criteria, but its website doesn't show it is one of "
+                       f"{icp.summary}." + _after_head(explanation))
+        fit, needs_review = "Needs review", True
+    if note := relation_note(company.get("seller_relation")):
+        explanation += " " + note
     return {"score": score, "coverage": coverage, "ceiling": ceiling, "fit": fit,
             "missing_could_change": best != settled,
             "review_status": "needs_review" if needs_review else "complete",
             "breakdown": breakdown, "missing": [b["label"] for b in breakdown if b["evidence"] == "missing"],
             "explanation": explanation}
+
+
+def _after_head(explanation):
+    """The explanation without its first sentence (the fit), from the score onwards."""
+    at = explanation.find(" Score ")
+    return explanation[at:] if at >= 0 else ""
+
+
+def relation_note(relation):
+    """One sentence on how the seller's own site names this company, or None."""
+    if not relation:
+        return None
+    name = relation.get("name") or "it"
+    return {"customer": f"The seller's site names {name} as a customer.",
+            "partner": f"The seller's site names {name} as a partner.",
+            "mentioned": f"{name}'s name or logo appears on the seller's site; no relationship is stated."
+            }.get(relation.get("relationship"))
 
 
 def _explain(breakdown, fit, settled, best, score, coverage, ceiling, failed_gate, open_gate, need, need_shown, icp):

@@ -84,10 +84,10 @@ def test_no_criterion_may_merely_restate_its_segment(stepfun):
     assert not toolkit.restates("Voice-controlled products", "smart home device makers")
 
 
-def test_segments_must_not_buy_the_same_offering_or_be_the_same_kind(stepfun):
+def test_segments_may_buy_the_same_offering_but_must_not_be_the_same_kind(stepfun):
+    # A horizontal product sells one offering to several kinds of organisation: that's allowed.
     same_offering = {**DEVICES, "segment": "car infotainment suppliers"}
-    out = toolkit.set_target(stepfun, targets(DEVICES, same_offering))
-    assert "would buy the same offering (StepAudio 3 Realtime)" in out["error"]
+    assert "error" not in toolkit.set_target(stepfun, targets(DEVICES, same_offering))
     same_kind = {**CONTACT, "segment": "smart home device makers in Europe"}
     assert "same kind of organisation" in toolkit.set_target(stepfun, targets(DEVICES, same_kind))["error"]
 
@@ -119,7 +119,9 @@ def test_the_schema_and_instructions_ask_for_distinct_segments():
     for tool in ("discover_companies", "research_companies"):
         assert "segment" in next(s for s in toolkit.specs() if s["name"] == tool)["parameters"]["properties"]
     from prospect.research_agent import INSTRUCTIONS
-    assert "propose 2-3 distinct customer segments" in INSTRUCTIONS and "never merge industries" in INSTRUCTIONS
+    assert "as many segments as the evidence supports, up to 3" in INSTRUCTIONS
+    assert "Never join two industries" in INSTRUCTIONS and "Don't invent segments to" in INSTRUCTIONS
+    assert {"customer_evidence", "fact_evidence", "accessibility"} <= set(props)
 
 
 # ---------------------------------------------------------------------------

@@ -102,7 +102,7 @@ _URL = re.compile(r"^(?:https?://)?(?:www\.)?((?:[a-z0-9-]+\.)+[a-z]{2,24})(?:/\
 
 
 def standalone_company(text):
-    """The whole message is one company: its website ('wealth.com', 'https://www.acme.ai/') or
+    """The whole message is one company: its website ('acme.com', 'https://www.acme.ai/') or
     a short name ('Northwind', 'Fabrikam AI'). Returns ('website', domain), ('name', name) or None.
     A list of websites, a sentence or a description of a kind of organisation is not one."""
     t = (text or "").strip().strip("\"'“”‘’.,;:!")

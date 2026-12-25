@@ -21,6 +21,13 @@ acme.com) and owned_sites() follows them from the seller's website; quotes are v
 only on those sites. A redirect to a site with another name (an acquirer, a parking page)
 is refused: that is another organisation's site.
 
+Customers: a seller's logos, testimonials and case studies say who actually buys from it, but its
+page text loses the logos and buries the rest. Each page read keeps the mentions
+prospect/customers.py finds in its markup, and read_website shows them apart from the text
+("customer_evidence"). A site's main read includes its best customers or case-study page, and
+story pages are listed first in other_pages, ahead of product pages: a post about a company the
+site names is a story, though blog posts are otherwise listed last.
+
 The rest are small, generic checks used by the policy: which websites and company
 names the user wrote, and whether a domain belongs to a company they named.
 """
@@ -31,11 +38,13 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from urllib.parse import urlparse
 
 from prospect.safety import domain_of, normalize_url
-from prospect.scraper import PoliteFetcher, clean_text, linked_hosts, page_title, scrape_company
+from prospect.customers import STORY_PATH, contains, key, names_in, shown
+from prospect.scraper import PoliteFetcher, linked_hosts, page_title, read_html, scrape_company
 
 PAGE_CHARS = 3000      # text per page handed to the model
 PAGES_PER_SITE = 4
 LINKS_SHOWN = 30
+MENTIONS_SHOWN = 40    # customer evidence lines handed to the model, all pages together
 THIN_TEXT = 400        # less readable text than this: the site needs a browser
 RELATED_TRIES = 3      # same-name sites read, at most, when a site is thin
 RESOLVE_SECONDS = 3    # all the same-name existence checks together, at most
@@ -76,7 +85,7 @@ def read_website(url, store=None, scrape=scrape_company, fetcher_factory=PoliteF
     path = url.split(domain, 1)[1].strip("/") if domain in url else ""
     if path:
         return _read_page(url, domain, path, store, fetcher_factory)
-    cached = _site(domain, store, scrape)
+    cached = _site(domain, store, scrape, fetcher_factory)
     if "error" in cached:
         return {"domain": domain, "error": cached["error"]}
     out, links = _site_view(domain, cached), site_links_out(domain, cached)
@@ -89,7 +98,7 @@ def read_website(url, store=None, scrape=scrape_company, fetcher_factory=PoliteF
         if not _shown_own(host, domain, links):
             continue  # same name, another ending, and nothing read links to it: maybe another organisation
         tried.append(host)
-        other = _site(host, store, scrape)
+        other = _site(host, store, scrape, fetcher_factory)
         if "error" in other:
             continue
         links += [x for x in site_links_out(host, other) if x not in links]
@@ -107,10 +116,11 @@ def read_website(url, store=None, scrape=scrape_company, fetcher_factory=PoliteF
                     + ". Use web_search to learn what this organisation offers."}
 
 
-def _site(domain, store, scrape):
+def _site(domain, store, scrape, fetcher_factory=PoliteFetcher):
     """The cached scrape of a site's main pages and links, reading it if needed."""
     cached = store.get_scrape(domain) if store else None
-    if cached is None or "hosts" not in cached:  # research caches pages only, older reads lack links out
+    if cached is None or "hosts" not in cached or "mentions" not in cached:
+        # research caches pages only; older reads lack links out, or the customers they name
         try:
             result = scrape(f"https://{domain}")
         except Exception as exc:
@@ -122,8 +132,11 @@ def _site(domain, store, scrape):
             return {"error": f"{domain} redirects to {final}, another organisation's site, so it wasn't read."}
         cached = {"favicon": result.favicon, "links": result.links, "hosts": result.hosts,
                   "link_texts": result.link_texts,
-                  "pages": [{"url": p.url, "kind": p.kind, "title": p.title, "text": p.text}
-                            for p in result.pages if same_owner(domain_of(p.url), final)]}
+                  "pages": [{"url": p.url, "kind": p.kind, "title": p.title, "text": p.text,
+                             "mentions": list(getattr(p, "mentions", None) or [])}
+                            for p in result.pages if same_owner(domain_of(p.url), final)],
+                  "mentions": True}
+        _add_customers_page(cached, final, fetcher_factory)
         if store:
             store.put_scrape(domain, cached)
             if final != domain and store.get_scrape(final) is None:
@@ -131,16 +144,77 @@ def _site(domain, store, scrape):
     return cached
 
 
+def _story_links(cached):
+    """The site's links to customers' stories and case studies, an index page (/customers) first."""
+    pages = cached.get("pages") or []
+    names = names_in(m for p in pages for m in p.get("mentions") or [])
+    urls = [u for u in cached.get("links") or [] if _story(u, names)]
+    urls += [m["url"] for p in pages for m in p.get("mentions") or []
+             if m["kind"] == "story" and m.get("url") and m["url"] not in urls]
+    read = {p["url"].rstrip("/") for p in pages}
+    return sorted((u for u in urls if u.rstrip("/") not in read), key=lambda u: urlparse(u).path.count("/"))
+
+
+def _add_customers_page(cached, final, fetcher_factory):
+    """Read the best customers or case-study page along with the main pages, when the pages
+    read include none: it is where a seller says who buys from it. One more polite request."""
+    pages = cached["pages"]
+    if not pages or any(_story(p["url"], ()) for p in pages[1:]):
+        return
+    for url in _story_links(cached)[:2]:
+        if not same_owner(domain_of(url), final):
+            continue
+        try:
+            html, got = fetcher_factory(f"https://{domain_of(url)}").get(url)
+        except Exception:
+            continue
+        text, mentions = read_html(html, got)
+        if text.strip():
+            pages.insert(1, {"url": got, "kind": "customers", "title": page_title(html), "text": text,
+                             "mentions": mentions})
+            return
+
+
+def _story(url, names):
+    """A page about customers: its address says so, or it is a post about an organisation the site names."""
+    path = urlparse(url).path
+    if STORY_PATH.search(path):
+        return True
+    slug = path.rstrip("/").rsplit("/", 1)[-1].replace("-", " ").replace("_", " ")
+    return bool(re.search(r"/(blog|news|stories|insights|resources)/", path)) and any(
+        len(key(n)) >= 3 and contains(slug, n) for n in names)
+
+
 def _same_org_or_name(a, b):
     return same_owner(a, b) or (bool(site_name(a)) and site_name(a) == site_name(b))
 
 
 def _site_view(domain, cached):
-    pages = [{"url": p["url"], "title": p["title"], "text": p["text"][:PAGE_CHARS]}
-             for p in cached["pages"][:PAGES_PER_SITE]]
+    chosen = _shown_pages(cached["pages"])
+    pages = [{"url": p["url"], "title": p["title"], "text": p["text"][:PAGE_CHARS]} for p in chosen]
     read = {p["url"].rstrip("/") for p in pages}
-    others = rank_pages([u for u in cached.get("links", []) if u.rstrip("/") not in read])[:LINKS_SHOWN]
-    return {"domain": domain, "pages": pages, "other_pages": others}
+    names = names_in(m for p in cached["pages"] for m in p.get("mentions") or [])
+    others = rank_pages([u for u in cached.get("links", []) if u.rstrip("/") not in read], names)[:LINKS_SHOWN]
+    view = {"domain": domain}
+    if evidence := customer_evidence(chosen):  # ahead of the pages: a long page can't push it out
+        view["customer_evidence"] = evidence
+    return {**view, "pages": pages, "other_pages": others}
+
+
+def _shown_pages(pages):
+    """The pages shown, at most PAGES_PER_SITE: the homepage and a customers page first; a team
+    page, which says nothing about whom the organisation sells to, last."""
+    order = sorted(range(len(pages)), key=lambda i: (i > 0, pages[i].get("kind") == "team"))
+    return [pages[i] for i in order][:PAGES_PER_SITE]
+
+
+def customer_evidence(pages):
+    """The organisations the pages name in logos, testimonials and story links, one line each,
+    with the page: what the text alone doesn't show. Logos first, then testimonials, then stories."""
+    rank = {"logo": 0, "testimonial": 1, "story": 2}
+    lines = [(rank[m["kind"]], f"{shown(m)} (on {p['url']})")
+             for p in pages for m in p.get("mentions") or []]
+    return [line for _, line in sorted(lines, key=lambda x: x[0])][:MENTIONS_SHOWN]
 
 
 def _thin(view):
@@ -151,11 +225,14 @@ def _same_site(host, pages):
     return any(domain_of(p["url"]) == host for p in pages)
 
 
-def rank_pages(urls):
-    """Product, pricing, docs, customer and company pages first; blog posts, legal and
-    sign-in pages last; otherwise in the site's own order."""
+def rank_pages(urls, names=()):
+    """Customers' stories and case studies first (a post about an organisation the site names
+    included); then product, pricing, docs and company pages; blog posts, legal and sign-in
+    pages last; otherwise in the site's own order."""
     def rank(url):
         path = urlparse(url).path.lower()
+        if _story(url, names):
+            return -1
         return 2 if _LOW_WORDS.search(path) else 0 if _PRODUCT_WORDS.search(path) else 1
     return sorted(urls, key=rank)
 
@@ -266,24 +343,43 @@ def _read_page(url, domain, path, store, fetcher_factory):
         if not _same_org_or_name(domain_of(final), domain):
             return {"url": url, "error": f"{url} redirects to {domain_of(final)}, another organisation's site, "
                                          "so it wasn't read."}
+        text, mentions = read_html(html, final)
         cached = {"favicon": None, "links": [], "hosts": linked_hosts(html, final),
-                  "pages": [{"url": final, "kind": "page", "title": page_title(html), "text": clean_text(html)}]}
+                  "pages": [{"url": final, "kind": "page", "title": page_title(html), "text": text,
+                             "mentions": mentions}]}
         if store:
             store.put_scrape(key, cached)
     page = cached["pages"][0]
-    return {"url": page["url"], "title": page["title"], "text": page["text"][:PAGE_CHARS],
-            "owner_links": site_links_out(domain, cached)}
+    out = {"url": page["url"], "title": page["title"]}
+    if evidence := customer_evidence([page]):
+        out["customer_evidence"] = evidence
+    return {**out, "text": page["text"][:PAGE_CHARS], "owner_links": site_links_out(domain, cached)}
 
 
-def page_texts(url, store):
-    """Cached text of a page or site the agent read, for checking quotes. [] if never read."""
+def _cached_pages(url, store):
+    """The cached pages of a page or site the agent read: a page read on its own, else the site's
+    main read, whose subpages (about, services, the customers page) are stored with the site."""
     url = normalize_url(url or "")
     domain = domain_of(url)
     if not domain or not store:
         return []
     path = url.split(domain, 1)[1].strip("/") if domain in url else ""
-    cached = store.get_scrape(f"{domain}/{path}" if path else domain) or {}
-    return [p["text"] for p in cached.get("pages", [])]
+    pages = (store.get_scrape(f"{domain}/{path}" if path else domain) or {}).get("pages", [])
+    if path and not pages:
+        site = store.get_scrape(domain) or {}
+        pages = [p for p in site.get("pages", []) if p["url"].rstrip("/").endswith(path)]
+    return pages
+
+
+def page_mentions(url, store):
+    """The mentions (prospect/customers.py) on a page or site the agent read, for checking
+    customer records. [] if never read."""
+    return [m for p in _cached_pages(url, store) for m in p.get("mentions") or []]
+
+
+def page_texts(url, store):
+    """Cached text of a page or site the agent read, for checking quotes. [] if never read."""
+    return [p["text"] for p in _cached_pages(url, store)]
 
 
 _DOMAIN = re.compile(r"\b((?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,24})(?:/\S*)?", re.I)
