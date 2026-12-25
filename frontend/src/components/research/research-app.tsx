@@ -13,7 +13,7 @@ import { useHunter } from "./use-hunter";
 import { ContactPanel, type EmailFilter } from "./people";
 import { FindContacts, PeoplePane, downloadContacts } from "./people-pane";
 import { ProspectList, ProspectTable, SORTS, companyEmails, sortCompanies, type CompanyEmails, type OpenPeople, type SortKey } from "./prospect-grid";
-import { LiveProgress, ResearchSummary, StepList, StepListInline, isResearchTurn, receipt, reviewNote } from "./agent-thread";
+import { ContactsSummary, LiveProgress, ResearchSummary, StepList, StepListInline, isResearchTurn, receipt, reviewNote } from "./agent-thread";
 import { RichText } from "./rich-text";
 
 type Companies = { kind: "sample" | "urls" | "discover"; urls: string[]; label: string };
@@ -123,7 +123,7 @@ export function ResearchApp() {
       api.getSession(resume).then((saved) => {
         setSessionId(saved.id);
         setAgentState(saved);
-        setIntro(saved.messages.map(({ role, text, ask }) => ({ role, text, ask })));
+        setIntro(saved.messages.map(({ role, text, ask, kind, by }) => ({ role, text, ask, kind, by })));
         if (saved.icp) setIcp(saved.icp);
         if (saved.run) setRun(saved.run);
       }).catch(() => setSessionInUrl(null));
@@ -228,9 +228,13 @@ export function ResearchApp() {
       const final = last as AgentState | null;
       const answered = final?.messages.at(-1);
       const ask = !reply.casual && answered?.role === "assistant" ? answered.ask ?? null : null;
-      setIntro((m) => [...m, { role: "assistant", text: reply.text, steps: lines, usage: reply.casual ? undefined : reply.usage, local: reply.casual, ask }]);
-      if (contactsNow !== contactsBefore) setView("people"); // contacts were found: show them
-      else if (isResearchTurn(lines)) setView("companies"); // companies were found or researched: show them
+      // What the turn did, for its summary: the server says (also after a reload), else what streamed.
+      const kind = reply.casual ? null
+        : reply.kind ?? (contactsNow !== contactsBefore ? "contacts" : isResearchTurn(lines) ? "research" : null);
+      setIntro((m) => [...m, { role: "assistant", text: reply.text, steps: lines, usage: reply.casual ? undefined : reply.usage, local: reply.casual, ask, kind, by: answered?.by }]);
+      // Show what the turn produced: contacts in People, companies found or researched in Companies.
+      if (kind === "contacts") setView("people");
+      else if (kind === "research") setView("companies");
       if (ui.length) {
         uiQueue.current.push(...ui);
         setUiTick((n) => n + 1);
@@ -509,7 +513,8 @@ export function ResearchApp() {
 
   const findContacts = async (persona: string, scope: "all" | "high" | "selected") => {
     if (!run) return;
-    const stream = api.findContacts(run.id, persona, scope, [...checked], onView, { searchWeb: agentMode });
+    // In a conversation the search joins it: the server adds its outcome as the app's reply.
+    const stream = api.findContacts(run.id, persona, scope, [...checked], onView, { searchWeb: agentMode, sessionId: agentMode ? sessionId : null });
     await follow(stream);
     setContactsAt(messages.length);
     if (!agentMode) return;
@@ -520,7 +525,7 @@ export function ResearchApp() {
       .then((view) => {
         setRun(view);
         const summary = view.contacts_job?.summary;
-        if (summary) setIntro((m) => [...m, { role: "assistant", text: summary, local: true }]);
+        if (summary) setIntro((m) => [...m, { role: "assistant", text: summary, kind: "contacts", by: "app" }]);
         if (view.contacts.length) setView("people");
         refreshSession(); // the next step follows the button's search too
       })
@@ -562,6 +567,8 @@ export function ResearchApp() {
     auto: !!config?.hunter_auto,
     idle: !agentBusy && !buttonJob,
     // Owner-only and kept in this browser: local messages never reach the agent or the session.
+    // The automatic pass reports in the contact search's summary; a lookup asked for in the
+    // conversation also answers there.
     onSummary: (text) => setIntro((m) => [...m, { role: "assistant", text, local: true }]),
   });
   const emails = useMemo(() => companyEmails(hunter.contacts, hunter.pending), [hunter.contacts, hunter.pending]);
@@ -642,8 +649,25 @@ export function ResearchApp() {
   const welcome = phase === "start" && !busy && intro.length === 0;
   // The latest research turn gets the structured summary (built from the table, no model call).
   const summaryAt = agentMode && run && !agentBusy
-    ? intro.findLastIndex((m) => m.role === "assistant" && isResearchTurn(m.steps))
+    ? intro.findLastIndex((m) => m.role === "assistant" && (m.kind === "research" || (!m.kind && isResearchTurn(m.steps))))
     : -1;
+  // The latest contact search gets one summary from the People table, Hunter's answers included.
+  const contactsTurn = agentMode && run?.contacts_job && run.contacts_job.state === "done" && !agentBusy && !buttonJob
+    ? intro.findLastIndex((m) => m.role === "assistant" && m.kind === "contacts")
+    : -1;
+  const lookingUp = hunter.auto?.state === "running" && hunter.auto.kind === "auto"
+    ? { checked: hunter.auto.checked, total: hunter.auto.total } : null;
+  const lastReply = intro.findLastIndex((m) => m.role === "assistant" && !m.local);
+  /** The question under a reply: the one kept with it, and under the latest one, the next step now. */
+  const askFor = (m: ChatMessage, i: number) => {
+    if (i === contactsTurn && lookingUp) return null;  // asked once the summary is final
+    if (i === lastReply && !agentBusy && next?.question) {
+      // Not asked again when the reply before already asked it (a filter in between changes nothing).
+      const before = intro.slice(0, i).findLast((x) => x.role === "assistant" && x.ask)?.ask;
+      return next.question === before && m.ask !== next.question ? null : next.question;
+    }
+    return m.ask ?? null;
+  };
   /** "Search this segment": the same message as typing "Search …" and pressing Enter, sent at
    * once. The agent searches the segment in use with its saved criteria and seller profile. */
   const searchSegment = (segment: string) => {
@@ -825,20 +849,32 @@ export function ResearchApp() {
               ) : (
                 i === summaryAt && run ? (
                   <Fragment key={`intro-${i}`}>
-                    <ResearchSummary run={run} seconds={m.usage?.seconds} onOpen={openFromThread} onFindContacts={findFromThread} onViewAll={viewAll} />
+                    <ResearchSummary run={run} seconds={m.usage?.seconds} onOpen={openFromThread} onFindContacts={findFromThread} onViewAll={viewAll}
+                      lead={shortReply(m) ? m.text : null} />
                     {/* A reply built from the stored results says why the written one is missing: shown. */}
                     {m.usage?.recovered && m.text && <RichText text={m.text} className="mt-4 text-app-ink2" />}
                     <ResearchDetails key={run.id} state={agentState} icp={agentState?.icp ?? run.icp} run={run} applying={applying || agentBusy}
                       live={!!config?.live} onApply={agentState?.icp ? applyCriteria : undefined} editSignal={editSignal}
-                      turn={{ lines: m.steps ?? [], reply: m.usage?.recovered ? "" : m.text, usage: m.usage }} />
-                    {m.ask && <Ask text={m.ask} />}
+                      turn={{ lines: m.steps ?? [], reply: m.usage?.recovered || shortReply(m) ? "" : m.text, usage: m.usage }} />
+                    {askFor(m, i) && <Ask text={askFor(m, i)!} />}
                   </Fragment>
+                ) : i === contactsTurn && run ? (
+                  <ContactsSummary key={`intro-${i}`} run={run} contacts={hunter.contacts} lookingUp={lookingUp}
+                    note={hunter.auto?.kind === "auto" && hunter.auto.state === "done" && hunter.auto.problem ? hunter.auto.summary : null}>
+                    {m.by !== "app" && shortReply(m) && <RichText text={m.text} className="mt-3 text-app-ink" />}
+                    {((m.steps?.length ?? 0) > 0 || (m.by !== "app" && !shortReply(m))) && (
+                      <StepList lines={m.steps ?? []} usage={m.usage?.charged ? m.usage : undefined} className="mt-3"
+                        extra={m.by !== "app" && !shortReply(m) ? m.text : undefined} />
+                    )}
+                    {askFor(m, i) && <Ask text={askFor(m, i)!} />}
+                  </ContactsSummary>
                 ) : (
                   <div key={`intro-${i}`} className="mt-4">
                     {m.text && <RichText text={m.text} className="text-app-ink" />}
-                    {m.steps && m.steps.length > 0 && <StepList lines={m.steps} className="mt-2" />}
-                    {m.usage && m.usage.charged && <p className="mt-1 text-[12px] tabular-nums text-app-ink3">{receipt(m.usage)}</p>}
-                    {m.ask && <Ask text={m.ask} />}
+                    {((m.steps?.length ?? 0) > 0 || !!m.usage?.charged) && (
+                      <StepList lines={m.steps ?? []} usage={m.usage?.charged ? m.usage : undefined} className="mt-2" />
+                    )}
+                    {askFor(m, i) && <Ask text={askFor(m, i)!} />}
                   </div>
                 )
               ),
@@ -847,7 +883,7 @@ export function ResearchApp() {
               <QuickReplies chips={chips} onPick={sendChip} costs={!!config?.limits} />
             )}
             {agentBusy && <LiveProgress lines={steps} run={run} state={agentState} />}
-            {hunterProgress && hunter.auto?.kind === "auto" && <Working text={hunterProgress} />}
+            {hunterProgress && hunter.auto?.kind === "auto" && contactsTurn < 0 && <Working text={hunterProgress} />}
             {agentMode && agentState?.icp && summaryAt < 0 && (
               <ResearchDetails key={run?.id ?? "criteria"} state={agentState} icp={agentState.icp} run={run} applying={applying || agentBusy}
                 live={!!config?.live} onApply={applyCriteria} editSignal={editSignal} />
@@ -1134,6 +1170,12 @@ function UserLine({ text, note, failed, onRetry }: { text: string; note?: string
     </div>
   );
 }
+
+/** A reply to read in the thread: a short paragraph (2-4 sentences). Longer ones, and lists that
+ * repeat the table, stay under the details. */
+const shortReply = (m: ChatMessage) =>
+  !!m.text && !m.usage?.recovered && m.text.length <= 600 && !/^\s*([-*]|\d+\.)\s/m.test(m.text)
+  && m.text.split("\n").filter((l) => l.trim()).length <= 2;
 
 /** The next-step question the app asked after a reply. */
 function Ask({ text }: { text: string }) {

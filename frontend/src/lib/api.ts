@@ -190,6 +190,10 @@ export interface ChatMessage {
   text: string;
   /** Research agent: the next-step question the app asked after this reply. */
   ask?: string | null;
+  /** Research agent: what the turn did (its summary is shown from the table, also after a reload). */
+  kind?: "research" | "contacts" | null;
+  /** Research agent: "app" when the app wrote the reply from the results (no AI). */
+  by?: "app";
   actions?: ChatAction[];
   mode?: "agent" | "offline" | "local";
   /** Research agent: what it did during this turn, in order (real tool events). */
@@ -286,7 +290,7 @@ export type UiAction =
 /** The conversation as the server keeps it (POST /api/chat, GET /api/sessions/{id}). */
 export interface AgentState {
   id: string;
-  messages: { role: "user" | "assistant"; text: string; ask?: string | null }[];
+  messages: { role: "user" | "assistant"; text: string; ask?: string | null; kind?: ChatMessage["kind"]; by?: "app" }[];
   next?: NextStep;
   seller: Seller | null;
   /** The segment in use; its criteria are icp and its results table run_id. */
@@ -316,6 +320,7 @@ export interface AgentReply {
   text: string;
   casual: boolean;
   usage: TurnUsage;
+  kind: ChatMessage["kind"];
 }
 
 /**
@@ -369,7 +374,7 @@ async function agentChat(message: string, sessionId: string | null, on: AgentHan
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  let reply: { text: string; casual: boolean } | null = null;
+  let reply: { text: string; casual: boolean; kind: ChatMessage["kind"] } | null = null;
   let usage: TurnUsage | null = null;
   let failure: AgentError | null = null;
   const take = (line: string) => {
@@ -380,7 +385,7 @@ async function agentChat(message: string, sessionId: string | null, on: AgentHan
     else if (e.type === "run") on.run(e.view as RunView | null);
     else if (e.type === "ui") on.ui?.(e.action as UiAction);
     else if (e.type === "state") on.state(e as AgentState);
-    else if (e.type === "message") reply = { text: e.text, casual: !!e.casual };
+    else if (e.type === "message") reply = { text: e.text, casual: !!e.casual, kind: e.kind ?? null };
     else if (e.type === "error") failure = new AgentError(e.detail, false, false, e.status ?? 0);
     else if (e.type === "done") usage = { ...e.usage, seconds: e.seconds, charged: e.charged, milestones: e.milestones, recovered: e.recovered };
   };
@@ -404,7 +409,7 @@ async function agentChat(message: string, sessionId: string | null, on: AgentHan
   }
   if (failure) throw failure;
   if (!reply || !usage) throw new AgentError("The reply was cut off.", false, true);
-  return { ...(reply as { text: string; casual: boolean }), usage };
+  return { ...(reply as { text: string; casual: boolean; kind: ChatMessage["kind"] }), usage };
 }
 
 export interface AppConfig {
@@ -608,9 +613,10 @@ export const api = {
     streamRun(`/api/runs/${id}/companies/${domain}/retry`, {}, onView),
   persona: (id: string) => request<{ persona: string; source: "ai" | "default" }>(`/api/runs/${id}/persona`),
   findContacts: (id: string, persona: string, scope: "all" | "high" | "selected", domains: string[],
-    onView: (view: RunView) => void, options: { perCompany?: number | null; searchWeb?: boolean } = {}) =>
+    onView: (view: RunView) => void, options: { perCompany?: number | null; searchWeb?: boolean; sessionId?: string | null } = {}) =>
     streamRun(`/api/runs/${id}/contacts`,
-      { persona, scope, domains, per_company: options.perCompany ?? null, search_web: options.searchWeb ?? false }, onView),
+      { persona, scope, domains, per_company: options.perCompany ?? null, search_web: options.searchWeb ?? false,
+        session_id: options.sessionId ?? null }, onView),
   contactsExportUrl: (id: string, ids?: string[]) => `/api/runs/${id}/contacts.csv` + (ids ? `?ids=${ids.join(",")}` : ""),
   exportUrl: (id: string, domains?: string[]) =>
     `/api/runs/${id}/export.csv` + (domains ? `?domains=${domains.join(",")}` : ""),

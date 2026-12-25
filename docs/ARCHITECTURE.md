@@ -129,11 +129,41 @@ Each contact row: name, title, company, persona fit and reason (labelled inferre
 
 `prospect/conversation.py` decides, without a model call, the one question the app asks after a reply and up to three quick replies (chips). It reads only stored state: companies and their fit, contacts and their emails, the segments and which are searched, running jobs and an interrupted turn.
 
-1. **Next step.** After research: find decision-makers at the High (else Medium) companies; only Low fits → search an unsearched segment or search again; no site readable → search again. After contacts: search the qualified companies not searched yet, else export the contacts with work emails. Nothing is suggested while a job runs, when the agent itself just asked something, or for work already done (the same companies and persona already searched, an export already offered and declined). The question, its `pending` action and the chips are kept in the session (`next`) and sent in every `state` view; the question is also kept with the assistant message it follows (`ask`), so a reload shows it.
-2. **Replies.** `resolve()` turns a chip (`action`) or a message into a step. Affirmations (“yes”, “sure”, “continue”) run the pending action; negations decline it (“OK.”, never asked again for the same state). “all of them”, “only high fit”, “export”, “find the CEOs”, “show people”, a segment's name, “set X to 10”, “remove X”, “find more” are understood directly; a question, or anything else, goes to the agent. A “yes” to a question with no single pending action asks which one, for free. A chip that no longer matches the state falls back to its words.
-3. **Steps.** Free steps (filter, view, export, segment switch, rescore by new weights, decline) answer at once with a short app reply and `ui` events the browser applies (filter the table, switch Companies/People, download the CSV, open the criteria editor, start the owner's Hunter lookups). Paid steps (contacts, research again with new criteria) need live access and take one *search*, refunded on failure, and use the same functions as the toolbar buttons (`_contact_search`, `_apply_criteria`, `_switch_segment`). Anything else is an agent turn; when it accepts an offer, the agent gets the request as a developer note (`ACCEPTED`). Changing criteria that need new research asks first (“Go ahead?”: *Research again* / *Keep criteria*).
-4. **One request at a time.** Each chat, criteria and segment request claims the session's row in `turn_locks` (an atomic upsert, held until the work ends or `MAX_RUN_SECONDS + 30`). A second request meanwhile gets 409, so a double click or two tabs can't charge twice; the browser also disables a chip once picked.
-5. **Hunter** stays owner-only and browser-side: the chip “Find N missing emails” is added by the browser for the owner only and never reaches the server or the session.
+1. **Next step.** `options()` lists every step worth offering for the state, best first, and `suggest()` takes the first one the user hasn't declined or already done.
+   - After research, it names the strongest prospects and offers their decision-makers: "Helply fits best. Find their CTO or Head of AI?".
+   - When nothing qualifies: refine the criteria or try the next unsearched segment ("Most websites don't state the required criteria plainly…"). If no site could be read: search again.
+   - After contacts: search the qualified companies not searched yet, else export the contacts. After that export, the next unsearched segment ("Search language-learning apps next?"), else more companies.
+   - Nothing is suggested while a job runs, or when the agent itself just asked something.
+   - A "no" is kept per segment's results (`declines`, keyed by `results_key`), so it holds across segment switches until those results change; the next option is offered at once.
+   - Finished exports are kept as `completed` fingerprints (run, contact count, emails); new contacts make exporting worth offering again.
+   - A search for companies whose contacts are already in the table is answered "already searched", for free.
+   - The question, its `pending` action and the chips are kept in the session (`next`) and sent in every `state` view. The question is also kept with the assistant message it follows (`ask`), so a reload shows it.
+2. **Replies.** `resolve()` turns a chip (`action`) or a message into a step, read against the open question.
+   - Affirmations ("yes", "sure", "continue") run the pending action; negations decline it.
+   - "more" means contacts at the remaining companies when that was asked, else more companies. "next" means the offered step, else the next unsearched segment. "all of them" and "both" mean every company.
+   - "only high fit", "export", "find the CEOs", "show people", a segment's name, "set X to 10", "remove X" and "find more" are understood directly.
+   - A question, or anything else, goes to the agent.
+   - A "yes" to a question with two ways on asks which one, for free.
+   - A chip that no longer matches the state is checked against it (already done, nothing left) or read as its words.
+3. **Steps.**
+   - Free steps (filter, view, export, segment switch, rescore by new weights, decline) answer at once with a short app reply. They also send `ui` events the browser applies: filter the table, switch Companies/People, download the CSV, open the criteria editor, start the owner's Hunter lookups.
+   - Paid steps (contacts, research again with new criteria) need live access and take one *search*, refunded on failure. They use the same functions as the toolbar buttons (`_contact_search`, `_apply_criteria`, `_switch_segment`).
+   - With no search left, a paid step is answered in the conversation (`limit`), nothing is charged, and only free steps are offered after it. The same applies after an agent turn that found today's searches used up.
+   - Anything else is an agent turn; when it accepts an offer, the agent gets the request as a developer note (`ACCEPTED`).
+   - Changing criteria that need new research asks first ("Go ahead?": *Research again* / *Keep criteria*).
+4. **What the agent is told.** The briefing has a `conversation` part:
+   - the app's open question and what a "yes" to it means;
+   - the offers the user declined;
+   - per segment, what was done (companies searched, contacts found with email coverage, exports).
+
+   Its replies are 2-4 sentences. They don't repeat counts, scores or lists the table and summary show, and never end with a question: the app asks the next one.
+5. **One summary per turn.** Assistant messages carry `kind` (`research` or `contacts`, from the tools the turn ran or the paid step), so the browser shows the same summary live and after a reload.
+   - A research turn shows the counts, the agent's short take (a paragraph of at most 600 characters with no list; longer replies stay under *Research details*), the top matches, then the question.
+   - The latest contact search shows one summary built from the People table: people and companies, work-email coverage, companies with no one matching. For the owner, it updates in place as the automatic Hunter pass runs ("Looking up missing work emails · 1 of 2", then "1 found by Hunter"), and the question waits until the pass ends. There is no separate Hunter note.
+   - Steps and usage of any turn sit in one collapsed disclosure.
+6. **Toolbar searches join the conversation.** The Find contacts button sends the conversation's `session_id`. The search holds the conversation's lock while it runs (a chat "yes" meanwhile gets 409). Its summary is added as the app's reply (`kind: contacts`), and the next step follows it.
+7. **One request at a time.** Each chat, criteria, segment and button contact search claims the session's row in `turn_locks` (an atomic upsert, held until the work ends or `MAX_RUN_SECONDS + 30`). A second request meanwhile gets 409, so a double click or two tabs can't charge twice. The browser also disables a chip once picked.
+8. **Hunter** stays owner-only and browser-side. The chip "Find N missing emails" and Hunter's counts in the summary are worked out in the owner's browser and never reach the server, the session or the agent.
 
 ## Other flows
 

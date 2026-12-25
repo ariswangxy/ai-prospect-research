@@ -95,6 +95,16 @@ def state_key(session, view):
     return hashlib.sha1(json.dumps(parts, default=str).encode()).hexdigest()[:16]
 
 
+def results_key(view):
+    """The results a "no" was said to: this segment's table and contacts (not the other segments)."""
+    companies = (view or {}).get("companies") or []
+    job = (view or {}).get("contacts_job") or {}
+    contacts = (view or {}).get("contacts") or []
+    parts = [(view or {}).get("id"), sorted((c["domain"], c["status"], c.get("fit")) for c in companies),
+             len(contacts), sum(bool(c.get("email")) for c in contacts), job.get("started_at"), job.get("state")]
+    return hashlib.sha1(json.dumps(parts, default=str).encode()).hexdigest()[:16]
+
+
 def _agent_asked(session):
     """The agent's own last reply asked something: its question is the one to answer."""
     last = next((m for m in reversed(session.get("messages") or []) if m["role"] in ("user", "assistant")), None)
@@ -116,19 +126,22 @@ def _qualified(view):
 
 
 def _covered(view):
+    """Companies a contact search already covered: the latest search's, and any whose contacts an
+    earlier search found (each search keeps the people found before at the companies it skips)."""
     job = (view or {}).get("contacts_job") or {}
-    return set(job.get("companies") or {})
+    return set(job.get("companies") or {}) | {c["domain"] for c in (view or {}).get("contacts") or []}
 
 
 def _roles(session):
     return [r for r in session.get("buyer_roles") or [] if r]
 
 
-def _whom(session):
+def _whom(session, n=None):
+    """Whom to contact, worded for n companies: "their CEO or Managing Partner", "decision-makers there"."""
     roles = _roles(session)
     if 1 <= len(roles) <= 2:
-        return "the " + " or ".join(roles)
-    return "decision-makers"
+        return ("their " if n else "the ") + " or ".join(roles)
+    return "decision-makers there" if n else "decision-makers"
 
 
 def _segments(session):
@@ -153,7 +166,7 @@ def _contacts_chip(session, view, scope):
              "medium": f"the {_plural(n, 'medium-fit company', 'medium-fit companies')}",
              "more": f"{_plural(n, 'more company', 'more companies')}",
              "all": f"all {_plural(n, 'company', 'companies')}"}[scope]
-    label = "Find contacts at more" if scope == "more" else "Find decision-makers"
+    label = "Find more contacts" if scope == "more" else "Find decision-makers"
     return chip(f"contacts:{scope}", label, f"Find decision-makers at {where}", paid=True)
 
 
@@ -181,9 +194,97 @@ def _more_domains(view):
     return [c["domain"] for c in _done(view) if c.get("fit") in ("High", "Medium") and c["domain"] not in covered]
 
 
-def suggest(session, view, declined=()):
+def _names(companies, limit=2):
+    """"Alpha Wealth and Gamma Capital", "Alpha, Beta and 2 more": the best-scored first."""
+    best = sorted(companies, key=lambda c: -(c.get("score") or 0))
+    names = [c.get("name") or c["domain"] for c in best[:limit]]
+    rest = len(best) - len(names)
+    if rest:
+        return f"{', '.join(names)} and {rest} more"
+    return " and ".join(names) if len(names) == 2 else names[0]
+
+
+def _option(question, pending, chips):
+    return {"question": question, "pending": pending, "chips": chips}
+
+
+def _next_segment_options(session, unsearched, segment_more=True):
+    """After the work on this segment is done: the next segment to search, else more companies."""
+    out = [_option(f"Search {g['target']['segment']} next?", f"search:{i}", [_segment_chip(i, g), _more_chip(session)])
+           for i, g in unsearched[:1]]
+    if segment_more:
+        segment = session["target"]["segment"]
+        out.append(_option(f"Find more {segment}?", "more", [_more_chip(session)]))
+    return out
+
+
+def options(session, view):
+    """Every next step worth offering for this state, best first: (question, pending, chips).
+    suggest() takes the first one the user hasn't declined or already done."""
+    companies = (view or {}).get("companies") or []
+    job = (view or {}).get("contacts_job") or {}
+    others = _segments(session)
+    unsearched = [(i, g) for i, g in others if not g.get("run_id")]
+    segment = session["target"]["segment"]
+    done = _done(view)
+    high, medium = _by_fit(view, "High"), _by_fit(view, "Medium")
+    contacts = (view or {}).get("contacts") or []
+    seg_chips = [_segment_chip(i, g) for i, g in others]
+
+    if not companies:  # a segment chosen, its table empty
+        pending = f"search:{session.get('segment') or 0}"
+        return [_option(f"Search {segment}?", pending,
+                        [chip(pending, f"Search {_short(segment, 22)}", f"Search {segment}", paid=True), *seg_chips])]
+    if not job:  # after company research
+        if not done:
+            return [_option("None of these websites could be read. Search again with other wording?", "more",
+                            [_more_chip(session), *[_segment_chip(i, g) for i, g in unsearched[:1]], EDIT_CHIP])]
+        if high or medium:
+            best = high or medium
+            fit = "High" if high else "Medium"
+            lead = (f"{_names(best)} {'fits' if len(best) == 1 else 'fit'} best." if high
+                    else f"{_names(best)} {'is the closest fit' if len(best) == 1 else 'are the closest fits'}"
+                         " (medium).")
+            scope = "high" if high else "medium"
+            chips = [_contacts_chip(session, view, scope)]
+            if high and len(high) < len(done):
+                chips.append(chip("filter:High", "Only high fit", "Show only high-fit companies"))
+            if len(done) < 3 or not unsearched:
+                chips.append(_more_chip(session))
+            first = _option(f"{lead} Find {_whom(session, len(best))}?", f"contacts:{scope}", chips + seg_chips)
+            return [first, *_next_segment_options(session, unsearched)]
+        # Researched, but nothing qualifies: refine the criteria first, or try another segment.
+        review = [c for c in done if c.get("fit") == "Needs review"]
+        why = ("Most websites don't state the required criteria plainly." if len(review) * 2 >= len(done)
+               else "None of these is a high or medium fit.")
+        if unsearched:
+            i, g = unsearched[0]
+            return [_option(f"{why} Refine the criteria, or try {g['target']['segment']}?", None,
+                            [EDIT_CHIP, _segment_chip(i, g), _more_chip(session)])]
+        return [_option(f"{why} Refine the criteria?", "edit", [EDIT_CHIP, _more_chip(session), *seg_chips]),
+                _option(f"Search again for {segment} with other wording?", "more", [_more_chip(session)])]
+    # After a contact search
+    out = []
+    more = _more_domains(view)
+    if more:
+        rest = [c for c in done if c["domain"] in set(more)]
+        out.append(_option(
+            f"{_names(rest)} {'is' if len(rest) == 1 else 'are'} also a fit. Find contacts there too?",
+            "contacts:more", [_contacts_chip(session, view, "more"), *([EXPORT_CONTACTS] if contacts else [])]))
+    if contacts:
+        with_email = any(c.get("email") for c in contacts)
+        out.append(_option("Export the contacts with work emails?" if with_email else "Export the contacts?",
+                           "export:contacts", [EXPORT_CONTACTS]))
+    else:
+        out.append(_option("No one matching was found on these websites. Find more companies?", "more",
+                           [_more_chip(session), EXPORT_COMPANIES]))
+    return out + _next_segment_options(session, unsearched, segment_more=bool(contacts))
+
+
+def suggest(session, view, declined=(), completed=()):
     """The next step: {question, pending, chips}. Nothing while work is under way, when the agent
-    asked its own question, or before there is a target to work on."""
+    asked its own question, or before there is a target to work on. Steps the user declined, or
+    already did for these results (an export), are skipped: the next one is offered instead."""
     empty = {"question": None, "pending": None, "chips": []}
     if interrupted(session):
         return {**empty, "chips": [CONTINUE_CHIP]}
@@ -193,75 +294,40 @@ def suggest(session, view, declined=()):
     job = (view or {}).get("contacts_job") or {}
     if any(c["status"] not in FINISHED or c.get("refining") for c in companies) or job.get("state") == "running":
         return empty
-
-    question, pending, chips = None, None, []
-    others = _segments(session)
-    unsearched = [(i, g) for i, g in others if not g.get("run_id")]
-    segment = session["target"]["segment"]
-    done = _done(view)
-    high, medium = _by_fit(view, "High"), _by_fit(view, "Medium")
-    contacts = (view or {}).get("contacts") or []
-
-    if not companies:  # a segment chosen, its table empty
-        question, pending = f"Search {segment}?", f"search:{session.get('segment') or 0}"
-        chips = [chip(pending, f"Search {_short(segment, 22)}", f"Search {segment}", paid=True)]
-        chips += [_segment_chip(i, g) for i, g in others]
-    elif not job:  # after company research
-        if not done:
-            question = "None of these websites could be read. Search again with other wording?"
-            pending, chips = "more", [_more_chip(session)]
-            chips += [_segment_chip(i, g) for i, g in unsearched[:1]] + [EDIT_CHIP]
-        elif high or medium:
-            fit = "High" if high else "Medium"
-            n = len(high or medium)
-            question = (f"Find {_whom(session)} at the "
-                        f"{_plural(n, FIT_WORD[fit] + ' company', FIT_WORD[fit] + ' companies')}?")
-            pending = "contacts:high" if high else "contacts:medium"
-            chips = [_contacts_chip(session, view, "high" if high else "medium")]
-            if high and len(high) < len(done):
-                chips.append(chip("filter:High", "Only high fit", "Show only high-fit companies"))
-            if len(done) < 3 or not unsearched:
-                chips.append(_more_chip(session))
-            chips += [_segment_chip(i, g) for i, g in others]
-        else:  # researched, but nothing qualifies
-            if unsearched:
-                i, g = unsearched[0]
-                question = f"None of these is a high or medium fit yet. Try {g['target']['segment']}?"
-                pending = f"search:{i}"
-                chips = [_segment_chip(i, g), EDIT_CHIP, _more_chip(session)]
-            else:
-                question = "None of these is a high or medium fit yet. Search again with other wording?"
-                pending = "more"
-                chips = [_more_chip(session), EDIT_CHIP] + [_segment_chip(i, g) for i, g in others]
-    else:  # after a contact search
-        more = _more_domains(view)
-        with_email = [c for c in contacts if c.get("email")]
-        if more:
-            question = f"Find contacts at the {_plural(len(more), 'other qualified company', 'other qualified companies')}?"
-            pending = "contacts:more"
-            chips = [_contacts_chip(session, view, "more")]
-            if contacts:
-                chips.append(EXPORT_CONTACTS)
-        elif contacts:
-            question = (f"Export the {_plural(len(with_email), 'contact')} with work emails?" if with_email
-                        else f"Export the {_plural(len(contacts), 'contact')}?")
-            pending = "export:contacts"
-            chips = [EXPORT_CONTACTS]
-        else:
-            question = "No one matching was found on these websites. Look for other roles, or find more companies?"
-            chips = [_more_chip(session)]
-        chips += [_segment_chip(i, g) for i, g in unsearched[:1]] or [_more_chip(session)]
-        if not contacts:
-            chips.append(EXPORT_COMPANIES)
-
-    if pending in declined:
-        question, pending = None, None
+    skip = set(declined) | set(completed)
+    found = options(session, view)
+    chosen = next((o for o in found if not (o["pending"] in skip or (o["pending"] is None and o["question"] in skip))),
+                  None)
+    question, pending = (chosen["question"], chosen["pending"]) if chosen else (None, None)
+    pool = (chosen["chips"] if chosen else []) + [c for o in found for c in o["chips"]]
     seen, kept = set(), []
-    for c in chips:
-        if c["id"] not in seen and c["id"] not in declined:
+    for c in pool:
+        if c["id"] not in seen and c["id"] not in skip:
             seen.add(c["id"])
             kept.append(c)
     return {"question": question, "pending": pending, "chips": kept[:MAX_CHIPS]}
+
+
+def fingerprint(action, session, view):
+    """What a finished action depends on: the same export of the same results isn't offered again."""
+    contacts = (view or {}).get("contacts") or []
+    return f"{action}@{session.get('run_id')}:{len(contacts)}:{sum(bool(c.get('email')) for c in contacts)}"
+
+
+def completed(session, view):
+    """The actions already done for these results (pending ids)."""
+    marks = set(session.get("completed") or [])
+    return [a for a in ("export:contacts", "export:companies") if fingerprint(a, session, view) in marks]
+
+
+def mark_done(session, store, action):
+    """Remember a finished free action (an export), so the next step moves on."""
+    base = ("export:companies" if action.startswith("export:companies")
+            else "export:contacts" if action.startswith("export:contacts") else None)
+    if base is None:
+        return
+    mark = fingerprint(base, session, _view(session, store))
+    session["completed"] = list(dict.fromkeys([*(session.get("completed") or []), mark]))[-20:]
 
 
 def refresh(session, store, keep_confirm=False):
@@ -274,16 +340,24 @@ def refresh(session, store, keep_confirm=False):
     same = prev.get("key") == key
     if keep_confirm and same and prev.get("draft"):
         return prev
-    declined = list(prev.get("declined") or []) if same else []
-    session["next"] = {**suggest(session, view, declined), "key": key, "declined": declined}
+    # A "no" holds for these results, also after switching to another segment and back.
+    rkey = results_key(view)
+    declined = list(dict.fromkeys([*((session.get("declines") or {}).get(rkey) or []),
+                                   *(prev.get("declined") or [] if same else [])]))
+    session["next"] = {**suggest(session, view, declined, completed(session, view)), "key": key, "rkey": rkey,
+                       "declined": declined}
     return session["next"]
 
 
 def decline(session):
     """The user said no to the pending step: don't offer it again until the state changes."""
     nxt = session.get("next") or {}
-    if nxt.get("pending"):
-        nxt["declined"] = list(dict.fromkeys([*(nxt.get("declined") or []), nxt["pending"]]))
+    if nxt.get("pending") or nxt.get("question"):
+        nxt["declined"] = list(dict.fromkeys([*(nxt.get("declined") or []), nxt.get("pending") or nxt["question"]]))
+        if nxt.get("rkey"):
+            declines = dict(list((session.get("declines") or {}).items())[-20:])
+            declines[nxt["rkey"]] = nxt["declined"]
+            session["declines"] = declines
     nxt.update(pending=None, question=None, draft=None)
     session["next"] = nxt
 
@@ -310,8 +384,11 @@ AFFIRM = re.compile(
 NEGATE = re.compile(r"(no|nope|nah|not now|not yet|no thanks|no thank you|skip|skip it|later|maybe later|"
                     r"don'?t|do not|stop|cancel|never mind|nevermind|not really|keep (them|it|the criteria))"
                     r"( (thanks|thank you|for now|please))*")
-ALL = re.compile(r"(yes )?((for |at )?(all|every|each)( of)?( them| those| these| the companies| companies| ones| one)?|"
-                 r"everyone|everything|the lot)( please)?")
+ALL = re.compile(r"(yes )?((for |at )?(all|every|each)( (two|three|four|five|six|\d))?( of)?"
+                 r"( them| those| these| the companies| companies| ones| one)?|"
+                 r"(yes )?(for |at )?both( of them)?|everyone|everything|the lot)( please)?")
+NEXT = re.compile(r"(ok |okay |sure |yes )?((go to |do |search |try |on to )?(the )?next( one| segment| group)?|"
+                  r"what'?s next|next step)( please)?")
 _FITS = {"high": "High", "medium": "Medium", "low": "Low", "needs review": "Needs review", "review": "Needs review"}
 FIT_ONLY = re.compile(r"\b(only|just|filter|show|keep|narrow|see|view|list)\b|\b(only|ones|fits?)$")
 EXPORT = re.compile(r"\b(export|download|csv|spreadsheet|excel)\b")
@@ -319,9 +396,9 @@ CONTACT_WORDS = re.compile(r"\b(contacts?|people|persons?|decision[- ]?makers?|l
 GENERIC_CONTACTS = re.compile(
     r"^(please )?(find|get|look for|search for|show me|who are|identify)( the| me)? "
     r"(decision[- ]?makers?|contacts?|people|buyers?|leads)"
-    r"( (at|for|in) (the |all |all the |these |those |them|their )?"
+    r"( (at|for|in) (the |all |all the |these |those |them|their )?(\d+ )?"
     r"(high[- ]?fit|medium[- ]?fit|qualified|top|best|selected|ticked|remaining|other|more)?"
-    r" ?(ones|companies|prospects|firms|organi[sz]ations|them)?)?( too| as well)?( please)?$")
+    r" ?(ones|companies|company|prospects|firms|organi[sz]ations|them)?)?( too| as well)?( please)?$")
 HUNTER = re.compile(r"\b(hunter|enrich(ment)?|missing (work )?emails?|look ?up (the |their )?(missing )?(work )?emails?|"
                     r"(find|get|verify) (the |their |missing |more )*(work )?emails?)\b")
 VIEW = re.compile(r"^(show|open|view|go to|switch to|back to|see)( me)?( the)? "
@@ -436,8 +513,8 @@ def _criteria_step(text, session, view):
         draft["criteria"][0]["weight"] += 100 - sum(x["weight"] for x in draft["criteria"])
         n = len(view["companies"])
         return Step("confirm", "criteria:confirm", icp=draft,
-                    reply=f"Removing {c['label']} means researching the {_plural(n, 'company', 'companies')} again "
-                          "(1 search; cached pages are reused).")
+                    reply=f"Removing {c['label']} means researching the {_plural(n, 'company', 'companies')} "
+                          "again (1 search).")
     if m := REQUIRED.search(t):
         c = _criterion(t, icp)
         if not c:
@@ -448,7 +525,7 @@ def _criteria_step(text, session, view):
         draft = copy.deepcopy(icp)
         next(x for x in draft["criteria"] if x["id"] == c["id"])["required"] = on
         return Step("rescore", "criteria", icp=draft,
-                    reply=f"{c['label']} is now {'required' if on else 'a signal, not required'}. Rescored, no new research.")
+                    reply=f"{c['label']} is now {'required' if on else 'optional'}, and the table is rescored.")
     if m := WEIGHT.search(t):
         n = int(m.group(2) or m.group(3))
         c = _criterion(t, icp)
@@ -458,7 +535,7 @@ def _criteria_step(text, session, view):
             return Step("reply", "criteria", f"{c['label']} already weighs {n}.")
         draft = rebalance(icp, c["id"], n)
         return Step("rescore", "criteria", icp=draft,
-                    reply=f"{c['label']} now weighs {n}; the others were scaled to total 100. Rescored, no new research.")
+                    reply=f"{c['label']} now weighs {n}, and the table is rescored.")
     return None
 
 
@@ -471,7 +548,9 @@ def resolve(text, session, store, chip_id=None, selected=()):
     pending = current.get("pending")
     if chip_id:
         offered = {c["id"] for c in current.get("chips") or []} | {"criteria:confirm", "criteria:keep"}
-        if chip_id in offered or chip_id.split(":")[0] in ("filter", "export", "view", "edit", "segment", "search"):
+        # Any chip is a clear request; step_for checks it against the state (already done, nothing left).
+        if chip_id in offered or chip_id.split(":")[0] in ("filter", "export", "view", "edit", "segment", "search",
+                                                           "contacts"):
             step = step_for(chip_id, session, view, nxt, selected)
             if step:
                 return step
@@ -553,7 +632,19 @@ def resolve(text, session, store, chip_id=None, selected=()):
         return step
 
     if MORE.fullmatch(t) and session.get("target"):
+        # "more" answers the question asked: contacts at more companies, else more companies.
+        if pending == "contacts:more" and not re.search(r"\b(companies|prospects|firms|organi)", t):
+            return step_for(pending, session, view, nxt, selected)
         return step_for("more", session, view, nxt, selected)
+    if NEXT.fullmatch(t) and session.get("target"):
+        # "next": the step offered, else the next segment not searched yet.
+        if pending:
+            return step_for(pending, session, view, nxt, selected)
+        later = [i for i, g in _segments(session) if not g.get("run_id")]
+        if later:
+            return step_for(f"search:{later[0]}", session, view, nxt, selected)
+        return Step("reply", "next", "Every segment is searched. Say “find more” for new companies, "
+                                     "or tell me whom else to look for.")
 
     if len(session.get("segments") or []) > 1 and len(t.split()) <= 8 and not asking:
         i = _segment_named(t, session)
@@ -609,7 +700,7 @@ def step_for(action, session, view, nxt=None, selected=()):
         score = {c["domain"]: c.get("score") or 0 for c in companies}
         domains = sorted(domains, key=lambda d: -score.get(d, 0))[: config.AGENT_MAX_CONTACT_COMPANIES]
         persona = persona_for(session, view)
-        if job.get("state") == "done" and set(domains) <= set(job.get("companies") or {}) \
+        if job.get("state") == "done" and set(domains) <= _covered(view) \
                 and " ".join(job.get("persona", "").lower().split()) == " ".join(persona.lower().split()):
             return Step("reply", action, "Those companies were already searched: their contacts are in the People tab.",
                         ui={"type": "view", "view": "people"})

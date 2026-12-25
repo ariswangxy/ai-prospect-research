@@ -85,9 +85,12 @@ def a_chat_search_looks_up_missing_emails(page):
     page.on("request", lambda r: run_ids.extend(re.findall(r"/api/runs/([^/]+)/hunter", r.url)))
     research_and_find_ctos(page)
     # Once the reply is in, Tom (no published address) is looked up without a click; Ana's
-    # published address is left alone. Progress shows while it runs.
-    expect(page.get_by_role("status").filter(has_text="Finding work emails with Hunter · 1 of 1").first).to_be_visible(timeout=10_000)
-    expect(page.locator("section[aria-label=Research]").get_by_text(FOUND_TOM)).to_be_visible(timeout=15_000)
+    # published address is left alone. Progress shows in the contact search's own summary...
+    research = page.locator("section[aria-label=Research]")
+    expect(research.get_by_role("status").filter(has_text="Looking up missing work emails · 1 of 1")).to_be_visible(timeout=10_000)
+    # ...which then counts what Hunter found: one summary, no separate note.
+    expect(research.get_by_text("2 with a work email · 1 found by Hunter")).to_be_visible(timeout=15_000)
+    expect(research.get_by_text(FOUND_TOM)).to_have_count(0)
     expect(pane(page).get_by_role("status")).to_have_text(FOUND_TOM)
     expect(pane(page).locator("tbody")).to_contain_text(TOM)
     assert calls(page) == 1
@@ -191,7 +194,7 @@ def a_button_search_looks_up_missing_emails(page):
     dialog.get_by_role("button", name="Find contacts").click()
     research = page.locator("section[aria-label=Research]")
     expect(research.get_by_text(re.compile(r"^Found \d+ contacts?"))).to_be_visible(timeout=20_000)
-    expect(research.get_by_text(FOUND_TOM)).to_be_visible(timeout=15_000)  # after the search's summary
+    expect(research.get_by_text(re.compile(r"1 found by Hunter"))).to_be_visible(timeout=15_000)  # in its summary
     expect(pane(page).locator("tbody")).to_contain_text(TOM)
     assert calls(page) == 1
     shot(page, "3-button")
@@ -312,10 +315,30 @@ def the_conversation_offers_the_skipped_lookups(page):
     assert calls(page) == 1
 
 
+def wealth_com_contacts_and_hunter_in_one_summary(page):
+    """Wealth.com's owner says yes to the contact search: the search and the automatic Hunter pass end in
+    one summary, then one question."""
+    control(page, reset=True, fail=False, cap=10)
+    page.locator("#composer").fill("I work at Wealth.com. Find me potential customers.")
+    page.locator("#composer").press("Enter")
+    research = page.locator("section[aria-label=Research]")
+    expect(research.get_by_text("Harbor Lane Wealth fits best. Find their Managing Partner or Head of Planning?",
+                                exact=True)).to_be_visible(timeout=30_000)
+    page.locator("#composer").fill("yes")
+    page.locator("#composer").press("Enter")
+    expect(research.get_by_text("Found 2 contacts at 1 company")).to_be_visible(timeout=30_000)
+    expect(research.get_by_text("2 with a work email · 1 found by Hunter")).to_be_visible(timeout=15_000)
+    expect(research.get_by_text("Cedar Point Advisors is also a fit. Find contacts there too?", exact=True)).to_be_visible()
+    expect(research.get_by_text(re.compile(r"^Hunter found"))).to_have_count(0)
+    expect(pane(page).locator("tbody")).to_contain_text("omar@harborlane-wealth.com")
+    assert calls(page) == 1
+    shot(page, "8-wealth-one-summary")
+
+
 STEPS = [(a_chat_search_looks_up_missing_emails, True), (a_visitor_never_sees_hunter, False),
          (a_button_search_looks_up_missing_emails, True), (a_failed_lookup_can_be_retried_by_hand, True),
          (on_a_phone_the_monthly_limit_holds, True), (skipped_contacts_can_be_retried, True),
-         (the_conversation_offers_the_skipped_lookups, True)]
+         (the_conversation_offers_the_skipped_lookups, True), (wealth_com_contacts_and_hunter_in_one_summary, True)]
 
 
 def main():

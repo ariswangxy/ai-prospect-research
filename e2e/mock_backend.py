@@ -56,6 +56,7 @@ from prospect.discovery import _Candidate, _Candidates  # noqa: E402
 from prospect.enrichment import CompanyResearch, CriterionAnswer, Evidence, FollowUpResearch  # noqa: E402
 from prospect.scraper import PoliteFetcher, scrape_company  # noqa: E402
 from prospect.toolkit import ToolContext  # noqa: E402
+from tests import sellers  # noqa: E402
 from tests.fakes import FakeSession  # noqa: E402
 
 config.DELAY_BETWEEN_REQUESTS = 0
@@ -107,6 +108,7 @@ SITES = {
 }
 
 
+SITES.update(sellers.pages())  # StepFun, Instawork, Wealth.com, Artly AI and their (invented) prospects
 SESSION = FakeSession(SITES)  # unknown pages (and robots.txt) are 404s
 fetchers = partial(PoliteFetcher, session=SESSION, url_check=lambda u: None)
 scrape = partial(scrape_company, session=SESSION, url_check=lambda u: None)
@@ -184,7 +186,10 @@ class FakeAgent:
         only = re.search(r"the website ([a-z0-9-]+)\.[a-z.]+:|the name “(\w+)", note)
         if only and not seller:
             seller = re.search(r"(\w+)", (only.group(1) or only.group(2)).capitalize())
-        if CONTACTS.search(text) and not seller:
+        # One of the four sellers (tests/sellers.py), named in the first message.
+        world = sellers.seller_named(text) if not any(
+            isinstance(m, dict) and m.get("role") == "assistant" for m in items) else None
+        if CONTACTS.search(text) and not seller and not world:
             plan = [("find_contacts", {"roles": ["CTO"] if re.search(r"\bCTOs?\b", text) else [],
                                        "companies": None, "fit": None, "requested_by_user": text})]
         elif "Websites:" in text:
@@ -198,6 +203,12 @@ class FakeAgent:
         elif re.match(r"Search (.+)$", text.strip()):  # "Search this segment": that segment's criteria
             name = re.match(r"Search (.+)$", text.strip()).group(1)
             plan = [("discover_companies", {"segment": name, "search_query": name, "count": 3})]
+        elif world:
+            plan = [("read_website", {"url": sellers.SELLERS[world]["website"]}),
+                    ("save_seller", sellers.seller_args(world)),
+                    ("set_target", sellers.target_args(world)),
+                    ("discover_companies", {"search_query": sellers.SELLERS[world]["segments"][0]["segment"],
+                                            "count": 3})]
         elif seller:
             name = seller.group(1)
             plan = [("read_website", {"url": f"{name.lower()}.ai"}),
@@ -213,6 +224,8 @@ class FakeAgent:
                     ("set_target", target("advisory", name, [("clinics", "Patient reminders",
                                                               "fewer missed appointments")])),
                     ("discover_companies", {"search_query": "independent advisory firms", "count": 3})]
+        elif answer := world_answer(text):  # a question about one of the four sellers' prospects
+            return SimpleNamespace(output=[], output_text=answer, usage=usage(), model="gpt-4.1-mini")
         else:
             return SimpleNamespace(output=[], output_text="Which company do you sell for, or what kind of companies "
                                                           "should I find?", usage=usage(), model="gpt-4.1-mini")
@@ -225,6 +238,8 @@ class FakeAgent:
             return SimpleNamespace(output=[], output_text=contacts_reply(found or outputs[-1], "guess" in text),
                                    usage=usage(), model="gpt-4.1-mini")
         results = next((o["results"] for o in reversed(outputs) if "results" in o), [])
+        if world or sellers.segment_for(text):
+            return SimpleNamespace(output=[], output_text=world_reply(text, results), usage=usage(), model="gpt-4.1-mini")
         # Markdown, as the real model writes it: links to the companies (kept: the research saw them),
         # bold, a list, and a link to a page no tool saw (made plain text by the server).
         lines = [f"- [{r.get('name') or r['domain']}](https://{r['domain']}): **{r.get('fit')}**, {r.get('score')}"
@@ -233,6 +248,37 @@ class FakeAgent:
                                    + "\nSee [a made-up page](https://made-up.example/list)." if results
                                    else "Nothing to research."))
         return SimpleNamespace(output=[], output_text=reply, usage=usage(), model="gpt-4.1-mini")
+
+
+def world_reply(text, results):
+    """What the real agent now writes after research: a short paragraph, no list of the table."""
+    domains = {r["domain"] for r in results}
+    g = next((g for s in sellers.SELLERS.values() for g in s["segments"]
+              if domains & {p["domain"] for p in g["prospects"]}), None) or (sellers.segment_for(text) or (None, None))[1]
+    if not g:
+        return "Nothing new turned up this time."
+    best = [r for r in results if r.get("fit") == "High"]
+    lead = f"I looked for {g['segment']}, since {g['why']} (likely)."
+    if not results:
+        return f"No new {g['segment']} turned up this time."
+    if not best:
+        return lead + " None of their websites states the required criteria plainly, so nothing is confirmed yet."
+    top = next(p for p in g["prospects"] if p["domain"] == best[0]["domain"])
+    return lead + f" {top['name']} stands out: “{top['says'].split(',')[0].rstrip('.')}.”"
+
+
+def world_answer(text):
+    """The answer to "why is X only medium?": what its website confirmed and what it didn't say."""
+    for s in sellers.SELLERS.values():
+        for g in s["segments"]:
+            for p in g["prospects"]:
+                if p["name"].lower() in text.lower():
+                    found = sellers.answers(g, p)
+                    said = [c["label"] for c in sellers.criteria(g) if c["id"] in found]
+                    missing = [c["label"].lower() for c in sellers.criteria(g) if c["id"] not in found]
+                    return (f"{p['name']}'s site confirms {', '.join(said).lower() or 'none of the criteria'}"
+                            + (f", but says nothing about {' or '.join(missing)}." if missing else "."))
+    return None
 
 
 def contacts_reply(out, guess):
@@ -256,6 +302,15 @@ class FakeTools:
         fmt = kw["text_format"]
         if fmt is _Candidates:
             time.sleep(SLOW)
+            if world := sellers.segment_for(kw["input"]):  # a segment of one of the four sellers
+                found = [_Candidate(name=p["name"], official_website=p["domain"], city=None,
+                                    why_it_matches=f"Listed among {world[1]['segment']}",
+                                    found_on="https://directory.example/list", kind="organisation", excluded=False)
+                         for p in world[1]["prospects"]]
+                search = SimpleNamespace(type="web_search_call", action=SimpleNamespace(
+                    query=world[1]["segment"], sources=[SimpleNamespace(url="https://directory.example/list")]))
+                return SimpleNamespace(output=[search], output_parsed=_Candidates(candidates=found),
+                                       usage=usage(8000, 300), model="gpt-4.1-mini")
             clinics = "clinic" in kw["input"]
             names = (["Pine Clinic", "Oak Health", "Zen Spa"] if clinics
                      else ["Alpha Wealth", "Beta Advisors", "Gamma Capital", "Delta Down"])
@@ -284,9 +339,11 @@ class FakeTools:
                 answers.append(CriterionAnswer(criterion_id=cid, status="confirmed" if hit else "unknown",
                                                strength="direct" if hit else "none",
                                                evidence=Evidence(quote=sentence, source_url=source) if hit else None))
+            prospect = next((p for s in sellers.SELLERS.values() for g in s["segments"] for p in g["prospects"]
+                             if p["domain"] in source), None)
             return SimpleNamespace(output=[], usage=usage(3000, 400), model="gpt-4.1-mini",
                                    output_parsed=CompanyResearch(
-                                       company_name=None, industry="Services", overview=sentence,
+                                       company_name=prospect["name"] if prospect else None, industry="Services", overview=sentence,
                                        products_and_services=[], target_customers=None, employee_count=None,
                                        employee_count_text=None, employee_evidence=None, answers=answers))
         if fmt is FollowUpResearch:
@@ -342,6 +399,11 @@ if os.getenv("MOCK_HUNTER"):
             raise HTTPException(502, "Hunter unavailable. Existing contact saved.")
         if path == "email-verifier":  # every published address checks out as catch-all
             return {"email": params["email"], "status": "accept_all", "accept_all": True}
+        world = sellers.hunter_finds(params.get("full_name") or "")
+        if world:
+            first, last = params["full_name"].split(" ", 1)
+            return {"first_name": first, "last_name": last, "email": world[0], "provenance": "found",
+                    "verification": {"status": "valid"}, "sources": [{"uri": f"https://{world[1]}/news"}]}
         if params.get("full_name") == "Tom Park":
             return {"first_name": "Tom", "last_name": "Park", "email": "tom.park@alpha-wealth.com",
                     "provenance": "found", "verification": {"status": "valid"},
