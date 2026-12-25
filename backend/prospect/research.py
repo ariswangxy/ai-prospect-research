@@ -29,9 +29,18 @@ from prospect.scraper import PoliteFetcher, scrape_company
 # rather than judging meaning) isn't reused for new runs. Runs that already hold it keep it.
 # ":strength": research cached before strength was required, whose unclassified answers were
 # stored as direct, isn't reused either.
-EXTRACTION_VERSION = ":meaning:strength"
+# ":segment": the extraction also judges whether the company is the segment's kind, so the key
+# names the segment too (the same criteria for another segment is another question).
+EXTRACTION_VERSION = ":meaning:strength:segment"
 DEMO_FILE = config.BACKEND_DIR / "data" / "demo_research.json"
 DEMO_PAGES_FILE = config.BACKEND_DIR / "data" / "demo_pages_snapshot.json"
+
+
+def research_key(icp):
+    """The research cache key: the criteria asked, the segment they are asked for, the extraction."""
+    import hashlib
+    segment = hashlib.sha256(" ".join(icp.summary.lower().split()).encode()).hexdigest()[:8]
+    return f"{criteria_hash(icp)}:{segment}{EXTRACTION_VERSION}"
 
 
 class TooManyCompanies(ValueError):
@@ -133,7 +142,7 @@ class Researcher:
                 if not fields.get("refining"):
                     stage("final")
 
-        key = criteria_hash(icp) + EXTRACTION_VERSION
+        key = research_key(icp)
         try:
             cached = None if fresh else self.store.get_research(domain, key)
             if cached:
@@ -159,12 +168,14 @@ class Researcher:
             if follow_up is not None:
                 def preliminary():  # the first answers, scored, while the second look runs
                     update(name=name, favicon=site["favicon"], profile=profile, answers=answers,
-                           pages=_sources(pages), status="done", refining=True)
+                           pages=_sources(pages), status="done", refining=True,
+                           membership=profile.get("membership"))
                     stage("refining")
                 answers, pages, looked = self._follow_up(run_id, domain, site, pages, answers, icp, client,
                                                          follow_up, fetchers, preliminary)
             research = {"name": name, "favicon": site["favicon"],
-                        "profile": profile, "answers": answers, "pages": _sources(pages), "follow_up": looked}
+                        "profile": profile, "answers": answers, "pages": _sources(pages), "follow_up": looked,
+                        "membership": profile.pop("membership", None)}
             self.store.put_research(domain, key, research)
             update(**research, status="done", refining=False)
         except Exception as exc:

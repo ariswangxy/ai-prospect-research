@@ -104,7 +104,7 @@ def test_historical_answers_without_the_field_still_count_as_direct():
 
 
 def test_research_cached_before_the_fix_is_not_reused():
-    assert research.EXTRACTION_VERSION.endswith(":strength")
+    assert ":strength" in research.EXTRACTION_VERSION
 
 
 # ---------------------------------------------------------------------------

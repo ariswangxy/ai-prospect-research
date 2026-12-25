@@ -5,8 +5,9 @@ message. A profile whose facts were verified on the seller's own website is stor
 and offered to later sessions that name the same company or website, unless the user asks for a
 refresh.
 
-What is stored is only what the seller's public website says: the company, its website and its
-verified facts (each with its quote and page). Never the summary or the opportunities (the agent
+What is stored is only what the seller's public website says: the company, its website, its
+verified facts (each with its quote and page) and the organisations its own site names as
+customers, partners or logos (each with its evidence and page). Never the summary or the opportunities (the agent
 writes those, and they may carry what a user said), never unverified facts, never anything the
 user wrote: private instructions stay in their own session.
 """
@@ -21,6 +22,8 @@ from prospect.website import company_named, mentioned_domains, site_root
 INDEX = "seller-index"
 MAX_INDEX = 500
 FACT_KEYS = ("category", "text", "offering", "source_url", "quote", "verified", "seen_on")
+CUSTOMER_KEYS = ("name", "relationship", "evidence", "source_url", "industry", "use_case", "problem", "domain",
+                 "verified", "basis")
 
 REFRESH = re.compile(
     r"\b(refresh|re-?research|re-?read|re-?check|update|redo|reload)\b[^.?!]{0,40}"
@@ -48,8 +51,9 @@ def put(store, seller, now=None):
     if not (store and key and facts and seller.get("company")):
         return False
     now = now or time.time()
+    customers = [{k: c.get(k) for k in CUSTOMER_KEYS} for c in seller.get("customers") or [] if c.get("verified")]
     store.put_meta(key, {"company": seller["company"], "website": seller["website"], "facts": facts,
-                         "cached_at": min(seller.get("cached_at") or now, now)})
+                         "customers": customers, "cached_at": min(seller.get("cached_at") or now, now)})
     index = store.get_meta(INDEX) or {}
     index.pop(_name(seller["company"]), None)  # newest last, so the cap drops the oldest
     index[_name(seller["company"])] = key
@@ -82,7 +86,8 @@ def offer(store, texts, now=None):
 def as_seller(entry):
     """A cached entry as the session's seller profile."""
     return {"company": entry["company"], "website": entry["website"], "summary": "",
-            "facts": [dict(f) for f in entry["facts"]], "opportunities": [], "cached_at": entry["cached_at"]}
+            "facts": [dict(f) for f in entry["facts"]], "customers": [dict(c) for c in entry.get("customers") or []],
+            "opportunities": [], "cached_at": entry["cached_at"]}
 
 
 def prepare(session, message, store, emit=lambda text: None, now=None):

@@ -13,9 +13,9 @@ from evals.qualification_eval import OfflineExtractor, _evidence
 from evals.qualification_fixtures import AGENTS
 from prospect import config, state, toolkit
 from prospect.discovery import SPARE, confirm_candidates
-from prospect.icp import ICP, criteria_hash
+from prospect.icp import ICP
 from prospect.evidence import verified_key
-from prospect.research import EXTRACTION_VERSION, Researcher, expire_unfinished, new_company, run_view
+from prospect.research import Researcher, expire_unfinished, new_company, research_key, run_view
 from prospect.scoring import score_company
 from prospect.scraper import PoliteFetcher, ScrapeResult, scrape_company
 from prospect.store import Store
@@ -203,7 +203,7 @@ def test_the_first_score_shows_while_the_follow_up_looks_for_more(tmp_path):
     final = store.get_run(run_id)["companies"][0]
     assert final["refining"] is False and score_company(final, AGENTS["icp"])["fit"] == "High"
     assert list(dict.fromkeys(stages)) == ["scraping", "extracting", "scored", "refining", "final"]
-    cached = store.get_research(p["domain"], criteria_hash(AGENTS["icp"]) + EXTRACTION_VERSION)
+    cached = store.get_research(p["domain"], research_key(AGENTS["icp"]))
     assert cached["follow_up"]["resolved"] == ["usage_based_ai_pricing"]  # only the final answers are cached
     assert run_view(store.get_run(run_id), store)["companies"][0]["refining"] is False
 

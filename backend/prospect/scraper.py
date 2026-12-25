@@ -26,6 +26,7 @@ class Page:
     kind: str  # "homepage", "about", "services" or "team"
     title: str
     text: str
+    mentions: list = field(default_factory=list)  # organisations its logos, testimonials and story links name
 
 
 @dataclass
@@ -55,14 +56,24 @@ def same_site(url_a, url_b):
     return host_a == host_b
 
 
-def clean_text(html):
-    """Remove scripts, menus and other noise, then return readable text."""
-    soup = BeautifulSoup(html, "html.parser")
+def _text(soup):
     for tag in soup(["script", "style", "noscript", "svg", "nav", "footer", "header", "form", "iframe"]):
         tag.decompose()
     lines = (line.strip() for line in soup.get_text(separator="\n").splitlines())
-    text = "\n".join(line for line in lines if line)
-    return text[: config.MAX_CHARS_PER_PAGE]
+    return "\n".join(line for line in lines if line)
+
+
+def clean_text(html):
+    """Remove scripts, menus and other noise, then return readable text."""
+    return _text(BeautifulSoup(html, "html.parser"))[: config.MAX_CHARS_PER_PAGE]
+
+
+def read_html(html, url):
+    """(readable text, mentions): clean_text, plus the organisations the page's logos, testimonials
+    and story links name (prospect/customers.py), which the text alone loses. One parse."""
+    from prospect.customers import page_mentions
+    soup = BeautifulSoup(html, "html.parser")
+    return page_mentions(soup, url, _text)
 
 
 def find_favicon(html, base_url):
@@ -328,7 +339,8 @@ def scrape_company(url, session=None, url_check=check_public_url, pick=None, hom
 
     result.error = None
     result.favicon = find_favicon(html, final_url)
-    result.pages.append(Page(final_url, "homepage", page_title(html), clean_text(html)))
+    text, mentions = read_html(html, final_url)
+    result.pages.append(Page(final_url, "homepage", page_title(html), text, mentions))
     result.links = site_links(html, final_url)
     result.hosts = linked_hosts(html, final_url)
     result.link_texts = page_links(html, final_url)
@@ -350,10 +362,10 @@ def _fetch_chosen(result, chosen, final_url, fetcher, session, url_check):
             if origin not in fetchers:  # the owner's docs subdomain: its own robots.txt and delay
                 fetchers[origin] = PoliteFetcher(origin, session=session, url_check=url_check)
             sub_html, sub_url = fetchers[origin].get(link)
-            text = clean_text(sub_html)
+            text, mentions = read_html(sub_html, sub_url)
             if not text.strip() or sub_url.rstrip("/") in {p.url.rstrip("/") for p in result.pages}:
                 continue  # empty, or two links redirecting to one page
-            result.pages.append(Page(sub_url, kind, page_title(sub_html), text))
+            result.pages.append(Page(sub_url, kind, page_title(sub_html), text, mentions))
             hosts = linked_hosts(sub_html, sub_url)
             result.page_hosts.append(hosts)
             result.hosts += [h for h in hosts if h not in result.hosts]

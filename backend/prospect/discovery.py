@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 
 from prospect import config
 from prospect.pricing import usage_of as _usage_of
+from prospect.customers import match as match_customer
 from prospect.research import new_company
 from prospect.safety import UnsafeURLError, check_public_url, domain_of, normalize_url
 from prospect.scraper import PoliteFetcher, clean_text, find_favicon, linked_hosts, page_links, page_title, site_links
@@ -130,6 +131,9 @@ def _search_once(plan, criteria, wanted, exclude, client, model):
                     "those.")
     if exclude:
         request += "\nAlready found, don't repeat: " + "; ".join(exclude)
+    if plan.get("existing_customers"):
+        request += ("\nAlready customers of the seller, don't include: "
+                    + "; ".join(c["name"] for c in plan["existing_customers"][:30]))
     if plan.get("retry"):
         request += ("\nThis is a second search: the first didn't find enough that checked out. Use different "
                     "search terms and other sources (lists, directories, associations, news) than: "
@@ -274,13 +278,15 @@ def same_org(a, b):
 
 
 SPARE = "Not needed: enough companies were confirmed"
+EXISTING = "Already a customer of the seller"
 NOT_FOUND = ("Website didn't load", "The website doesn't show", "No website given")
 
 
 def funnel(log):
     """How a discovery's candidates fared, by outcome."""
     results = [e.get("result") or "" for e in log]
-    return {
+    existing = sum(r.startswith(EXISTING) for r in results)  # listed only when the seller has customers found
+    return {**({"existing_customers": existing} if existing else {}),
         "candidates": len(results),
         "duplicates": sum(r in ("Duplicate", "Already found", "This is your own company") for r in results),
         "competitors_excluded": sum(r.startswith("Excluded") for r in results),
@@ -356,6 +362,8 @@ def _decide(wave, plan, client, companies, log, seen, own, skip_domains, hinted,
             company, reason = None, "This is your own company"
         elif company and any(same_org(company["domain"], d) for d in skip_domains):
             company, reason = None, "Already found"
+        elif company and (known := match_customer(cand["name"], company["domain"], plan.get("existing_customers"))):
+            company, reason = None, f"{EXISTING} (its site names {known['name']})"
         if company:
             seen.add(company["domain"])
             passing.append(j)
