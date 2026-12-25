@@ -623,7 +623,12 @@ def known_sites(session, store):
         for c in (view or {}).get("companies", []):
             urls += [c["domain"]] + [b.get("source_url") or "" for b in c.get("breakdown") or []]
         urls += [e.get("found_on") or "" for e in ((view or {}).get("discovery") or {}).get("candidates") or []]
-    sites = {domain_of(normalize_url(u)) for u in urls if u}
+    sites = set()
+    for u in filter(None, urls):
+        try:
+            sites.add(domain_of(normalize_url(u)))
+        except ValueError:  # a malformed address names no site; it mustn't cost the reply
+            pass
     return sites | mentioned_domains([m["text"] for m in session["messages"] if m["role"] == "user"])
 
 

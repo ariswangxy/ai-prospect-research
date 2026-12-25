@@ -7,8 +7,11 @@ to public IP addresses.
 """
 
 import ipaddress
+import re
 import socket
 from urllib.parse import urlparse
+
+_URL_IN_TEXT = re.compile(r"https?://[^\s()\[\]<>\"']+")
 
 
 class UnsafeURLError(ValueError):
@@ -29,6 +32,18 @@ def domain_of(url):
     """'https://www.Acme.com/about' -> 'acme.com'."""
     host = urlparse(normalize_url(url)).hostname or ""
     return host.lower().removeprefix("www.")
+
+
+def plain_url(value):
+    """The address in a URL field a model filled. Web search cites its sources as Markdown,
+    '([acme.com](https://acme.com/x?utm_source=openai))', and a model sometimes copies that
+    citation into the field: this returns the URL inside it. An address without brackets
+    ('https://acme.com/x', 'acme.com') is returned as is; '' when there is none."""
+    value = (value or "").strip()
+    found = _URL_IN_TEXT.search(value)
+    if found:
+        return found.group(0).rstrip(".,;:!?")
+    return "" if any(ch in value for ch in "[]()<> ") else value
 
 
 def _is_public_ip(value):
