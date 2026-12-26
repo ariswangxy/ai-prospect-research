@@ -1,193 +1,295 @@
-# Architecture and data flow
+# Architecture: GTM Intelligence platform
 
-State of `main` (V1). One research agent handles each
-conversation end to end: it reads about the seller, sets the target and criteria,
-discovers companies, researches and scores them, and finds contacts when asked. Policy
-code that does not use an LLM decides what each tool call may do and what it costs. The
-older flow is still in place and still serves the cached sample. It will be removed in
-phase 5, once the agent has been verified live.
+The target architecture behind [PRODUCT_BLUEPRINT.md](PRODUCT_BLUEPRINT.md):
+- the engines and their boundaries;
+- the company intelligence data model;
+- the scoring architecture;
+- the look-back mechanism for new prospects;
+- what is reused from Buying Signal Tracker.
 
-## Components
+How today's code works in detail is in [ARCHITECTURE_CURRENT.md](ARCHITECTURE_CURRENT.md). Prompts are in [PROMPT_INVENTORY.md](PROMPT_INVENTORY.md).
+
+Status: designed in Phase 0 (2026-12-26). The new tables below are a design: none exist yet. They are built phase by phase ([ROADMAP.md](ROADMAP.md)).
+
+## Shape: a modular monolith
+
+- **Stack, unchanged:**
+  - Next.js frontend;
+  - FastAPI backend;
+  - PostgreSQL (Neon) in production, SQLite locally, through `store.py`'s dialect map;
+  - one Vercel project with two services and Vercel Cron.
+- **One Python package, `backend/prospect/`, divided into engines.** An engine owns its tables and exposes plain functions. Other engines call those functions; they never read another engine's tables directly.
+  - Engines grow as subpackages (`prospect/signals/`, `prospect/intel/`, `prospect/sources/`) when their code moves or is written.
+  - Existing modules stay where they are until a phase needs to touch them. **No rewrite for its own sake.**
+- **Two kinds of work, one codebase:**
+  1. **The interactive turn:** the agent and its policy, streaming, with caps per turn. This is today's `/api/chat`.
+  2. **Background jobs:** monitoring drains, look-back snapshots and refreshes. These run from cron or queued after a turn, through a work-item queue with claims (the tracker's `pipeline.py` pattern), with caps per day and per month.
+
+  Both use the same engines.
+- **Rules that hold everywhere:**
+  - The model reads; code decides.
+  - Every model answer that claims a fact is verified against the fetched text.
+  - Scores, routing and prioritization are deterministic Python.
 
 ```
- Browser (Next.js, port 3010 locally / Vercel "frontend" service)
- ┌──────────────────────────────────────────────────────────────────────────┐
- │ research-app.tsx: conversation pane            │ results pane            │
- │  composer, live steps, replies + cost receipts │  Companies | People     │
- │  "Who to contact", criteria · Edit             │  tick rows, Find        │
- │                                                │  contacts, Export       │
- │ lib/api.ts: agentChat (NDJSON, 45 s silence timeout), getSession,       │
- │             applyCriteria, findContacts, persona, exports               │
- └───────────────┬──────────────────────────────────────────────────────────┘
-                 │ /api/*  (Next rewrite locally; Vercel routes /api to the backend service)
- ┌───────────────▼──────────────────────────────────────────────────────────┐
- │ FastAPI api.py (port 8010 / Vercel "backend" service, maxDuration 300 s) │
- │                                                                          │
- │  POST /api/chat ────────► research_agent.run_turn ◄── state.py (session) │
- │   message, session_id,       │  loop: model call → tool calls → …       │
- │   selected domains           │  briefing = seller, target, criteria,    │
- │   streams: session,          │  results, contacts, ticked rows          │
- │   progress, run, ping,       ▼                                          │
- │   message, state, done   policy.Policy (no LLM) ── checks every call,   │
- │                              │  charges allowances, caps the turn,      │
- │                              │  daily cap, ground_emails(reply)         │
- │                              ▼                                          │
- │                          toolkit.py tools:                              │
- │                           read_website ─► website.py ─► scraper         │
- │                           save_seller     (facts must cite pages seen)  │
- │                           set_target  ─► icp.build_icp (+ buyer_roles)  │
- │                           discover_companies ─► discovery.search +      │
- │                                                 confirm_candidates      │
- │                           research_companies ─► research.Researcher     │
- │                                                 scrape → enrich → score │
- │                           find_contacts ─► contacts.ContactResearcher   │
- │                           query_results ─► tools.filter / explain       │
- │                           set_aside_evidence  (only lowers certainty)   │
- │                                                                          │
- │  POST /api/sessions/{id}/criteria   rescore (free) or re-research       │
- │  GET  /api/sessions/{id}            resume after reload                 │
- │  POST /api/runs/{id}/contacts       Find contacts button (streams run)  │
- │  GET  /api/runs/{id}/persona        role suggestion (legacy UI)         │
- │  GET  /api/runs/{id}, *.csv         polling, exports                    │
- │  legacy: /api/icp, /api/runs, /api/runs/{id}/chat, /retry, /smalltalk   │
- └──────┬──────────────────────────────┬───────────────────────────────────┘
-        │                              │
- ┌──────▼──────────┐   ┌───────────────▼──────────────┐   ┌───────────────────┐
- │ OpenAI          │   │ Public websites               │   │ Store             │
- │ Responses API   │   │ PoliteFetcher: robots.txt,    │   │ SQLite locally,   │
- │ gpt-4.1-mini    │   │ public IPs only, crawl delay, │   │ Neon Postgres on  │
- │ + web_search    │   │ 10 s timeout, no logins,      │   │ Vercel            │
- │ (max_tool_calls │   │ LinkedIn never fetched        │   │ sessions, runs,   │
- │ on every call)  │   └───────────────────────────────┘   │ caches, contacts, │
- └─────────────────┘                                       │ allowances, spend │
-                                                           └───────────────────┘
+                         ┌────────────────────────── Next.js ───────────────────────────┐
+                         │ Conversation · Prospects table · Company panel · Queue/Monitor │
+                         └──────────────────────────────┬───────────────────────────────┘
+                                                        │ /api
+ ┌──────────────────────────────────────── FastAPI (modular monolith) ─────────────────────────────────────────┐
+ │  Agent turn (research_agent + policy)                    Background jobs (cron / queued work items)          │
+ │        │                                                        │                                           │
+ │  ┌─────▼────────────┐  ┌──────────────┐  ┌──────────────────┐  ┌▼─────────────────┐  ┌───────────────────┐   │
+ │  │ 1 Seller Research│─▶│ 2 ICP Engine │─▶│ 3 Company        │─▶│ 7 ICP Fit Engine │─▶│ 8 Buying Signal   │   │
+ │  │   Engine         │  │  segments,   │  │   Discovery      │  │  criteria, kind, │  │   Engine          │   │
+ │  │  profile, facts, │  │  workflow,   │  │  company-first / │  │  workflow, comp. │  │  look-back,       │   │
+ │  │  customers       │  │  buyer roles,│  │  signal-first    │  │  → fit (a gate)  │  │  events, timing,  │   │
+ │  └──────────────────┘  │  signal plan │  └────────┬─────────┘  └────────┬─────────┘  │  relevance        │   │
+ │                        └──────────────┘           │                     │            └─────────┬─────────┘   │
+ │                                                   ▼                     ▼                      ▼             │
+ │   ┌──────────────────────────── 4 Company Intelligence Database (company-level, reusable) ───────────────┐   │
+ │   │ companies · sources · items · observations · events · evidence · people                              │   │
+ │   └───────────────▲──────────────────────────────────▲─────────────────────────────────▲─────────────────┘   │
+ │                   │                                  │                                 │                     │
+ │   ┌───────────────┴──────────┐   ┌───────────────────┴────────┐   ┌────────────────────┴──────────┐          │
+ │   │ 5 Data Source Connectors │──▶│ 6 Evidence Verification    │   │ 9 Contact Discovery           │          │
+ │   │ website, job boards,     │   │ quote-on-page, dates,      │   │ team pages, web, persona rank,│          │
+ │   │ feeds, sitemaps, news,   │   │ subject check, dedupe      │   │ published emails (Hunter: owner)│        │
+ │   │ SEC, (first-party later) │   └────────────────────────────┘   └───────────────────────────────┘          │
+ │   └──────────────────────────┘                                                                               │
+ │                     10 Continuous Monitoring: schedules, diffs, refresh policies, digest (Phase 4)           │
+ │   Seller-specific assessments (fit, signal relevance, why now, angle) live apart from company facts.         │
+ └──────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Who decides what:
+## The ten engines
 
-| Layer | Decides | LLM? |
+| # | Engine | Owns | Today (where the code is) | Reuse / change |
+|---|---|---|---|---|
+| 1 | **Seller Research Engine** | Seller profile: facts with quotes, offerings, customers with relationships (customer, partner, investor, press, mentioned) | `website.py`, `customers.py`, `toolkit.save_seller`, `seller_cache.py` | Keep. The tracker's `seller_research.py` is **not** a second seller engine; its signal-plan schema feeds engine 2 |
+| 2 | **ICP Engine** | Segments: kind, offering, need, **workflow**, criteria (need/fit, required), buyer roles, evidence, rank; later a **signal plan** per segment | `toolkit.set_target`, `_segment_problems`, `rank_segments`, `icp.py` | Keep. Add the signal plan (Phase 3), adapted from the tracker's `signals[].events` |
+| 3 | **Company Discovery** | Finding candidate companies: company-first web search, later signal-first event search; confirming official sites; look-alike and customer exclusion; diversity | `discovery.py`, `toolkit.discover_companies` | Keep. Signal-first search added in Phase 3 |
+| 4 | **Company Intelligence Database** | Company-level facts reused across sellers: companies, sources, items, observations, events, evidence, people | Scattered: the scrape cache, the research cache keyed by criteria, run JSON, the tracker's tables | **New** (Phase 1), from the tracker's `items`, `events` and `evidence` tables and the schema below |
+| 5 | **Data Source Connectors** | Fetching politely and normalizing to items: website pages, job boards (Greenhouse, Lever, Ashby; more later), RSS/Atom feeds, sitemaps, news search, SEC Form D, first-party (future) | `scraper.py` (pages); tracker: `fetcher.py`, `sources/*`, `discovery.py` | Move the tracker's adapters and source discovery in. Add conditional GET to the polite fetcher |
+| 6 | **Evidence Verification** | A quote found on the fetched page; the event date; the subject is the company; corroboration; dedupe fingerprints | `enrichment.quote_is_supported`, `verify_segment`; tracker: `textutil.quote_in`, `events.fingerprint` | One shared module. The tracker's dedupe fingerprints become the standard |
+| 7 | **ICP Fit Engine** | Per company × segment: criterion answers, membership, overlap (competitor or adjacent vendor), workflow evidence → fit, score, coverage, explanation | `research.py`, `enrichment.py`, `scoring.py` | Keep. Answers will cite observation ids (Phase 1b) |
+| 8 | **Buying Signal Engine** | Look-back snapshots, event detection (rules, then model), coverage and the four states, timing score, seller-specific relevance, why now, angle | Tracker: `hiring.py`, `launch.py`, `relevance.py`, `scoring.py`, `coverage.py`, `routing.py`, `decisions.py` | Move in (Phase 1), with the fit gate already fixed in the tracker (branch `fix/fit-gate`) |
+| 9 | **Contact Discovery** | People at a company (company-level), persona judgement per seller (seller-specific), published emails, the owner's Hunter lookups | `contacts.py`, `team.py`, `personas.py`, `email_waterfall.py`, `hunter.py` | Keep. People move into engine 4's tables later |
+| 10 | **Continuous Monitoring** | Watchlists, schedules, diffs against history, refresh policies, digest | Tracker: `pipeline.py`, `diff.py`, `workspace.py`, cron routes | Move in (Phase 4) |
+
+Cross-cutting, kept as they are:
+- `policy.py`: limits per turn and the review of replies;
+- `access.py` and `limits.py`;
+- `pricing.py` and `telemetry.py`.
+
+Background jobs adopt the tracker's reserve-then-settle cap (`usage.py`, `openai_client.py`) for budgets per day and per month.
+
+## Company intelligence data model
+
+### Two layers
+
+| Layer | Holds | Keyed by | Reused across sellers? |
+|---|---|---|---|
+| **Company facts** (engine 4) | What is observably true about a company: firmographics, headcount over time, job postings, technology, leadership, funding, expansion, launches, business activities, people | company | **Yes.** Researched once and refreshed by policy |
+| **Seller assessments** (engines 7 and 8) | How a company relates to one seller's segment: fit, signal relevance, why this company, why now, the angle, persona fit | company × seller profile version × segment | No. Recomputed when the seller, segment or facts change |
+
+Assessments cite fact ids; facts never point to a seller. A company researched for one seller gives a second seller its facts at no cost. Only the assessment is new.
+
+### Tables (designed, not yet created)
+
+All tables live in the same `store.py` `TABLES` map, with both dialects.
+
+**`companies`**: the company identity.
+- `id`: the registrable domain, canonical.
+- `name`, `aliases` (JSON), `other_domains` (JSON).
+- `status`: active / merged / gone.
+- `merged_into`, `first_seen_at`, `updated_at`.
+
+**`sources`**: where facts come from, one per company and source.
+- `id`, `company_id`.
+- `kind`: `website`, `job_board:greenhouse|lever|ashby|…`, `careers_page`, `feed`, `sitemap`, `news_search`, `sec_form_d`, `first_party:<connector>`.
+- `locator`, `public_url`.
+- `discovered_by`: site_link / guess / search / user.
+- `status`: active / needs_confirmation / stale / failing / unsupported / unreachable / disabled.
+- `etag`, `last_modified`, `last_checked_at`, `last_changed_at`.
+- `refresh_policy`: a key into the table below.
+- `meta` (JSON).
+
+**`items`**: raw documents as fetched: a job posting, a feed entry, a page, an article.
+- `id`, `source_id`, `external_id` (stable), `url`, `title`.
+- `published_at`: as the source states it.
+- `fetched_at`, `content_hash`, `text_excerpt`.
+- `is_baseline`: the first fetch of a source, or a look-back.
+- `removed_at`.
+
+**`observations`**: one fact about one company, the atomic unit.
+- `id`, `company_id`.
+- `category`: one of firmographic, headcount, hiring, technology, leadership, funding, expansion, product_launch, business_activity, first_party_usage.
+- `attribute`: e.g. `employee_count`, `job_posting`, `tech`, `executive`, `round`, `location`.
+- `value`: JSON, typed per attribute.
+- `observed_at`: when the fact happened or was stated; for an event, its date.
+- `first_seen_at`, `last_checked_at`, `last_confirmed_at`.
+- `valid_until`: set when superseded or refuted.
+- `superseded_by`.
+- `source_id`, `source_url`, `item_id`.
+- `evidence`: JSON with `quote`, `context`, `quote_verified`.
+- `verification`: one of
+  - `verified_quote`: the quote was found on the fetched page;
+  - `structured_record`: an API or registry field such as a job board API or SEC;
+  - `unverified`: a search snippet whose page wasn't read;
+  - `refuted`.
+- `method`: `rule:<name>` or `model:<model>:<prompt_version>`.
+- `refresh_policy`, `fingerprint` (unique, for dedupe).
+
+**`events`**: dated changes clustered from observations: posting opened, leadership hire, funding announced, Form D filed, launch, expansion, technology adopted.
+- `id`, `company_id`, `type`, `subtype`.
+- `fingerprint` (unique, the tracker's keys).
+- `occurred_at`, `first_observed_at`.
+- `observed_via`: monitor (diff) / lookback / signal_search.
+- `facts` (JSON), `strength`: rule strength, seller-independent.
+
+**`event_evidence`**: `event_id`, `observation_id`, `role` (primary or corroborating). This is the tracker's `evidence` table.
+
+**`people`**: `id`, `company_id`, `name`, `title`, `source_url`, `verification`, `emails` (JSON with status and source), `linkedin`, `last_checked_at`. Contacts move here from runs.
+
+**`fit_assessments`**: the seller-specific fit.
+- `company_id`, `segment_key` (segment, criteria hash, seller version), `research_key`.
+- `answers`: JSON, each citing observation ids.
+- `membership`: JSON with kind, overlap and workflow.
+- `fit`, `score`, `coverage`, `scoring_version`, `assessed_at`.
+
+Today this is the research cache plus `runs.companies`.
+
+**`signal_assessments`**: the seller-specific relevance of a signal.
+- `event_id`, `seller_version`, `segment_key`.
+- `relevance_grade` with `grader` (rules or model) and `rationale`. Inferred.
+- `why_now`, `angle`, `buyer_role`. Inferred.
+- `prompt_version`, `assessed_at`.
+
+**`coverage_checks`**: one row per company × signal type × window.
+- `company_id`, `signal_type`, `window_days`, `checked_at`.
+- `state`: not_researched / insufficient_coverage / no_signals_found / signals_found.
+- `sources_used` (JSON), `reason`.
+
+**`monitors`** (Phase 4): `company_id`, `seller_id`, `cadence`, `added_at`, `paused`.
+
+### Observation categories
+
+| Category | Attributes (examples) | Typical sources | Verification | Refresh policy |
+|---|---|---|---|---|
+| Firmographics | name, industry (as stated), offering, customers served, locations, founded | Website pages | verified_quote | 90 days |
+| Headcount | `employee_count` (exact or as phrased) | Website, registries, job board size (proxy, labelled) | verified_quote / structured_record | 30 days; history is every dated observation (a view, no extra table) |
+| Hiring | `job_posting` (title, function, seniority, location, first published), open roles per function | Job board APIs, careers pages | structured_record / verified_quote | Daily when monitored; look-back on demand |
+| Technology | `tech` with `level` (see below) | Website, job postings, integration pages, case studies; first-party later | By level | 30 days |
+| Leadership | `executive` (name, title, start date if stated) | Team pages, press releases, news | verified_quote | 30 days; news 7 days |
+| Funding | `round` (type, amount, date, investors), `form_d` | Press, news, SEC Form D | verified_quote / structured_record | 30 days; news 7 days |
+| Expansion | `location_opened`, `market_entered` | Press, news, job locations (proxy, labelled) | verified_quote | 30 days |
+| Product launches and activities | `launch`, `integration`, `pricing_change`, `partnership` | Changelog, blog, newsroom feeds | verified_quote | Daily when monitored |
+| First-party usage (future) | `product_usage` (metric, value, period) | Authorized connectors only (CRM, product analytics), scoped to the owner's workspace | structured_record | By connector; never mixed with public facts |
+
+### Technology: mention, adoption, usage
+
+Three distinct levels, never merged:
+
+| Level | Means | Counts as evidence when | Example |
+|---|---|---|---|
+| `mentioned` | The company's text names the technology | The quote is on its page. A blog post, a list or a comparison is only a mention | "Read our guide to Salesforce reports" |
+| `adopted` | The company states it uses it, or requires it in its own work | A job posting requires it ("you will administer our Salesforce instance"), an integration or stack page lists it as theirs, or a case study names them as a user | A posting for a Salesforce administrator |
+| `used` | Measured use inside the product | Only an authorized first-party connector | Seats active last month (future) |
+
+Criteria and signals choose the level they need. A "mentioned" fact never satisfies a criterion that asks for adoption.
+
+### Refresh policies
+
+| Policy | TTL | Applies to |
 |---|---|---|
-| `research_agent.py` | which tool next, what to say | yes (agent model) |
-| `policy.py` | whether a call may run, what it costs, when the turn stops, which emails a reply may contain | no |
-| `toolkit.py` + pipeline modules | how the work is done; each fact is checked against its source | only inside specific tools (search, extraction, people classification) |
-| `api.py` | access, streaming, sessions, endpoints | no |
+| `page_7d` | 7 days | Website pages (today's scrape cache) |
+| `firmographic_90d` | 90 days | Firmographics |
+| `monthly` | 30 days | Headcount, technology, leadership, funding, expansion, source discovery |
+| `news_7d` | 7 days | News search per company |
+| `daily_monitored` | 1 day, conditional GET | Job boards, feeds and sitemaps of monitored companies |
+| `on_demand` | Checked when an assessment needs it and the last check is older than its TTL | Everything else |
 
-## Data flow: one message to a qualified table
+A stale observation is still shown, with its `last_checked_at`. It isn't treated as false, and it is refreshed before it is used for a new decision.
 
-Example: *"I work at Northwind. Find me potential customers."*
+## Scoring architecture: three independent dimensions
 
-1. **Browser → `/api/chat`.** The browser sends `{message, session_id, selected}`, where `selected` is the domains ticked in the table. Greetings and noise are answered without the agent, charged as small talk. A first message that is only a company's name or website (`standalone_company` in `intent.py`) gets a note telling the agent that company is the seller and to research it, set the target and search without asking. Everything else needs live access (`require_live`: API key, public allowance or access code, today's spend under the cap).
-2. **Charge the turn.** `Policy.begin()` takes one *message* from the visitor's allowance (429 if none are left). The session loads from the `sessions` table, or a new one starts, and the user message is saved at once (a checkpoint).
-3. **Agent loop** (`run_turn`). Each model call gets the instructions, the briefing (what earlier turns established) and the tool specs. While no seller or target is known, it also gets OpenAI `web_search`, capped by `max_tool_calls`. The loop runs for at most 12 steps, the turn's time limit, and $0.20.
-4. **Seller.** `read_website` may read only sites whose name the user wrote (or the saved seller's site), through the polite scraper. Other pages are listed product, pricing, docs and customer pages first. When a homepage has almost no text (a JavaScript shell), it tries same-name sites that exist in DNS (looked up together, 3 seconds at most): `platform.`, `developers.`, `docs.`… subdomains, which belong to the same owner, then other endings such as `.ai`, which count only when a site already shown to be the owner's links or redirects to them. It lists the rest in `related_sites`. A hosting service's customer (`acme.github.io`) or a subdomain gets no same-name sites, and a redirect to a site with another name (an acquirer, a parking page) is refused. **Customer evidence** (`prospect/customers.py`, no AI): each page read also keeps the organisations its markup names, which the page text loses or buries: logos (alt text, title or label, with their own wording such as "Logo of X, an Acme partner" and the heading above them), testimonial attributions ("Head of Marketing at X"; a past role such as "Previously VP at X" is not one) and links to case studies or to posts about a company the page names. `read_website` shows them as `customer_evidence`, ahead of the pages so a long page can't push them out. The main read takes in the site's best customers or case-study page when the pages read include none (one more polite request), and other pages are listed customers' stories first (a blog post about a company the site names included), then product, pricing and docs pages. `save_seller` records a profile: facts by category (offering, capability, use case, business model, value proposition, kind of customer, partner, market), each with its source, and **customers**: every organisation the sources name, as `customer`, `partner` or `mentioned` (a logo or name with no stated relationship), with its evidence, page and, when the source says, its industry, use and problem. The code keeps `customer` only when the seller's own site shows it: a quoted passage naming the organisation and the seller (or saying it uses or chose something), a testimonial by its staff, or a story about it. A logo alone is recorded as `mentioned`, or `partner` when its wording or heading says so; a name not on the page cited is rejected; one from a search result is kept unverified. Logos and testimonials the agent didn't record are added as `mentioned`. Verified customers go into the seller cache and, grouped by relationship, into the briefing. A fact is kept only if its source URL was read or appeared in a search this session, and is *verified* when its quote is on a page of the seller's own site: its website, or a same-name site one of its sites links or redirects to. A quote from any other site is kept as unverified. Inferred `opportunities` are kept apart and must build on saved facts. Saving the same seller again adds to the profile, and the tool reports categories still missing.
-5. **Target.** As soon as the seller is saved and the segments and criteria are set, the stream sends them (a mid-turn `state` event), so the segment tabs and the criteria show while discovery runs. `set_target` is refused until a seller the user named is saved. It produces 1-3 customer segments, as many as the evidence supports. Each is one kind of organisation (an industry, or, for a horizontal product, the model, size or function its customers share), with the seller's offering it would buy and the need that offering meets, 3-5 weighted criteria (normalised to 100), look-alikes to exclude, **buyer_roles** (2-4 titles to contact), the saved customers and facts it rests on (`customer_evidence`, `fact_evidence`) and its accessibility; assumptions are shared. The code ranks the segments (`rank_segments`, no AI): confirmed customers of that kind 3 points each, names shown on the seller's site 1, cited facts 1 (each up to 3), a saved offering 1, accessibility 0-2; ties keep the agent's order. The first is the one searched, and `priority_reason` says why in one sentence (built from that evidence), for the reply. It is refused when a criterion only restates its segment, names the seller or restates its offering (circular), or asks what another criterion asks (redundant); when an offering isn't in the seller profile; when two segments are the same kind; or when the seller names at least two customers or logos and no segment cites any. Several segments may buy the same offering. Each segment has its own results table (a *run*); new criteria start a new one. The session keeps every segment (`segments`) and which is in use (`segment`); `target`, `icp`, `run_id` and `buyer_roles` mirror the one in use. `discover_companies` and `research_companies` take a segment name to work on another. They share the turn's caps, and a company found for one segment isn't found again for another. The user switches segments above the table (`POST /api/sessions/{id}/segment`, free).
-6. **Discovery** (first paid tool). The policy turns the message into one *search*; the message is refunded. `search_companies` runs one or two web-search calls (≤3 searches each) returning candidates. `confirm_candidates` fetches each candidate's homepage. It rejects directories and social sites, pages that don't show the organisation's name, look-alikes, the seller itself, companies already found and the seller's **confirmed customers** (by name, by the other script of a two-script name, or by the domain its logo links to; listed as "Already a customer of the seller", and the search is told to leave them out). Partners and names shown on the seller's site are researched like any other company and labelled (`seller_relation`): the explanation says how the seller's site names them. A wave of checks waits `CONFIRM_WAVE_SECONDS` (6) at most per site: a site that hasn't answered by then gives its place in the wave to the next candidate and is decided when it answers, or listed as not needed. Confirmed companies go into the run and appear in the table straight away (the stream polls the run every second); the homepage each check read is kept (`verified:<domain>`) for research to start from. When fewer than the requested number check out, the result says why (`short_reason`, also in the run's funnel, a progress line and the fallback reply): a limit lowered the count, a second search wasn't allowed (and which limit refused it: searches used, spending cap, turn budget or time), or the searches found no more.
-7. **Research.** Every company of the batch at once (`PARALLEL_RESEARCH`, 10 by default, at most 16): each is its own website, so a slow site holds only its own row, and companies a second search confirms start straight away instead of waiting for the first batch. Each site still gets one request at a time, its delay apart: fetchers of one site share its robots.txt (re-read after 15 minutes) and the time of its last request (`_Host` in `scraper.py`), across verification, research and follow-ups. Cache check → `scrape_company` (the verified homepage, then up to 3 pages chosen for the criteria) → `enrich_company` (one model call, structured output). Every *confirmed* or *rejected* answer needs a quote, and Python checks the quote is on the cited page, else it becomes *unknown*. The model writes what the passage says (`reading`) before judging it; a passage that shares the criterion's words but not its meaning is kept as *set aside* (shown, never scored), and each answer keeps the line around its quote (`context`). Research cached by the earlier extraction isn't reused (`EXTRACTION_VERSION` in the cache key). → `score_company`:
-   - deterministic: each criterion's evidence is *direct* (full points), *indirect* (half, none if required), *contradicts* or *missing* (no points). The extraction schema requires a strength for every answer (`direct`, `indirect` or `none`, never null); a confirmed answer without one is stored as indirect and flagged (`strength_note`, shown in the panel), never counted as direct. Only answers stored before strength existed (no `strength` key at all) count as direct; the score, the coverage (weight with evidence either way) and the ceiling (score if every missing criterion were confirmed) are separate numbers;
-   - a contradicted *required* criterion means *Low*; a required one not confirmed directly means *Needs review*;
-   - *High* also needs a *need* criterion confirmed directly (fit alone makes *Medium*);
-   - with every required criterion confirmed, the fit is the score's tier, and missing evidence only means *Needs review* when it would otherwise be *Low*; criteria without required ones keep the earlier rule (*Needs review* whenever missing evidence could change the tier);
-   - **segment membership**: the same extraction call says whether the company is itself the segment's kind (`in_segment`, `outside` or `unclear`, with a quote checked on the page, else unclear). One its website shows to be another kind (a vendor or agency serving that kind, another business) is *Low* whatever its points; one whose kind isn't shown can't be *High* (*Needs review*). Research from before membership was judged scores as it did. The research cache key names the segment too;
-   - a follow-up looks for the missing evidence whenever it could change the tier, and a hiring or staffing criterion may read jobs pages; while it runs, the first answers are shown scored with `refining: true` (a *preliminary* score, marked in the table and the company panel), and only the final answers are cached; a follow-up cut off by the turn's end keeps the preliminary answers;
-   - the explanation says why, with need and fit points, what is contradicted or set aside, and what is missing and could add.
+| Dimension | Computed by | Inputs | Output |
+|---|---|---|---|
+| **ICP fit** | `scoring.score_company` (exists) | Criterion answers, membership, overlap, workflow quote | High / Medium / Low / Needs review, score 0–100, explanation |
+| **Signal strength and timing** | Signal engine, `timing.score` (moved from the tracker's fixed `scoring.py`) | Event rule strength, relevance grade (inferred), recency, corroboration | 0–80 and a tier (Act now 60+, This week 40+, Watch), per event; the account takes its best event, never a sum |
+| **Evidence coverage** | Fit engine (criteria coverage exists); signal engine (the four states per signal type) | Criteria with evidence by weight; sources live per signal type | Coverage % and the signal state per type |
 
-   Each criterion is required or a signal, and a customer need or a product fit; weights are capped at 40%. Scrapes are cached 7 days per domain; answers per domain and criteria (so new weights rescore for free).
-8. **Reply.** The agent writes the reply from tool results: each company's fit, score and `why` as scored. When it judges a scored quote doesn't show its criterion, it calls `set_aside_evidence` (free, no AI), which turns that answer into *unknown* with the quote kept and rescores, so the reply and the table agree; it can't confirm anything. `policy.review` sends it back to work at most twice: for a permission question, a workflow stopped half-way, or a discovery that found nothing. Control characters are stripped, and any email address the tools didn't return is replaced by `[no published email]`. **When the reply can't be written** after the turn did work (the agent's model call fails, the step limit ends the turn without a reply, or less than `REPLY_MIN_SECONDS` is left before the request's limit), the reply is built from the stored results instead (`prospect/recovery.py`: seller, segment, each company's fit, score and coverage as scored, what wasn't researched; no model call). Its first line says the research finished but the summary failed, and why; the failure goes to the turn log (`outcome`), the session's `turn_logs`, the server log and the stream's `done` event (`recovered`). A model failure before any work is still an error, and its reason is kept with the session (`last_error`, internal). A turn that never replied (an error or a cut-off) is noticed on the next message: "continue" then gets the results from the table for free if research is settled, and anything else reaches the agent with a note not to repeat finished work.
-9. **Stream end.** The final `state` (session view, including `buyer_roles`) and `done` (usage, seconds, what was charged, latency milestones) events. Milestones count seconds from when the server received the message: first progress line, seller saved, criteria ready, search started, candidates found, first company visible, research started, first scored (a preliminary score counts), all scored, first final, all done, reply, plus each company's stages. They are also in the turn log (`prospect.turns`) and the session's `turn_logs`. The session is saved after every tool, so a cut-off turn keeps its work.
+**Prioritization** (`prioritize.order`, deterministic) sorts with these keys, in this order:
+1. **Fit tier:** High, then Medium; then Needs review and Low, shown apart.
+2. **Signal state:** Signals found first; the other three states rank together.
+3. **Timing score.**
+4. **Fit score.**
 
-## Data flow: contacts (optional)
+**The fit gate:**
+- Low fit never enters the outreach queue.
+- Needs review shows its signals, without an angle or Act now.
 
-Started either by a message (*"Find their CTOs."* → `find_contacts`) or by the **Find contacts** button (`POST /api/runs/{id}/contacts`). Both cost one *search*.
+Within Buying Signal Tracker today, fit is imported, so an account without a fit is ranked, labelled "fit not assessed". Inside the platform, every account has a fit.
 
-1. **Which companies.** In the agent: the ones the user named, else those ticked in the table, else High fit (Medium if there is no High), at most 6. With the button: High fit, all, or the selection.
-2. **Which roles.** The ones the user asked for, else the target's `buyer_roles` (the button is pre-filled with them).
-3. **People** (`ContactResearcher`, per company, 4 in parallel):
-   - **Team pages:** the pages the homepage links to; if they name nobody, the pages the site's sitemap lists (robots.txt names the sitemaps, else `/sitemap.xml`; at most 4 files, article and product lists skipped, never a page in another language); then common paths (only those the sitemap lists, when it lists pages). At most 3 pages and 6 attempts. A listing's further pages (`rel=next`, *Next*, `?page=N`, `/page/N`) are followed, at most 4, stopping when a page repeats. People come from JSON-LD and name/title pairs (a title broken across lines is joined); quotes and testimonial blocks are removed first, and a page that mostly names people at other companies (customer quotes, a partner directory) is skipped. A model reads the page only if that finds nobody. Reads are cached 7 days (`TEAM_VERSION`: reads by an earlier version are redone); a read cut off by a timeout or a server error isn't cached.
-   - **Current staff only:** a title naming another employer (*CEO at Box*, *CEO, Engaging.io*; not *VP, Engineering* or the company's own name), a former, retired or emeritus role, or a partner-program entry (*Gold Partner*) is left out.
-   - **Web fallback**, when the site names no one in the target role: one web-search call (≤2 searches). A person is kept only if the source page loads and shows both their name and title. LinkedIn and other restricted sites are never fetched.
-   - **Ranking:** by title rules, then one classification call (Decision-maker / Influencer / Other); *Other* is dropped. The top 3 per company are kept. In the rules, board, advisory-board and investor roles are *Other*, and so is an executive in people, marketing or client service unless the roles asked for include that function.
-   - **Profiles:** up to 6 bio pages per company, 3 at a time (each its own fetcher; the site's robots.txt and pacing are shared, so it still gets one request per delay), give the bio, published emails and LinkedIn links. A profile the listing doesn't link is found in the sitemap by the person's name.
-   - **Time:** each company has `CONTACT_COMPANY_SECONDS` (40); after that nothing more is fetched and what was read is used.
-4. **Emails** (`email_waterfall.find_work_email`): first an address published on the team page, then one on the profile page. No address is ever constructed or guessed.
-   - **Published:** shown on a public page, with its source.
-   - **Verified:** only from a verification service. The waterfall has none; the owner-only Hunter check below can verify, outside the run.
-   - **Unavailable:** nothing published.
-5. **Progress and results.** Each status change goes to the agent's progress stream ("Reading X's team pages", "2 contacts at X"). Contacts are stored per run (`run_contacts`), so each segment has its own, and appear in the People tab; the agent's briefing includes them for follow-ups. A search that can't read a site (an error, or no team page found this time) keeps the contacts an earlier search found there. The summary (chat), the agent's `found` / `in_people_table`, the People tab and its CSV all count the same stored rows: the summary names the segment, says which contacts were kept, and gives the table's total when earlier searches add to it.
+## Look-back for newly discovered prospects
 
-Each contact row: name, title, company, persona fit and reason (labelled inferred), work email + status + source, LinkedIn + where it was linked from, source page, research date. It can be exported as CSV from the people shown: contacts with emails (default), verified emails only, or all, with each company's fit score and the segment. Companies shows each company's contact and work-email counts, which open People filtered to it.
+Problem: monitoring detects change. A source's first fetch is a baseline with no events, so a prospect found today would always show nothing. The look-back reads what sources already hold, within a window.
 
-## Data flow: Hunter lookup (optional, owner only)
+```
+snapshot(company, signal_types, window_days=90)          # company-level, cached, reused across sellers
+  1. sources  ← discover_sources(company)                # tracker discovery.py; cached 30 days in `sources`
+  2. for each live job board:  fetch postings (1 request) → postings whose first-published date is in the window
+        → `job_posting` observations (structured_record) → `role_opened` / `leadership_role` events
+           observed_via=lookback, occurred_at = first published date
+        (a hiring surge needs history: in a snapshot, report open roles per function as an observation,
+         never as a surge event)
+  3. for each live feed:  entries published in the window → candidate `launch_post` events (unclassified)
+  4. sitemaps:  no usable dates → count as coverage for monitoring, never as a dated signal
+  5. (Phase 2, paid) news: one capped search per qualified company with the window as a date range
+        → model extraction with a verified quote and event date; older than the window → rejected
+  6. store every fetched item with is_baseline = true → monitoring starts from this snapshot,
+     with no duplicate alerts later (same fingerprints)
+  7. coverage_checks per signal type: signals_found | no_signals_found (a live source covered the window)
+     | insufficient_coverage (no live source, or unreachable); never-run types stay not_researched
+```
 
-`prospect/hunter.py`, `frontend/src/components/research/use-hunter.ts`; setup and rules in [HUNTER.md](HUNTER.md). On only when `HUNTER_API_KEY` and `LIVE_ACCESS_CODE` are set, the request carries the code, and (on Vercel) the store is Postgres. `GET /api/config` reports it as `hunter_enabled`.
+- **When it runs:**
+  - Company-first: after fit research, only for High and Medium. Queued work items let the table show fit first; signals fill in.
+  - Signal-first: the discovered event is the first signal, and the snapshot adds the rest.
+- **Event dates:** taken from the source's own date: the job board's first-published field, the feed's published date, the article date. An item without a date is kept as an observation but is never a timing signal.
+- **Windows:** 90 days for coverage and context; recency points for 7, 14 and 30 days (unchanged). The tracker's rule "reject news more than 45 days older than first observation" applies to monitoring; the look-back uses its window instead.
+- **Cost:** free sources need no model calls. Phase 0 measured a median of 21 requests and 16 s per company to discover sources from scratch (p90 32 s), mostly polite pacing. Once sources are known, a refresh is 1–3 requests. Companies run in parallel; each host gets one request at a time.
+- **Relevance:** graded per seller after the snapshot (rules first, the model later), stored in `signal_assessments`. The snapshot itself is seller-independent.
 
-1. **Click.** In a live run's contact panel the owner clicks *Verify with Hunter* (a published company-domain address) or *Find email with Hunter* (none published). The browser sends only the run and contact ids (`POST /api/runs/{id}/hunter/{contact_id}`); the server reads the contact from the run.
-2. **Claim.** One transaction inserts a 60-second lease in `hunter_cache` (keyed by a hash of domain, name and published address) and adds one to this month's `hunter_usage` row, both conditionally, so parallel requests and servers can't exceed `HUNTER_MONTHLY_REQUESTS` or look the same person up twice. A cached answer (7 days) returns at once; a live lease returns 409; the cap returns 429. Either refusal rolls the transaction back.
-3. **Request.** One HTTPS GET to `api.hunter.io` (key in the `X-API-KEY` header, no redirects or retries): Email Verifier with the address, or Email Finder (Found) with name and domain. A found address must be at the domain, `provenance: found`, sourced and for the same person; Hunter's status maps to Verified, Catch-all, Invalid or Unverified. Provider errors become plain messages; their text is never passed on.
-4. **Automatic pass.** After an owner's contact search finishes (chat or button) and the reply is in, the browser calls `POST /api/runs/{id}/hunter/auto` once. `hunter.auto_enrich` claims the search in `hunter_auto` (one pass per search), picks its contacts with no published address and no cached answer (decision-makers first, by relevance, at most `HUNTER_AUTO_MAX_PER_SEARCH`), runs steps 2-3 for each and streams each result (NDJSON). It stops at the monthly cap (those contacts are skipped, not failed) or the first provider failure; nothing retries on its own. The owner's *Retry skipped* (`POST /api/runs/{id}/hunter/retry`, `hunter.retry_skipped`) runs the same pass over every contact with no cached answer, so successful lookups and "not found" answers are never repeated. Progress and the summary are owner-only, in the browser (a local note, never sent to the agent or saved).
-5. **Store and show.** The result is written over the lease for 7 days and returned. The browser lays it over the run's contacts for the People table and panel only (`use-hunter.ts`); on reload `GET /api/runs/{id}/hunter` restores it with no Hunter call. Runs, sessions, the agent's briefing and the public `contacts.csv` never contain it; the owner's export uses `GET /api/runs/{id}/hunter.csv`.
+## Reuse from Buying Signal Tracker
 
-## Conversation layer: next question, quick replies, chat actions
-
-`prospect/conversation.py` decides, without a model call, the one question the app asks after a reply and up to three quick replies (chips). It reads only stored state: companies and their fit, contacts and their emails, the segments and which are searched, running jobs and an interrupted turn.
-
-1. **Next step.** `options()` lists every step worth offering for the state, best first, and `suggest()` takes the first one the user hasn't declined or already done.
-   - After research, it names the strongest prospects and offers their decision-makers: "Helply fits best. Find their CTO or Head of AI?".
-   - When nothing qualifies: refine the criteria or try the next unsearched segment ("Most websites don't state the required criteria plainly…"). If no site could be read: search again.
-   - After contacts: search the qualified companies not searched yet, else export the contacts. After that export, the next unsearched segment ("Search language-learning apps next?"), else more companies.
-   - Nothing is suggested while a job runs, or when the agent itself just asked something.
-   - A "no" is kept per segment's results (`declines`, keyed by `results_key`), so it holds across segment switches until those results change; the next option is offered at once.
-   - Finished exports are kept as `completed` fingerprints (run, contact count, emails); new contacts make exporting worth offering again.
-   - A search for companies whose contacts are already in the table is answered "already searched", for free.
-   - The question, its `pending` action and the chips are kept in the session (`next`) and sent in every `state` view. The question is also kept with the assistant message it follows (`ask`), so a reload shows it.
-2. **Replies.** `resolve()` turns a chip (`action`) or a message into a step, read against the open question.
-   - Affirmations ("yes", "sure", "continue") run the pending action; negations decline it.
-   - "more" means contacts at the remaining companies when that was asked, else more companies. "next" means the offered step, else the next unsearched segment. "all of them" and "both" mean every company.
-   - "only high fit", "export", "find the CEOs", "show people", a segment's name, "set X to 10", "remove X" and "find more" are understood directly.
-   - A question, or anything else, goes to the agent.
-   - A "yes" to a question with two ways on asks which one, for free.
-   - A chip that no longer matches the state is checked against it (already done, nothing left) or read as its words.
-3. **Steps.**
-   - Free steps (filter, view, export, segment switch, rescore by new weights, decline) answer at once with a short app reply. They also send `ui` events the browser applies: filter the table, switch Companies/People, download the CSV, open the criteria editor, start the owner's Hunter lookups.
-   - Paid steps (contacts, research again with new criteria) need live access and take one *search*, refunded on failure. They use the same functions as the toolbar buttons (`_contact_search`, `_apply_criteria`, `_switch_segment`).
-   - With no search left, a paid step is answered in the conversation (`limit`), nothing is charged, and only free steps are offered after it. The same applies after an agent turn that found today's searches used up.
-   - Anything else is an agent turn; when it accepts an offer, the agent gets the request as a developer note (`ACCEPTED`).
-   - Changing criteria that need new research asks first ("Go ahead?": *Research again* / *Keep criteria*).
-4. **What the agent is told.** The briefing has a `conversation` part:
-   - the app's open question and what a "yes" to it means;
-   - the offers the user declined;
-   - per segment, what was done (companies searched, contacts found with email coverage, exports).
-
-   Its replies are 2-4 sentences. They don't repeat counts, scores or lists the table and summary show, and never end with a question: the app asks the next one.
-5. **One summary per turn.** Assistant messages carry `kind` (`research` or `contacts`, from the tools the turn ran or the paid step), so the browser shows the same summary live and after a reload.
-   - A research turn shows the counts, the agent's short take (a paragraph of at most 600 characters with no list; longer replies stay under *Research details*), the top matches, then the question.
-   - The latest contact search shows one summary built from the People table: people and companies, work-email coverage, companies with no one matching. For the owner, it updates in place as the automatic Hunter pass runs ("Looking up missing work emails · 1 of 2", then "1 found by Hunter"), and the question waits until the pass ends. There is no separate Hunter note.
-   - Steps and usage of any turn sit in one collapsed disclosure.
-6. **Toolbar searches join the conversation.** The Find contacts button sends the conversation's `session_id`. The search holds the conversation's lock while it runs (a chat "yes" meanwhile gets 409). Its summary is added as the app's reply (`kind: contacts`), and the next step follows it.
-7. **One request at a time.** Each chat, criteria, segment and button contact search claims the session's row in `turn_locks` (an atomic upsert, held until the work ends or `MAX_RUN_SECONDS + 30`). A second request meanwhile gets 409, so a double click or two tabs can't charge twice. The browser also disables a chip once picked.
-8. **Hunter** stays owner-only and browser-side. The chip "Find N missing emails" and Hunter's counts in the summary are worked out in the owner's browser and never reach the server, the session or the agent.
-
-## Other flows
-
-- **Edit criteria** (`POST /api/sessions/{id}/criteria`): the same criteria with new weights rescore in place, for free. Changed criteria research the same companies again in a new run, costing one search (cached pages are reused).
-- **Reload**: `?session=` → `GET /api/sessions/{id}` restores the conversation, the criteria and the table.
-- **Sample**: the cached demo through the legacy `/api/icp` + `/api/runs`. It never calls OpenAI.
-
-## Where cost is controlled
-
-| Control | Where | Value (env-overridable) |
+| Tracker module | Target | How |
 |---|---|---|
-| Live access (key, public allowance or code, daily cap) | `access.live_status` | `MAX_DAILY_SPEND_USD` 2.00 |
-| Visitor allowances per IP per UTC day | `limits.py` | searches 3, messages 10, small talk 20 |
-| One end-to-end request = one search | `Policy._charge_search` | |
-| User text sent to the model | `api.py` request models, `icp.validate_icp` | messages and prompts 4,000 characters, persona 500; criteria at most 10, labels 200, descriptions 1,000 |
-| Turn: model calls, own searches, reads, discoveries, researched, contact companies, seconds, USD | `Policy` + `config` | 12, 3, 5, 2, 6, 6, 270 s, $0.20 |
-| Free message turns (no search charged yet) | `Policy.budget`, `paid_only` | $0.05, then ≤3 steps toward paid work |
-| Paid tools reserve their worst case and shrink to fit | `Policy.room_usd`, `toolkit._affordable` | $0.045 per discovery call, $0.006 per company researched, $0.03 per contact company |
-| Find contacts button | `api.find_contacts` | 6 best-scored companies |
-| Searches inside one model call | `max_tool_calls` | discovery 3, people 2, strategist 2, agent = turn's remaining |
-| Contact job AI calls | `contacts.py` | 40 per run |
-| Hunter requests (owner only: automatic after a contact search, or per click) | `hunter.enrich`, `hunter.auto_enrich` | `HUNTER_MONTHLY_REQUESTS` 10 per UTC month; `HUNTER_AUTO_MAX_PER_SEARCH` 5; 7-day cache per person; one automatic pass per search |
-| Running work reserves budget | `access.spent_today` | $0.10 per running search |
-| Spend ledger | runs (research, contacts) + daily keys (agent, planning, small talk, persona) | estimates from token counts |
+| `fetcher.py` (robots per RFC 9309, conditional GET, size caps, redirect SSRF checks) | 5 Connectors | Merge into the polite fetcher: conditional GET and the 5xx-robots rule are new here |
+| `sources/` (`base.Item`/`Adapter`, `greenhouse`, `lever`, `ashby`, `feeds`, `sitemap`) + its contract tests | 5 Connectors | Move as is, with their recorded fixtures |
+| `discovery.py` (careers links, board detection and guessing, unsupported job systems, feeds, sitemaps, bot check) | 5 Connectors | Move as is |
+| `events.py` (fingerprint, record, corroboration) | 4 Database, 6 Evidence | Adapt to `events` and `event_evidence` |
+| `textutil.py` (`quote_in`, normalization, canonical URL) | 6 Evidence | Merge with `enrichment._normalize` and `quote_is_supported` (one implementation) |
+| `hiring.py` (title → function and seniority, posting rules, surges, reposts) | 8 Signals | Move. Surges stay monitoring-only |
+| `launch.py` (launch words, section kind) | 8 Signals | Move |
+| `coverage.py` | 8 Signals | Adapt to the four states plus detail |
+| `relevance.py` (the rules grader; the guarded rationale) | 8 Signals | Move. The model grader in Phase 2 |
+| `scoring.py` (as fixed: fit removed) | 8 Signals: timing | Move |
+| `routing.py`, `decisions.py` (gates, versioned decisions keyed by an input hash) | 8 Signals and prioritization | Adapt: versioned decisions are worth keeping |
+| `diff.py`, `pipeline.py` (queue, claims, drains, cron) | 10 Monitoring | Move in Phase 4 |
+| `usage.py`, `openai_client.py` (reserve and settle, cache, `store: false`) | Cross-cutting (jobs) | Adopt for background jobs |
+| `tavily_client.py` | 5 Connectors: news | Option for Phase 2, against OpenAI web search (decision then) |
+| `seller_research.py` signal plans (event, industry, persona, search phrases, detectability) | 2 ICP Engine | Adapt the schema ideas; don't run a second seller research |
+| `importer.py` | — | CSV import for outside lists only; not needed between engines |
+| `workspace.py`, the Queue and Signals UI | Frontend, Phase 4 | Port components (same design language) |
 
-See `docs/PRODUCTION_READINESS.md` for the review of these controls and their remaining gaps.
+## Boundaries and conventions
+- Engines call each other through functions, never through another engine's tables.
+- **Company facts never hold seller-specific text.** "Relevant to Acme" lives in an assessment.
+- Every model call:
+  - is listed in [PROMPT_INVENTORY.md](PROMPT_INVENTORY.md), regenerated with `backend/scripts/prompt_inventory.py`;
+  - has a structured output;
+  - has its quotes verified in code;
+  - is versioned in its cache key.
+- **Offline first.** Recorded fixtures and fake clients. Paid calls only in approved live evaluations, under a stated budget.

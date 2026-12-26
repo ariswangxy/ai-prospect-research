@@ -1,0 +1,358 @@
+{
+ "source": "Live evaluation runs of 2026-12-24/25 (main d0c8b84 and #26), gpt-4.1-mini; companies scored High or Medium at least once.",
+ "manual_class_legend": {
+  "B": "potential buyer",
+  "W": "weak: similarity or size only",
+  "C": "direct competitor",
+  "A": "adjacent: agency, consultancy, distributor, media or related vendor",
+  "E": "existing customer or logo",
+  "U": "unrelated",
+  "X": "can't judge",
+  "null": "not classified"
+ },
+ "companies": [
+  {
+   "seller": "Artly AI",
+   "domain": "airportdimensions.com",
+   "name": "Airport Dimensions",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "B"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "apple.com",
+   "name": "Apple",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "W"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "companycoffeeshop.com",
+   "name": "Company Coffee Shop",
+   "best_fit": "Medium",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "B",
+   "class_note": "classified in Phase 0 from the name and run explanation only"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "delawarenorth.com",
+   "name": "Delaware North",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "B"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "hellogard.com",
+   "name": "HelloGard",
+   "best_fit": "High",
+   "times_qualified": 2,
+   "runs": 3,
+   "manual_class": "C"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "honeywell.com",
+   "name": "Honeywell International Inc.",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "W"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "ibm.com",
+   "name": "IBM",
+   "best_fit": "High",
+   "times_qualified": 2,
+   "runs": 2,
+   "manual_class": "W"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "illyvending.com",
+   "name": "Illy Vending",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "A",
+   "class_note": "classified in Phase 0 from the name and run explanation only"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "jpmorganchase.com",
+   "name": "JPMorganChase",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "W"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "luckincoffee.com",
+   "name": "Luckin Coffee",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "B",
+   "class_note": "classified in Phase 0 from the name and run explanation only"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "mataricoffee.com",
+   "name": "Matari Coffee",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "B",
+   "class_note": "classified in Phase 0 from the name and run explanation only"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "no1lounges.com",
+   "name": "No1 Lounges",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "B"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "paradieslagardere.com",
+   "name": "Vino Volo",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "B"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "pearlriverresort.com",
+   "name": "Pearl River Resort",
+   "best_fit": "Medium",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "B"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "reliantcoffee.com",
+   "name": "Reliant Coffee",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "X",
+   "class_note": "classified in Phase 0 from the name and run explanation only"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "richtechrobotics.com",
+   "name": "Richtech Robotics",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "C",
+   "class_note": "classified in Phase 0 from the name and run explanation only"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "sensrobocafe.com",
+   "name": "SENS RoboCaf\u00e9",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "C",
+   "class_note": "classified in Phase 0 from the name and run explanation only"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "shibamcoffee.com",
+   "name": "Shibam Coffee Co.",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "B",
+   "class_note": "classified in Phase 0 from the name and run explanation only"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "tendedbar.com",
+   "name": "TendedBar",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "C"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "us.areas.com",
+   "name": "Areas USA",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "B"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "workday.com",
+   "name": "Workday",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "E"
+  },
+  {
+   "seller": "Different",
+   "domain": "brevo.com",
+   "name": "Brevo",
+   "best_fit": "Medium",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "C"
+  },
+  {
+   "seller": "Different",
+   "domain": "campaigner.com",
+   "name": "Campaigner",
+   "best_fit": "Medium",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "C"
+  },
+  {
+   "seller": "Different",
+   "domain": "gradial.com",
+   "name": "Gradial",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "C"
+  },
+  {
+   "seller": "Different",
+   "domain": "lumen.com",
+   "name": "Lumen Technologies",
+   "best_fit": "Medium",
+   "times_qualified": 1,
+   "runs": 4,
+   "manual_class": "W"
+  },
+  {
+   "seller": "Different",
+   "domain": "talkdesk.com",
+   "name": "Talkdesk",
+   "best_fit": "Medium",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "B"
+  },
+  {
+   "seller": "Different",
+   "domain": "televerde.com",
+   "name": "Televerde",
+   "best_fit": "Medium",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "C"
+  },
+  {
+   "seller": "Different",
+   "domain": "vsynergize.com",
+   "name": "Vsynergize AI",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "C"
+  },
+  {
+   "seller": "Different",
+   "domain": "workbooks.com",
+   "name": "Workbooks",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "B"
+  },
+  {
+   "seller": "Different",
+   "domain": "zoho.com",
+   "name": "Zoho Corporation",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "C"
+  },
+  {
+   "seller": "Instawork",
+   "domain": "hireapp.me",
+   "name": "HireApp",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "C"
+  },
+  {
+   "seller": "Instawork",
+   "domain": "jobble.com",
+   "name": "Jobble Inc.",
+   "best_fit": "High",
+   "times_qualified": 2,
+   "runs": 2,
+   "manual_class": "C"
+  },
+  {
+   "seller": "Instawork",
+   "domain": "sidecarsocial.com",
+   "name": "Sidecar Social",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "X"
+  },
+  {
+   "seller": "Instawork",
+   "domain": "sortationsolutions.com",
+   "name": "Sortation Solutions",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "X",
+   "class_note": "classified in Phase 0 from the name and run explanation only"
+  },
+  {
+   "seller": "Instawork",
+   "domain": "veryableops.com",
+   "name": "Veryable",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "C",
+   "class_note": "classified in Phase 0 from the name and run explanation only"
+  },
+  {
+   "seller": "Instawork",
+   "domain": "workday.com",
+   "name": "Workday",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "A"
+  },
+  {
+   "seller": "Instawork",
+   "domain": "workjam.com",
+   "name": "WorkJam",
+   "best_fit": "High",
+   "times_qualified": 1,
+   "runs": 1,
+   "manual_class": "A"
+  }
+ ]
+}
