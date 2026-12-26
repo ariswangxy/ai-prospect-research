@@ -157,6 +157,8 @@ def score_company(company, icp):
         explanation = (f"Needs review: High on the criteria, but its website doesn't show it is one of "
                        f"{icp.summary}." + _after_head(explanation))
         fit, needs_review = "Needs review", True
+    if membership and membership.get("status") != "outside" and (icp.workflow or icp.seller_offering):
+        fit, needs_review, explanation = _buyer_check(fit, needs_review, explanation, membership, icp)
     if note := relation_note(company.get("seller_relation")):
         explanation += " " + note
     return {"score": score, "coverage": coverage, "ceiling": ceiling, "fit": fit,
@@ -164,6 +166,33 @@ def score_company(company, icp):
             "review_status": "needs_review" if needs_review else "complete",
             "breakdown": breakdown, "missing": [b["label"] for b in breakdown if b["evidence"] == "missing"],
             "explanation": explanation}
+
+
+def _buyer_check(fit, needs_review, explanation, membership, icp):
+    """(fit, needs_review, explanation) once what the company sells and does is known. A company
+    that sells the seller's own kind of offering is a competitor: Low, unless a quoted passage shows
+    it also does the work itself (then a reviewer decides, never High or Medium). High and Medium
+    need a quoted passage showing the company does the workflow itself; without one it is Needs
+    review (missing evidence, not evidence against it)."""
+    works = membership.get("workflow_quote")
+    if membership.get("overlap") == "same":
+        sells = f" (“{membership['overlap_quote']}”)" if membership.get("overlap_quote") else ""
+        if not works:
+            return "Low", False, (f"Low fit: it sells the same kind of offering as the seller{sells}: a competitor, "
+                                  "not a buyer, whatever the criteria score." + _after_head(explanation))
+        if fit in ("High", "Medium"):
+            return "Needs review", True, (f"Needs review: it sells the same kind of offering as the seller{sells}, "
+                                          f"though its site shows it does the work itself (“{works}”). Check that "
+                                          "it would buy before contacting it." + _after_head(explanation))
+    elif fit in ("High", "Medium") and icp.workflow and not works:
+        return "Needs review", True, (f"Needs review: {fit} on the criteria, but no passage on its site shows it "
+                                      f"does this work itself ({icp.workflow.rstrip('.')})." + _after_head(explanation))
+    if membership.get("overlap") == "adjacent" and membership.get("overlap_quote"):
+        explanation += (f" It sells to the people who do this work (“{membership['overlap_quote']}”): a buyer only "
+                        "for its own use of it.")
+    if works and membership.get("benefit") and fit in ("High", "Medium", "Needs review"):
+        explanation += f" How it could benefit: {membership['benefit'].rstrip('.')}."
+    return fit, needs_review, explanation
 
 
 def _after_head(explanation):
@@ -179,6 +208,8 @@ def relation_note(relation):
     name = relation.get("name") or "it"
     return {"customer": f"The seller's site names {name} as a customer.",
             "partner": f"The seller's site names {name} as a partner.",
+            "investor": f"The seller's site names {name} as an investor, not a customer.",
+            "press": f"{name} wrote about the seller (its site shows it as press), not a customer.",
             "mentioned": f"{name}'s name or logo appears on the seller's site; no relationship is stated."
             }.get(relation.get("relationship"))
 

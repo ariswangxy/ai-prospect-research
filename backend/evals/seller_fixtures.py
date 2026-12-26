@@ -64,15 +64,19 @@ def C(label, description, weight, required=False, basis="fit"):  # noqa: N802
     return {"label": label, "description": description, "weight": weight, "required": required, "basis": basis}
 
 
-def segment(name, offering, need, criteria, customers=(), facts=(), access="medium", why=""):
+def segment(name, offering, need, criteria, customers=(), facts=(), access="medium", why="", workflow=None,
+            roles=("Head of Marketing",)):
     return {"segment": name, "offering": offering, "need": need, "exclude": None, "why": why or need,
-            "criteria": criteria, "buyer_roles": ["Head of Marketing"], "customer_evidence": list(customers),
-            "fact_evidence": list(facts), "accessibility": access}
+            "criteria": criteria, "buyer_roles": list(roles), "customer_evidence": list(customers),
+            "fact_evidence": list(facts), "accessibility": access, **({"workflow": workflow} if workflow else {})}
 
 
-def prospect(name, domain, kind, member, says, expect, relation=None):
+def prospect(name, domain, kind, member, says, expect, relation=None, works=None, sells=None, overlap="none"):
+    """works: the sentence showing it does the segment's workflow itself; sells: the sentence saying
+    what it sells, with overlap 'same' (a competitor of the seller) or 'adjacent' (a vendor to the
+    people who do the work)."""
     return {"name": name, "domain": domain, "kind": kind, "member": member, "says": says, "expect": expect,
-            "relation": relation}
+            "relation": relation, "works": works, "sells": sells, "overlap": overlap}
 
 
 # ---------------------------------------------------------------------------
@@ -144,10 +148,13 @@ DIFFERENT["truth"]["arbitrary"] = segment(
     "B2B procurement software vendors", "AI marketing system", "run demand generation",
     [C("Procurement software product", "Sells procurement or spend-management software", 40, True),
      C("Enterprise buyers", "Sells to enterprise finance teams", 30),
-     C("Runs paid campaigns", "Its own marketing runs paid campaigns", 30, False, "need")], access="high")
+     C("Runs paid campaigns", "Its own marketing runs paid campaigns", 30, False, "need")], access="high",
+    workflow="runs paid campaigns to win enterprise finance buyers")
 DIFFERENT["truth"]["evidence"] = [
     segment("venture-backed B2B software companies with an in-house marketing team", "AI marketing system",
             "run multi-channel demand generation with a small team", _D_CRIT,
+            workflow="runs its own multi-channel demand-generation campaigns (ads, email, webinars, ABM) to build "
+                     "pipeline",
             customers=["Descope", "Motif", "Straiker", "Rox", "Lensing", "ArmorCode", "Storylane"],
             facts=["AI marketing system for B2B marketing teams"], access="high"),
     segment("B2B cybersecurity software companies", "AI marketing system",
@@ -155,17 +162,20 @@ DIFFERENT["truth"]["evidence"] = [
             [C("Security software product", "Sells a security product (identity, AppSec, AI security)", 35, True),
              C("Persona-based marketing", "Markets to several buyer personas (CISO, developers)", 35, False, "need"),
              C("Events and webinars", "Runs webinars or event follow-up", 30, False, "need")],
-            customers=["Descope", "Straiker", "ArmorCode"], facts=["AI marketing system for B2B marketing teams"]),
+            customers=["Descope", "Straiker", "ArmorCode"], facts=["AI marketing system for B2B marketing teams"],
+            workflow="runs persona-based campaigns and webinars to reach security buyers"),
 ]
 DIFFERENT["truth"]["prospects"] = [
     prospect("Quillmetric", "quillmetric.example", "Quillmetric is a B2B analytics software company.", True,
              {"Runs demand generation": "Our marketing team runs ABM and webinar programs to build pipeline.",
               "Multi-channel campaigns": "We reach buyers through LinkedIn ads, email and events.",
               "Sells software to businesses": "Quillmetric sells its analytics platform to mid-market companies.",
-              "Lean marketing team": "We are hiring our second marketer."}, "High"),
+              "Lean marketing team": "We are hiring our second marketer."}, "High",
+             works="Our marketing team runs ABM and webinar programs to build pipeline."),
     prospect("Tessaract Cloud", "tessaract.example", "Tessaract Cloud is a B2B data-pipeline software company.",
              True, {"Runs demand generation": "We run demand generation campaigns to reach data teams.",
-                    "Sells software to businesses": "Tessaract sells its data platform to enterprises."}, "Medium"),
+                    "Sells software to businesses": "Tessaract sells its data platform to enterprises."}, "Medium",
+             works="We run demand generation campaigns to reach data teams."),
     prospect("Northpeak Growth", "northpeak.example", "Northpeak Growth is a B2B marketing agency serving software "
              "clients.", False,
              {"Runs demand generation": "We run demand generation and ABM programs for our clients.",
@@ -179,8 +189,73 @@ DIFFERENT["truth"]["prospects"] = [
              {"Runs demand generation": "Our marketing team runs webinar and paid programs for pipeline.",
               "Multi-channel campaigns": "We use ads, email and events.",
               "Sells software to businesses": "Storylane sells demo software to businesses."}, "High",
-             "mentioned"),
+             "mentioned", works="Our marketing team runs webinar and paid programs for pipeline."),
 ]
+
+DIFFERENT["truth"]["prospects"] += [
+    # A competitor whose product copy meets every criterion's words.
+    prospect("Campaignly", "campaignly.example", "Campaignly is a B2B software company.", True,
+             {"Runs demand generation": "Campaignly runs demand generation campaigns for B2B marketing teams.",
+              "Multi-channel campaigns": "Launch ads, email and landing pages from one AI platform.",
+              "Sells software to businesses": "Campaignly sells its AI marketing platform to B2B companies.",
+              "Lean marketing team": "Built for lean marketing teams."}, "Low",
+             sells="Campaignly sells its AI marketing platform to B2B companies.", overlap="same"),
+    # A vendor to the people who do the work, with no sign it does the work itself.
+    prospect("Dealbridge", "dealbridge.example", "Dealbridge is a B2B sales engagement software company.", True,
+             {"Runs demand generation": "Dealbridge helps revenue teams run demand generation sequences.",
+              "Sells software to businesses": "Dealbridge sells sales engagement software to enterprise sales "
+                                              "teams."}, "Needs review",
+             sells="Dealbridge sells sales engagement software to enterprise sales teams.", overlap="adjacent"),
+    # A vendor to the same people that also runs its own campaigns: a buyer for its own use.
+    prospect("Pipewise", "pipewise.example", "Pipewise is a B2B sales intelligence software company.", True,
+             {"Runs demand generation": "Our marketing team runs webinars and LinkedIn campaigns for pipeline.",
+              "Sells software to businesses": "Pipewise sells sales intelligence software to B2B companies."},
+             "Medium", works="Our marketing team runs webinars and LinkedIn campaigns for pipeline.",
+             sells="Pipewise sells sales intelligence software to B2B companies.", overlap="adjacent"),
+]
+# A segment built from what logo-only names have in common (none is a confirmed customer).
+DIFFERENT["truth"]["logo_draft"] = segment(
+    "B2B data observability companies", "AI marketing system", "market data tools",
+    [C("Data observability product", "Sells data observability software", 40, True),
+     C("Developer audience", "Sells to data engineers", 30),
+     C("Technical content", "Publishes technical content", 30, False, "need")],
+    customers=["Pantomath", "Snapsight"], access="high", workflow="publishes technical content for data engineers")
+# The production case: a horizontal segment named by a function prospects have, where web search
+# returns the vendors who sell to that function first.
+DIFFERENT["truth"]["discovery_case"] = {
+    "segment": segment("B2B software companies with enterprise sales teams", "AI marketing system",
+                       "scale demand generation without more headcount",
+                       [C("Runs demand generation", "Its own marketing team runs demand generation programs", 35,
+                          True, "need"),
+                        C("Sells to enterprises", "Sells its software to enterprise customers", 35, True),
+                        C("Multi-channel campaigns", "Markets across ads, email and events", 30, False, "need")],
+                       facts=["AI marketing system for B2B marketing teams"],
+                       customers=["Descope", "Motif"],
+                       workflow="runs its own multi-channel demand-generation campaigns to build pipeline"),
+    "count": 5,
+    # In the order a web search returns them: the vendors to sales teams first.
+    "candidates": [
+        ("Closewell CRM", "closewell.example", "Closewell is a CRM for enterprise sales teams.", "sales software", True),
+        ("Signalpeak", "signalpeak.example", "Signalpeak sells sales intelligence data to sales teams.",
+         "sales software", True),
+        ("Cadencely", "cadencely.example", "Cadencely is a sales engagement platform for enterprise sales teams.",
+         "sales software", True),
+        ("Forecastly", "forecastly.example", "Forecastly is revenue forecasting software for sales leaders.",
+         "sales software", True),
+        ("Callsight", "callsight.example", "Callsight records and analyses sales calls for sales teams.",
+         "sales software", True),
+        ("Quotewise", "quotewise.example", "Quotewise is CPQ software for enterprise sales teams.", "sales software",
+         True),
+        ("Ledgerline", "ledgerline.example", "Ledgerline sells treasury software to enterprise finance teams.",
+         "fintech", False),
+        ("Carepoint Cloud", "carepoint.example", "Carepoint Cloud sells scheduling software to hospital groups.",
+         "healthcare software", False),
+        ("Vaultline Security", "vaultline.example", "Vaultline sells identity security software to enterprises.",
+         "security software", False),
+        ("Routewise", "routewise.example", "Routewise sells fleet routing software to logistics companies.",
+         "logistics software", False),
+    ],
+}
 
 # ---------------------------------------------------------------------------
 # StepFun: AI model APIs (a JavaScript homepage; the platform site names partners)
@@ -227,26 +302,30 @@ _S_CRIT = [C("Voice assistant in product", "Its product has a voice assistant or
 STEPFUN["truth"]["arbitrary"] = segment(
     "online travel agencies", "StepAudio 3 Realtime", "voice booking",
     [C("Online booking", "Sells travel online", 40, True), C("Call centre", "Runs a call centre", 30, False, "need"),
-     C("Mobile app", "Has a booking app", 30)], access="high")
+     C("Mobile app", "Has a booking app", 30)], access="high", workflow="takes bookings by phone")
 STEPFUN["truth"]["evidence"] = [
     segment("consumer device makers with voice assistants", "StepAudio 3 Realtime",
             "natural real-time voice in their devices", _S_CRIT,
             customers=["小米 Xiaomi", "荣耀 HONOR", "vivo", "摩托罗拉 Motorola"],
-            facts=["StepAudio 3 Realtime: a speech model for natural real-time conversation"]),
+            facts=["StepAudio 3 Realtime: a speech model for natural real-time conversation"],
+            workflow="builds voice features into its own devices", roles=("CTO", "Head of Product")),
     segment("carmakers building in-car assistants", "StepAudio 3 Realtime", "a natural in-car voice assistant",
             [C("In-car assistant", "Its cars have a voice or AI assistant", 40, True, "need"),
              C("Connected car platform", "Runs its own connected-car software", 30),
              C("Software hiring", "Hires AI or software engineers", 30, False, "need")],
-            customers=["吉利汽车 GEELY AUTO", "广汽传祺 GAC MOTOR"], facts=["StepAudio 3 Realtime"]),
+            customers=["吉利汽车 GEELY AUTO", "广汽传祺 GAC MOTOR"], facts=["StepAudio 3 Realtime"],
+            workflow="builds the voice assistant in its own cars", roles=("Head of Connected Car",)),
 ]
 STEPFUN["truth"]["prospects"] = [
     prospect("Lumora Devices", "lumora.example", "Lumora Devices makes smart speakers and earbuds.", True,
              {"Voice assistant in product": "Every Lumora speaker has a built-in voice assistant.",
               "Own companion app": "Set up your devices in the Lumora app.",
-              "Multilingual markets": "Lumora sells in 14 countries and 9 languages."}, "High"),
+              "Multilingual markets": "Lumora sells in 14 countries and 9 languages."}, "High",
+             works="Every Lumora speaker has a built-in voice assistant."),
     prospect("Kitebright", "kitebright.example", "Kitebright makes smart home cameras.", True,
              {"Voice assistant in product": "Control Kitebright cameras with voice commands.",
-              "Own companion app": "The Kitebright app shows every camera."}, "Medium"),
+              "Own companion app": "The Kitebright app shows every camera."}, "Medium",
+             works="Control Kitebright cameras with voice commands."),
     prospect("VoiceForge Studio", "voiceforge.example", "VoiceForge Studio is a consultancy that builds voice "
              "assistants for device makers.", False,
              {"Voice assistant in product": "We build voice assistants into our clients' products.",
@@ -255,7 +334,8 @@ STEPFUN["truth"]["prospects"] = [
     prospect("Motorola", "motorola-devices.example", "Motorola makes smartphones.", True,
              {"Voice assistant in product": "Our phones include a voice assistant.",
               "Own companion app": "The Moto app manages your phone.",
-              "Multilingual markets": "Sold in over 50 countries and many languages."}, "High", "mentioned"),
+              "Multilingual markets": "Sold in over 50 countries and many languages."}, "High", "mentioned",
+             works="Our phones include a voice assistant."),
 ]
 
 # ---------------------------------------------------------------------------
@@ -310,24 +390,28 @@ _I_CRIT = [C("Event staffing peaks", "Staffs events or seasonal peaks that chang
 INSTAWORK["truth"]["arbitrary"] = segment(
     "software startups", "Instawork", "office help",
     [C("Venture funded", "Raised venture funding", 40, True), C("Office space", "Has an office", 30),
-     C("Growing headcount", "Hiring engineers", 30, False, "need")], access="high")
+     C("Growing headcount", "Hiring engineers", 30, False, "need")], access="high", workflow="hires office help")
 INSTAWORK["truth"]["evidence"] = [
     segment("event caterers and venues", "Instawork", "fill fluctuating event shifts", _I_CRIT,
-            customers=["Encore Catering", "Nobu", "Sodexo"], facts=["skilled hourly workers"], access="high"),
+            customers=["Encore Catering", "Nobu", "Sodexo"], facts=["skilled hourly workers"], access="high",
+            workflow="staffs its own events with hourly workers", roles=("Operations Director", "Catering Manager")),
     segment("e-commerce fulfilment warehouses", "Instawork", "staff seasonal warehouse peaks",
             [C("Seasonal peaks", "Mentions seasonal or holiday order peaks", 40, True, "need"),
              C("Warehouse roles", "Employs pickers, packers or warehouse associates", 30, True),
              C("Multiple sites", "Runs more than one warehouse", 30)],
-            customers=["SnackMagic"], facts=["skilled hourly workers"]),
+            customers=["SnackMagic"], facts=["skilled hourly workers"],
+            workflow="staffs its own warehouses through seasonal peaks", roles=("Warehouse Operations Manager",)),
 ]
 INSTAWORK["truth"]["prospects"] = [
     prospect("Bramble & Fig Catering", "brambleandfig.example", "Bramble & Fig is an event catering company.", True,
              {"Event staffing peaks": "Our event calendar doubles every summer and holiday season.",
               "Hourly roles": "We employ servers, bartenders and cooks for every event.",
-              "Hiring now": "Now hiring event servers and bartenders."}, "High"),
+              "Hiring now": "Now hiring event servers and bartenders."}, "High",
+             works="We employ servers, bartenders and cooks for every event."),
     prospect("Harborview Hall", "harborviewhall.example", "Harborview Hall is a wedding and event venue.", True,
              {"Event staffing peaks": "We host weddings and conferences, busiest from May to October.",
-              "Hourly roles": "Our banquet staff serve every event."}, "Medium"),
+              "Hourly roles": "Our banquet staff serve every event."}, "Medium",
+             works="Our banquet staff serve every event."),
     prospect("ShiftLoop", "shiftloop.example", "ShiftLoop is a staffing app that supplies event workers to "
              "caterers.", False,
              {"Event staffing peaks": "We cover event staffing peaks for caterers.",
@@ -339,7 +423,8 @@ INSTAWORK["truth"]["prospects"] = [
     prospect("Sodexo", "sodexo-events.example", "Sodexo runs food service and catering for events and campuses.",
              True, {"Event staffing peaks": "Event volume peaks during conference season.",
                     "Hourly roles": "We employ cooks, servers and catering staff.",
-                    "Hiring now": "Hiring catering staff now."}, "High", "mentioned"),
+                    "Hiring now": "Hiring catering staff now."}, "High", "mentioned",
+             works="We employ cooks, servers and catering staff."),
 ]
 
 # ---------------------------------------------------------------------------
@@ -393,22 +478,25 @@ _W_CRIT = [C("Holistic planning service", "Offers financial planning beyond inve
 WEALTH["truth"]["arbitrary"] = segment(
     "estate planning law firms", "estate and tax planning platform", "draft documents faster",
     [C("Estate law practice", "Practises estate law", 40, True), C("Multiple attorneys", "Several attorneys", 30),
-     C("Trust drafting", "Drafts trusts", 30, False, "need")], access="high")
+     C("Trust drafting", "Drafts trusts", 30, False, "need")], access="high", workflow="drafts trusts for clients")
 WEALTH["truth"]["evidence"] = [
     segment("independent wealth management firms", "estate and tax planning platform",
             "offer estate planning in-house to win and keep clients", _W_CRIT,
             customers=["Fiat Wealth", "PATH Financial Partners", "Encompass Financial Planning"],
-            facts=["estate and tax planning platform"], access="high"),
+            facts=["estate and tax planning platform"], access="high",
+            workflow="plans its own clients' estates and taxes", roles=("Head of Planning", "Managing Partner")),
 ]
 WEALTH["truth"]["prospects"] = [
     prospect("Larchmont Private Wealth", "larchmontwealth.example", "Larchmont Private Wealth is an independent "
              "registered investment adviser.", True,
              {"Holistic planning service": "We provide tax, retirement and estate planning for every client.",
               "High-net-worth clients": "We serve high-net-worth families.",
-              "Independent RIA": "Larchmont is an independent, fee-only registered investment adviser."}, "High"),
+              "Independent RIA": "Larchmont is an independent, fee-only registered investment adviser."}, "High",
+             works="We provide tax, retirement and estate planning for every client."),
     prospect("Copperline Advisors", "copperline.example", "Copperline Advisors is a wealth management firm.", True,
              {"Holistic planning service": "Our planning covers retirement and taxes.",
-              "Independent RIA": "Copperline is an independent registered investment adviser."}, "Medium"),
+              "Independent RIA": "Copperline is an independent registered investment adviser."}, "Medium",
+             works="Our planning covers retirement and taxes."),
     prospect("Kessler Estate Law", "kesslerlaw.example", "Kessler Estate Law is an estate planning law firm.", False,
              {"Holistic planning service": "We provide estate and tax planning for families.",
               "High-net-worth clients": "Our clients are high-net-worth families.",
@@ -465,26 +553,31 @@ _A_CRIT = [C("On-site cafe or food service", "Runs a cafe, coffee bar or food se
 ARTLY["truth"]["arbitrary"] = segment(
     "university dining services", "Barista Bot", "serve coffee",
     [C("Dining halls", "Runs dining halls", 40, True), C("Student body", "Large student body", 30),
-     C("Late hours", "Open late", 30, False, "need")], access="high")
+     C("Late hours", "Open late", 30, False, "need")], access="high", workflow="serves coffee in dining halls")
 ARTLY["truth"]["evidence"] = [
     segment("large corporate campuses with on-site cafes", "Barista Bot", "serve coffee without more cafe staff",
-            _A_CRIT, customers=["Microsoft", "Cisco", "Intel", "Salesforce", "Nvidia"], facts=["Barista Bot"]),
+            _A_CRIT, customers=["Microsoft", "Cisco", "Intel", "Salesforce", "Nvidia"], facts=["Barista Bot"],
+            workflow="runs an on-site cafe or coffee service for its own people",
+            roles=("Workplace Experience Director", "Facilities Manager")),
     segment("life-science office parks", "Barista Bot", "an amenity for tenants",
             [C("Tenant amenities", "Offers amenities to tenants", 40, True, "need"),
              C("Lab and office space", "Leases lab and office space", 30, True),
              C("Shared lobby", "Has a shared lobby or common area", 30)],
-            customers=["Alexandria Real Estate Equities"], facts=["Barista Bot"]),
+            customers=["Alexandria Real Estate Equities"], facts=["Barista Bot"],
+            workflow="offers amenities to its own tenants", roles=("Head of Tenant Experience",)),
 ]
 ARTLY["truth"]["prospects"] = [
     prospect("Orbitron Systems", "orbitron.example", "Orbitron Systems is a semiconductor company with a 4,000-"
              "person campus.", True,
              {"On-site cafe or food service": "Our campus cafe serves employees every day.",
               "Large campus": "4,000 employees work on our campus.",
-              "Workplace amenities": "Amenities include a gym, cafe and shuttle."}, "High"),
+              "Workplace amenities": "Amenities include a gym, cafe and shuttle."}, "High",
+             works="Our campus cafe serves employees every day."),
     prospect("Brightwater Labs", "brightwater.example", "Brightwater Labs is a biotech company with a research "
              "campus.", True,
              {"On-site cafe or food service": "The campus has a coffee bar for staff.",
-              "Large campus": "Our research campus hosts 900 scientists."}, "Medium"),
+              "Large campus": "Our research campus hosts 900 scientists."}, "Medium",
+             works="The campus has a coffee bar for staff."),
     prospect("BeanMachine Supply", "beanmachine.example", "BeanMachine Supply sells espresso machines to office "
              "cafes.", False,
              {"On-site cafe or food service": "We equip office cafes and food service teams.",
@@ -493,8 +586,25 @@ ARTLY["truth"]["prospects"] = [
     prospect("Workday", "workday-campus.example", "Workday is a software company with a large campus.", True,
              {"On-site cafe or food service": "Our campus cafes serve every employee.",
               "Large campus": "Thousands work at our campus.",
-              "Workplace amenities": "Workplace amenities include cafes."}, "High", "partner"),
+              "Workplace amenities": "Workplace amenities include cafes."}, "High", "partner",
+             works="Our campus cafes serve every employee."),
 ]
+
+ARTLY["truth"]["prospects"] += [
+    # A competitor: it sells robot cafes to the same campuses.
+    prospect("BaristaWorks Robotics", "baristaworks.example", "BaristaWorks Robotics is a robotics company with a "
+             "large campus.", True,
+             {"On-site cafe or food service": "BaristaWorks robots run cafes on corporate campuses.",
+              "Large campus": "Our robots serve campuses with thousands of employees.",
+              "Workplace amenities": "Add a robot cafe to your workplace amenities."}, "Low",
+             sells="BaristaWorks sells robotic baristas to offices and campuses.", overlap="same"),
+]
+# The live failure: a segment built from what the logo companies have in common.
+ARTLY["truth"]["logo_draft"] = segment(
+    "large technology companies", "Barista Bot", "adopt AI and robotics",
+    [C("Technology industry", "Is a technology company", 40, True), C("Large enterprise", "Has over 10,000 "
+     "employees", 30, True), C("AI adoption", "Uses AI in its operations", 30, False, "need")],
+    customers=["Microsoft", "Intel", "Nvidia"], access="high", workflow="adopts AI and robotics")
 
 SELLERS = [DIFFERENT, STEPFUN, INSTAWORK, WEALTH, ARTLY]
 
@@ -503,8 +613,13 @@ def prospect_pages():
     """{url: html} for every prospect's homepage: its name, its kind sentence, its evidence."""
     out = {}
     for s in SELLERS:
+        for name, domain, kind, *_ in (s["truth"].get("discovery_case") or {}).get("candidates", []):
+            out[f"https://{domain}"] = (f"<html><head><title>{escape(name)}</title></head><body><main>"
+                                        f"<h1>{escape(name)}</h1>{p(kind)}</main></body></html>")
+    for s in SELLERS:
         for pr in s["truth"]["prospects"]:
-            body = "".join(p(x) for x in [pr["kind"], *pr["says"].values()])
+            body = "".join(p(x) for x in dict.fromkeys([pr["kind"], *pr["says"].values(),
+                                                         *([pr["sells"]] if pr.get("sells") else [])]))
             out[f"https://{pr['domain']}"] = (f"<html><head><title>{escape(pr['name'])}</title></head><body>"
                                              f"<main><h1>{escape(pr['name'])}</h1>{body}</main></body></html>")
     return out

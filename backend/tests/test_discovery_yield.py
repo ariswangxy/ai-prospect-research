@@ -86,7 +86,8 @@ def test_too_few_verified_searches_again_with_other_terms(tmp_path):
     assert reasons["Gone"].startswith("Website didn't load") and "doesn't show" in reasons["Wrong Name"]
     assert out["funnel"] == {"candidates": 5, "duplicates": 0, "competitors_excluded": 0, "verification_failed": 2,
                              "verified": 3, "spare": 0, "asked": 3, "discovery_passes": 2, "researched": 3,
-                             "qualified": 3}
+                             "qualified": 3, "industries": 0, "vendors_to_function": 0,
+                             "search_queries": ["advisory firms", "(second search, other terms than) advisory firms"]}
     assert out["next"] == "Reply with these results."
 
 

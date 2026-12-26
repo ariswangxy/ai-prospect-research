@@ -31,7 +31,7 @@ from prospect.scraper import PoliteFetcher, scrape_company
 # stored as direct, isn't reused either.
 # ":segment": the extraction also judges whether the company is the segment's kind, so the key
 # names the segment too (the same criteria for another segment is another question).
-EXTRACTION_VERSION = ":meaning:strength:segment"
+EXTRACTION_VERSION = ":meaning:strength:segment:buyer"
 DEMO_FILE = config.BACKEND_DIR / "data" / "demo_research.json"
 DEMO_PAGES_FILE = config.BACKEND_DIR / "data" / "demo_pages_snapshot.json"
 
@@ -39,7 +39,9 @@ DEMO_PAGES_FILE = config.BACKEND_DIR / "data" / "demo_pages_snapshot.json"
 def research_key(icp):
     """The research cache key: the criteria asked, the segment they are asked for, the extraction."""
     import hashlib
-    segment = hashlib.sha256(" ".join(icp.summary.lower().split()).encode()).hexdigest()[:8]
+    asked = " | ".join(" ".join((x or "").lower().split()) for x in (icp.summary, icp.workflow, icp.seller_offering))
+    segment = hashlib.sha256((asked if icp.workflow or icp.seller_offering else asked.split(" | ")[0]).encode()
+                             ).hexdigest()[:8]
     return f"{criteria_hash(icp)}:{segment}{EXTRACTION_VERSION}"
 
 

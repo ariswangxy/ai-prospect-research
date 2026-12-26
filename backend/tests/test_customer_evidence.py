@@ -173,7 +173,7 @@ def test_names_not_on_the_page_are_rejected_and_search_results_stay_unverified(t
 def test_the_briefing_and_the_cache_carry_the_customers(tmp):
     ctx, _ = saved(DIFFERENT, tmp)
     brief = briefing(ctx.session, ctx.store)
-    assert '"confirmed_customers"' in brief and '"logos_or_names_only"' in brief and "Descope" in brief
+    assert '"confirmed_customers"' in brief and '"logos_or_names_only_not_evidence"' in brief and "Descope" in brief
     entry = seller_cache.get(ctx.store, website="different.ai")
     assert {c["name"] for c in entry["customers"] if c["relationship"] == "customer"} >= {"Descope", "Rox"}
     assert seller_cache.as_seller(entry)["customers"]
@@ -192,11 +192,13 @@ def test_segments_are_ranked_by_the_customers_and_facts_they_rest_on(tmp):
     ctx, _ = saved(DIFFERENT, tmp)
     truth = DIFFERENT["truth"]
     out = toolkit.set_target(ctx, target(DIFFERENT, truth["arbitrary"], *truth["evidence"]))
+    assert "'B2B procurement software vendors' cites no saved fact or confirmed customer" in out["error"]
+    out = toolkit.set_target(ctx, target(DIFFERENT, truth["evidence"][1], truth["evidence"][0]))  # without it
     assert "error" not in out, out
     names = [g["target"]["segment"] for g in ctx.session["segments"]]
-    assert names == [truth["evidence"][0]["segment"], truth["evidence"][1]["segment"], truth["arbitrary"]["segment"]]
-    assert "B2B procurement software vendors" in out["reordered"]
-    assert out["priority"].startswith(f"{names[0]} comes first of 3: Descope, Motif and Straiker are confirmed")
+    assert names == [truth["evidence"][0]["segment"], truth["evidence"][1]["segment"]]
+    assert truth["evidence"][1]["segment"] in out["reordered"]
+    assert out["priority"].startswith(f"{names[0]} comes first of 2: Descope, Motif and Straiker are confirmed")
     assert ctx.session["target"]["priority_reason"] == out["priority"]
 
 

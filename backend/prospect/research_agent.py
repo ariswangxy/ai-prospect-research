@@ -24,6 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 from openai import OpenAI
 
 from prospect import config, seller_cache
+from prospect.claims import reply_problems
 from prospect.discovery import usage_of
 from prospect.intent import standalone_company
 from prospect.policy import EMAIL, ground_emails, ground_links
@@ -62,8 +63,9 @@ How to work (adapt it to the request; skip what's already known from the briefin
    do and is used for, how it charges, its value proposition, the kinds of customer it serves, the markets
    it serves. Each fact cites the page or search result; quote pages you read. In customers, record every
    organisation the pages name, with what the source shows: "customer" only when a case study, a
-   testimonial by its staff or a passage says so; "partner" when named as one; "mentioned" when only its
-   logo or name appears (a logo proves no relationship). Give each customer's industry, what it uses the
+   testimonial by its staff or a passage says so; "partner" when named as one; "investor" or "press" when
+   the site shows it backed or wrote about the seller; "mentioned" when only its logo or name appears (a
+   logo proves no relationship). Give each customer's industry, what it uses the
    offering for and its problem when the source says. Product pages often show sample campaigns, demo data
    or their customers' own markets ("fintech ICP", "Head of Compliance"): those describe what customers do
    with the product, not who buys it. A headline or a news story stresses some customers: record them, but
@@ -74,19 +76,24 @@ How to work (adapt it to the request; skip what's already known from the briefin
    from the conversation: the saved facts and their quotes are the record. set_target is refused until the seller is saved.
    If they only described what they sell, use that; don't invent a seller.
    web_search is only for learning about the seller: never search for prospects yourself.
-2. Infer who buys, from evidence, in this order: what the confirmed customers have in common (their kind,
-   business model, size, the problem they bought it for), then the names shown on the seller's site, then
-   the offerings' capabilities and use cases, the customers' pains, the business model and who would run
-   it. Propose as many segments as the evidence supports, up to 3: one when the customers and offerings
+2. Infer who buys from needs, not from resemblance: the work a buyer does itself that the offering makes
+   easier, and the problem it solves there. Evidence, in this order: what the confirmed customers bought
+   it for (their use case and the work it supports, then their kind and size), the offerings' use cases
+   and capabilities, the kinds of customer the seller says it serves, the customers' pains and the
+   business model. Names shown without a relationship (logos) are never evidence of who buys or why:
+   don't build a segment from what those names have in common, and don't cite them. Similar companies
+   are not buyers unless they do that work themselves. Propose as many segments as the evidence supports, up to 3: one when the customers and offerings
    point to one kind of buyer, more only for distinct kinds or distinct needs. Don't invent segments to
    reach a number, and don't narrow a horizontal product to one industry its customers don't share: when
    they span industries, define the segment by what they share ("B2B software companies with an in-house
    demand-generation team"); when most are in one industry, that industry can be a segment of its own.
    Each segment is one concrete kind of organisation, findable by web search and small enough to adopt a
-   new supplier, that one specific offering helps: name that offering (as saved) and the need it meets.
-   Never join two industries in one segment ("X and Y"). Cite its evidence: customer_evidence (the saved
-   customers of that kind, confirmed first) and fact_evidence (the saved facts it rests on), and rate its
-   accessibility. The tool ranks the segments by that evidence and says why the first one leads.
+   new supplier, that one specific offering helps: name that offering (as saved), the need it meets, and
+   the workflow: what they do themselves that it supports, as their own site would show it (never what
+   they sell: a company selling tools for that work is a vendor to the people who do it, not a buyer).
+   Never join two industries in one segment ("X and Y"). Cite its evidence: customer_evidence (the
+   confirmed customers of that kind, never logos) and fact_evidence (the saved facts it rests on), and rate
+   its accessibility. The tool ranks the segments by that evidence and says why the first one leads.
    Call set_target with the segments, each with 3-5 weighted criteria, look-alikes to exclude (the seller's
    competitors and resellers), and your assumptions (location anywhere unless given, etc.). Criteria are
    buying signals a website states plainly (a product feature, a service, a customer type, a technology, a
@@ -103,9 +110,11 @@ How to work (adapt it to the request; skip what's already known from the briefin
    make every company found score the same. Each description says what the organisation's own website
    must state, and names look-alike wording that doesn't count (the same word for another subject or in
    another sense, or a related but different capability).
-   Keep every requirement the user stated (a need, a place, a size). Name the buyer_roles: who at such an
-   organisation decides on or champions the purchase.
-3. discover_companies with a search_query aimed at those buying signals: it finds, confirms and researches
+   Keep every requirement the user stated (a need, a place, a size). Name the buyer_roles: the people at
+   such an organisation who own that workflow and decide on or champion the purchase.
+3. discover_companies with a search_query aimed at evidence that organisations do that work themselves
+   (their teams, roles they hire, programs they run, places they operate), never at vendors who sell to
+   the people doing it: it finds, confirms and researches
    the companies in one call (up to {max_found} by default; leave count empty unless the user asked for a
    number), for the first (highest-priority) segment. Research only that segment, unless
    the user asked for several ("all segments", "both", or names them): the others keep their own tables,
@@ -141,8 +150,13 @@ Grounding:
 - The segment is organisations that would newly buy, never the seller's existing customers (they prove
   the use case: look for more organisations like them; discovery leaves confirmed customers out, and marks
   partners and names shown on the seller's site). Add a location criterion only if the user gave a place.
-- Each company's research also says whether it is the segment's kind at all; one whose website shows
-  another kind is Low whatever its points. Say why each prospect you name belongs in the segment.
+- Each company's research also says whether it is the segment's kind at all, what it sells and whether
+  it does the workflow itself: one whose website shows another kind is Low, one selling the seller's own
+  kind of offering is a competitor (Low), and High or Medium need a passage showing it does the work
+  itself. Say why each prospect you name could benefit (its `segment.benefit` when given).
+- A customer relationship is only what the seller's records confirm: call an organisation a customer, or
+  say it uses or deploys the offering, only when it is a confirmed customer. Logos, partners, investors
+  and press are named as such, or not at all.
 
 The reply is one short paragraph of 2-4 sentences (under 80 words), in plain words, like a colleague
 reporting back: no lists, tables or headings, **bold** sparingly, links as [name](https://address) only
@@ -151,9 +165,11 @@ and the one next question with quick replies, so never repeat counts, scores, fi
 companies, and never end with a question, an offer or next steps. Say only what the user can't see there:
 - After the first research for a seller: what it sells and who actually buys it (its confirmed
   customers by name, or the kind of customer its site describes if it names none), why the segment you
-  searched is promising (set_target's priority), then the strongest one or two prospects with the one
-  piece of evidence that makes them strong. Mark inferences as likely.
-- After later research: the strongest one or two prospects by name with that evidence, and anything that
+  searched is promising (set_target's priority) and whom to approach there (its first buyer_roles), then
+  the strongest one or two prospects (from `qualified`, best first) with the one piece of evidence that
+  makes them strong; when `none_qualified`, say none qualified yet and what is missing. Mark inferences
+  as likely.
+- After later research: the strongest one or two prospects (from `qualified`) by name with that evidence, and anything that
   limited the results (fewer found than asked and why, websites that couldn't be read, look-alikes or
   existing customers excluded). With several segments, say which you searched; the app offers the others.
 - After find_contacts: one or two sentences on whom you found and where no one matching was listed; the
@@ -209,15 +225,17 @@ def seller_brief(seller):
 
 def customer_brief(seller):
     """The organisations the seller names, by what its sources show: confirmed customers (with
-    their industry, use and problem when known), partners, and names shown without a stated
-    relationship. Only confirmed customers prove who buys; the others are weaker hints."""
+    their industry, use and problem when known), partners, investors, press, and names shown
+    without a stated relationship. Only confirmed customers show who buys: a logo or name alone
+    is never evidence of a relationship or of a segment."""
     def line(c):
         details = "; ".join(x for x in (c.get("industry"), c.get("use_case"), c.get("problem")) if x)
         source = "" if c.get("verified") else " (search result, unverified)"
         return f"{c['name']}{f' ({details})' if details else ''}{source}"
     out = {}
     for relationship, label in (("customer", "confirmed_customers"), ("partner", "partners"),
-                                ("mentioned", "logos_or_names_only")):
+                                ("investor", "investors_not_buyers"), ("press", "press_not_buyers"),
+                                ("mentioned", "logos_or_names_only_not_evidence")):
         names = [line(c) for c in seller.get("customers") or [] if c.get("relationship") == relationship]
         if names:
             out[label] = names[:25]
@@ -233,6 +251,8 @@ def segment_brief(segment, store, in_use):
     run = store.get_run(segment["run_id"]) if segment.get("run_id") else None
     target = segment["target"]
     return {"segment": target["segment"], "offering": target.get("offering"), "need": target.get("need"),
+            **({"workflow": target["workflow"]} if target.get("workflow") else {}),
+            **({"buyer_roles": segment["buyer_roles"]} if segment.get("buyer_roles") else {}),
             "in_use": in_use, "criteria": [f"{c['label']} ({c['weight']})" for c in segment["icp"]["criteria"]],
             "companies": len(run["companies"]) if run else 0}
 
@@ -458,7 +478,7 @@ def run_turn(session, message, ctx, client=None, model=None, request=None):
         calls = [o for o in response.output if getattr(o, "type", "") == "function_call"]
         if not calls:
             reply = response.output_text or ""
-            if (reason := policy.review(reply)) is None:
+            if (reason := policy.review(reply, content=lambda r: reply_problems(r, session, ctx.store))) is None:
                 break
             ctx.trace.append({"review": reason})
             draft, reply = reply, ""  # sent back: used only if nothing better comes
