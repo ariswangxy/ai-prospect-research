@@ -380,13 +380,20 @@ class Policy:
         return None
 
     # --- the reply ------------------------------------------------------------------
-    def review(self, reply):
+    def review(self, reply, content=None):
         """A reason to send the agent back to work before its reply goes out, or None.
-        Checks the shape of the turn, never its content: permission questions, and a
-        workflow that stopped between stages. At most twice per turn, so it can't loop."""
-        if (self.reviews >= 2 or not self.may_call_model() or self.time_left() <= 0 or self.over_turn_budget()
-                or self.no_search):  # nothing to continue with: research can't start this turn
+        Checks the shape of the turn (permission questions, a workflow that stopped between
+        stages) and, through content(reply), claims the stored records don't support. At most
+        twice per turn, so it can't loop."""
+        if self.reviews >= 2 or not self.may_call_model() or self.time_left() <= 0 or self.over_turn_budget():
             return None
+        reason = self._shape(reply) if not self.no_search else None  # without search, nothing to continue with
+        if reason is None and content is not None:
+            reason = content(reply)
+        self.reviews += reason is not None
+        return reason
+
+    def _shape(self, reply):
         used = set(self.used)
         reason = None
         if _ASKS_PERMISSION.search(reply) and not self.setbacks:
@@ -400,7 +407,6 @@ class Policy:
         elif self.found == 0 and self.counts["discoveries"] < config.AGENT_MAX_DISCOVERIES:
             reason = ("discover_companies confirmed no websites. Try it once more with a different search_query "
                       "(other words for the same kind of organisation), then research what it finds.")
-        self.reviews += reason is not None
         return reason
 
     @_locked

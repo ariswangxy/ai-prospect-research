@@ -47,6 +47,12 @@ _LOGO_WORDS = re.compile(r"^(the\s+)?(logo|logotype|wordmark|brand\s*mark)\s+(of
 _NUMBERED = re.compile(r"^\D{0,30}?\s*\d{1,3}$")
 # Words that say an organisation is a partner, in a few languages (generic, not about anyone).
 PARTNER_WORDS = re.compile(r"partner|合作伙伴|合作夥伴|パートナー|partenaire|socio|parceir|partnerschaft", re.I)
+# Headings over a logo wall that say how those organisations relate to the site: they back it
+# ("Backed by", "Our investors") or wrote about it ("As seen in", "Press"). Neither is a buyer.
+INVESTOR_WORDS = re.compile(r"\binvest(or|ors|ed)\b|\bbacked\b|\bbackers?\b|\bfunded\b|\bfunding\b|"
+                            r"投资|投資|investisseur|inversor|investidor|investoren|geldgeber", re.I)
+PRESS_WORDS = re.compile(r"\bpress\b|\bas seen\b|\bfeatured\b|\bin the news\b|\bnews\b|\bmedia\b|"
+                         r"\bcoverage\b|报道|媒体|presse|prensa|imprensa", re.I)
 
 # Job titles in a testimonial's attribution ("Head of Marketing at Acme").
 _ROLE = (r"(?:chief|head|vp|svp|evp|vice president|director|manager|lead|founder|co-founder|cofounder|owner|"
@@ -148,9 +154,33 @@ def _own_names(base_url, soup):
     return names - {""}
 
 
-def _own(name, own):
-    """The site's own name ('Acme', 'Acme.com'), not another organisation's."""
-    return key(name) in own
+def _own(name, own, label=""):
+    """The site's own name ('Acme', 'Acme.com', its 'Acme logomark'), not another organisation's."""
+    if key(name) in own:
+        return True
+    words = _fold(name).split()
+    return len(words) >= 2 and key(words[0]) in own and _fold(label or name).split()[-1] in _OWN_MARKS
+
+
+_OWN_MARKS = {"logo", "logomark", "logotype", "wordmark", "mark", "icon", "symbol"}
+
+
+def relation_heading(context):
+    """What a logo wall's heading says the organisations are: 'investor', 'press', 'partner' or None."""
+    if not context:
+        return None
+    if INVESTOR_WORDS.search(context):
+        return "investor"
+    if PRESS_WORDS.search(context):
+        return "press"
+    return "partner" if PARTNER_WORDS.search(context) else None
+
+
+def says_partner(label, name):
+    """The label calls the organisation a partner outside its own name: 'Logo of Acme, an X partner.'
+    does; 'Northgate Partners' (a name) doesn't."""
+    rest = re.sub(re.escape(name), " ", label or "", count=1, flags=re.I)
+    return bool(PARTNER_WORDS.search(rest))
 
 
 def logos(soup, base_url):
@@ -168,7 +198,7 @@ def logos(soup, base_url):
         a = el.find_parent("a", href=True)
         story = bool(a and STORY_PATH.search(urlparse(urljoin(base_url + "/", a["href"])).path))
         name = clean_name(_STORY_LABEL.sub("", _STORY_LABEL.sub("", label or "")) if story else label)
-        if not name or _own(name, own) or (name.lower(), (label or "").lower()) in seen:
+        if not name or _own(name, own, label) or (name.lower(), (label or "").lower()) in seen:
             continue
         seen.add((name.lower(), (label or "").lower()))
         context = _context(el)
@@ -177,9 +207,11 @@ def logos(soup, base_url):
             out.append({"kind": "story", "name": name, "text": text,
                         "url": urljoin(base_url + "/", a["href"]).split("#")[0].split("?")[0].rstrip("/")})
             continue
+        heading = relation_heading(context)
         out.append({"kind": "logo", "name": name, "text": text, "context": context,
-                    "says_partner": bool(PARTNER_WORDS.search(text)),
-                    "under_partners": bool(context and PARTNER_WORDS.search(context)),
+                    "says_partner": says_partner(text, name),
+                    "under_partners": heading == "partner",
+                    **({"heading_says": heading} if heading in ("investor", "press") else {}),
                     **({"domain": host} if (host := _linked_host(el, base_url)) else {})})
     return out
 

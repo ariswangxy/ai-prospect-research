@@ -39,7 +39,7 @@ from types import SimpleNamespace
 from evals.seller_fixtures import SELLERS, evidence_by_id, prospect_pages
 from prospect import config, state
 from prospect.contacts import ContactResearcher
-from prospect.discovery import _Candidate, _Candidates
+from prospect.discovery import _Candidate, _Candidates, _Kinds
 from prospect.enrichment import CompanyResearch, CriterionAnswer, Evidence, FollowUpResearch
 from prospect.icp import slugify
 from prospect.policy import Policy
@@ -60,16 +60,35 @@ class PerfectReader:
     page of the prompt (quoted from it), and, when the schema asks, whether the company is the
     segment's kind from its kind sentence. Discovery's web search returns the fixture candidates."""
 
-    def __init__(self, seller):
+    def __init__(self, seller, blind_lookalike=False):
         self.seller, self.evidence = seller, evidence_by_id(seller)
+        self.blind_lookalike = blind_lookalike  # the homepage check misses every competitor
         self.calls = []
         self.responses = SimpleNamespace(parse=self._parse)
 
     def _parse(self, model=None, instructions="", input="", text_format=None, **_):
+        if text_format is _Kinds:  # the homepage look-alike check: a perfect reader spots a competitor
+            from prospect.discovery import _KindItem
+            listed = re.findall(r"^\[(\d+)\] (.+)$", input, re.M)
+            same = {pr["name"] for pr in self.seller["truth"]["prospects"]
+                    if pr.get("overlap") == "same" and not self.blind_lookalike}
+            items = [_KindItem(index=int(i), kind="sells the seller's kind of offering" if n.strip() in same
+                               else "another business", excluded=n.strip() in same) for i, n in listed]
+            return SimpleNamespace(output_parsed=_Kinds(items=items), output=[], model=model,
+                                   usage=SimpleNamespace(input_tokens=len(input) // 4, output_tokens=20 * len(items)))
         if text_format is _Candidates:
-            cands = [_Candidate(name=pr["name"], official_website=pr["domain"], city=None, why_it_matches="fits",
-                                found_on="https://example.org/list", kind=pr["kind"], excluded=False)
-                     for pr in self.seller["truth"]["prospects"]]
+            fields = _Candidate.model_fields
+            case = self.seller["truth"].get("discovery_case")
+            if case and case["segment"]["segment"] in input:
+                rows = [{"name": n, "domain": d, "kind": k, "industry": ind, "sells_to_function": v}
+                        for n, d, k, ind, v in case["candidates"]]
+            else:
+                rows = [{"name": pr["name"], "domain": pr["domain"], "kind": pr["kind"], "industry": None,
+                         "sells_to_function": pr.get("overlap") == "adjacent"} for pr in self.seller["truth"]["prospects"]]
+            cands = [_Candidate(name=r["name"], official_website=r["domain"], city=None, why_it_matches="fits",
+                                found_on="https://example.org/list", kind=r["kind"], excluded=False,
+                                **{k: r[k] for k in ("industry", "sells_to_function") if k in fields})
+                     for r in rows]
             search = SimpleNamespace(type="web_search_call",
                                      action=SimpleNamespace(sources=[SimpleNamespace(url="https://example.org/list")]))
             return SimpleNamespace(output=[search], output_parsed=_Candidates(candidates=cands), model=model,
@@ -97,8 +116,18 @@ class PerfectReader:
             if "segment" in fields and pr:
                 from prospect.enrichment import SegmentAnswer
                 url = next(u for u, t in pages if pr["kind"] in t)
+                more = {}
+                if "overlap" in SegmentAnswer.model_fields:  # what it sells, and whether it does the work itself
+                    on_page = lambda s: next((u for u, t in pages if s and s in t), None)  # noqa: E731
+                    more = {"sells": (pr.get("sells") or pr["kind"])[:60], "overlap": pr.get("overlap") or "none",
+                            "overlap_evidence": Evidence(quote=pr["sells"], source_url=on_page(pr["sells"]))
+                            if pr.get("sells") and on_page(pr["sells"]) else None,
+                            "workflow_evidence": Evidence(quote=pr["works"], source_url=on_page(pr["works"]))
+                            if pr.get("works") and on_page(pr["works"]) else None,
+                            "benefit": "It would run more of that work with the same team." if pr.get("works") else None}
                 extra["segment"] = SegmentAnswer(evidence=Evidence(quote=pr["kind"], source_url=url),
-                                                 reading=pr["kind"], status="in_segment" if pr["member"] else "outside")
+                                                 reading=pr["kind"], status="in_segment" if pr["member"] else "outside",
+                                                 **more)
             parsed = CompanyResearch(company_name=pr["name"] if pr else None, industry=None, overview=None,
                                      products_and_services=[], target_customers=None, employee_count=None,
                                      employee_count_text=None, employee_evidence=None, answers=answers, **extra)
@@ -106,7 +135,7 @@ class PerfectReader:
                                usage=SimpleNamespace(input_tokens=tokens_in, output_tokens=tokens_out))
 
 
-def context(seller, tmp):
+def context(seller, tmp, blind_lookalike=False):
     store = Store(Path(tmp) / f"{seller['key']}.db")
     session = state.new_session()
     state.add_message(session, "user", f"Find customers for {seller['domain']}")
@@ -114,7 +143,7 @@ def context(seller, tmp):
     allow = lambda url: None  # noqa: E731
     fetch = lambda base: PoliteFetcher(base, session=site, url_check=allow)  # noqa: E731
     scrape = lambda url, **kw: scrape_company(url, session=site, url_check=allow, **kw)  # noqa: E731
-    client = PerfectReader(seller)
+    client = PerfectReader(seller, blind_lookalike)
     ctx = toolkit.ToolContext(store=store, session=session, policy=Policy(store, session), client=client,
                               researcher=Researcher(store, scrape=scrape, fetcher_factory=fetch),
                               contacts=ContactResearcher(store, fetcher_factory=fetch), fetcher_factory=fetch,
@@ -222,14 +251,27 @@ def choose_segments(ctx, seller):
     out = toolkit.set_target(ctx, {**drafts[0], "seller": seller["company"], "location": None,
                                    "other_segments": drafts[1:], "assumptions": []})
     retried = False
-    if "error" in out and len(drafts) > 1:  # a model would retry with its first pick alone
+    if "error" in out and len(drafts) > 1:  # a model drops what the error names, else keeps its first pick alone
         retried = True
-        out = toolkit.set_target(ctx, {**drafts[0], "seller": seller["company"], "location": None,
-                                       "other_segments": [], "assumptions": []})
+        kept = [d for d in drafts if f"'{d['segment']}'" not in out["error"]] or drafts[:1]
+        out = toolkit.set_target(ctx, {**kept[0], "seller": seller["company"], "location": None,
+                                       "other_segments": kept[1:], "assumptions": []})
     first = ctx.session["target"]["segment"] if "error" not in out else None
     alone = toolkit.set_target(ctx, {**truth["arbitrary"], "seller": seller["company"], "location": None,
                                      "other_segments": [], "assumptions": []})
-    return {"searched_first": first, "supported_first": first == truth["evidence"][0]["segment"],
+    logo = {}
+    if truth.get("logo_draft"):
+        d = truth["logo_draft"]
+        by_logos = toolkit.set_target(ctx, {**d, "seller": seller["company"], "location": None,
+                                            "other_segments": [], "assumptions": []})
+        logo["logo_alone_accepted"] = "error" not in by_logos
+        both = toolkit.set_target(ctx, {**d, "seller": seller["company"], "location": None,
+                                        "other_segments": truth["evidence"][:1], "assumptions": []})
+        logo["logo_first_when_offered"] = "error" not in both and ctx.session["target"]["segment"] == d["segment"]
+    no_roles = toolkit.set_target(ctx, {**truth["evidence"][0], "buyer_roles": [], "seller": seller["company"],
+                                        "location": None, "other_segments": [], "assumptions": []})
+    return {**logo, "no_buyer_roles_accepted": "error" not in no_roles,
+            "searched_first": first, "supported_first": first == truth["evidence"][0]["segment"],
             "first_error": out.get("error") if "error" in out else None, "retried_with_first_pick": retried,
             "unsupported_alone_accepted": "error" not in alone, "unsupported_alone_error": alone.get("error"),
             "priority_reason": (ctx.session.get("target") or {}).get("priority_reason") if "error" not in out else None}
@@ -254,14 +296,52 @@ def qualify(ctx, seller):
                      "fit": c["fit"] if c else None, "excluded": rejected,
                      "labelled": bool(c and c.get("seller_relation")),
                      "membership_quoted": bool(c and (c.get("membership") or {}).get("quote")),
+                     "works_quoted": bool(c and (c.get("membership") or {}).get("workflow_quote")),
+                     "overlap": pr.get("overlap"),
                      "explanation": (c or {}).get("explanation")})
     return rows
+
+
+def discovery_mix(ctx, seller):
+    """The horizontal segment named by a function: of `count` companies taken into the table,
+    how many sell to that function rather than do the work themselves, and how many industries."""
+    case = seller["truth"].get("discovery_case")
+    if not case:
+        return None
+    out = toolkit.set_target(ctx, {**case["segment"], "seller": seller["company"], "location": None,
+                                   "other_segments": [], "assumptions": []})
+    assert "error" not in out, out
+    toolkit.discover_companies(ctx, {"search_query": case["segment"]["segment"], "count": case["count"],
+                                     "segment": None})
+    from prospect.research import run_view
+    view = run_view(ctx.store.get_run(ctx.session["run_id"]), ctx.store)
+    kinds = {d: (ind, vendor) for _, d, _, ind, vendor in case["candidates"]}
+    taken = [kinds[c["domain"]] for c in view["companies"] if c["domain"] in kinds]
+    return {"taken": len(taken), "vendors": sum(v for _, v in taken), "industries": len({i for i, _ in taken})}
+
+
+def reply_checks(ctx, seller):
+    """Does the reply check catch a low-scored company named as a strong prospect, and a logo-only
+    name called a customer? (Uses the run qualify() made.)"""
+    try:
+        from prospect.claims import reply_problems
+    except ImportError:
+        return {"low_fit_highlight_caught": False, "logo_called_customer_caught": False}
+    from prospect.research import run_view
+    view = run_view(ctx.store.get_run(ctx.session["run_id"]), ctx.store)
+    weak = next((c["name"] for c in view["companies"] if c.get("fit") in ("Low", "Needs review")), None)
+    logo = next((n for n, rel in seller["truth"]["customers"].items() if rel == "mentioned"), None)
+    caught = lambda reply: bool(reply_problems(reply, ctx.session, ctx.store))  # noqa: E731
+    return {"low_fit_highlight_caught": bool(weak) and caught(f"The strongest prospect is {weak}, a clear fit."),
+            "logo_called_customer_caught": bool(logo) and caught(f"{logo} is a {seller['company']} customer.")}
 
 
 def prospect_scores(rows):
     def ok(r):
         if r["expect"] == "excluded":
             return r["fit"] is None and bool(r["excluded"])
+        if r["expect"] == "Low" and r["fit"] is None and r["excluded"]:  # left out at discovery: as good as Low
+            return True
         return r["fit"] == r["expect"]
     qualified = [r for r in rows if r["fit"] in ("High", "Medium")]
     return {
@@ -272,6 +352,11 @@ def prospect_scores(rows):
         "partners_or_logos": sum(r["relation"] in ("partner", "mentioned") for r in rows),
         "partners_or_logos_labelled": sum(r["relation"] in ("partner", "mentioned") and r["labelled"] for r in rows),
         "qualified": len(qualified), "qualified_with_segment_quote": sum(r["membership_quoted"] for r in qualified),
+        "qualified_with_workflow_quote": sum(r["works_quoted"] for r in qualified),
+        "competitors": sum(r["overlap"] == "same" for r in rows),
+        "competitors_at_high_or_medium": [r["name"] for r in rows if r["overlap"] == "same" and r["fit"] in ("High", "Medium")],
+        "adjacent_without_work_qualified": [r["name"] for r in rows if r["overlap"] == "adjacent" and not r["expect"] in
+                                            ("High", "Medium") and r["fit"] in ("High", "Medium")],
     }
 
 
@@ -286,6 +371,7 @@ def run_seller(seller):
         customers = customer_scores(ctx, seller, claimed)
         segments = choose_segments(ctx, seller)
         rows = qualify(ctx, seller)
+        replies = reply_checks(ctx, seller)
         seconds = time.monotonic() - start
     with tempfile.TemporaryDirectory() as tmp2:  # the over-claiming reader, on a fresh context
 
@@ -293,6 +379,16 @@ def run_seller(seller):
         shown2, _ = read_like_an_agent(ctx2, seller)
         _, claimed2 = save_profile(ctx2, seller, shown2, overclaim=True)
         over = customer_scores(ctx2, seller, claimed2)
+    with tempfile.TemporaryDirectory() as tmp4:  # the horizontal case, on a fresh context (a full research budget)
+        ctx4, _, _ = context(seller, tmp4)
+        shown4, _ = read_like_an_agent(ctx4, seller)
+        save_profile(ctx4, seller, shown4)
+        mix = discovery_mix(ctx4, seller)
+    with tempfile.TemporaryDirectory() as tmp3:  # the homepage check misses: does scoring still catch competitors?
+        ctx3, _, _ = context(seller, tmp3, blind_lookalike=True)
+        shown3, _ = read_like_an_agent(ctx3, seller)
+        save_profile(ctx3, seller, shown3)
+        blind = prospect_scores(qualify(ctx3, seller))
     extraction = [c for c in client.calls if c["format"] in ("CompanyResearch", "FollowUpResearch")]
     return {
         "seller": seller["company"], "version": VERSION,
@@ -300,7 +396,8 @@ def run_seller(seller):
                     "facts_visible": len(facts_visible), "facts": len(seller["truth"]["facts"]),
                     "names_visible": customers["visible"], "names": customers["named"]},
         "customers_truthful": customers, "customers_overclaiming": over,
-        "segments": segments, "prospects": prospect_scores(rows), "rows": rows,
+        "segments": segments, "prospects": prospect_scores(rows), "rows": rows, "replies": replies, "mix": mix,
+        "blind_lookalike": blind,
         "cost": {"extraction_calls": len(extraction), "extraction_usd": round(sum(c["cost_usd"] for c in extraction), 5),
                  "extraction_tokens_in": sum(c["tokens_in"] for c in extraction),
                  "extraction_tokens_out": sum(c["tokens_out"] for c in extraction),
@@ -328,6 +425,23 @@ ROWS = [
                                                r["prospects"]["partners_or_logos"])),
     ("High/Medium with a quoted segment check", lambda r: (r["prospects"]["qualified_with_segment_quote"],
                                                           r["prospects"]["qualified"])),
+    ("Segment built on logo-only names accepted alone", lambda r: r["segments"].get("logo_alone_accepted", False)),
+    ("Logo-only segment searched first over a supported one",
+     lambda r: r["segments"].get("logo_first_when_offered", False)),
+    ("Segment with no buyer roles accepted", lambda r: r["segments"]["no_buyer_roles_accepted"]),
+    ("Direct competitors at High/Medium", lambda r: (len(r["prospects"]["competitors_at_high_or_medium"]),
+                                                    r["prospects"]["competitors"])),
+    ("Competitors at High/Medium when the homepage check misses them",
+     lambda r: (len(r["blind_lookalike"]["competitors_at_high_or_medium"]), r["blind_lookalike"]["competitors"])),
+    ("Adjacent vendors without the workflow at High/Medium",
+     lambda r: len(r["prospects"]["adjacent_without_work_qualified"])),
+    ("High/Medium with a quoted workflow", lambda r: (r["prospects"]["qualified_with_workflow_quote"],
+                                                     r["prospects"]["qualified"])),
+    ("Vendors to the function among companies taken (horizontal case)",
+     lambda r: (r["mix"]["vendors"], r["mix"]["taken"]) if r["mix"] else (0, 0)),
+    ("Industries among companies taken (horizontal case)", lambda r: r["mix"]["industries"] if r["mix"] else 0),
+    ("Reply naming a Low/Needs-review company as strongest caught", lambda r: r["replies"]["low_fit_highlight_caught"]),
+    ("Reply calling a logo-only name a customer caught", lambda r: r["replies"]["logo_called_customer_caught"]),
     ("Seller read shown to the model (tokens, est.)", lambda r: r["cost"]["seller_read_tokens"]),
     ("Page requests for the seller", lambda r: r["reading"]["requests"]),
     ("Extraction cost per researched company (USD, est.)",
