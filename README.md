@@ -1,26 +1,63 @@
-# AI Prospect Research
+# AI Prospect Research Agent
 
-**Describe your ideal customer, paste a list of company websites, and let an AI research agent qualify and rank them, with evidence for every claim.**
+**From a company website to qualified prospects and decision-makers.**
 
-A small GTM engineering project: a conversational interface on top of an interactive research spreadsheet. The agent reads each company's public website, extracts structured facts with quotes, scores the company against criteria you approve, and lets you ask follow-up questions about the results.
+[Live demo](https://ai-prospect-research-seven.vercel.app) · [60-second walkthrough](docs/media/ai-prospect-research-demo.mp4) · [Architecture](docs/ARCHITECTURE.md)
 
-## Demo flow
+![Scored prospects with the evidence behind one company's score](docs/images/desktop-evidence.png)
 
-The screen is split: the research conversation on the left, the prospect table on the right (tabs on mobile).
+Tell the agent which company you work for, or describe the customers you want. It researches your business, turns the brief into weighted criteria, finds companies on the web (or takes your list), reads each website and scores it with a quote and source for every answer. Then it finds decision-makers and their work emails and exports a CSV.
 
-1. **Describe your ideal customer** in the composer, in plain English.
-2. **Add companies.** Paste websites, import a CSV, or use the pre-researched sample list (up to 20 per run).
-3. **Review criteria.** The agent turns your description into weighted criteria, only for what you asked for (no headcount or location unless you mention it). Edit labels, descriptions and weights (they must total 100), or refine by sending another message.
-4. **Run research.** A one-line indicator follows real progress as each website is read, extracted and scored.
-5. **Work the table.** Search, filter by fit, sort, resize columns and export to CSV. Click a company for a side panel with its overview, score, coverage and each criterion, which expands to the quote and source link. Sites that couldn't be read are listed separately with *Retry*.
-6. **Find contacts.** Pick who to reach (titles are suggested from what you sell) and at which companies: high-fit, all, or the rows you tick. Results land in the *People* tab.
-7. **Ask follow-ups** in the conversation. *"Which companies mention estate planning?"* · *"Why did you rank Plancorp highly?"* · *"Change the minimum fit score to 80."* · *"Export the top 10 prospects."* Answers come from stored research, with no re-scraping.
+The live demo opens with a free, pre-researched sample. Live research is limited to a small daily allowance per visitor.
 
-**No API key needed to explore.** The sample dataset holds real research on 8 real companies (scraped Dec 16, 2026), including one site that blocks bots, to show failure handling. It's labelled *Sample data* in the UI, and changing its weights re-scores it instantly.
+## Features
 
-## Business use case
+| | |
+|---|---|
+| **Conversational agent** | One OpenAI model with function calling plans each turn: research the seller, set the target, discover, research, reply. Policy code with no LLM decides what each tool call may do and what it costs. |
+| **Editable criteria** | Plain English becomes 4–6 weighted criteria (total 100). Changing a weight rescores the table for free. |
+| **Company discovery** | Web search finds candidates. Each official website is loaded and checked before it is researched, and look-alikes (competitors, integrators) are dropped. |
+| **Evidence-based scoring** | Each criterion is confirmed, rejected or unknown, with a quote that must appear on the cited page. Scoring is deterministic Python, not a model. |
+| **Decision-makers** | Team pages are read for names and titles, which are ranked against the roles you want to reach. Emails are never guessed. |
+| **Hunter (owner only)** | An automatic Hunter pass adds sourced, verified work emails for the owner. Visitors and shared links never see Hunter data. |
+| **Export** | Company and contact CSVs. You can choose contacts with emails, verified only, or all. No API calls. |
+| **Cost controls** | Caches, per-turn and per-message budgets, a daily spending cap, visitor allowances and a monthly Hunter cap. |
 
-A sales team selling **estate planning software** wants **independent US financial advisory firms serving high-net-worth individuals and families**. For each account they need to know: is this really an advisory firm? Is it independent? Does it serve wealthy families? Is it in the US? That's 5–10 minutes of clicking through websites per account. This tool does it in seconds, shows the quote behind every answer so reps can trust it, and flags what still needs a human.
+## Walkthrough
+
+[![Watch the 60-second walkthrough](docs/images/demo-poster.jpg)](docs/media/ai-prospect-research-demo.mp4)
+
+The first half is the live app with its built-in sample (real research on 8 public company websites). The second half runs in the offline test environment (`e2e/mock_backend.py`): the companies, people and emails there are fictional, and no paid API was called.
+
+| Criteria from a brief | Contacts with work emails | Email coverage per company |
+|---|---|---|
+| ![Criteria](docs/images/desktop-criteria.png) | ![People](docs/images/offline-people.png) | ![Companies](docs/images/offline-companies.png) |
+
+![The same flow on a phone](docs/images/phone.png)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Browser<br/>Next.js + TypeScript] -->|/api, NDJSON stream| A[FastAPI]
+  A --> R[Research agent<br/>OpenAI function calling]
+  R --> P{Policy<br/>no LLM}
+  P --> T[Tools]
+  T --> W[Website reader<br/>robots.txt, public URLs only]
+  T --> D[Discovery<br/>web search + site check]
+  T --> E[Extraction<br/>structured output + quotes]
+  E --> S[Scoring<br/>deterministic]
+  T --> C[Contacts<br/>team pages, ranking]
+  C -. owner only .-> H[Hunter API]
+  A --> DB[(Postgres on Vercel<br/>SQLite locally)]
+```
+
+- **The model reasons; code enforces.** The agent chooses its tools. Grounding rules, allowances, per-turn caps and the daily spending cap are checked in `prospect/policy.py` before every paid call.
+- **Every claim is checked.** A quote that isn't on the page it cites is downgraded to unknown and earns no points.
+- **One request, one stream.** There are no background jobs. Progress streams to the browser as NDJSON within Vercel's 300-second function limit.
+- **Hunter stays private.** Hunter runs only for the owner's access code and is stored apart from the shared run. The API key never leaves the server.
+
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/HUNTER.md](docs/HUNTER.md) and the sections below.
 
 ## Quick start
 
@@ -38,7 +75,33 @@ npm install
 npm run dev                   # http://localhost:3010
 ```
 
-Tests: `cd backend && pytest` (269 tests, a few seconds, no network or API key needed).
+Without an API key the sample works in full: criteria, scoring, evidence and export.
+
+## Tests
+
+None of the tests below call a paid API.
+
+- **Backend:** `cd backend && pytest`. 733 tests using a fake HTTP and a fake OpenAI client. Set `TEST_DATABASE_URL` to run the store tests against Postgres as well.
+- **Browser:** these Playwright suites drive the real frontend in Chrome against `e2e/mock_backend.py`, the real backend with OpenAI, websites and Hunter faked.
+  - `e2e/agent_ui.py`: 29 scenarios.
+  - `e2e/mobile_ui.py`: 3 scenarios at phone and small-tablet sizes.
+  - `e2e/hunter_ui.py`: 6 scenarios.
+  - Each file's header explains how to run it.
+- **Frontend:** `npm run lint`, `npx tsc --noEmit` and `npm run build`.
+
+## How to use it
+
+The research conversation is on the left and the results on the right. On a phone they are tabs.
+
+1. **Say who you are or who you want.** For example, *"I work at Northwind. Find me potential customers."* Or describe an ideal customer and add websites (paste them or import a CSV, up to 20).
+2. **Review the criteria.** They come only from what you asked for. Edit labels and weights, or refine them with another message.
+3. **Read the results.** Filter by fit, sort and search. Click a company to see its score, coverage and the quote and source behind each criterion. Sites that couldn't be read are listed separately, with *Retry*.
+4. **Find contacts.** Choose the roles and the companies: high-fit, all, or the rows you tick. Contacts land in *People*, with email status and filters.
+5. **Export, or ask follow-ups.** *"Why did you rank Plancorp highly?"* or *"Export the top 10."* Answers come from stored research, with no re-scraping.
+
+## Business use case
+
+A sales team selling **estate planning software** wants **independent US financial advisory firms serving high-net-worth individuals and families**. For each account they need to know: is this really an advisory firm? Is it independent? Does it serve wealthy families? Is it in the US? Answering that means reading each account's website. This tool reads the sites, shows the quote behind every answer so reps can trust it, and flags what still needs a human.
 
 ## Deployment (one Vercel project)
 
@@ -311,15 +374,16 @@ backend/
     state.py              server-side conversation state (sessions table)
     website.py            reading the seller's website; whose website it is
     agent.py              chat agent (function calling) + offline router
-    store.py              SQLite: runs, messages, contacts, caches
+    store.py              SQLite locally, Postgres in production: runs, messages, contacts, caches
   data/                   sample CSV, cached demo, page snapshot
   scripts/build_demo.py   rebuilds the demo; fails if any quote is unverified
   evals/agent_evals.py    live scenarios for the research agent (real API calls)
-  tests/                  269 tests (fake HTTP + fake OpenAI client)
+  tests/                  733 tests (fake HTTP + fake OpenAI client)
 e2e/
   mock_backend.py         the real backend with OpenAI and websites faked (offline UI tests)
   agent_ui.py             Playwright scenarios for the research UI against the mock backend
   hunter_ui.py            the owner-only Hunter lookup (MOCK_HUNTER=1 mock backend)
+  mobile_ui.py            the research UI at phone and small-tablet sizes, with touch
 frontend/
   src/components/research/
     research-app.tsx      split layout: conversation (criteria, progress, follow-ups,
@@ -333,7 +397,7 @@ frontend/
     parts.tsx             buttons, criterion and fit marks, favicons
 ```
 
-**Stack:** Next.js 16, TypeScript, Tailwind CSS 4, TanStack Table, Lucide · FastAPI, Pydantic, OpenAI API (structured outputs + function calling), Requests + BeautifulSoup, SQLite.
+**Stack:** Next.js 16, TypeScript, Tailwind CSS 4, TanStack Table, Lucide · Python, FastAPI, Pydantic, OpenAI API (structured outputs, function calling, web search), Requests + BeautifulSoup · Hunter API (optional) · PostgreSQL (Neon) in production, SQLite locally · Playwright for browser tests · Vercel.
 
 ## About the demo data
 
@@ -347,5 +411,5 @@ cd backend && python scripts/build_demo.py --live   # needs OPENAI_API_KEY; cost
 
 - JavaScript-rendered sites and bot walls can't be read with Requests; a headless browser would help.
 - Headcount is rarely stated exactly on websites. A firmographic API would fill the gap; until then the size criterion is usually *unknown*.
-- Contact emails: Hunter is an owner-only, per-click lookup (see above); contact searches themselves still use public websites only. Sites that list leaders only via JavaScript or paginated team pages (e.g. Brighton Jones) yield fewer people.
-- Natural extensions: push High-fit accounts to a CRM, re-research on a schedule, and stream progress over SSE instead of polling.
+- Contact emails: Hunter is owner-only and capped at `HUNTER_MONTHLY_REQUESTS` a month (see above); for everyone else, contact searches use public websites only. Sites that list leaders only via JavaScript or paginated team pages (e.g. Brighton Jones) yield fewer people.
+- Natural extensions: push High-fit accounts to a CRM, and re-research on a schedule.
