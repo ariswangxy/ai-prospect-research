@@ -36,6 +36,11 @@ class ICP(BaseModel):
     criteria: list[Criterion]
     high_threshold: int = 80
     medium_threshold: int = 50
+    # What research needs beyond the criteria to tell a buyer from a look-alike: what the seller
+    # sells (a company selling the same is a competitor) and the work a buyer does itself that
+    # the offering supports (its own operations, not a product it sells to others).
+    seller_offering: Optional[str] = None
+    workflow: Optional[str] = None
 
 
 DEFAULT_ICP = ICP(

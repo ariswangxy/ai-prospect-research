@@ -89,6 +89,11 @@ class _Candidate(BaseModel):
     excluded: bool = Field(description="True only if it sells or resells the kinds the request says not to "
                                        "include, as its business. An organisation that uses, builds on or "
                                        "integrates them into its own product is not excluded: it may be a buyer")
+    industry: Optional[str] = Field(default=None, description="Its own industry in 1-3 words, e.g. 'fintech', "
+                                                              "'hospitality', 'logistics'")
+    sells_to_function: bool = Field(default=False, description="True if its own product or service is sold to the "
+                                                               "people who do the work the request names (a vendor "
+                                                               "to them), rather than it doing that work itself")
 
 
 class _Candidates(BaseModel):
@@ -125,10 +130,22 @@ def _search_once(plan, criteria, wanted, exclude, client, model):
     request = (f"Find {wanted} different {plan['segment']}. Return all {wanted} if you can.\n"
                f"Suggested search: {plan['search_query']}\n"
                f"They should meet: " + "; ".join(f"{c.label} ({c.description})" for c in criteria))
+    if plan.get("workflow"):
+        request += (f"\nThey must do this work themselves, for their own business: {plan['workflow']}. Look for "
+                    "evidence of it about them: their own site (their team, the roles they hire, the programs they "
+                    "run, the places they operate) or news about their own operations. A company whose product or "
+                    "service is sold to the people who do this work is a vendor to them, not evidence of the need: "
+                    "set sells_to_function for it and prefer others.")
     if plan.get("exclude"):
         request += (f"\nDon't include: {plan['exclude']} (organisations that sell or resell such products or "
                     "services). Organisations that use or integrate them in their own products are buyers: include "
                     "those.")
+    if plan.get("customer_examples"):
+        request += ("\nThe seller's confirmed customers, as examples of the need (not a list to copy or an "
+                    "industry to stay in): " + "; ".join(plan["customer_examples"][:6])
+                    + ". Find others with that need, in their industries and others.")
+    request += ("\nUnless the request names one industry, spread them across industries: no more than a third "
+                "from any one, and few from the industry the seller itself is in.")
     if exclude:
         request += "\nAlready found, don't repeat: " + "; ".join(exclude)
     if plan.get("existing_customers"):
@@ -296,6 +313,22 @@ def funnel(log):
     }
 
 
+def diversify(candidates):
+    """Candidates in the order they are checked: the search's order, taken an industry at a time
+    (so a horizontal segment isn't filled from one industry), and those that sell to the people
+    who do the work (vendors to them) after the rest, like look-alikes: they fill places only when
+    the others don't. A candidate without an industry counts as its own."""
+    groups = {}
+    for i, c in enumerate(c for c in candidates if not c.get("sells_to_function")):
+        groups.setdefault(" ".join(_fold(c.get("industry") or "").split()) or f"#{i}", []).append(c)
+    ordered, lists = [], list(groups.values())
+    while any(lists):
+        for g in lists:
+            if g:
+                ordered.append(g.pop(0))
+    return ordered + [c for c in candidates if c.get("sells_to_function")]
+
+
 def confirm_candidates(candidates, plan, client, fetcher_factory=PoliteFetcher, url_check=check_public_url,
                        skip_domains=(), on_result=None, wave_seconds=None):
     """Confirm search candidates until plan["count"] companies check out, in the search's order.
@@ -379,6 +412,9 @@ def _decide(wave, plan, client, companies, log, seen, own, skip_domains, hinted,
                  "result": result}
         if hinted and cand.get("excluded"):
             entry["search_hint"] = f"The search took it for: {cand.get('kind') or 'a look-alike'}"
+        elif cand.get("sells_to_function"):
+            entry["search_hint"] = "The search found it sells to the people who do this work (checked last)"
+        entry.update({k: cand[k] for k in ("kind", "industry") if cand.get(k)})
         if company and len(companies) >= plan["count"]:
             entry["result"] = SPARE
         elif company:

@@ -31,7 +31,7 @@ from typing import Callable
 from prospect import config
 from prospect import seller_cache
 from prospect.contacts import company_name
-from prospect.discovery import SPARE, add_usage, confirm_candidates, funnel, same_org, search_companies
+from prospect.discovery import SPARE, add_usage, confirm_candidates, diversify, funnel, same_org, search_companies
 from prospect.enrichment import _normalize
 from prospect.evidence import verified_key
 from prospect.icp import ICP, build_icp
@@ -99,6 +99,11 @@ _SEGMENT = {
                                                "save_seller. Required with several segments, and different "
                                                "for each"}),
     "need": _nullable({**_S, "description": "The need or problem that offering meets for them"}),
+    "workflow": {**_S, "description": "The work organisations of this kind do themselves that the offering "
+                                     "supports, as their own website, job posts or case studies would show it "
+                                     "(the campaigns they run, the cafes they operate, the shifts they staff). "
+                                     "Never a product they sell to others: a company selling tools for that "
+                                     "work is a vendor, not a buyer"},
     "exclude": _nullable({**_S, "description": "Kinds that look similar but aren't buyers, e.g. the seller's "
                                               "competitors"}),
     "why": {**_S, "description": "Why they'd buy: your inference, from the seller's facts"},
@@ -116,18 +121,21 @@ _SEGMENT = {
                   "description": "need: shows it has the problem the offering solves (volume, pain, demand). "
                                  "fit: shows it can buy and use the offering (its kind, size, technology, channel)"}})},
     "customer_evidence": {"type": "array", "items": _S,
-                          "description": "The seller's recorded customers (confirmed first, then logos or names "
-                                         "shown) that are this kind of organisation, by name as saved. Empty if none"},
+                          "description": "The seller's confirmed customers (relationship customer) that are this "
+                                         "kind of organisation and buy it for this need, by name as saved. Never "
+                                         "a logo or name shown without a relationship: that says nothing about "
+                                         "who buys or why. Empty if none"},
     "fact_evidence": {"type": "array", "items": _S,
-                      "description": "Saved facts this segment rests on (a capability, use case, value proposition "
-                                     "or kind of customer it serves), by their text as saved"},
+                      "description": "Saved facts this segment rests on: a use case, a kind of customer it serves, "
+                                     "a need or value proposition (and the capability that meets it), by their "
+                                     "text as saved"},
     "accessibility": {"type": "string", "enum": ["high", "medium", "low"],
                       "description": "How readily such organisations can buy it (your inference): high when they "
                                      "are many, findable and buy tools like it; low when few, hard to reach or "
                                      "with long procurement"},
     "buyer_roles": {"type": "array", "items": _S,
-                    "description": "2-4 job titles at such an organisation who would decide on or champion "
-                                   "buying the seller's offering, most likely first"},
+                    "description": "1-4 job titles at such an organisation who own that workflow and would "
+                                   "decide on or champion buying the offering, most likely first"},
 }
 _SEGMENT_NAME = _nullable({**_S, "description": "Which segment from set_target to work on, by its name; null "
                                                "for the one in use (the first, unless another was named)"})
@@ -189,10 +197,25 @@ MAX_CUSTOMERS = 40
 RELATIONSHIPS = {
     "customer": "the source shows it buys or uses the seller's offering: a case study, a testimonial by its "
                 "staff, or a passage saying so",
-    "partner": "named as a partner, reseller, integration, investor or channel",
+    "partner": "named as a partner, reseller, integration or channel",
+    "investor": "named as an investor or backer ('backed by', 'our investors')",
+    "press": "a publication or outlet that wrote about the seller ('as seen in', 'press')",
     "mentioned": "only its logo or name appears ('trusted by', a logo wall), with nothing saying how it relates",
 }
-_RANK = {"customer": 3, "partner": 2, "mentioned": 1}
+_RANK = {"customer": 4, "partner": 3, "investor": 3, "press": 2, "mentioned": 1}
+
+
+def _shown_as(mentions, heading_partner=False):
+    """The relationship the seller's own wording gives these logos, or None: an investor or press
+    heading first (whatever a name says), then partner wording in the label (or, when
+    heading_partner, a heading that says partners: loose wording, enough only to downgrade a
+    customer claim)."""
+    for kind in ("investor", "press"):
+        if any(m.get("heading_says") == kind for m in mentions):
+            return kind
+    if any(m.get("says_partner") or (heading_partner and m.get("under_partners")) for m in mentions):
+        return "partner"
+    return None
 # Words that say an organisation buys or uses something (a quote with these, or one that names the
 # seller, can show a customer; a line that only names it, such as a past employer, can't).
 _CUSTOMER_WORDS = re.compile(r"\b(customers?|clients?|uses?|used|using|chose|choose|selected|switched|adopted|"
@@ -235,14 +258,17 @@ def _check_customer(item, ctx, own, read, seen, seller_names=()):
               and (_CUSTOMER_WORDS.search(evidence) or any(n and names_org(evidence, n) for n in seller_names)))
     told = [m for m in named if m["kind"] in ("testimonial", "story")]
     own_site = from_page and site_root(domain_of(src)) in own
-    partner_words = any(m.get("says_partner") or m.get("under_partners") for m in named)
+    shown_as = _shown_as(named)
+    downgraded_to = _shown_as(named, heading_partner=True)
     claimed = item.get("relationship") if item.get("relationship") in RELATIONSHIPS else "mentioned"
     relationship, note = claimed, None
     if claimed == "customer" and from_page and not (own_site and (quoted or told)):
-        relationship = "partner" if partner_words else "mentioned"
+        relationship = downgraded_to or "mentioned"
         note = ("only its logo or name is shown: no passage, testimonial or story on the seller's site says it "
                 "is a customer")
-    elif claimed == "mentioned" and any(m.get("says_partner") for m in named):
+    elif claimed in ("mentioned", "partner") and shown_as in ("investor", "press") and not (quoted or told):
+        relationship, note = shown_as, f"its logo is under a heading that says {shown_as}"
+    elif claimed == "mentioned" and shown_as == "partner":
         relationship, note = "partner", "its logo's own wording says partner"
     if not evidence:
         evidence = next((m["text"] for m in told or named), None)
@@ -273,7 +299,7 @@ def _unrecorded_mentions(ctx, own, records):
             if m["kind"] == "story" or not m.get("name") or name_key(m["name"]) in known:
                 continue
             known.add(name_key(m["name"]))
-            out.append({"name": m["name"], "relationship": "partner" if m.get("says_partner") else "mentioned",
+            out.append({"name": m["name"], "relationship": _shown_as([m]) or "mentioned",
                         "evidence": m["text"], "source_url": url, "industry": None, "use_case": None,
                         "problem": None, "domain": m.get("domain"), "verified": True, "basis": m["kind"],
                         "note": "Shown on the seller's site; not recorded by the agent"})
@@ -444,6 +470,17 @@ def seller_offerings(seller):
     return list(dict.fromkeys(n.strip() for n in names if n and n.strip()))
 
 
+def seller_offering_text(seller, offering=None):
+    """What the seller sells, in its saved words (the segment's offering and the profile's summary),
+    so research can tell a company that sells the same from one that would buy it. None without."""
+    seller = seller or {}
+    parts = [x for x in ((offering or "").strip(), (seller.get("summary") or "").strip()) if x]
+    if not parts:
+        return None
+    text = (f"{seller['company']}: " if seller.get("company") else "") + " — ".join(parts)
+    return text if len(text) <= 300 else text[:298].rsplit(" ", 1)[0] + "…"
+
+
 def _offered(offering, seller):
     o = _normalize(offering)
     return any(o in _normalize(n) or _normalize(n) in o for n in seller_offerings(seller))
@@ -477,15 +514,32 @@ def _segment_problems(drafts, seller):
         if criteria and not any(c.get("basis") == "need" for c in criteria):
             problems.append(f"'{name}': no criterion shows the need for the offering. Add one with basis 'need': "
                             "evidence on their website that they have the problem it solves.")
+        # The model always sends both (strict schema); a caller that predates them sends neither.
+        if "workflow" in d and not (d.get("workflow") or "").strip():
+            problems.append(f"'{name}': say in workflow what work these organisations do themselves that the "
+                            "offering supports, as their own site would show it.")
+        if "buyer_roles" in d and not _roles(d.get("buyer_roles")):
+            problems.append(f"'{name}': name 1-4 buyer_roles, the people who own that work and would buy it.")
+        records, facts = _cited(d, seller)
+        logos_only = [r["name"] for r in records if not _confirmed([r])]
+        if logos_only and not _confirmed(records) and not facts:
+            problems.append(f"'{name}' rests only on names the seller's site shows without a relationship "
+                            f"({_names(logos_only)}): a logo says nothing about who buys or why. Base it on saved "
+                            "facts (a use case, a kind of customer it serves, a need) or confirmed customers, and "
+                            "describe the need, not what those names have in common.")
+        elif "fact_evidence" in d and (seller or {}).get("facts") and not facts and not _confirmed(records):
+            problems.append(f"'{name}' cites no saved fact or confirmed customer. Base it on a use case, a kind of "
+                            "customer the seller serves or a need its profile records, and cite it in "
+                            "fact_evidence.")
         if offering and offerings and not _offered(offering, seller):
             problems.append(f"'{offering}' isn't among the seller's saved offerings ({'; '.join(offerings[:12])}). "
                             f"Name the one '{name}' would buy.")
-    known = (seller or {}).get("customers") or []
-    buyers = [c for c in known if c.get("relationship") in ("customer", "mentioned")]
-    if len(buyers) >= 2 and not any(_cited(d, seller)[0] for d in drafts):
-        problems.append("The seller's sources name customers or show logos (" + ", ".join(c["name"] for c in buyers[:8])
-                        + "), but no segment cites any in customer_evidence. Base at least one segment on what those customers "
-                        "have in common (their kind, model or size), and cite the ones it covers.")
+    confirmed = customers_of(seller)
+    if len(confirmed) >= 2 and not any(_confirmed(_cited(d, seller)[0]) for d in drafts):
+        problems.append("The seller's site confirms customers (" + ", ".join(c["name"] for c in confirmed[:8])
+                        + "), but no segment cites any in customer_evidence. Base at least one segment on the need "
+                        "they bought it for (their use case and the work it supports, not only their industry or "
+                        "size), and cite the ones it covers.")
     if len(drafts) > 1:
         if not all((d.get("offering") or "").strip() for d in drafts):
             problems.append("With several segments, each names the seller's offering it would buy.")
@@ -527,7 +581,7 @@ def _cited(draft, seller):
     records = []
     for name in draft.get("customer_evidence") or []:
         found = match_customer(name, None, (seller or {}).get("customers"))
-        if found and found.get("relationship") != "partner" and found not in records:
+        if found and found.get("relationship") in ("customer", "mentioned") and found not in records:
             records.append(found)
     facts = []
     saved = [f["text"] for f in (seller or {}).get("facts") or []]
@@ -539,27 +593,34 @@ def _cited(draft, seller):
     return records, facts
 
 
+def _confirmed(records):
+    return [r["name"] for r in records if r.get("relationship") == "customer" and r.get("verified")]
+
+
 ACCESS = {"high": 2, "medium": 1, "low": 0}
 
 
 def rank_segments(drafts, seller):
     """The segments in order of priority, each with its evidence and the points behind its rank:
-    confirmed customers of that kind (3 each, up to 3), names shown on the seller's site (1 each,
-    up to 3), saved facts it rests on (1 each, up to 3), an offering the profile has (1) and its
-    accessibility (0-2). Every segment has a need criterion (set_target requires one), so needs
-    don't rank. Ties keep the agent's order."""
+    confirmed customers of that kind (3 each, up to 3), saved facts it rests on (1 each, up to 3),
+    an offering the profile has (1), and a need as its gate (1: a required criterion with basis
+    'need', so it is chosen for the work they do rather than for resembling someone). Names shown
+    on the seller's site without a relationship (logos) are kept with the evidence but never earn
+    points: a logo shows neither who buys nor why. Accessibility, an inference, only breaks ties;
+    then the agent's order."""
     ranked = []
     for i, d in enumerate(drafts):
         records, facts = _cited(d, seller)
-        confirmed = [r["name"] for r in records if r["relationship"] == "customer" and r.get("verified")]
+        confirmed = _confirmed(records)
         shown = [r["name"] for r in records if r["name"] not in confirmed]
         offered = bool((d.get("offering") or "").strip()) and _offered(d["offering"], seller)
-        points = (3 * min(len(confirmed), 3) + min(len(shown), 3) + min(len(facts), 3) + offered
-                  + ACCESS.get(d.get("accessibility"), 1))
-        ranked.append((-points, i, d, {"confirmed": confirmed, "shown": shown, "facts": facts,
-                                       "accessibility": d.get("accessibility"), "points": points}))
-    ranked.sort(key=lambda x: (x[0], x[1]))
-    return [(d, ev) for _, _, d, ev in ranked]
+        need_gate = any(c.get("required") and c.get("basis") == "need" for c in d.get("criteria") or [])
+        points = 3 * min(len(confirmed), 3) + min(len(facts), 3) + offered + need_gate
+        ranked.append(((-points, -ACCESS.get(d.get("accessibility"), 1), i), d,
+                       {"confirmed": confirmed, "shown": shown, "facts": facts,
+                        "accessibility": d.get("accessibility"), "points": points}))
+    ranked.sort(key=lambda x: x[0])
+    return [(d, ev) for _, d, ev in ranked]
 
 
 def priority_reason(segment, evidence, others, seller):
@@ -567,9 +628,6 @@ def priority_reason(segment, evidence, others, seller):
     parts = []
     if evidence["confirmed"]:
         parts.append(f"{_names(evidence['confirmed'])} {'is a confirmed customer' if len(evidence['confirmed']) == 1 else 'are confirmed customers'} of this kind")
-    if evidence["shown"]:
-        parts.append(f"{_names(evidence['shown'])} {'is' if len(evidence['shown']) == 1 else 'are'} shown on "
-                     "the seller's site (a logo or name, no relationship stated)")
     if evidence["facts"]:
         fact = evidence["facts"][0]
         parts.append(f"it rests on “{fact if len(fact) <= 90 else fact[:88].rsplit(' ', 1)[0] + '…'}”")
@@ -611,9 +669,13 @@ def set_target(ctx, args):
         summary = name + (f" in {location}" if location and location.lower() not in name.lower() else "")
         icp = build_icp(summary, [(c["label"], c.get("description") or "", c.get("weight") or 10,
                                    bool(c.get("required")), c.get("basis"))
-                                  for c in d.get("criteria") or []]).model_dump()
+                                  for c in d.get("criteria") or []])
+        icp.workflow = (d.get("workflow") or "").strip() or None
+        icp.seller_offering = seller_offering_text(session.get("seller"), d.get("offering"))
+        icp = icp.model_dump()
         target = {"segment": name, "offering": (d.get("offering") or "").strip() or None,
                   "need": (d.get("need") or "").strip() or None, "location": location,
+                  "workflow": (d.get("workflow") or "").strip() or None,
                   "exclude": (d.get("exclude") or args.get("exclude") or "").strip() or None, "why": d.get("why") or "",
                   "evidence": {k: v for k, v in ev.items() if k != "points"}}
         prev = old.get(_fold(name))
@@ -642,6 +704,13 @@ def set_target(ctx, args):
         out["next"] += (". That works on the first segment; pass segment to discover_companies for another one, "
                         "if this message's budget allows, or offer it in the reply.")
     return out
+
+
+def _own_kind(target, seller):
+    """What discovery leaves out when the agent names nothing: organisations selling the seller's own
+    kind of offering (its competitors), so the homepage check runs for every segment."""
+    offering = (target.get("offering") or "").strip() or next(iter(seller_offerings(seller)), "")
+    return f"the seller's own kind of offering: {offering}" if offering else None
 
 
 def _comparable(target):
@@ -727,14 +796,21 @@ def discover_companies(ctx, args):
     seller_site = domain_of(normalize_url((session.get("seller") or {}).get("website") or ""))
     requested = max(1, args.get("count") or config.MAX_DISCOVERED_COMPANIES)
     count = max(1, min(requested, config.MAX_DISCOVERED_COMPANIES, ctx.policy.research_room()))
+    confirmed = customers_of(session.get("seller"))
     plan = {"segment": icp.summary, "search_query": args.get("search_query") or icp.summary,
-            "exclude": target.get("exclude"), "count": count, "exclude_domains": [seller_site] if seller_site else [],
-            "existing_customers": [{"name": c["name"], "domain": c.get("domain")}
-                                   for c in customers_of(session.get("seller"))]}
+            "exclude": target.get("exclude") or _own_kind(target, session.get("seller")), "count": count,
+            "exclude_domains": [seller_site] if seller_site else [],
+            "existing_customers": [{"name": c["name"], "domain": c.get("domain")} for c in confirmed],
+            "workflow": target.get("workflow") or icp.workflow,
+            "customer_examples": [c["name"] + (f" ({'; '.join(x for x in (c.get('industry'), c.get('use_case')) if x)})"
+                                               if c.get("industry") or c.get("use_case") else "")
+                                  for c in confirmed]}
     ctx.emit(f"Searching the web for {icp.summary}")
     run_id = _run(ctx)
     ctx.calls.mark("search_started")
     candidates, sources, usage = search_companies(plan, icp.criteria, ctx.client, second=False)
+    candidates = diversify(candidates)
+    queries = [plan["search_query"]]
     ctx.calls.mark("candidates_found")
     companies, log, usage = _confirm(ctx, plan, candidates, usage, _session_domains(ctx))
     ctx.policy.record(usage)  # before deciding on a retry, which needs what's left
@@ -757,7 +833,8 @@ def discover_companies(ctx, args):
                                                                   exclude=[c["name"] for c in candidates])
             finally:
                 ctx.policy.searching -= 1
-            more = [c for c in more if domain_of(normalize_url(c.get("official_website") or "")) not in tried]
+            more = diversify([c for c in more if domain_of(normalize_url(c.get("official_website") or "")) not in tried])
+            queries.append(f"(second search, other terms than) {plan['search_query']}")
             found, more_log, more_usage = _confirm(ctx, again, more, more_usage,
                                                    [*_session_domains(ctx), *(c["domain"] for c in companies)])
             ctx.policy.record(more_usage)
@@ -783,7 +860,10 @@ def discover_companies(ctx, args):
     }
     steps = funnel(log)
     steps.update(asked=count, discovery_passes=2 if retried else 1, researched=len(results),
-                 qualified=sum(r.get("fit") in QUALIFIED for r in results))
+                 qualified=sum(r.get("fit") in QUALIFIED for r in results), search_queries=queries,
+                 vendors_to_function=sum(bool(e.get("search_hint", "").startswith("The search found it sells"))
+                                         for e in log),
+                 industries=len({e["industry"].lower() for e in log if e.get("industry") and e["result"] == "Verified"}))
     short = shortfall(requested, count, len(companies), retried, ctx.policy.retry_refused)
     if short:
         steps["short_reason"] = short
@@ -794,7 +874,7 @@ def discover_companies(ctx, args):
     ctx.calls.note("discovery", {"segment": icp.summary, **steps})
     if results:
         view = run_view(ctx.store.get_run(run_id), ctx.store)
-        out.update(results=results, table=view["summary"], next="Reply with these results." if len(companies) >= count
+        out.update(**_standing(results), table=view["summary"], next="Reply with these results." if len(companies) >= count
                    else (f"{len(companies)} of the {requested} asked for checked out: report them, say why "
                          "there are fewer (short_reason) and why the others were rejected (see rejected). "
                          "Never add companies that weren't confirmed."))
@@ -959,8 +1039,22 @@ def _run_research(ctx, run_id, icp, queued, held):
     ctx.changed.add("run")
     view = run_view(run, ctx.store)
     done = {c["domain"] for c in queued}
-    return {"results": [_result(c) for c in view["companies"] if c["domain"] in done],
-            "table": view["summary"]}
+    return {**_standing([_result(c) for c in view["companies"] if c["domain"] in done]), "table": view["summary"]}
+
+
+_FIT_ORDER = {"High": 0, "Medium": 1, "Needs review": 2, "Low": 3}
+
+
+def _standing(results):
+    """Results best first (fit, then score), with the names the reply may present as strong: only
+    High and Medium. A famous name at Needs review is not a highlight."""
+    results = sorted(results, key=lambda r: (_FIT_ORDER.get(r.get("fit"), 4), -(r.get("score") or 0)))
+    qualified = [r.get("name") or r["domain"] for r in results if r.get("fit") in QUALIFIED]
+    out = {"results": results, "qualified": qualified}
+    if results and not qualified:
+        out["none_qualified"] = ("No company is High or Medium yet: present none as strong, promising or standing "
+                                 "out. Say that none qualified yet and what evidence the closest ones are missing.")
+    return out
 
 
 def _result(c):
