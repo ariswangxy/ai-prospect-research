@@ -479,8 +479,14 @@ def ground_links(text, known_sites):
     that clickable). A backstop against made-up URLs, like ground_emails for addresses."""
     roots = {site_root(d) for d in known_sites if d}
 
+    def domain(url):
+        try:
+            return domain_of(url)
+        except ValueError:  # malformed, e.g. 'https://([acme.com](…' : no site, so never a link
+            return ""
+
     def known(url):
-        root = site_root(domain_of(url))
+        root = site_root(domain(url))
         return bool(root) and root in roots
 
     def fix(m):
@@ -488,7 +494,8 @@ def ground_links(text, known_sites):
         if bare:
             trail = re.search(r"[.,;:!?]+$", bare)  # sentence punctuation isn't part of the address
             core = bare[:trail.start()] if trail else bare
-            return (core if known(core) else domain_of(core)) + (trail.group(0) if trail else "")
+            plain = domain(core) or core.split("://", 1)[1]
+            return (core if known(core) else plain) + (trail.group(0) if trail else "")
         return m.group(0) if known(url) else label
     return LINK.sub(fix, text or "")
 
