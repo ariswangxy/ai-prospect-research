@@ -199,10 +199,11 @@ function reasonFor(c: Company) {
  * Medium fits are recommended; companies still missing evidence are counted, never recommended.
  * Everything else (steps, criteria, the agent's own reply, usage) sits under Research details.
  */
-export function ResearchSummary({ run, seconds, tag, lead, onOpen, onFindContacts, onViewAll }: {
+export function ResearchSummary({ run, seconds, tag, lead, hasQuestion, onOpen, onFindContacts, onViewAll }: {
   run: RunView; seconds?: number | null; tag?: string | null;
   /** The agent's own short take on the results (who was targeted, what stands out), shown first. */
   lead?: string | null;
+  hasQuestion?: boolean;
   onOpen: (domain: string) => void; onFindContacts: () => void; onViewAll: () => void;
 }) {
   const done = run.companies.filter((c) => c.status === "done");
@@ -219,7 +220,8 @@ export function ResearchSummary({ run, seconds, tag, lead, onOpen, onFindContact
     <div className="mt-8">
       <p className="flex items-center gap-2 font-medium text-app-ink">
         {n > 0 && <Check className="size-4 shrink-0 text-app-ok" strokeWidth={2.5} aria-hidden />}
-        {n === 0 ? "No companies could be researched this time." : <>Found {plural(n, "prospect")}</>}
+        {n === 0 ? "No companies could be researched this time."
+          : top.length ? `Found ${plural(n, "prospect")}` : `Reviewed ${plural(n, "company", "companies")}`}
         {seconds != null && <span className="font-normal text-app-ink3">· {Math.round(seconds)}s</span>}
         {tag && <span className="font-normal text-app-ink3">· {tag}</span>}
       </p>
@@ -262,13 +264,13 @@ export function ResearchSummary({ run, seconds, tag, lead, onOpen, onFindContact
           </ol>
         </>
       )}
-      {n > 0 && top.length === 0 && !lead && (
+      {n > 0 && top.length === 0 && !lead && !hasQuestion && (
         <p className="mt-4 text-app-ink2">No confirmed High or Medium fit yet.</p>
       )}
 
       {n > 0 && (
         <div className="mt-4 flex items-center gap-4 md:hidden">
-          <Button variant="primary" className="h-10 rounded-full px-4 text-[15px]" onClick={onFindContacts}><Users /> Find contacts</Button>
+          {top.length > 0 && <Button variant="primary" className="h-10 rounded-full px-4 text-[15px]" onClick={onFindContacts}><Users /> Find contacts</Button>}
           <button type="button" onClick={onViewAll} className="inline-flex h-11 items-center gap-1.5 text-[15px] font-medium text-app-accent">
             View all {n} <ArrowRight className="size-4" />
           </button>
