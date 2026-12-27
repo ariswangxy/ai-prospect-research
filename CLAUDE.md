@@ -53,6 +53,7 @@ Read these before planning or changing anything, and keep them true:
   - the browser suites in `e2e/` against `e2e/mock_backend.py`. Start it with `OPENAI_API_KEY=offline-dummy` so no real key loads.
 - **Paid API calls (live evaluations) need the owner's approval and a stated budget.**
   - The owner's budget (2026-12-26): $20 total, up to $5 per iteration; accuracy first, then cost per genuinely qualified prospect.
+  - Run them with `backend/evals/live_eval.py` (hard budget ceilings, a shared ledger) and score them with `backend/evals/live_metrics.py` against the manual classes in `backend/evals/data/`.
   - Log every paid run in [docs/evals/SPENDING_LOG.md](docs/evals/SPENDING_LOG.md). Never buy a subscription. Keys live only in the process environment or `backend/.env` (gitignored). Never print or commit them.
 - **After changing a prompt, a tool description or a structured-output schema,** run `backend/.venv/bin/python scripts/prompt_inventory.py --tracker ~/buying-signal-tracker`. `tests/test_prompt_inventory.py` fails while the inventory is stale.
 - **Commit messages** end with the co-author line the session provides. PR descriptions say who they are for and what was verified.

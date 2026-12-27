@@ -69,11 +69,11 @@ Status: designed in Phase 0 (2026-12-26). The new tables below are a design: non
 | 1 | **Seller Research Engine** | Seller profile: facts with quotes, offerings, customers with relationships (customer, partner, investor, press, mentioned) | `website.py`, `customers.py`, `toolkit.save_seller`, `seller_cache.py` | Keep. The tracker's `seller_research.py` is **not** a second seller engine; its signal-plan schema feeds engine 2 |
 | 2 | **ICP Engine** | Segments: kind, offering, need, **workflow**, criteria (need/fit, required), buyer roles, evidence, rank; later a **signal plan** per segment | `toolkit.set_target`, `_segment_problems`, `rank_segments`, `icp.py` | Keep. Add the signal plan (Phase 3), adapted from the tracker's `signals[].events` |
 | 3 | **Company Discovery** | Finding candidate companies: company-first web search, later signal-first event search; confirming official sites; look-alike and customer exclusion; diversity | `discovery.py`, `toolkit.discover_companies` | Keep. Signal-first search added in Phase 3 |
-| 4 | **Company Intelligence Database** | Company-level facts reused across sellers: companies, sources, items, observations, events, evidence, people | Scattered: the scrape cache, the research cache keyed by criteria, run JSON, the tracker's tables | **New** (Phase 1), from the tracker's `items`, `events` and `evidence` tables and the schema below |
+| 4 | **Company Intelligence Database** | Company-level facts reused across sellers: companies, sources, items, observations, events, evidence, people | Scattered: the scrape cache, the research cache keyed by criteria, run JSON, the tracker's tables | **New** (Phase 1a), from the tracker's `items`, `events` and `evidence` tables and the schema below |
 | 5 | **Data Source Connectors** | Fetching politely and normalizing to items: website pages, job boards (Greenhouse, Lever, Ashby; more later), RSS/Atom feeds, sitemaps, news search, SEC Form D, first-party (future) | `scraper.py` (pages); tracker: `fetcher.py`, `sources/*`, `discovery.py` | Move the tracker's adapters and source discovery in. Add conditional GET to the polite fetcher |
 | 6 | **Evidence Verification** | A quote found on the fetched page; the event date; the subject is the company; corroboration; dedupe fingerprints | `enrichment.quote_is_supported`, `verify_segment`; tracker: `textutil.quote_in`, `events.fingerprint` | One shared module. The tracker's dedupe fingerprints become the standard |
-| 7 | **ICP Fit Engine** | Per company × segment: criterion answers, membership, overlap (competitor or adjacent vendor), workflow evidence → fit, score, coverage, explanation | `research.py`, `enrichment.py`, `scoring.py` | Keep. Answers will cite observation ids (Phase 1b) |
-| 8 | **Buying Signal Engine** | Look-back snapshots, event detection (rules, then model), coverage and the four states, timing score, seller-specific relevance, why now, angle | Tracker: `hiring.py`, `launch.py`, `relevance.py`, `scoring.py`, `coverage.py`, `routing.py`, `decisions.py` | Move in (Phase 1), with the fit gate already fixed in the tracker (branch `fix/fit-gate`) |
+| 7 | **ICP Fit Engine** | Per company × segment: criterion answers, membership, overlap (competitor or adjacent vendor), workflow evidence → fit, score, coverage, explanation | `research.py`, `enrichment.py`, `scoring.py` | Keep. Negative verdicts need a contradiction, and the competitor check is code-checked (Q2 fix); answers cite observation ids (Phase 1a) |
+| 8 | **Buying Signal Engine** | Look-back snapshots, event detection (rules, then model), coverage and the four states, timing score, seller-specific relevance, why now, angle | Tracker: `hiring.py`, `launch.py`, `relevance.py`, `scoring.py`, `coverage.py`, `routing.py`, `decisions.py` | Move in (event rules, scoring, routing: Phase 2), with the fit gate already fixed in the tracker (branch `fix/fit-gate`) |
 | 9 | **Contact Discovery** | People at a company (company-level), persona judgement per seller (seller-specific), published emails, the owner's Hunter lookups | `contacts.py`, `team.py`, `personas.py`, `email_waterfall.py`, `hunter.py` | Keep. People move into engine 4's tables later |
 | 10 | **Continuous Monitoring** | Watchlists, schedules, diffs against history, refresh policies, digest | Tracker: `pipeline.py`, `diff.py`, `workspace.py`, cron routes | Move in (Phase 4) |
 
@@ -261,6 +261,77 @@ snapshot(company, signal_types, window_days=90)          # company-level, cached
 - **Windows:** 90 days for coverage and context; recency points for 7, 14 and 30 days (unchanged). The tracker's rule "reject news more than 45 days older than first observation" applies to monitoring; the look-back uses its window instead.
 - **Cost:** free sources need no model calls. Phase 0 measured a median of 21 requests and 16 s per company to discover sources from scratch (p90 32 s), mostly polite pacing. Once sources are known, a refresh is 1–3 requests. Companies run in parallel; each host gets one request at a time.
 - **Relevance:** graded per seller after the snapshot (rules first, the model later), stored in `signal_assessments`. The snapshot itself is seller-independent.
+
+## Facts as qualification evidence
+
+Iteration E lost 38 of 43 returned buyers at the fit gate ([evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md)). Two rules
+follow, both in the fit engine (engine 7) and both deterministic.
+
+**1. Negative verdicts need a contradiction. Missing evidence never makes a company Low.**
+
+| Verdict | Stands only when | Otherwise |
+|---|---|---|
+| Segment "outside" | The model names the kind of organisation it is instead, and a verified quote says what it is or sells | "unclear" (Needs review at most) |
+| Criterion "rejected" | The quote states the opposite in plain words (strength direct) | unknown, with the passage kept as set aside |
+| Overlap "same" (competitor) | A verified quote, and the company's own "sells" or overlap text matches the seller's offering terms, or the model said "same" | Needs review if a workflow quote exists |
+| Offering terms match, model said "adjacent" | — | competitor (Low unless a workflow quote: then Needs review) |
+
+**2. Criteria can be answered by company facts, not only by quotes from the pages read in that call.**
+- A criterion answer cites either a verified quote or an observation id.
+- **Technology observed on site:**
+  - code matches script and form signatures from a reference catalogue (`prospect/data/technology_signatures.json`) against the technology categories the ICP step names for the workflow;
+  - it counts as workflow evidence (the company does this work);
+  - it is never evidence that the company is not a competitor;
+  - its level is "observed", never "used".
+- **A stated headcount or locations** come from firmographic observations.
+- **Open roles** come from hiring observations (Phase 1c).
+- **A structured record** (a provider field) counts at most as indirect evidence. A quote verified on the page can be direct.
+
+**Seller-specific inputs come from the ICP step and are stored as seller data, never written in code:**
+- offering terms;
+- workflow technology categories;
+- the workflow's job titles.
+
+## Data providers: one contract, replaceable
+
+Every outside data source sits behind the same interface in engine 5 (`prospect/sources/`). The rest of the product never imports a provider:
+- the company's own website and careers pages;
+- job boards, feeds and sitemaps;
+- news search: OpenAI web search or Tavily;
+- job and company APIs: TheirStack, PredictLeads, Coresignal;
+- registries: SEC;
+- authorized first-party connectors (Phase 6).
+
+```
+class Provider(Protocol):
+    key: str                                 # "website", "greenhouse", "theirstack", "predictleads", "tavily", ...
+    categories: set[str]                     # observation categories it can supply (hiring, technology, funding, ...)
+    verification: str                        # "verified_quote" (we read the page) | "structured_record" (provider field)
+    cost: CostModel                          # per call / per record / free; reserved against caps before a call
+    terms: Terms                             # attribution, caching and retention limits from the provider's licence
+
+    def available(self) -> bool: ...         # credentials present and not over quota; missing keys = skipped, never an error
+    def lookup(self, company: CompanyRef, categories, window) -> list[Observation]: ...
+```
+
+- **Normalization in, not out.**
+  - A provider returns `Observation`s in the shared schema: category, attribute, typed value, `observed_at`, source URL, evidence or the provider record id, and verification. It also returns its own `refresh_policy`.
+  - Provider-specific fields stay in `value.raw`. Nothing outside the adapter reads them.
+- **Selection is data, not code.** A provider registry lists, per category, the providers in order of preference. Engines ask for "hiring for company X in the last 90 days". The registry runs providers that are available and within budget, then records what was checked in `coverage_checks.sources_used`.
+  - Adding or replacing a provider is a new adapter plus a registry entry, with its contract tests and recorded fixtures.
+- **Missing credentials degrade honestly.** A provider without a key is reported as "not available". The signal state is then "insufficient coverage", never "no signals found". The rest of the product runs on the providers it has.
+- **Provenance is kept.**
+  - An observation from a provider is `structured_record`, attributed to that provider.
+  - Where the provider gives a URL, the page is read and the quote verified before the observation is used as evidence for fit; it is then `verified_quote`.
+  - Two providers agreeing raises corroboration, never verification.
+- **Measured before adopted.** A provider ships only after the coverage framework (`backend/evals/signal_methods.py`) shows its incremental coverage on the verified buyers, by buyer type, with cost per covered company (D-010).
+
+## Company identity resolution
+
+Discovery and providers name companies in many ways. Iteration E showed two failures: placeholder names ("Company C") accepted because `companyc.com` exists, and names resolved to the wrong site. Engine 4 owns one resolver:
+- **Canonical id:** the registrable domain. Aliases and other domains are kept per company; mergers are recorded.
+- **A candidate is accepted only if** the site's own title, header or about text names the company, and the name isn't a placeholder or generic phrase.
+- **Provider records match on domain first, then on name plus location, and are never matched on name alone.**
 
 ## Reuse from Buying Signal Tracker
 

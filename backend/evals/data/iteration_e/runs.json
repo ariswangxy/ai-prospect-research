@@ -1,0 +1,4418 @@
+{
+ "about": "Live runs of iteration E (2026-12-27) and the #26 baseline, compacted. Costs are each turn's measured usage.",
+ "runs": [
+  {
+   "exp": "#26",
+   "label": "#26 baseline",
+   "code": "15380cf",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.0697,
+   "seconds": 69.0,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": null,
+   "segment_searched": "B2B software companies with in-house marketing teams needing to scale demand generation efficiently",
+   "verification": {
+    "answers_verified": 5,
+    "answers_discarded": 5,
+    "segment_verified": 2,
+    "segment_discarded": 6,
+    "companies": [
+     {
+      "domain": "adobe.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [
+       "B2B software company: Adobe: Creative, marketing and document management solutions"
+      ],
+      "missing": [
+       "In-house marketing team",
+       "Demand generation focus",
+       "Multi-channel marketing"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "keepit.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 1,
+      "confirmed": [],
+      "missing": [
+       "B2B software company",
+       "In-house marketing team",
+       "Demand generation focus",
+       "Multi-channel marketing"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "concur.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [
+       "B2B software company: AI-powered expense, travel, and invoice solutions that unify your data, simplify work, and drive your business forward."
+      ],
+      "missing": [
+       "In-house marketing team",
+       "Demand generation focus",
+       "Multi-channel marketing"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "microsoft.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 1,
+      "confirmed": [],
+      "missing": [
+       "B2B software company",
+       "In-house marketing team",
+       "Demand generation focus",
+       "Multi-channel marketing"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "intuit.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 2,
+      "confirmed": [
+       "Demand generation focus: From the right audience to the right message to the right moment, Mailchimp makes sure your marketing never misses."
+      ],
+      "missing": [
+       "B2B software company",
+       "In-house marketing team",
+       "Multi-channel marketing"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "cloudflare.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [
+       "B2B software company: Cloudflare turns any software product into a secure, multi-tenant platform. Let customers run their own code, store data, and expose APIs—directly on Cloudflare's global edge"
+      ],
+      "missing": [
+       "In-house marketing team",
+       "Demand generation focus",
+       "Multi-channel marketing"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "okta.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 1,
+      "confirmed": [],
+      "missing": [
+       "B2B software company",
+       "In-house marketing team",
+       "Demand generation focus",
+       "Multi-channel marketing"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "zscaler.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [
+       "B2B software company: Zscaler's unified cybersecurity platform, built on the Zero Trust Exchange, sits inline on every connection..."
+      ],
+      "missing": [
+       "In-house marketing team",
+       "Demand generation focus",
+       "Multi-channel marketing"
+      ],
+      "summary": null,
+      "researched_at": null
+     }
+    ]
+   },
+   "companies": [
+    {
+     "domain": "adobe.com",
+     "name": "Adobe",
+     "fit": "Needs review",
+     "score": 35,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "keepit.com",
+     "name": "Keepit",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear"
+    },
+    {
+     "domain": "concur.com",
+     "name": "SAP Concur",
+     "fit": "Needs review",
+     "score": 35,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "microsoft.com",
+     "name": "Microsoft",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear"
+    },
+    {
+     "domain": "intuit.com",
+     "name": "Intuit Inc.",
+     "fit": "Needs review",
+     "score": 10,
+     "membership": "unclear"
+    },
+    {
+     "domain": "cloudflare.com",
+     "name": "Cloudflare",
+     "fit": "Needs review",
+     "score": 35,
+     "membership": "unclear"
+    },
+    {
+     "domain": "okta.com",
+     "name": "Okta",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear"
+    },
+    {
+     "domain": "zscaler.com",
+     "name": "Zscaler",
+     "fit": "Needs review",
+     "score": 35,
+     "membership": "unclear"
+    }
+   ]
+  },
+  {
+   "exp": "#26",
+   "label": "#26 baseline",
+   "code": "15380cf",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Instawork",
+   "cost_usd": 0.0818,
+   "seconds": 61.4,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": null,
+   "segment_searched": "Small and medium-sized businesses in retail, hospitality, and events",
+   "verification": {
+    "answers_verified": 23,
+    "answers_discarded": 8,
+    "segment_verified": 8,
+    "segment_discarded": 2,
+    "companies": [
+     {
+      "domain": "workday.com",
+      "status": "done",
+      "fit": "High",
+      "verified": 3,
+      "discarded": 1,
+      "confirmed": [
+       "Flexible staffing needs: Workday Conversational ATS makes job management as easy as turning a toggle on or off. Once a manager opens a role, Rita does the rest: screening, scheduling, post-interview offers, and onboarding.",
+       "Industry focus: Solutions for Retail Customer stories you might also like. All Stories Engaging 500+ applications weekly, improving hire quality, and boosting store sales.",
+       "Use of AI or technology in staffing: 7-Eleven, Inc. leveraged conversational AI to transform its recruiting process, accelerate hiring, and save store leaders over two million hours."
+      ],
+      "missing": [
+       "North American market"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "reflex.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 0,
+      "confirmed": [],
+      "missing": [
+       "Flexible staffing needs",
+       "Industry focus",
+       "Use of AI or technology in staffing",
+       "North American market"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "brandbucket.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 2,
+      "discarded": 1,
+      "confirmed": [
+       "North American market: Our passionate team, based in Los Angeles, CA, is dedicated to providing exceptional service."
+      ],
+      "missing": [
+       "Flexible staffing needs",
+       "Industry focus"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "workjam.com",
+      "status": "done",
+      "fit": "High",
+      "verified": 4,
+      "discarded": 0,
+      "confirmed": [
+       "Flexible staffing needs: WorkJam gives your frontline the flexibility they want and your managers the time they need. With intuitive mobile self-service, employees can swap, drop, and claim shifts in real time—always within the rules you set.",
+       "Industry focus: WorkJam for Retail The Complete AI Frontline Operations Platform for Retail Turn head-office plans into verified work in every store.",
+       "Use of AI or technology in staffing: WorkJam's AI executes workflows. It lives inside the workflow engine, connects to your ERP, WMS, and WFM, and resolves operational issues before someone has to escalate them.",
+       "North American market: We’re global Seek international opportunities in our offices abroad. With offices in Canada, US, UK, and Australia, grow how and where you want to."
+      ],
+      "missing": [],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "talentpronto.ai",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 3,
+      "discarded": 0,
+      "confirmed": [
+       "Industry focus: We work with organizations of all sizes across a variety of sectors, including healthcare, technology, government, manufacturing, hospitality, retail, and financial services.",
+       "Use of AI or technology in staffing: Talent Pronto is an AI-powered hiring platform built around Anna, our intelligent AI that conducts 24/7 conversational screening, evaluates candidates against specific job requirements and compliance needs, and schedules interviews.",
+       "North American market: Anna, Talent Pronto's AI interviewer, texts each caregiver within a minute of applying and asks whether their CNA or HHA certificate is current and which state issued it"
+      ],
+      "missing": [
+       "Flexible staffing needs"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "cvent.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 3,
+      "discarded": 0,
+      "confirmed": [
+       "Industry focus: Built for the people who make events work",
+       "Use of AI or technology in staffing: CventIQ™ puts AI to work across your entire event program, from first venue search to final ROI report.",
+       "North American market: 89% of the Fortune 100 use Cvent"
+      ],
+      "missing": [
+       "Flexible staffing needs"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "argustech.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 1,
+      "discarded": 3,
+      "confirmed": [
+       "North American market: Jefferson Award Recognition: Christo Kmosko, President of Argus, was honored with the New Jersey Governor’s Jefferson Award for volunteer leadership and public service."
+      ],
+      "missing": [
+       "Flexible staffing needs",
+       "Industry focus",
+       "Use of AI or technology in staffing"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "hospitable.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 3,
+      "discarded": 0,
+      "confirmed": [
+       "Use of AI or technology in staffing: Hospitable AI writes and sends every guest reply across all your properties and channels so you do not have to.",
+       "North American market: Derek, VP Sales and Partnerships Atlanta, USA 🇺🇸"
+      ],
+      "missing": [
+       "Flexible staffing needs"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "sonora.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 1,
+      "discarded": 2,
+      "confirmed": [],
+      "missing": [
+       "Flexible staffing needs",
+       "Industry focus",
+       "North American market"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "spectrumreach.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 3,
+      "discarded": 1,
+      "confirmed": [
+       "Industry focus: Southwest Florida Retail How data-driven advertising boosts sales up to 15%",
+       "Use of AI or technology in staffing: Our innovative platform Spectrum Reach Architect is powered by proprietary first-party data, extensive historical metrics, and AI to help you plan and measure campaigns with greater confidence.",
+       "North American market: Spectrum Reach offices across 45 states, our footprint is national and our focus is local."
+      ],
+      "missing": [
+       "Flexible staffing needs"
+      ],
+      "summary": null,
+      "researched_at": null
+     }
+    ]
+   },
+   "companies": [
+    {
+     "domain": "workday.com",
+     "name": "Workday",
+     "fit": "High",
+     "score": 85,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "reflex.com",
+     "name": "Reflex Publishing",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear"
+    },
+    {
+     "domain": "brandbucket.com",
+     "name": "BrandBucket",
+     "fit": "Low",
+     "score": 15,
+     "membership": "outside"
+    },
+    {
+     "domain": "workjam.com",
+     "name": "WorkJam",
+     "fit": "High",
+     "score": 100,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "talentpronto.ai",
+     "name": "Talent Pronto",
+     "fit": "Needs review",
+     "score": 65,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "cvent.com",
+     "name": "Cvent",
+     "fit": "Needs review",
+     "score": 57,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "argustech.com",
+     "name": "Argus",
+     "fit": "Low",
+     "score": 15,
+     "membership": "outside"
+    },
+    {
+     "domain": "hospitable.com",
+     "name": "Hospitable",
+     "fit": "Low",
+     "score": 27,
+     "membership": "unclear"
+    },
+    {
+     "domain": "sonora.com",
+     "name": "Sonora",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside"
+    },
+    {
+     "domain": "spectrumreach.com",
+     "name": "Spectrum Reach",
+     "fit": "Low",
+     "score": 25,
+     "membership": "outside"
+    }
+   ]
+  },
+  {
+   "exp": "#26",
+   "label": "#26 baseline",
+   "code": "15380cf",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Artly AI",
+   "cost_usd": 0.0974,
+   "seconds": 143.5,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": null,
+   "segment_searched": "Large enterprises with innovation or technology focus",
+   "verification": {
+    "answers_verified": 27,
+    "answers_discarded": 4,
+    "segment_verified": 8,
+    "segment_discarded": 1,
+    "companies": [
+     {
+      "domain": "jpmorganchase.com",
+      "status": "done",
+      "fit": "High",
+      "verified": 3,
+      "discarded": 0,
+      "confirmed": [
+       "Large enterprise: JPMorganChase serves millions of customers, clients and communities in over 100 global markets.",
+       "Technology or innovation focus: Our tech and data operations are among the world’s largest, backed by $19.8 billion in tech investment this year. We engineer innovative products and services, harness data and strengthen security and resilience.",
+       "Operational scale: Our technology enables us to move nearly $12 trillion in payments daily around the world, moving money in seconds across time zones, borders, and busy lives."
+      ],
+      "missing": [
+       "Robotic automation use"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "abc.xyz",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 0,
+      "confirmed": [],
+      "missing": [
+       "Large enterprise",
+       "Technology or innovation focus",
+       "Operational scale",
+       "Robotic automation use"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "nvidia.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 4,
+      "discarded": 0,
+      "confirmed": [
+       "Large enterprise: World Leader in Artificial Intelligence Computing | NVIDIA",
+       "Technology or innovation focus: Artificial Intelligence Computing Leadership from NVIDIA",
+       "Operational scale: NVIDIA accelerated computing, libraries and AI models enable software makers and industry manufacturers to develop products for large-scale, physically accurate simulations and interactive digital twins",
+       "Robotic automation use: NVIDIA Isaac ROS is an agent-friendly, open source software foundation for building AI-powered robots with ROS 2"
+      ],
+      "missing": [],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "microsoft.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 4,
+      "discarded": 0,
+      "confirmed": [
+       "Large enterprise: Microsoft’s mission is to empower every person and every organization on the planet to achieve more.",
+       "Technology or innovation focus: Accelerate innovation with Microsoft AI",
+       "Operational scale: Build and scale intelligent apps, agents, and automation with an AI platform that maintains enterprise-grade control, security, and trust.",
+       "Robotic automation use: Move work forward automatically Connect structured workflows to your intelligent agents in a composable system."
+      ],
+      "missing": [],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "visa.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 2,
+      "discarded": 0,
+      "confirmed": [
+       "Large enterprise: Access payment solutions, security, and card benefits | Visa",
+       "Operational scale: Visa Gift cards can be used anywhere Visa Debit is accepted, all over the world."
+      ],
+      "missing": [
+       "Technology or innovation focus",
+       "Robotic automation use"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "honeywell.com",
+      "status": "done",
+      "fit": "High",
+      "verified": 4,
+      "discarded": 0,
+      "confirmed": [
+       "Large enterprise: Honeywell International Inc.",
+       "Technology or innovation focus: Honeywell Technologies: Leading the Autonomy Shift",
+       "Operational scale: Across the globe, companies run their most critical operations on our technologies.",
+       "Robotic automation use: Honeywell Technologies' Process Automation & Technology business brings together domain energy expertise, process technologies, automation and digital capabilities"
+      ],
+      "missing": [],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "cdw.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 2,
+      "discarded": 1,
+      "confirmed": [
+       "Technology or innovation focus: Transform AI Ambition Into Measurable Advantage Move beyond isolated AI initiatives. Connect strategy, data and technology to build scalable capabilities that deliver measurable business impact.",
+       "Operational scale: Unlock the flexibility your business needs with hybrid infrastructure and cloud solutions designed around your goals. CDW brings trusted technology partnerships to build an infrastructure foundation for long-term growth."
+      ],
+      "missing": [
+       "Large enterprise",
+       "Robotic automation use"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "workday.com",
+      "status": "done",
+      "fit": "High",
+      "verified": 4,
+      "discarded": 0,
+      "confirmed": [
+       "Large enterprise: From midsize businesses to public institutions to Fortune 500 leaders, we help drive success for customers worldwide.",
+       "Technology or innovation focus: The Enterprise AI Platform for HR, Finance, and IT",
+       "Operational scale: BetterUp deployed Workday in structured stages to ensure the stable foundation could backstop operations in 10 different countries.",
+       "Robotic automation use: Workday is transforming ERP from a back‑office system into an agentic AI engine that keeps watch over transactions, guides decisions, and quietly clears work from your teams’ plates."
+      ],
+      "missing": [],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "ford.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 2,
+      "discarded": 1,
+      "confirmed": [
+       "Large enterprise: Ford® - New Hybrid & Electric Vehicles, SUVs, Crossovers, Trucks, Vans & Cars",
+       "Technology or innovation focus: Experience the magic of hands-free highway driving on 97% of controlled access highways in the U.S. and Canada."
+      ],
+      "missing": [
+       "Operational scale",
+       "Robotic automation use"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "ibm.com",
+      "status": "done",
+      "fit": "Medium",
+      "verified": 2,
+      "discarded": 2,
+      "confirmed": [
+       "Large enterprise: IBM Showcases Scale of its Quantum Business; Projects Annual Revenue Potential of $30 Billion Within a Decade",
+       "Technology or innovation focus: Discover practical strategies and real-world AI applications for retailers with IBM at NRF 2027"
+      ],
+      "missing": [
+       "Operational scale",
+       "Robotic automation use"
+      ],
+      "summary": null,
+      "researched_at": null
+     }
+    ]
+   },
+   "companies": [
+    {
+     "domain": "jpmorganchase.com",
+     "name": "JPMorganChase",
+     "fit": "High",
+     "score": 90,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "abc.xyz",
+     "name": "Alphabet",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear"
+    },
+    {
+     "domain": "nvidia.com",
+     "name": "NVIDIA",
+     "fit": "Needs review",
+     "score": 60,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "microsoft.com",
+     "name": "Microsoft",
+     "fit": "Needs review",
+     "score": 60,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "visa.com",
+     "name": "Visa",
+     "fit": "Needs review",
+     "score": 10,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "honeywell.com",
+     "name": "Honeywell International Inc.",
+     "fit": "High",
+     "score": 95,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "cdw.com",
+     "name": "CDW",
+     "fit": "Needs review",
+     "score": 40,
+     "membership": "unclear"
+    },
+    {
+     "domain": "workday.com",
+     "name": "Workday",
+     "fit": "High",
+     "score": 95,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "ford.com",
+     "name": "Ford Motor Company",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside"
+    },
+    {
+     "domain": "ibm.com",
+     "name": "IBM",
+     "fit": "Medium",
+     "score": 70,
+     "membership": "in_segment"
+    }
+   ]
+  },
+  {
+   "exp": "#26",
+   "label": "#26 baseline",
+   "code": "15380cf",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.0905,
+   "seconds": 51.2,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": null,
+   "segment_searched": "B2B software and technology companies with marketing teams focused on demand generation",
+   "verification": {
+    "answers_verified": 21,
+    "answers_discarded": 1,
+    "segment_verified": 8,
+    "segment_discarded": 1,
+    "companies": [
+     {
+      "domain": "e2open.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [
+       "B2B software or technology: a unified, end-to-end software platform that gives you more control over your entire value chain"
+      ],
+      "missing": [
+       "Multi-channel marketing",
+       "Marketing team size",
+       "Demand generation focus"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "talkdesk.com",
+      "status": "done",
+      "fit": "Medium",
+      "verified": 2,
+      "discarded": 0,
+      "confirmed": [
+       "Multi-channel marketing: Multimodal Connects interactions across voice, digital, email, and web – ensuring context moves seamlessly across multiple separate engagements.",
+       "B2B software or technology: The Talkdesk CX Cloud™ platform empowers thousands of sales and support teams around the world to deliver great customer experiences."
+      ],
+      "missing": [
+       "Marketing team size",
+       "Demand generation focus"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "integrate.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 3,
+      "discarded": 1,
+      "confirmed": [
+       "Multi-channel marketing: Bring events, content syndication, digital programs, webinars, and partner feeds into one governed intake flow.",
+       "Marketing team size: Built for Marketing and Revenue Teams\nIntegrate supports every team involved in pipeline performance by delivering clean data, automating governance, and clear revenue visibility.",
+       "Demand generation focus: Demand Gen\nRun higher‑performing programs by sending only qualified, compliant leads into MAP/CRM, reducing media waste and increasing pipeline from every channel."
+      ],
+      "missing": [
+       "B2B software or technology"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "cognizant.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [
+       "B2B software or technology: Cognizant helps companies modernize technology, reimagine processes and transform experiences so they stay ahead in a fast-changing world."
+      ],
+      "missing": [
+       "Multi-channel marketing",
+       "Marketing team size",
+       "Demand generation focus"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "broadcom.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 0,
+      "confirmed": [],
+      "missing": [
+       "Multi-channel marketing",
+       "B2B software or technology",
+       "Marketing team size",
+       "Demand generation focus"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "campaigner.com",
+      "status": "done",
+      "fit": "Medium",
+      "verified": 3,
+      "discarded": 0,
+      "confirmed": [
+       "Multi-channel marketing: Campaigner customers typically see up to six times more conversion and sales when they use our multi-channel automation workflows compared to generic email drip campaigns.",
+       "B2B software or technology: Advanced email marketing platform at fraction of the cost.",
+       "Demand generation focus: Engage and nurture customers with highly relevant messaging using email, or email + SMS. However you define a successful conversion, Campaigner’s workflows are an essential tool in nurturing subscribers and customers through your marketing and sales funnel."
+      ],
+      "missing": [
+       "Marketing team size"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "brevo.com",
+      "status": "done",
+      "fit": "Medium",
+      "verified": 3,
+      "discarded": 0,
+      "confirmed": [
+       "Multi-channel marketing: From email marketing, SMS, WhatsApp, and beyond, drive business growth and lasting loyalty.",
+       "B2B software or technology: Brevo: Email & SMS Marketing, CRM & Automation Platform",
+       "Demand generation focus: Connect with customers, convert more leads, and drive repeat business — all from one platform."
+      ],
+      "missing": [
+       "Marketing team size"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "zoho.com",
+      "status": "done",
+      "fit": "High",
+      "verified": 4,
+      "discarded": 0,
+      "confirmed": [
+       "Multi-channel marketing: Engage prospects across channels Build a business presence, send prospects the right messages, and get great returns on your marketing budget. Set up marketing automation through email workflows, autoresponders, and more.",
+       "B2B software or technology: A unique and powerful software suite to transform the way you work. Designed for businesses of all sizes, built by a company that values your privacy.",
+       "Marketing team size: All your teams across departments. Better together as one. Sales Marketing Service Finance HR Operations eCommerce",
+       "Demand generation focus: Zoho One helps growing businesses win more customers, manage their employees, track their finances, and holistically handle their operations on one unified system."
+      ],
+      "missing": [],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "adobe.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [
+       "B2B software or technology: Adobe: Creative, marketing and document management solutions"
+      ],
+      "missing": [
+       "Multi-channel marketing",
+       "Marketing team size",
+       "Demand generation focus"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "cognism.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 3,
+      "discarded": 0,
+      "confirmed": [
+       "Multi-channel marketing: Cognism helps marketing teams create smarter audiences for platforms like LinkedIn and Meta, improving match rates and reducing wasted ad spend.",
+       "B2B software or technology: Join top revenue teams using Cognism for compliant data at scale",
+       "Demand generation focus: Cognism helps marketing leaders bring clarity to their market. With accurate B2B data, real-time company signals and powerful search capabilities, your team can identify where opportunity exists and turn that insight into predictable pipeline."
+      ],
+      "missing": [
+       "Marketing team size"
+      ],
+      "summary": null,
+      "researched_at": null
+     }
+    ]
+   },
+   "companies": [
+    {
+     "domain": "e2open.com",
+     "name": "e2open",
+     "fit": "Needs review",
+     "score": 30,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "talkdesk.com",
+     "name": "Talkdesk",
+     "fit": "Medium",
+     "score": 60,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "integrate.com",
+     "name": "Integrate",
+     "fit": "Needs review",
+     "score": 60,
+     "membership": "unclear"
+    },
+    {
+     "domain": "cognizant.com",
+     "name": "Cognizant",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside"
+    },
+    {
+     "domain": "broadcom.com",
+     "name": "Broadcom Inc.",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear"
+    },
+    {
+     "domain": "campaigner.com",
+     "name": "Campaigner",
+     "fit": "Medium",
+     "score": 70,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "brevo.com",
+     "name": "Brevo",
+     "fit": "Medium",
+     "score": 70,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "zoho.com",
+     "name": "Zoho Corporation",
+     "fit": "High",
+     "score": 80,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "adobe.com",
+     "name": "Adobe",
+     "fit": "Needs review",
+     "score": 30,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "cognism.com",
+     "name": "Cognism",
+     "fit": "Needs review",
+     "score": 10,
+     "membership": "in_segment"
+    }
+   ]
+  },
+  {
+   "exp": "#26",
+   "label": "#26 baseline",
+   "code": "15380cf",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Instawork",
+   "cost_usd": 0.0735,
+   "seconds": 70.9,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": null,
+   "segment_searched": "Hospitality and event venues",
+   "verification": {
+    "answers_verified": 13,
+    "answers_discarded": 1,
+    "segment_verified": 5,
+    "segment_discarded": 0,
+    "companies": [
+     {
+      "domain": "workforce.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 3,
+      "discarded": 0,
+      "confirmed": [
+       "Hourly staffing needs: Workforce.com is the fastest-moving human capital management platform committed to delivering real results for shift-based workforces.",
+       "Uses technology for staffing: All-in-One Workforce Management\nForecast demand, auto-guide labor levels, track attendance, simplify human resources and process pay - all in one place."
+      ],
+      "missing": [
+       "Located in North America"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "hireapp.me",
+      "status": "done",
+      "fit": "High",
+      "verified": 4,
+      "discarded": 0,
+      "confirmed": [
+       "Hospitality or event venue: Hospitality & Events\nHospitality & Event Staffing On-Demand\nGet vetted event staff, restaurant workers, bartenders, and hotel crews in hours, not days.",
+       "Hourly staffing needs: Get vetted event staff, restaurant workers, bartenders, and hotel crews in hours, not days.",
+       "Uses technology for staffing: HireApp connects you with vetted contractors and gives your team visibility into attendance and completed work across locations.",
+       "Located in North America: More than 100,000 vetted users already working shifts nationwide."
+      ],
+      "missing": [],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "venuworks.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 2,
+      "discarded": 0,
+      "confirmed": [
+       "Hospitality or event venue: We manage a diverse portfolio, including theaters, convention centers, arenas, sports facilities, outdoor and community venues.",
+       "Located in North America: With over 60+ venues under management across the U.S., VenuWorks excels in transforming spaces and creating exceptional experiences."
+      ],
+      "missing": [
+       "Hourly staffing needs",
+       "Uses technology for staffing"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "sentryeventservices.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 0,
+      "confirmed": [],
+      "missing": [
+       "Hospitality or event venue",
+       "Hourly staffing needs",
+       "Uses technology for staffing",
+       "Located in North America"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "sidecarsocial.com",
+      "status": "done",
+      "fit": "High",
+      "verified": 3,
+      "discarded": 0,
+      "confirmed": [
+       "Hospitality or event venue: Sidecar Social provides the perfect event space to meet whatever your party or group event needs!",
+       "Hourly staffing needs: Frisco: Event Coordinator, Management, Bar Back, Bartender, COOK, HOST, Server, SECURITY; Addison: Bar Back, Bartender, COOK, HOST, Server, SECURITY",
+       "Located in North America: With locations in both Addison and Frisco, TX"
+      ],
+      "missing": [
+       "Uses technology for staffing"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "cipriani.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 1,
+      "confirmed": [
+       "Located in North America: The Cipriani landmark collection includes Cipriani 42nd Street, Cipriani 55 Wall Street, Cipriani 25 Broadway and Cipriani South Street"
+      ],
+      "missing": [
+       "Hospitality or event venue",
+       "Hourly staffing needs",
+       "Uses technology for staffing"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "whitecastle.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 0,
+      "confirmed": [],
+      "missing": [
+       "Hospitality or event venue",
+       "Hourly staffing needs",
+       "Uses technology for staffing",
+       "Located in North America"
+      ],
+      "summary": null,
+      "researched_at": null
+     }
+    ]
+   },
+   "companies": [
+    {
+     "domain": "workforce.com",
+     "name": "Workforce.com",
+     "fit": "Low",
+     "score": 20,
+     "membership": "outside"
+    },
+    {
+     "domain": "hireapp.me",
+     "name": "HireApp",
+     "fit": "High",
+     "score": 100,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "venuworks.com",
+     "name": "VenuWorks",
+     "fit": "Needs review",
+     "score": 50,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "sentryeventservices.com",
+     "name": "Sentry Event Services, Inc.",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear"
+    },
+    {
+     "domain": "sidecarsocial.com",
+     "name": "Sidecar Social",
+     "fit": "High",
+     "score": 80,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "cipriani.com",
+     "name": "Cipriani",
+     "fit": "Needs review",
+     "score": 10,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "whitecastle.com",
+     "name": "whitecastle.com",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": null
+    }
+   ]
+  },
+  {
+   "exp": "#26",
+   "label": "#26 baseline",
+   "code": "15380cf",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Artly AI",
+   "cost_usd": 0.0596,
+   "seconds": 70.6,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": null,
+   "segment_searched": "High-traffic venues with beverage service needs",
+   "verification": {
+    "answers_verified": 12,
+    "answers_discarded": 11,
+    "segment_verified": 6,
+    "segment_discarded": 0,
+    "companies": [
+     {
+      "domain": "hellogard.com",
+      "status": "done",
+      "fit": "High",
+      "verified": 4,
+      "discarded": 0,
+      "confirmed": [
+       "High-traffic venue: Hotels operate across guest-facing and operational environments where service quality, responsiveness, and consistency define the experience.",
+       "Beverage service: HelloBarista Automates beverage preparation and service delivery, ensuring consistent drinks while freeing staff for customer-focused work.",
+       "Technology adoption: HelloGard Defense Protects robotic fleets with AI-driven cybersecurity that detects threats early and keeps autonomous operations running safely.",
+       "Commercial scale: Run and manage robot fleets across sites, vendors, and facilities from one unified platform."
+      ],
+      "missing": [],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "cafexapp.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 4,
+      "confirmed": [],
+      "missing": [
+       "High-traffic venue",
+       "Beverage service",
+       "Technology adoption",
+       "Commercial scale"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "trocglobal.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 4,
+      "confirmed": [],
+      "missing": [
+       "High-traffic venue",
+       "Beverage service",
+       "Technology adoption",
+       "Commercial scale"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "mashgin.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 4,
+      "discarded": 0,
+      "confirmed": [
+       "High-traffic venue: Industries Convenience Stadiums Higher Ed Grab & Go Healthcare Cafe Dining Ski Resorts",
+       "Beverage service: \"At VyStar Veterans Memorial Arena, every second counts when thousands of fans are trying to get back to their seats before the next play. Our Legends Global team chose Mashgin because it lets us serve fans in seconds instead of minutes, without cutting corners on quality. That speed has completely changed what our concession lines look like on game day.\" Mark Micallef, Director of Food & Beverage",
+       "Technology adoption: Mashgin’s computer-vision technology delights customers, increases sales, and maximizes staff productivity.",
+       "Commercial scale: Mashgin’s computer-vision technology delights customers, increases sales, and maximizes staff productivity."
+      ],
+      "missing": [],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "starship.xyz",
+      "status": "done",
+      "fit": "Low",
+      "verified": 2,
+      "discarded": 2,
+      "confirmed": [
+       "Technology adoption: Starship robots are 99% autonomous and operate at Level 4. They have completed over 10 million deliveries — millions more than any competitor."
+      ],
+      "missing": [
+       "Beverage service",
+       "Commercial scale"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "artly.coffee",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 2,
+      "discarded": 1,
+      "confirmed": [
+       "Beverage service: Artly — a coffee company redefining the café experience with our friendly barista bots.",
+       "Technology adoption: Artly barista module that contains coffee equipment and robotic arm"
+      ],
+      "missing": [
+       "High-traffic venue",
+       "Commercial scale"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "whitecastle.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 0,
+      "confirmed": [],
+      "missing": [
+       "High-traffic venue",
+       "Beverage service",
+       "Technology adoption",
+       "Commercial scale"
+      ],
+      "summary": null,
+      "researched_at": null
+     }
+    ]
+   },
+   "companies": [
+    {
+     "domain": "hellogard.com",
+     "name": "HelloGard",
+     "fit": "High",
+     "score": 100,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "cafexapp.com",
+     "name": "Cafe X",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "trocglobal.com",
+     "name": "T-ROC",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "mashgin.com",
+     "name": "Mashgin Inc.",
+     "fit": "Low",
+     "score": 55,
+     "membership": "outside"
+    },
+    {
+     "domain": "starship.xyz",
+     "name": "Starship Technologies",
+     "fit": "Low",
+     "score": 20,
+     "membership": "outside"
+    },
+    {
+     "domain": "artly.coffee",
+     "name": "Artly Robot Coffee",
+     "fit": "Needs review",
+     "score": 50,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "whitecastle.com",
+     "name": "whitecastle.com",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear"
+    }
+   ]
+  },
+  {
+   "exp": "#26",
+   "label": "#26 baseline",
+   "code": "15380cf",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.0579,
+   "seconds": 117.8,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": null,
+   "segment_searched": "B2B marketing teams in mid-market and enterprise companies",
+   "verification": {
+    "answers_verified": 9,
+    "answers_discarded": 1,
+    "segment_verified": 5,
+    "segment_discarded": 0,
+    "companies": [
+     {
+      "domain": "accenture.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 2,
+      "discarded": 0,
+      "confirmed": [
+       "B2B marketing: B2B buying has changed, with 50% saying collaboration and cross-functional complexity are making purchase decisions harder.",
+       "Mid-market or enterprise size: Recognized by Forbes as the top company on its World’s Best Management Consulting Firms list"
+      ],
+      "missing": [
+       "Demand generation focus",
+       "Multi-channel marketing"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "adobe.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [
+       "B2B marketing: Adobe for Business"
+      ],
+      "missing": [
+       "Demand generation focus",
+       "Mid-market or enterprise size",
+       "Multi-channel marketing"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "techinformed.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [
+       "B2B marketing: TechInformed - a leading media and marketing solutions platform for IT Decision Makers"
+      ],
+      "missing": [
+       "Demand generation focus",
+       "Mid-market or enterprise size",
+       "Multi-channel marketing"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "marketbridge.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 3,
+      "discarded": 0,
+      "confirmed": [
+       "Demand generation focus: Marketbridge helps global enterprises build unified Go-to-Market systems that create durable brands, ignite demand and accelerate measurable growth.",
+       "B2B marketing: We partner with B2B leaders to create unified Go-to-Market systems that connect strategy, AI, creativity, activation and measurement.",
+       "Multi-channel marketing: Sales and marketing operating as one system, activating shared account intelligence across paid, email and personalized experiences"
+      ],
+      "missing": [
+       "Mid-market or enterprise size"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "mx.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 2,
+      "discarded": 1,
+      "confirmed": [
+       "Demand generation focus: BECU used enhanced data to make its outbound marketing relevant and timely, surfacing borrowing intent and lifting loan application volume.",
+       "B2B marketing: Trusted by the world's best Financial Institutions and FinTechs"
+      ],
+      "missing": [
+       "Mid-market or enterprise size",
+       "Multi-channel marketing"
+      ],
+      "summary": null,
+      "researched_at": null
+     }
+    ]
+   },
+   "companies": [
+    {
+     "domain": "accenture.com",
+     "name": "Accenture",
+     "fit": "Needs review",
+     "score": 40,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "adobe.com",
+     "name": "Adobe",
+     "fit": "Needs review",
+     "score": 30,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "techinformed.com",
+     "name": "TechInformed",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside"
+    },
+    {
+     "domain": "marketbridge.com",
+     "name": "Marketbridge",
+     "fit": "Low",
+     "score": 80,
+     "membership": "outside"
+    },
+    {
+     "domain": "mx.com",
+     "name": "MX Technologies, Inc.",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside"
+    }
+   ]
+  },
+  {
+   "exp": "#26",
+   "label": "#26 baseline",
+   "code": "15380cf",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Artly AI",
+   "cost_usd": 0.0844,
+   "seconds": 85.8,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": null,
+   "segment_searched": null,
+   "verification": {
+    "answers_verified": 17,
+    "answers_discarded": 4,
+    "segment_verified": 7,
+    "segment_discarded": 1,
+    "companies": [
+     {
+      "domain": "aramark.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [
+       "Hospitality or corporate services: Food Services and Facilities Management - Aramark"
+      ],
+      "missing": [
+       "Enterprise size",
+       "High-traffic venue",
+       "Beverage service"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "starbucks.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 2,
+      "discarded": 1,
+      "confirmed": [
+       "High-traffic venue: Groceries, Airports, Hotels & More Wherever your day takes you, find a Starbucks® café on your route.",
+       "Hospitality or corporate services: Groceries, Airports, Hotels & More Wherever your day takes you, find a Starbucks® café on your route."
+      ],
+      "missing": [
+       "Enterprise size",
+       "Beverage service"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "barpay.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 3,
+      "discarded": 0,
+      "confirmed": [
+       "High-traffic venue: Barpay works with a variety of venues. Contact sales and let us help you configure the perfect system.\nBars\nRestaurants\nHotels\nFood Trucks\nAirports\nGolf Courses",
+       "Beverage service: Barpay launched in 2016 to solve the problem of getting a drink at a busy bar",
+       "Hospitality or corporate services: Barpay works with a variety of venues. Contact sales and let us help you configure the perfect system.\nBars\nRestaurants\nHotels\nFood Trucks\nAirports\nGolf Courses"
+      ],
+      "missing": [
+       "Enterprise size"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "hubspot.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 1,
+      "confirmed": [
+       "Hospitality or corporate services: HubSpot connects your teams, tools, and data on the same platform, so every customer interaction drives growth."
+      ],
+      "missing": [
+       "Enterprise size",
+       "High-traffic venue",
+       "Beverage service"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "luckincoffee.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 1,
+      "confirmed": [
+       "Enterprise size: Luckin Coffee Stores 33,596 stores globally, with 82 in Singapore as of 31 March 2026."
+      ],
+      "missing": [
+       "High-traffic venue",
+       "Beverage service",
+       "Hospitality or corporate services"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "pepsico.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 3,
+      "discarded": 0,
+      "confirmed": [
+       "High-traffic venue: PepsiCo Away from Home is a premier global foodservice partner leveraging the full PepsiCo portfolio to help customers shape the future of food and beverages where consumers work, dine and play. From local and national restaurants to recreation and entertainment venues, campus dining, healthcare, and vending...",
+       "Beverage service: Discover more about our food, drinks, nutrition, and new favorites. Featured Food Drinks Explore our brands",
+       "Hospitality or corporate services: PepsiCo Away from Home is a premier global foodservice partner leveraging the full PepsiCo portfolio to help customers shape the future of food and beverages where consumers work, dine and play. From local and national restaurants to recreation and entertainment venues, campus dining, healthcare, and vending..."
+      ],
+      "missing": [
+       "Enterprise size"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "coca-cola.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [
+       "Beverage service: Quench it with Coca‑Cola, all year long."
+      ],
+      "missing": [
+       "Enterprise size",
+       "High-traffic venue",
+       "Hospitality or corporate services"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "compass-usa.com",
+      "status": "done",
+      "fit": "High",
+      "verified": 3,
+      "discarded": 1,
+      "confirmed": [
+       "Enterprise size: We’re the nation’s largest family of foodservice and facilities services companies",
+       "High-traffic venue: If you’ve dined in college quads or hospital dining rooms, ballparks or museums, school cafeterias or corporate cafés, airport lounges or senior living communities, chances are you’ve dined with us",
+       "Hospitality or corporate services: FLIK Hospitality Group is a leading corporate dining and hospitality provider dedicated to great food, great service, and great people"
+      ],
+      "missing": [
+       "Beverage service"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "crafthospitality.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 2,
+      "discarded": 0,
+      "confirmed": [
+       "Beverage service: food + beverage focused experiences",
+       "Hospitality or corporate services: Craft Hospitality is one of the leading hospitality + experiential companies in the world."
+      ],
+      "missing": [
+       "Enterprise size",
+       "High-traffic venue"
+      ],
+      "summary": null,
+      "researched_at": null
+     }
+    ]
+   },
+   "companies": []
+  },
+  {
+   "exp": "#26",
+   "label": "#26 baseline",
+   "code": "15380cf",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.0962,
+   "seconds": 127.5,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": null,
+   "segment_searched": "Mid-market and enterprise B2B companies with marketing teams",
+   "verification": {
+    "answers_verified": 7,
+    "answers_discarded": 3,
+    "segment_verified": 9,
+    "segment_discarded": 1,
+    "companies": [
+     {
+      "domain": "adobe.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [
+       "Marketing automation tools: Orchestrate customer experiences with AI."
+      ],
+      "missing": [
+       "Multi-channel marketing",
+       "B2B marketing team",
+       "Mid-market or enterprise size"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "lumen.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 0,
+      "confirmed": [],
+      "missing": [
+       "Multi-channel marketing",
+       "B2B marketing team",
+       "Mid-market or enterprise size",
+       "Marketing automation tools"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "e2open.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 2,
+      "confirmed": [],
+      "missing": [
+       "Multi-channel marketing",
+       "B2B marketing team",
+       "Mid-market or enterprise size",
+       "Marketing automation tools"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "keepit.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 0,
+      "confirmed": [],
+      "missing": [
+       "Multi-channel marketing",
+       "B2B marketing team",
+       "Mid-market or enterprise size",
+       "Marketing automation tools"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "trison.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 0,
+      "discarded": 0,
+      "confirmed": [],
+      "missing": [
+       "Multi-channel marketing",
+       "B2B marketing team",
+       "Mid-market or enterprise size",
+       "Marketing automation tools"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "shure.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [
+       "Mid-market or enterprise size: Shure helps organizations equip and manage modern meeting spaces while delivering the high-quality speech capture that AI-powered transcription, speaker attribution and meeting summaries rely on."
+      ],
+      "missing": [
+       "Multi-channel marketing",
+       "B2B marketing team",
+       "Marketing automation tools"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "workbooks.com",
+      "status": "done",
+      "fit": "High",
+      "verified": 3,
+      "discarded": 1,
+      "confirmed": [
+       "Multi-channel marketing: Include email, direct mail, SMS and WhatsApp within customer experiences",
+       "B2B marketing team: Our marketing team can run campaigns including things like trade shows and the obvious things like email shots.",
+       "Mid-market or enterprise size: No-Bullsh*t CRM software for midsize businesses"
+      ],
+      "missing": [
+       "Marketing automation tools"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "thermofisher.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 0,
+      "discarded": 0,
+      "confirmed": [],
+      "missing": [
+       "Multi-channel marketing",
+       "B2B marketing team",
+       "Mid-market or enterprise size",
+       "Marketing automation tools"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "nasuni.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [
+       "Mid-market or enterprise size: Nasuni is recognized across multiple categories for leadership, support, adoption, relationships, requirements fit, and performance. Momentum Leader Users Most Likely To Recommend Mid-Market Highest User Adoption Enterprise Best Relationship Enterprise Leader Enterprise High Performer"
+      ],
+      "missing": [
+       "Multi-channel marketing",
+       "B2B marketing team",
+       "Marketing automation tools"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "barracuda.com",
+      "status": "done",
+      "fit": "Low",
+      "verified": 1,
+      "discarded": 0,
+      "confirmed": [],
+      "missing": [
+       "B2B marketing team",
+       "Mid-market or enterprise size",
+       "Marketing automation tools"
+      ],
+      "summary": null,
+      "researched_at": null
+     }
+    ]
+   },
+   "companies": [
+    {
+     "domain": "adobe.com",
+     "name": "Adobe",
+     "fit": "Needs review",
+     "score": 7,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "lumen.com",
+     "name": "Lumen Technologies",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "e2open.com",
+     "name": "e2open",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "keepit.com",
+     "name": "Keepit",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear"
+    },
+    {
+     "domain": "trison.com",
+     "name": "Trison Solutions, LLC",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside"
+    },
+    {
+     "domain": "shure.com",
+     "name": "Shure",
+     "fit": "Needs review",
+     "score": 10,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "workbooks.com",
+     "name": "Workbooks",
+     "fit": "High",
+     "score": 85,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "thermofisher.com",
+     "name": "Thermo Fisher Scientific",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside"
+    },
+    {
+     "domain": "nasuni.com",
+     "name": "Nasuni",
+     "fit": "Needs review",
+     "score": 20,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "barracuda.com",
+     "name": "Barracuda Networks, Inc.",
+     "fit": "Low",
+     "score": 0,
+     "membership": "in_segment"
+    }
+   ]
+  },
+  {
+   "exp": "#26",
+   "label": "#26 baseline",
+   "code": "15380cf",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Artly AI",
+   "cost_usd": 0.07,
+   "seconds": 70.9,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": null,
+   "segment_searched": "Large technology and innovation-driven companies",
+   "verification": {
+    "answers_verified": 29,
+    "answers_discarded": 6,
+    "segment_verified": 7,
+    "segment_discarded": 2,
+    "companies": [
+     {
+      "domain": "apple.com",
+      "status": "done",
+      "fit": "High",
+      "verified": 4,
+      "discarded": 0,
+      "confirmed": [
+       "Technology industry: Apple products are designed in California and built by people all over the world.",
+       "Large enterprise: 33M+ supplier employees trained on their workplace rights since 2008",
+       "AI or robotics adoption: Robotics training, India",
+       "Innovation focus: Innovation. Everywhere."
+      ],
+      "missing": [],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "microsoft.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 3,
+      "discarded": 1,
+      "confirmed": [
+       "Large enterprise: Microsoft’s mission is to empower every person and every organization on the planet to achieve more.",
+       "AI or robotics adoption: Microsoft 365 Personal & Premium Get powerful productivity apps with Copilot, advanced AI features, and cloud storage—all in one plan.",
+       "Innovation focus: Accelerate innovation with Microsoft AI Automate tasks, connect knowledge, and achieve measurable outcomes with trusted AI."
+      ],
+      "missing": [
+       "Technology industry"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "abc.xyz",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 0,
+      "confirmed": [],
+      "missing": [
+       "Technology industry",
+       "Large enterprise",
+       "AI or robotics adoption",
+       "Innovation focus"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "meta.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 3,
+      "discarded": 1,
+      "confirmed": [
+       "Large enterprise: Meta apps serve 3.9 billion monthly active users globally",
+       "AI or robotics adoption: Experience the power of AI in first person with Meta glasses",
+       "Innovation focus: Our innovations give people new ways to connect"
+      ],
+      "missing": [
+       "Technology industry"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "nvidia.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 3,
+      "discarded": 1,
+      "confirmed": [
+       "Technology industry: World Leader in Artificial Intelligence Computing | NVIDIA",
+       "Large enterprise: NVIDIA RTX PRO Servers from global system partners leverage the breakthrough performance and energy efficiency of the NVIDIA Blackwell architecture, enabling enterprises to build AI factories",
+       "AI or robotics adoption: NVIDIA Isaac ROS is an agent-friendly, open source software foundation for building AI-powered robots with ROS 2"
+      ],
+      "missing": [
+       "Innovation focus"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "ibm.com",
+      "status": "done",
+      "fit": "High",
+      "verified": 4,
+      "discarded": 0,
+      "confirmed": [
+       "Technology industry: IBM helps connect intelligent data, workload action, automated operations and hybrid control across the systems you already rely on",
+       "Large enterprise: IBM Showcases Scale of its Quantum Business; Projects Annual Revenue Potential of $30 Billion Within a Decade",
+       "AI or robotics adoption: IBM watsonx Orchestrate brings AI agents together to automate work across apps and workflows",
+       "Innovation focus: IBM and AWS Launch New Transformation Group to Help Enterprises Scale Certified AI Agents and Prepare for Quantum Risks"
+      ],
+      "missing": [],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "intel.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 4,
+      "discarded": 0,
+      "confirmed": [
+       "Technology industry: Build with the most advanced process technologies—optimized for AI, HPC, and next-generation compute and manufactured through a resilient, global supply chain.",
+       "Large enterprise: We break barriers so builders can move faster, from prototype to global scale. That’s the power of Intel Inside®",
+       "AI or robotics adoption: Intel Inside - Built for AI",
+       "Innovation focus: Innovation at full throttle"
+      ],
+      "missing": [],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "samsung.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 4,
+      "discarded": 0,
+      "confirmed": [
+       "Technology industry: Samsung US | Mobile | TV | Home Electronics | Home Appliances | Samsung US",
+       "Large enterprise: *20 Years #1 Global TV Brand: Source - Omdia.",
+       "AI or robotics adoption: Galaxy AI basic features provided by Samsung are free. Future releases may include enhanced features or new services that are offered on a paid basis.",
+       "Innovation focus: The new One UI 9 delivers an easier, more seamless mobile experience so you can feel comfortable handling any form factor. Along with an enhanced AI that's richer, more personal and more helpful..."
+      ],
+      "missing": [],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "ge.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 0,
+      "discarded": 3,
+      "confirmed": [],
+      "missing": [
+       "Technology industry",
+       "Large enterprise",
+       "AI or robotics adoption",
+       "Innovation focus"
+      ],
+      "summary": null,
+      "researched_at": null
+     },
+     {
+      "domain": "lg.com",
+      "status": "done",
+      "fit": "Needs review",
+      "verified": 4,
+      "discarded": 0,
+      "confirmed": [
+       "Technology industry: LG Electronics & Home Appliances | Shop Now | LG USA",
+       "Large enterprise: LG Electronics & Home Appliances | Shop Now | LG USA",
+       "AI or robotics adoption: Faster AI processing for enhanced picture with a8 AI Processor 4K Gen3",
+       "Innovation focus: LG Lifestyle Products – Innovation for Modern Homes"
+      ],
+      "missing": [],
+      "summary": null,
+      "researched_at": null
+     }
+    ]
+   },
+   "companies": [
+    {
+     "domain": "apple.com",
+     "name": "Apple",
+     "fit": "High",
+     "score": 90,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "microsoft.com",
+     "name": "Microsoft",
+     "fit": "Needs review",
+     "score": 30,
+     "membership": "unclear"
+    },
+    {
+     "domain": "abc.xyz",
+     "name": "Alphabet",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear"
+    },
+    {
+     "domain": "meta.com",
+     "name": "Meta",
+     "fit": "Needs review",
+     "score": 60,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "nvidia.com",
+     "name": "NVIDIA Corporation",
+     "fit": "Needs review",
+     "score": 60,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "ibm.com",
+     "name": "IBM",
+     "fit": "High",
+     "score": 100,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "intel.com",
+     "name": "Intel",
+     "fit": "Needs review",
+     "score": 70,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "samsung.com",
+     "name": "Samsung",
+     "fit": "Needs review",
+     "score": 70,
+     "membership": "in_segment"
+    },
+    {
+     "domain": "ge.com",
+     "name": "General Electric",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear"
+    },
+    {
+     "domain": "lg.com",
+     "name": "LG Electronics",
+     "fit": "Needs review",
+     "score": 70,
+     "membership": "in_segment"
+    }
+   ]
+  },
+  {
+   "exp": "E1",
+   "label": "production",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.0816,
+   "seconds": 134.6,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.15,
+   "segment_searched": "B2B marketing teams in mid-market and enterprise companies",
+   "verification": {
+    "answers_verified": 16,
+    "answers_discarded": 5
+   },
+   "companies": [
+    {
+     "domain": "techinnovations.com",
+     "name": "Tech Innovations",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Investment and portfolio management services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "digitaldynamics.com",
+     "name": "Digital Dynamics, Inc.",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Industrial safety-rated I/O and process control hardware and software",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "lumen.com",
+     "name": "Lumen Technologies",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Networking and cloud infrastructure services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "cognizant.com",
+     "name": "Cognizant",
+     "fit": "Low",
+     "score": 10,
+     "membership": "outside",
+     "sells": "Technology and consulting services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "zoho.com",
+     "name": "Zoho Corporation",
+     "fit": "High",
+     "score": 90,
+     "membership": "in_segment",
+     "sells": "Cloud software applications for business operations including marketing and sales",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "memoryblue.com",
+     "name": "memoryBlue",
+     "fit": "Medium",
+     "score": 70,
+     "membership": "in_segment",
+     "sells": "Sales development and marketing services for B2B technology companies",
+     "overlap": "unclear",
+     "workflow_quote": true
+    }
+   ]
+  },
+  {
+   "exp": "E1",
+   "label": "production",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Artly AI",
+   "cost_usd": 0.0573,
+   "seconds": 69.0,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.1584,
+   "segment_searched": "High-traffic hospitality venues with beverage service needs",
+   "verification": {
+    "answers_verified": 5,
+    "answers_discarded": 3
+   },
+   "companies": [
+    {
+     "domain": "yokaiexpress.com",
+     "name": "Yo-Kai Express",
+     "fit": "Needs review",
+     "score": 10,
+     "membership": "in_segment",
+     "sells": "AI-powered autonomous restaurant platform and robotic cooking technology",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "botbarcoffee.com",
+     "name": "Botbar Coffee",
+     "fit": "Needs review",
+     "score": 80,
+     "membership": "in_segment",
+     "sells": "Coffee beverages and hospitality services",
+     "overlap": "same",
+     "workflow_quote": false
+    },
+    {
+     "domain": "whitecastle.com",
+     "name": "White Castle",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "sells": null,
+     "overlap": "unclear",
+     "workflow_quote": false
+    },
+    {
+     "domain": "evonovagroup.com",
+     "name": "Evonova Group",
+     "fit": "Needs review",
+     "score": 5,
+     "membership": "unclear",
+     "sells": null,
+     "overlap": "unclear",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E1",
+   "label": "production",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Instawork",
+   "cost_usd": 0.0644,
+   "seconds": 84.5,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.1911,
+   "segment_searched": "Event venues and hospitality businesses",
+   "verification": {
+    "answers_verified": 11,
+    "answers_discarded": 4
+   },
+   "companies": [
+    {
+     "domain": "almo.com",
+     "name": "Almo Corporation",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Distribution of appliances, consumer electronics, professional A/V equipment, drones, furniture, and housewares",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "soundpro.com",
+     "name": "SoundPro",
+     "fit": "Low",
+     "score": 15,
+     "membership": "outside",
+     "sells": "Pro audio, video, and lighting equipment",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "argustech.com",
+     "name": "Argus",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Managed IT, cybersecurity, cloud, and AI advisory services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "fordav.com",
+     "name": "Ford AV",
+     "fit": "Low",
+     "score": 15,
+     "membership": "outside",
+     "sells": "Integrated AV systems and managed AV services",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E1",
+   "label": "production",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.0758,
+   "seconds": 69.8,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.2,
+   "segment_searched": "B2B marketing teams in mid-market and enterprise companies",
+   "verification": {
+    "answers_verified": 21,
+    "answers_discarded": 3
+   },
+   "companies": [
+    {
+     "domain": "keepit.com",
+     "name": "Keepit",
+     "fit": "Low",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "Cloud backup and recovery services for SaaS applications",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "arcticwolf.com",
+     "name": "Arctic Wolf",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Cybersecurity services and platforms",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "veeam.com",
+     "name": "Veeam",
+     "fit": "Needs review",
+     "score": 35,
+     "membership": "in_segment",
+     "sells": "Data protection and AI-driven data management software",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "accenture.com",
+     "name": "Accenture",
+     "fit": "Needs review",
+     "score": 10,
+     "membership": "in_segment",
+     "sells": "AI-powered marketing and consulting services",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "unisys.com",
+     "name": "Unisys",
+     "fit": "Low",
+     "score": 30,
+     "membership": "unclear",
+     "sells": "Technology solutions and services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "b2bmarketing.net",
+     "name": "B2B Marketing",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Marketing community services and resources",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "zenity.com",
+     "name": "Zenity",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Art and affirmation content",
+     "overlap": "none",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E1",
+   "label": "production",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.0749,
+   "seconds": 62.0,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.2,
+   "segment_searched": "B2B marketing teams in mid-market and enterprise companies",
+   "verification": {
+    "answers_verified": 4,
+    "answers_discarded": 3
+   },
+   "companies": [
+    {
+     "domain": "salesforce.com",
+     "name": "Salesforce",
+     "fit": "Needs review",
+     "score": 10,
+     "membership": "in_segment",
+     "sells": "AI marketing and CRM software",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "adobe.com",
+     "name": "Adobe",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Creative and marketing software products",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "intuit.com",
+     "name": "Intuit Inc.",
+     "fit": "Low",
+     "score": 40,
+     "membership": "outside",
+     "sells": "Financial and marketing software products",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "microsoft.com",
+     "name": "Microsoft",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Cloud, software, AI tools, devices",
+     "overlap": "unclear",
+     "workflow_quote": false
+    },
+    {
+     "domain": "meta.com",
+     "name": "Meta",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Technology products including AI and mixed reality devices",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "snap.com",
+     "name": "Snap Inc.",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Technology products and services, not marketing services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "open.spotify.com",
+     "name": "open.spotify.com",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": null,
+     "sells": null,
+     "overlap": null,
+     "workflow_quote": false
+    },
+    {
+     "domain": "cloudflare.com",
+     "name": "Cloudflare",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Internet security and performance platform services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "zscaler.com",
+     "name": "Zscaler",
+     "fit": "Needs review",
+     "score": 30,
+     "membership": "unclear",
+     "sells": "Cybersecurity platform and services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "keepit.com",
+     "name": "Keepit",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "Cloud data protection and backup services for SaaS apps",
+     "overlap": "none",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E1",
+   "label": "production",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Artly AI",
+   "cost_usd": 0.0944,
+   "seconds": 87.2,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.2,
+   "segment_searched": "High-traffic hospitality venues",
+   "verification": {
+    "answers_verified": 17,
+    "answers_discarded": 4
+   },
+   "companies": [
+    {
+     "domain": "kape.coffee",
+     "name": "Kapé Philippine Coffee",
+     "fit": "Low",
+     "score": 7,
+     "membership": "outside",
+     "sells": "Philippine specialty coffee products",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "velcroc.com",
+     "name": "VÉLCROC",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "in_segment",
+     "sells": "Bistro and bar services including food and beverage",
+     "overlap": "unclear",
+     "workflow_quote": true
+    },
+    {
+     "domain": "noir.coffee",
+     "name": "Noir koffiebar",
+     "fit": "Needs review",
+     "score": 80,
+     "membership": "in_segment",
+     "sells": "Specialty coffee and tea drinks, pastries, and food items",
+     "overlap": "same",
+     "workflow_quote": false
+    },
+    {
+     "domain": "reliantcoffee.com",
+     "name": "Reliant Coffee",
+     "fit": "Low",
+     "score": 100,
+     "membership": "outside",
+     "sells": "Premium coffee service and equipment",
+     "overlap": "unclear",
+     "workflow_quote": false
+    },
+    {
+     "domain": "sodexolive.us",
+     "name": "Sodexo Live!",
+     "fit": "High",
+     "score": 80,
+     "membership": "in_segment",
+     "sells": "Hospitality and food & beverage services at high-traffic venues",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "tendedbar.com",
+     "name": "TendedBar",
+     "fit": "Needs review",
+     "score": 65,
+     "membership": "in_segment",
+     "sells": "Automated beverage dispensing systems",
+     "overlap": "same",
+     "workflow_quote": true
+    }
+   ]
+  },
+  {
+   "exp": "E1",
+   "label": "production",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Instawork",
+   "cost_usd": 0.1273,
+   "seconds": 65.1,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.2,
+   "segment_searched": "Small and medium-sized businesses with fluctuating hourly labor needs",
+   "verification": {
+    "answers_verified": 29,
+    "answers_discarded": 5
+   },
+   "companies": [
+    {
+     "domain": "workday.com",
+     "name": "Workday",
+     "fit": "Low",
+     "score": 20,
+     "membership": "outside",
+     "sells": "Enterprise HR, finance, and IT software solutions",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "dyflexis.com",
+     "name": "Dyflexis",
+     "fit": "Low",
+     "score": 25,
+     "membership": "outside",
+     "sells": "Workforce management software platform",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "joinhomebase.com",
+     "name": "Homebase",
+     "fit": "Low",
+     "score": 100,
+     "membership": "outside",
+     "sells": "Employee scheduling and workforce management software",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "workforce.com",
+     "name": "Workforce.com",
+     "fit": "Needs review",
+     "score": 20,
+     "membership": "in_segment",
+     "sells": "Workforce management software for hourly workforce",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "workjam.com",
+     "name": "WorkJam",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside",
+     "sells": "AI-powered workforce management platform",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "ukg.com",
+     "name": "UKG",
+     "fit": "Needs review",
+     "score": 50,
+     "membership": "in_segment",
+     "sells": "Workforce management software and managed HR/payroll services",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "snapschedule.com",
+     "name": "Snap Schedule",
+     "fit": "Needs review",
+     "score": 5,
+     "membership": "in_segment",
+     "sells": "Employee scheduling software",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "tcpsoftware.com",
+     "name": "TCP Software",
+     "fit": "Needs review",
+     "score": 60,
+     "membership": "in_segment",
+     "sells": "Employee scheduling and time tracking software",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "nowsta.com",
+     "name": "Nowsta",
+     "fit": "Needs review",
+     "score": 70,
+     "membership": "in_segment",
+     "sells": "Workforce management platform for hourly workers",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "praetorianusa.com",
+     "name": "Praetorian USA",
+     "fit": "Low",
+     "score": 50,
+     "membership": "outside",
+     "sells": "Security services including event and access control security",
+     "overlap": "none",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E1",
+   "label": "production",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.074,
+   "seconds": 50.9,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.2,
+   "segment_searched": "B2B marketing teams in mid-market and enterprise companies",
+   "verification": {
+    "answers_verified": 16,
+    "answers_discarded": 8
+   },
+   "companies": [
+    {
+     "domain": "adobe.com",
+     "name": "Adobe",
+     "fit": "Needs review",
+     "score": 5,
+     "membership": "in_segment",
+     "sells": "Creative and marketing software products",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "keepit.com",
+     "name": "Keepit",
+     "fit": "Needs review",
+     "score": 10,
+     "membership": "unclear",
+     "sells": "SaaS data protection platform",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "arcticwolf.com",
+     "name": "Arctic Wolf",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Cybersecurity services and platforms",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "vmgpartners.com",
+     "name": "VMG Partners",
+     "fit": "Low",
+     "score": 10,
+     "membership": "outside",
+     "sells": "Investment and advisory services to consumer brands",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "salesforce.com",
+     "name": "Salesforce",
+     "fit": "Needs review",
+     "score": 20,
+     "membership": "unclear",
+     "sells": "AI marketing system for multi-channel demand generation campaigns",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "zscaler.com",
+     "name": "Zscaler",
+     "fit": "Needs review",
+     "score": 10,
+     "membership": "unclear",
+     "sells": "cloud-based cybersecurity solutions",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "databricks.com",
+     "name": "Databricks",
+     "fit": "Low",
+     "score": 80,
+     "membership": "outside",
+     "sells": "AI marketing and data platform solutions",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "veeam.com",
+     "name": "Veeam",
+     "fit": "Low",
+     "score": 20,
+     "membership": "unclear",
+     "sells": "Data protection and AI data management software",
+     "overlap": "none",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E2",
+   "label": "A:gpt-5.4-mini/gpt-4.1-mini",
+   "code": "29c5134",
+   "agent_model": "gpt-5.4-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.1315,
+   "seconds": 50.7,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.48,
+   "segment_searched": "B2B software companies with an in-house demand generation team",
+   "verification": {
+    "answers_verified": 11,
+    "answers_discarded": 0
+   },
+   "companies": [
+    {
+     "domain": "keepit.com",
+     "name": "Keepit",
+     "fit": "Low",
+     "score": 10,
+     "membership": "unclear",
+     "sells": "SaaS data protection software and services",
+     "overlap": "same",
+     "workflow_quote": false
+    },
+    {
+     "domain": "pipedrive.com",
+     "name": "Pipedrive",
+     "fit": "Low",
+     "score": 17,
+     "membership": "in_segment",
+     "sells": "CRM and marketing software for sales and marketing teams",
+     "overlap": "same",
+     "workflow_quote": false
+    },
+    {
+     "domain": "databricks.com",
+     "name": "Databricks",
+     "fit": "Low",
+     "score": 72,
+     "membership": "in_segment",
+     "sells": "AI and data platform software for enterprises",
+     "overlap": "same",
+     "workflow_quote": false
+    },
+    {
+     "domain": "crowdstrike.com",
+     "name": "CrowdStrike",
+     "fit": "Low",
+     "score": 10,
+     "membership": "outside",
+     "sells": "AI-native cybersecurity software and services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "figma.com",
+     "name": "Figma",
+     "fit": "Low",
+     "score": 10,
+     "membership": "outside",
+     "sells": "Collaborative design and AI design tools",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "palantir.com",
+     "name": "Palantir",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": null,
+     "sells": null,
+     "overlap": null,
+     "workflow_quote": false
+    },
+    {
+     "domain": "e2open.com",
+     "name": "e2open",
+     "fit": "Needs review",
+     "score": 10,
+     "membership": "unclear",
+     "sells": "Supply chain management software and channel services",
+     "overlap": "none",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E2",
+   "label": "A:gpt-5.4-mini/gpt-4.1-mini",
+   "code": "29c5134",
+   "agent_model": "gpt-5.4-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.0631,
+   "seconds": 75.5,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.5,
+   "segment_searched": "B2B software companies with an in-house demand generation team",
+   "verification": {
+    "answers_verified": 2,
+    "answers_discarded": 3
+   },
+   "companies": [
+    {
+     "domain": "keepit.com",
+     "name": "Keepit",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "SaaS data backup and recovery services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "concur.com",
+     "name": "SAP Concur",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Spend management software",
+     "overlap": "none",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E2",
+   "label": "B:gpt-6.2-sol/gpt-4.1-mini",
+   "code": "29c5134",
+   "agent_model": "gpt-6.2-sol",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.1791,
+   "seconds": 80.0,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.48,
+   "segment_searched": "B2B software companies running in-house demand generation",
+   "verification": {
+    "answers_verified": 8,
+    "answers_discarded": 0
+   },
+   "companies": [
+    {
+     "domain": "newnorth.com",
+     "name": "New North",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "in_segment",
+     "sells": "Demand generation and ABM marketing programs",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "demanddrive.com",
+     "name": "demandDrive",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "GTM services including demand generation and sales development",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "hubspot.com",
+     "name": "HubSpot",
+     "fit": "Low",
+     "score": 10,
+     "membership": "unclear",
+     "sells": "AI marketing and sales software platform",
+     "overlap": "same",
+     "workflow_quote": false
+    },
+    {
+     "domain": "mutinyhq.com",
+     "name": "Mutiny",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "in_segment",
+     "sells": "AI marketing and sales automation software",
+     "overlap": "unclear",
+     "workflow_quote": true
+    },
+    {
+     "domain": "nrich.com",
+     "name": "NRICH",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Smart Sports Software platform for sports organizations",
+     "overlap": "none",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E2",
+   "label": "B:gpt-6.2-sol/gpt-4.1-mini",
+   "code": "29c5134",
+   "agent_model": "gpt-6.2-sol",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.1322,
+   "seconds": 61.2,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.5,
+   "segment_searched": "B2B software companies running in-house enterprise demand generation",
+   "verification": {
+    "answers_verified": 5,
+    "answers_discarded": 6
+   },
+   "companies": [
+    {
+     "domain": "maxima.com",
+     "name": "Maxima",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Professional catering equipment",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "salesforce.com",
+     "name": "Salesforce",
+     "fit": "Needs review",
+     "score": 7,
+     "membership": "unclear",
+     "sells": "AI marketing and CRM software",
+     "overlap": "unclear",
+     "workflow_quote": false
+    },
+    {
+     "domain": "nasuni.com",
+     "name": "Nasuni",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Enterprise file data management software",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "sugarai.com",
+     "name": "SugarAI",
+     "fit": "Needs review",
+     "score": 7,
+     "membership": "in_segment",
+     "sells": "AI-powered CRM and marketing automation software",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "keepit.com",
+     "name": "Keepit",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "SaaS data backup and recovery services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "genesys.com",
+     "name": "Genesys",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "AI-powered customer experience software platform",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "otter.ai",
+     "name": "Otter.ai",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "AI meeting transcription and workflow software",
+     "overlap": "none",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E2",
+   "label": "C:gpt-4.1-mini/gpt-4.1",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.2541,
+   "seconds": 46.7,
+   "error": null,
+   "searches": 1,
+   "turn_cap_usd": 0.48,
+   "segment_searched": "B2B marketing teams in mid-market and enterprise companies",
+   "verification": {
+    "answers_verified": 25,
+    "answers_discarded": 0
+   },
+   "companies": [
+    {
+     "domain": "mongodb.com",
+     "name": "MongoDB",
+     "fit": "Low",
+     "score": 10,
+     "membership": "outside",
+     "sells": "Database and data platform technology",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "okta.com",
+     "name": "Okta",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside",
+     "sells": "Identity and access management solutions",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "snowflake.com",
+     "name": "Snowflake",
+     "fit": "Low",
+     "score": 60,
+     "membership": "outside",
+     "sells": "Enterprise data and AI platform",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "splunk.com",
+     "name": "Splunk",
+     "fit": "Low",
+     "score": 20,
+     "membership": "outside",
+     "sells": "Data platform for security and observability",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "siemens.com",
+     "name": "Siemens",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "Industrial automation, digital transformation, and infrastructure solutions",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "cognizant.com",
+     "name": "Cognizant",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside",
+     "sells": "AI and digital transformation consulting",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "f5.com",
+     "name": "F5",
+     "fit": "Low",
+     "score": 10,
+     "membership": "outside",
+     "sells": "Application delivery and security solutions",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "docusign.com",
+     "name": "Docusign",
+     "fit": "Low",
+     "score": 50,
+     "membership": "outside",
+     "sells": "Agreement management and e-signature solutions",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "workday.com",
+     "name": "Workday",
+     "fit": "Needs review",
+     "score": 50,
+     "membership": "unclear",
+     "sells": "Enterprise AI and automation for HR, finance, IT",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "atlassian.com",
+     "name": "Atlassian",
+     "fit": "Low",
+     "score": 50,
+     "membership": "outside",
+     "sells": "Collaboration and marketing work management software",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E2",
+   "label": "C:gpt-4.1-mini/gpt-4.1",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.4303,
+   "seconds": 54.0,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.5,
+   "segment_searched": "B2B marketing teams in mid-market and enterprise companies",
+   "verification": {
+    "answers_verified": 23,
+    "answers_discarded": 0
+   },
+   "companies": [
+    {
+     "domain": "adobe.com",
+     "name": "Adobe",
+     "fit": "Low",
+     "score": 5,
+     "membership": "outside",
+     "sells": "Creative and marketing software",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "lumen.com",
+     "name": "Lumen Technologies",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside",
+     "sells": "Networking, cloud, and infrastructure solutions",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "microsoft.com",
+     "name": "Microsoft",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Cloud, AI, productivity, and business software",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "hubspot.com",
+     "name": "HubSpot",
+     "fit": "Needs review",
+     "score": 50,
+     "membership": "in_segment",
+     "sells": "Marketing automation and CRM software",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "kraftheinzcompany.com",
+     "name": "The Kraft Heinz Company",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside",
+     "sells": "Food and beverage products",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "gradial.com",
+     "name": "Gradial",
+     "fit": "Low",
+     "score": 90,
+     "membership": "outside",
+     "sells": "Agentic marketing automation platform",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "beamery.com",
+     "name": "Beamery",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside",
+     "sells": "AI-powered talent management platform",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "seismic.com",
+     "name": "Seismic",
+     "fit": "Needs review",
+     "score": 90,
+     "membership": "in_segment",
+     "sells": "AI-powered enablement platform for marketing teams",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "mongodb.com",
+     "name": "MongoDB",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Database and data platform software",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "okta.com",
+     "name": "Okta",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside",
+     "sells": "Identity and access management solutions",
+     "overlap": "none",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E2v",
+   "label": "A:gpt-5.4-mini/gpt-4.1-mini",
+   "code": "29c5134",
+   "agent_model": "gpt-5.4-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Artly AI",
+   "cost_usd": 0.0605,
+   "seconds": 38.0,
+   "error": null,
+   "searches": 0,
+   "turn_cap_usd": 0.13,
+   "segment_searched": null,
+   "verification": {
+    "answers_verified": 0,
+    "answers_discarded": 0
+   },
+   "companies": []
+  },
+  {
+   "exp": "E2v",
+   "label": "A:gpt-5.4-mini/gpt-4.1-mini",
+   "code": "29c5134",
+   "agent_model": "gpt-5.4-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Instawork",
+   "cost_usd": 0.1337,
+   "seconds": 53.3,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.2195,
+   "segment_searched": "Stadiums, convention centers, and event operators with recurring hourly staffing needs",
+   "verification": {
+    "answers_verified": 25,
+    "answers_discarded": 19
+   },
+   "companies": [
+    {
+     "domain": "icclos.com",
+     "name": "Indiana Convention Center & Lucas Oil Stadium",
+     "fit": "Medium",
+     "score": 70,
+     "membership": "in_segment",
+     "sells": "Venue rental and event hosting services",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "nashvillestadium.com",
+     "name": "Nissan Stadium",
+     "fit": "Needs review",
+     "score": 50,
+     "membership": "in_segment",
+     "sells": "Venue space and event hosting services",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "statefarmstadium.com",
+     "name": "State Farm Stadium",
+     "fit": "Needs review",
+     "score": 35,
+     "membership": "in_segment",
+     "sells": "Venue rental and event hosting services",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "tampa.gov",
+     "name": "Tampa Convention Center",
+     "fit": "Needs review",
+     "score": 5,
+     "membership": "in_segment",
+     "sells": "Event venue space rental and hosting services",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "vikings.com",
+     "name": "Minnesota Vikings",
+     "fit": "Needs review",
+     "score": 50,
+     "membership": "in_segment",
+     "sells": "Professional football games and stadium events",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "legendsglobal.com",
+     "name": "Legends Global",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "in_segment",
+     "sells": "Venue and event management services",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "sofistadium.com",
+     "name": "SoFi Stadium",
+     "fit": "Needs review",
+     "score": 50,
+     "membership": "in_segment",
+     "sells": "Stadium venue and event hosting services",
+     "overlap": "unclear",
+     "workflow_quote": true
+    },
+    {
+     "domain": "raymondjamesstadium.com",
+     "name": "Raymond James Stadium",
+     "fit": "Needs review",
+     "score": 50,
+     "membership": "unclear",
+     "sells": "Venue rental and event hosting services",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "iowaeventscenter.com",
+     "name": "Iowa Events Center",
+     "fit": "Needs review",
+     "score": 60,
+     "membership": "in_segment",
+     "sells": "Venue rental and event staffing services",
+     "overlap": "unclear",
+     "workflow_quote": false
+    },
+    {
+     "domain": "sdmeetings.com",
+     "name": "SD Meetings & Events",
+     "fit": "Low",
+     "score": 10,
+     "membership": "outside",
+     "sells": "Event planning and staffing services",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E2v",
+   "label": "A:gpt-5.4-mini/gpt-4.1-mini",
+   "code": "29c5134",
+   "agent_model": "gpt-5.4-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Artly AI",
+   "cost_usd": 0.1101,
+   "seconds": 84.5,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.2358,
+   "segment_searched": "Hospitality and entertainment venue operators with beverage service",
+   "verification": {
+    "answers_verified": 24,
+    "answers_discarded": 4
+   },
+   "companies": [
+    {
+     "domain": "thefewhospitality.com",
+     "name": "The Few Hospitality",
+     "fit": "High",
+     "score": 90,
+     "membership": "in_segment",
+     "sells": "Nightlife and hospitality management and development services",
+     "overlap": "unclear",
+     "workflow_quote": true
+    },
+    {
+     "domain": "carnival.com",
+     "name": "Carnival",
+     "fit": "Needs review",
+     "score": 25,
+     "membership": "in_segment",
+     "sells": "cruise vacations",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "ncl.com",
+     "name": "Norwegian Cruise Line",
+     "fit": "Needs review",
+     "score": 70,
+     "membership": "in_segment",
+     "sells": "Cruise vacations and onboard hospitality services",
+     "overlap": "unclear",
+     "workflow_quote": false
+    },
+    {
+     "domain": "cityexperiences.com",
+     "name": "City Experiences",
+     "fit": "Needs review",
+     "score": 55,
+     "membership": "in_segment",
+     "sells": "Live entertainment and dining cruise experiences",
+     "overlap": "same",
+     "workflow_quote": true
+    },
+    {
+     "domain": "hotelmonteleone.com",
+     "name": "Hotel Monteleone",
+     "fit": "Medium",
+     "score": 65,
+     "membership": "in_segment",
+     "sells": "Hotel accommodations, event venues, and beverage service",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "venetianlasvegas.com",
+     "name": "The Venetian Resort Las Vegas",
+     "fit": "High",
+     "score": 90,
+     "membership": "in_segment",
+     "sells": "Hotel and resort services including lodging, dining, entertainment, and casino.",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "disneyworld.disney.go.com",
+     "name": "Walt Disney World Resort",
+     "fit": "Needs review",
+     "score": 50,
+     "membership": "in_segment",
+     "sells": "Theme parks, hotels, and entertainment services",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "taogroup.com",
+     "name": "Tao Group Hospitality",
+     "fit": "Needs review",
+     "score": 40,
+     "membership": "in_segment",
+     "sells": "Hospitality experiences and venue operations",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    }
+   ]
+  },
+  {
+   "exp": "E2v",
+   "label": "A:gpt-5.4-mini/gpt-4.1-mini",
+   "code": "29c5134",
+   "agent_model": "gpt-5.4-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Instawork",
+   "cost_usd": 0.0843,
+   "seconds": 57.3,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.2757,
+   "segment_searched": "Food and beverage operators with recurring hourly staffing needs",
+   "verification": {
+    "answers_verified": 19,
+    "answers_discarded": 0
+   },
+   "companies": [
+    {
+     "domain": "chipotle.com",
+     "name": "Chipotle Mexican Grill",
+     "fit": "Needs review",
+     "score": 52,
+     "membership": "in_segment",
+     "sells": "Mexican food restaurant services and catering",
+     "overlap": "same",
+     "workflow_quote": true
+    },
+    {
+     "domain": "jobble.com",
+     "name": "Jobble Inc.",
+     "fit": "Low",
+     "score": 39,
+     "membership": "outside",
+     "sells": "AI-powered workforce platform and services",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "primobrands.com",
+     "name": "Primo Brands",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside",
+     "sells": "Bottled water and beverages, water dispensers, delivery and refill services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "santabarbaracatering.com",
+     "name": "Artisan by Santa Barbara Catering",
+     "fit": "Needs review",
+     "score": 79,
+     "membership": "in_segment",
+     "sells": "Full-service catering and event staffing",
+     "overlap": "same",
+     "workflow_quote": true
+    },
+    {
+     "domain": "snapchef.com",
+     "name": "Snapchef",
+     "fit": "High",
+     "score": 85,
+     "membership": "in_segment",
+     "sells": "culinary staffing and operations consulting",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    }
+   ]
+  },
+  {
+   "exp": "E3",
+   "label": "S1",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S1",
+   "seller": "Different",
+   "cost_usd": 0.0698,
+   "seconds": 65.5,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.14,
+   "segment_searched": "B2B marketing teams in mid-market and enterprise companies",
+   "verification": {
+    "answers_verified": 14,
+    "answers_discarded": 9
+   },
+   "companies": [
+    {
+     "domain": "companyc.com",
+     "name": "Company C",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Hand-crafted area rugs",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "companyd.com",
+     "name": "Company D",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Virtual showroom access and furniture products",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "companyk.com",
+     "name": "Company K",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Custom design and fabrication services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "adobe.com",
+     "name": "Adobe",
+     "fit": "Needs review",
+     "score": 10,
+     "membership": "in_segment",
+     "sells": "Creative and marketing software products",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "lumen.com",
+     "name": "Lumen Technologies",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Networking and cloud infrastructure services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "box.com",
+     "name": "Box",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "AI-powered content management and workflow automation platform",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "arcticwolf.com",
+     "name": "Arctic Wolf",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Cybersecurity services and platforms",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "keepit.com",
+     "name": "Keepit",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "Cloud backup and recovery services for SaaS applications",
+     "overlap": "none",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E3",
+   "label": "S1",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S1",
+   "seller": "Different",
+   "cost_usd": 0.0917,
+   "seconds": 63.5,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.1602,
+   "segment_searched": "B2B marketing teams running multi-channel demand generation campaigns",
+   "verification": {
+    "answers_verified": 27,
+    "answers_discarded": 9
+   },
+   "companies": [
+    {
+     "domain": "signifyd.com",
+     "name": "Signifyd",
+     "fit": "Low",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "Ecommerce fraud protection platform",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "ookla.com",
+     "name": "Ookla",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Network intelligence and connectivity insights",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "box.com",
+     "name": "Box",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "AI-powered content management and workflow automation platform",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "sedgwick.com",
+     "name": "Sedgwick",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Insurance claims and risk management services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "wrike.com",
+     "name": "Wrike",
+     "fit": "Needs review",
+     "score": 50,
+     "membership": "in_segment",
+     "sells": "Marketing project management and campaign management software",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "nvidia.com",
+     "name": "NVIDIA",
+     "fit": "Low",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "AI computing platforms and software",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "ibm.com",
+     "name": "IBM",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "AI and automation platforms for enterprises",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "slack.com",
+     "name": "Slack",
+     "fit": "Low",
+     "score": 10,
+     "membership": "in_segment",
+     "sells": "AI work platform and collaboration tools for marketing teams",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "shopify.com",
+     "name": "Shopify",
+     "fit": "Low",
+     "score": 55,
+     "membership": "outside",
+     "sells": "Commerce platform and tools for sellers including B2B sellers.",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "atlassian.com",
+     "name": "Atlassian",
+     "fit": "Low",
+     "score": 20,
+     "membership": "outside",
+     "sells": "AI-powered marketing work management tools and collaboration software",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E3",
+   "label": "S2",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S2",
+   "seller": "Different",
+   "cost_usd": 0.0759,
+   "seconds": 52.1,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.14,
+   "segment_searched": "B2B marketing teams in mid-market and enterprise companies",
+   "verification": {
+    "answers_verified": 13,
+    "answers_discarded": 3
+   },
+   "companies": [
+    {
+     "domain": "cognizant.com",
+     "name": "Cognizant",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Technology and consulting services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "acquia.com",
+     "name": "Acquia",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside",
+     "sells": "Digital experience platform and tools for enterprises",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "businessinsider.com",
+     "name": "Business Insider",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "News and information services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "box.com",
+     "name": "Box",
+     "fit": "Low",
+     "score": 10,
+     "membership": "outside",
+     "sells": "AI-powered content management and collaboration software",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "keepit.com",
+     "name": "Keepit",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "Cloud backup and recovery services for SaaS applications",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "arcticwolf.com",
+     "name": "Arctic Wolf",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Cybersecurity services and platforms",
+     "overlap": "none",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E3",
+   "label": "S2",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S2",
+   "seller": "Different",
+   "cost_usd": 0.0736,
+   "seconds": 102.9,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.1541,
+   "segment_searched": "B2B marketing teams in mid-market and enterprise companies",
+   "verification": {
+    "answers_verified": 6,
+    "answers_discarded": 10
+   },
+   "companies": [
+    {
+     "domain": "microsoft.com",
+     "name": "Microsoft",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "Software, cloud services, AI tools, devices, productivity apps",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "ibm.com",
+     "name": "IBM",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "Technology solutions and consulting services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "infor.com",
+     "name": "Infor",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Industry-specific cloud ERP and AI software",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "workday.com",
+     "name": "Workday",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "AI-powered enterprise software for HR, finance, and IT",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "lumen.com",
+     "name": "Lumen Technologies",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Networking and infrastructure services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "e2open.com",
+     "name": "e2open",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Supply chain software and services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "canva.com",
+     "name": "canva.com",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": null,
+     "sells": null,
+     "overlap": null,
+     "workflow_quote": false
+    },
+    {
+     "domain": "newnorth.com",
+     "name": "New North",
+     "fit": "Low",
+     "score": 40,
+     "membership": "outside",
+     "sells": "Outsourced B2B marketing programs and services",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    }
+   ]
+  },
+  {
+   "exp": "E3",
+   "label": "S3",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S3",
+   "seller": "Different",
+   "cost_usd": 0.0755,
+   "seconds": 62.5,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.14,
+   "segment_searched": "B2B marketing teams in mid-market and enterprise companies",
+   "verification": {
+    "answers_verified": 8,
+    "answers_discarded": 8
+   },
+   "companies": [
+    {
+     "domain": "companyc.com",
+     "name": "Company C",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Hand-crafted area rugs",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "companyd.com",
+     "name": "Company D",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Furniture and furnishings to interior designers and trade professionals",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "companyk.com",
+     "name": "Company K",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Custom design and fabrication services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "nasuni.com",
+     "name": "Nasuni",
+     "fit": "Low",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "Enterprise cloud file data platform and collaboration tools",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "lumen.com",
+     "name": "Lumen Technologies",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Networking and cloud infrastructure services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "e2open.com",
+     "name": "e2open",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "Supply chain and channel management software and services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "gradial.com",
+     "name": "Gradial",
+     "fit": "Needs review",
+     "score": 55,
+     "membership": "in_segment",
+     "sells": "Agentic marketing platform automating campaign and content operations",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "keepit.com",
+     "name": "Keepit",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "SaaS backup and recovery services",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "endava.com",
+     "name": "Endava",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Technology and digital transformation services",
+     "overlap": "none",
+     "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "E3",
+   "label": "S3",
+   "code": "29c5134",
+   "agent_model": "gpt-4.1-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S3",
+   "seller": "Different",
+   "cost_usd": 0.118,
+   "seconds": 71.6,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.1545,
+   "segment_searched": "B2B marketing teams in mid-market and enterprise companies",
+   "verification": {
+    "answers_verified": 19,
+    "answers_discarded": 8
+   },
+   "companies": [
+    {
+     "domain": "coframe.com",
+     "name": "Coframe",
+     "fit": "Low",
+     "score": 20,
+     "membership": "outside",
+     "sells": "AI-powered CRO and revenue optimization tools",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "nectarsocial.com",
+     "name": "Nectar",
+     "fit": "Needs review",
+     "score": 90,
+     "membership": "in_segment",
+     "sells": "AI-native customer growth platform and social marketing tools",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "monaco.com",
+     "name": "Monaco",
+     "fit": "Needs review",
+     "score": 60,
+     "membership": "in_segment",
+     "sells": "AI marketing and sales automation platform",
+     "overlap": "adjacent",
+     "workflow_quote": true
+    },
+    {
+     "domain": "plot.com",
+     "name": "Plot.com",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": null,
+     "sells": null,
+     "overlap": null,
+     "workflow_quote": false
+    },
+    {
+     "domain": "keepit.com",
+     "name": "Keepit",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "sells": "Cloud backup and recovery services for SaaS apps",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "arcticwolf.com",
+     "name": "Arctic Wolf",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Cybersecurity services and solutions",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "salesforce.com",
+     "name": "Salesforce",
+     "fit": "Needs review",
+     "score": 30,
+     "membership": "in_segment",
+     "sells": "AI-powered marketing automation software",
+     "overlap": "adjacent",
+     "workflow_quote": false
+    },
+    {
+     "domain": "trackstreet.com",
+     "name": "TrackStreet",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "AI-powered market intelligence and policy enforcement platforms for brands",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "lumen.com",
+     "name": "Lumen Technologies",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside",
+     "sells": "AI-ready networking and cloud infrastructure",
+     "overlap": "none",
+     "workflow_quote": false
+    },
+    {
+     "domain": "cognizant.com",
+     "name": "Cognizant",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "sells": "Technology and consulting services",
+     "overlap": "none",
+     "workflow_quote": false
+    }
+   ]
+  }
+ ]
+}

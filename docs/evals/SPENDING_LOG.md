@@ -11,7 +11,17 @@ No subscriptions. Production usage is not counted here.
 | 3 | 2026-12-25 | Diagnostic re-run of main (IPv6 inputs) | d0c8b84 | OpenAI gpt-4.1-mini | 10 | $0.7123 | $2.6773 | $4.00 (shared) | not in the comparison |
 | 4 | 2026-12-26 | PR #28 buyer-accuracy check, 3 sellers × 2 | d6fa7dd (main) | OpenAI gpt-4.1-mini | 6 planned, 1 partial | $0.0859 | $2.7632 | $0.60 | **stopped: account out of credits** (HTTP 429) 83 s into turn 1; no valid sample |
 | 5 | 2026-12-26 | Credit check (1 call) | — | OpenAI gpt-4.1-mini | — | $0.0000 | $2.7632 | — | still 429 |
+| 6 | 2026-12-27 | Credit check (1 call) | — | OpenAI gpt-4.1-mini | — | $0.0000 | $2.7632 | — | credits restored |
+| 7 | 2026-12-27 | **E1** PR #28 buyer accuracy, production settings: Different.ai ×4, Artly ×2, Instawork ×2 | 29c5134 (main) | OpenAI gpt-4.1-mini | 8 | $0.6497 | $3.4129 | $0.80 (iteration $5) | results in the iteration E report |
+| 8 | 2026-12-27 | **E2** models, Different.ai ×2 each: agent gpt-5.4-mini | 29c5134 | gpt-5.4-mini + gpt-4.1-mini | 2 | $0.1946 | $3.6075 | $0.80 | |
+| 9 | 2026-12-27 | **E2** agent gpt-6.2-sol | 29c5134 | gpt-6.2-sol + gpt-4.1-mini | 2 | $0.3113 | $3.9188 | $0.80 | |
+| 10 | 2026-12-27 | **E2** tools gpt-4.1 | 29c5134 | gpt-4.1-mini + gpt-4.1 | 2 | $0.6844 | $4.6032 | $0.80 | gpt-4.1 counted at full input price for cached tokens (slight overcount) |
+| 11 | 2026-12-27 | **E3** discovery strategy S1 (hiring roles), Different.ai ×2 | 29c5134 | gpt-4.1-mini | 2 | $0.1615 | $4.7647 | $0.60 (E3) | |
+| 12 | 2026-12-27 | **E3** S2 (lookalikes of confirmed customers) | 29c5134 | gpt-4.1-mini | 2 | $0.1495 | $4.9142 | $0.60 (E3) | |
+| 13 | 2026-12-27 | **E3** S3 (recent events) | 29c5134 | gpt-4.1-mini | 2 | $0.1935 | $5.1077 | $0.60 (E3) | |
+| 14 | 2026-12-27 | **E2v** validation of the agent gpt-5.4-mini: Artly ×2, Instawork ×2 | 29c5134 | gpt-5.4-mini + gpt-4.1-mini | 4 | $0.3886 | $5.4963 | $0.50 | overfitting check |
+| 15 | 2026-12-27 | E4 paid data sources (TheirStack, PredictLeads, Tavily) | — | — | — | $0.0000 | $5.4963 | — | **not run: no keys in `backend/.env`** |
 
-Remaining: **$17.24** of the $20 total.
-- The current iteration's $5 cap is unspent; it starts when credits are replenished.
+Remaining: **$14.50** of the $20 total. Iteration E: **$2.7331 of $5** spent (E1 $0.65, E2 $1.19, E3 $0.50, E2v $0.39).
+- Compact runs and manual classes: `backend/evals/data/iteration_e/`; metrics: `backend/evals/live_metrics.py`; report: [ITERATION_E_REPORT.md](ITERATION_E_REPORT.md).
 - Costs are each turn's own measured usage (the policy's count, which includes the tools' model calls).

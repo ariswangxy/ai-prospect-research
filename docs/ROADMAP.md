@@ -15,18 +15,55 @@ merged or deployed to production without the owner's approval.
 
 ## Status
 
-| Phase | Scope | State |
+Restructured 2026-12-27 to the owner's roadmap ([D-013](DECISIONS.md#d-013)). The previous Phase 1 is split across
+1a (the database), 1c (connectors) and 2 (signals).
+
+| Phase | Answers | Scope | State |
+|---|---|---|---|
+| Earlier work | Q1, Q5 | Conversation-first agent (#24), proactive assistant (#25), customer evidence and segments (#26), buyer accuracy (#28), citations (#27) | Merged; in production |
+| Phase 0 | — | Blueprint, architecture, prompt inventory, tracker fit gate, coverage by source method | **Done 2026-12-26**: [phase0/PHASE0_REPORT.md](phase0/PHASE0_REPORT.md), [phase0/COVERAGE_METHODS.md](phase0/COVERAGE_METHODS.md) |
+| Iteration E (paid, $2.73 of $5) | Q1, Q2 | Live buyer accuracy of #28; models; discovery strategies; cost per qualified buyer | **Done 2026-12-27**: [evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md). E4 (paid providers) waits for keys |
+| **Q2 fix: qualification accuracy** | Q2 | Negative verdicts need a contradiction; code-checked competitor terms; technology observed as workflow evidence; identity checks in discovery; gpt-5.4-mini agent | **Next PR** |
+| Phase 1a | Q2, Q3 | Company Intelligence Database: tables, identity resolution, provider contract, website facts (firmographics, technology), fit criteria citing observations | Planned |
+| Phase 1b | Q3 | "Why this company?" from stored facts and quotes | Planned |
+| Phase 1c | Q2, Q4 | Data connectors and coverage expansion: tracker job boards, careers pages, newsrooms, paid providers behind the contract, headcount history | Planned |
+| Phase 2 | Q4 | Buying signals and "Why now": events, 90-day look-back, the four signal states, news, relevance, timing, prioritization, angle | Planned |
+| Phase 3 | Q1, Q4 | Signal-first discovery | Planned |
+| Phase 4 | Q4 | Continuous monitoring; the tracker moves in | Planned |
+| Phase 5 | Q5 | Advanced contact intelligence and outreach drafts | Planned |
+| Phase 6 | all | CRM and authorized first-party integrations | Planned |
+
+**Always on, in every phase:**
+- **Facts are kept apart from seller assessments.**
+  - Every observation carries its source, its evidence (a verified quote or a provider record id), `observed_at`, `last_checked_at`, its verification status and its refresh policy.
+  - Fit, relevance, why now and angle are per seller and cite facts.
+- **Fit, timing and coverage stay independent.** Fit is a gate.
+- **Providers sit behind one interface** ([ARCHITECTURE.md](ARCHITECTURE.md#data-providers-one-contract-replaceable)). A missing key means "not available" and insufficient coverage; it never blocks a phase.
+- **The labelled evaluation set grows with each phase:**
+  - `backend/evals/data/iteration_e/` holds classes for 213 companies;
+  - `evals/live_metrics.py` computes buyer precision, recall within evaluated candidates, competitor and adjacent leakage, qualified buyers per search, evidence quality and coverage, cost per genuinely qualified buyer, and latency.
+
+## Reconciliation with the owner's roadmap (2026-12-27)
+
+| Issue | Where | Resolution |
 |---|---|---|
-| Earlier work | Conversation-first agent (#24), proactive assistant (#25), customer evidence and segments (#26) | Merged |
-| Buyer accuracy | Needs over resemblance, competitors and vendors out of High/Medium, workflow evidence (#28); malformed citation URLs (#27) | Merged by the owner 2026-12-26; in production. Live check **blocked**: the OpenAI account ran out of credits during turn 1 |
-| **Phase 0** | Blueprint, architecture, prompt inventory, tracker fit gate, signal coverage, look-back and schema design, reuse map | **Done 2026-12-26**: [phase0/PHASE0_REPORT.md](phase0/PHASE0_REPORT.md) |
-| Phase 0 follow-up | Coverage by source method on 36 verified buyers; paid-source shortlist; unknown fit can't be Act now | **Done 2026-12-26**: [phase0/COVERAGE_METHODS.md](phase0/COVERAGE_METHODS.md) |
-| **Iteration E (paid, ≤ $5)** | Buyer accuracy live check; models for ICP and discovery; search strategies; paid-source trials; cost per verified qualified prospect | **Next, when API credits are replenished** |
-| Phase 1 | Company intelligence tables + free-source look-back (tracker sources, newsroom pages, confirmed guessed boards, technology observed) + the four signal states | After iteration E |
-| Phase 1b | "Why this company?" | Planned |
-| Phase 2 | News, relevance and timing | Planned |
-| Phase 3 | Signal-first discovery | Planned |
-| Phase 4 | Continuous monitoring | Planned |
+| Q2 was marked "Built", but iteration E measured 5 of 43 returned buyers qualified, 0 of 23 for Different.ai | Blueprint | Status changed to "Built, not yet accurate". The Q2 fix comes before 1a |
+| The old Phase 1 bundled the database, the look-back and the four signal states | Roadmap | Split: 1a database and facts, 1c connectors, 2 look-back, events and states |
+| "Answers will cite observation ids (Phase 1b)" | Architecture, engine 7 | Moved to 1a. Fit evidence from facts is what recovers the lost buyers |
+| The tracker's signal engine "moves in (Phase 1)" | Architecture, engine 8 | Adapters and source discovery move in 1c, and event rules, scoring and routing in 2 |
+| Phase 5 "outreach" vs the non-goal "Sending outreach" | Blueprint | Drafts only: the product writes a draft from verified facts; a person edits and sends ([D-016](DECISIONS.md#d-016)) |
+| Phase 6 vs the non-goal "First-party data before an authorized integration" | Blueprint | Consistent: Phase 6 is that authorized integration |
+| Phases 5 and 6 | Roadmap | Added below |
+
+**Components no document had, now assigned:**
+- **Provider contract:** [ARCHITECTURE.md](ARCHITECTURE.md#data-providers-one-contract-replaceable), built in 1a.
+- **Company identity resolution:** [ARCHITECTURE.md](ARCHITECTURE.md#company-identity-resolution). The discovery part is in the Q2 fix; the resolver is in 1a.
+- **Facts as fit evidence** (technology, size, hiring): [ARCHITECTURE.md](ARCHITECTURE.md#facts-as-qualification-evidence), in the Q2 fix and 1a.
+- **A permanent labelled evaluation set and a live runner:** started in this iteration (`evals/live_eval.py`, `evals/live_metrics.py`). Each phase adds its own cases.
+- **A background job runner** (work-item queue, claims, caps): designed in ARCHITECTURE (the tracker's pattern). Built in 1c, when facts are fetched after a turn.
+- **A signals and coverage UI** (states per signal type, sources checked, staleness): Phase 2.
+- **Retention and deletion for people data:** Phase 5, before people are stored beyond a run.
+- **Matching against existing customers in a CRM:** Phase 6.
 
 ## Phase 0: foundations (done)
 
@@ -42,102 +79,183 @@ merged or deployed to production without the owner's approval.
 
 **Result:** [phase0/PHASE0_REPORT.md](phase0/PHASE0_REPORT.md).
 
-## Iteration E: accuracy experiments (paid, up to $5; $20 total)
-Accuracy first, then cost. Every run goes in [evals/SPENDING_LOG.md](evals/SPENDING_LOG.md), and results are reported after each experiment. No subscriptions.
+## Iteration E: accuracy experiments (done 2026-12-27)
+$2.7331 of the $5 iteration budget; $5.4963 of $20 in total. Full results: [evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md).
+- **E1 (#28 vs #26):**
+  - precision at High/Medium went from 2/16 to 1/3;
+  - competitors from 5/16 to 1/3;
+  - recall from 2/13 to 1/7.
+- **E2 models:**
+  - the gpt-5.4-mini agent found the most buyers per prospect for about +$0.02 a turn;
+  - larger models cost 2–4× more for fewer buyers.
+- **E2v, validated on Artly AI and Instawork:**
+  - Artly: 3/3 at $0.06 per qualified buyer;
+  - Instawork: 1/2.
+- **E3 strategies:** recent events returned the most buyers (6/19), but none qualified: the gate blocked them.
+- **E4:** not run (no provider keys).
+- **E5:** $0.55 per genuinely qualified buyer across iteration E; 0.11 qualified buyers per search.
+- **Root cause:** negative verdicts from irrelevant quotes, and facts homepages don't state. Hence the Q2 fix, then Phase 1a.
 
-**Primary metric: cost per genuinely qualified prospect.**
-- That is the total spend of a run, divided by the High and Medium prospects I classify as buyers (class B).
-- Each prospect's class comes from its own site, recorded per company with the reason.
-- Reported with precision and recall at High: lost buyers, meaning buyers seen at Needs review or Low, are tracked too.
-
-| # | Experiment | Design | Estimated cost |
-|---|---|---|---|
-| E1 | Buyer accuracy of `main` (#28) | Different.ai, Instawork, Artly AI × 2 runs, gpt-4.1-mini, against the #26 baseline (10 turns) | about $0.50 |
-| E2 | Models for ICP generation and discovery | The agent model (it writes the segments and runs discovery) across 3–4 models on the same sellers. Prices are confirmed on OpenAI's pricing page before a run; a model without a confirmed price isn't run | about $1.50–2.50 |
-| E3 | Search strategies | Need-based query (current) vs workflow and job-title queries vs a lookalike query from confirmed customers vs a second search provider (Tavily or Exa free tier). The same sellers, compared on buyers found per search and per dollar | about $0.50–1.00 |
-| E4 | Paid data sources | TheirStack and PredictLeads free tiers on the 36 verified buyers (`evals/signal_methods.py` framework): companies moved out of "insufficient coverage", by buyer type | $0 (free tiers; the owner signs up) |
-| E5 | Cost per qualified prospect | Computed for E1–E3 from the same classifications | — |
+## Q2 fix: qualification accuracy (the next PR)
+Findings: [evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md).
 
 **Acceptance criteria:**
-- Buyer precision at High of at least 80%, with competitors under 10% of High/Medium.
-- Sample sizes reported. A target counts as met only if the evidence holds across sellers, not from one run.
+- **A negative verdict needs a contradiction.**
+  - Segment "outside" stands only with the kind of organisation it is instead and a verified quote about what it is or sells. Otherwise it is "unclear": Needs review, never Low.
+  - A criterion "rejected" stands only when the quote states the opposite in plain words (strength direct). Otherwise it is unknown, and the passage is kept as set aside.
+  - Tests use the recorded cases: Nasuni, Arctic Wolf, Beamery, Keepit, Signifyd.
+- **Competitor check in code.**
+  - The ICP step writes the seller's offering terms from the seller's own site. This is seller data, not code.
+  - A company whose own "sells" or overlap text matches a term is a competitor, as is one the model judged "same" with a verified quote.
+  - A "same" without a match but with a workflow quote goes to Needs review.
+  - Tests use the recorded cases: Zoho, SnapChef, Pipedrive (caught); Keepit, Chipotle (not caught).
+- **Technology observed as workflow evidence.**
+  - The ICP step names the workflow's technology categories.
+  - Code detects the signatures on the pages already fetched, using a reference catalogue in `prospect/data/` (D-015).
+  - A match counts as workflow evidence, labelled "observed on site" and never "used".
+  - It can't make a competitor High or Medium.
+- **Discovery identity.**
+  - Candidates with placeholder or generic names (e.g. "Company C") are dropped.
+  - A candidate is kept only if its site names it.
+- **Model:** `AGENT_MODEL` defaults to gpt-5.4-mini (D-014), with its price in `pricing.py`.
+- **Industry-agnostic:** no company or industry from these cases appears in `backend/prospect/`. The existing tests are extended.
+- **Evaluation:**
+  - **Offline:** the replay fixtures and the existing suites pass.
+  - **Live (about $1, within the remaining budget, with approval):** Different.ai, Artly AI and Instawork, 2 turns each.
+  - **Targets:**
+    - buyer precision at High/Medium of 80% or more;
+    - competitors under 10% of High/Medium;
+    - Different.ai has at least one qualified buyer;
+    - recall within candidates above iteration E's 5 of 43;
+    - cost per qualified buyer under $0.30;
+    - median turn under 75 s.
+- **Cost impact:** about +$0.02 a turn (the agent model). The checks are code, and no call is added.
+- **Prompt inventory** regenerated.
 
-**Before (the #26 live runs, 10 turns for these three sellers):**
-- buyers at High: 1 of 12;
-- buyers at High/Medium: 2 of 16;
-- competitors at High/Medium: 5 of 16; adjacent vendors at High/Medium: 2 of 16;
-- Needs review: 45 of 77;
-- buyers that didn't reach High/Medium: 11 of 13;
-- evidence quotes verified: 163 of 207;
-- cost $0.078 a turn, median 71 s.
-
-## Phase 1: company intelligence + free-source look-back
+## Phase 1a: Company Intelligence Database
 **Acceptance criteria:**
-- Tables `companies`, `sources`, `items`, `observations`, `events`, `event_evidence` and `coverage_checks` exist in both dialects.
+- **Tables** `companies`, `company_aliases`, `sources`, `items`, `observations`, `events`, `event_evidence` and `coverage_checks` exist in both dialects.
   - Company facts carry no seller-specific text (a test checks it).
-- The tracker's adapters (Greenhouse, Lever, Ashby, feeds, sitemaps), source discovery and hiring/launch rules are moved into `prospect/sources/` and `prospect/signals/`, with their contract tests and fixtures.
-  - The tracker repository is unchanged.
-- After fit research, High and Medium companies get a look-back snapshot (90 days, free sources) as queued background work:
-  - the table shows fit first;
-  - a turn's latency is unchanged (measured);
-  - no model calls.
-- Every company shows one signal state per signal type, and an overall one: not researched / insufficient coverage / no signals found / signals found. The reason says which sources were checked.
-- Snapshot items are stored as baseline, so later monitoring doesn't re-alert (a test checks it).
-- Prioritization sorts by fit tier, signal state, timing score, then fit score:
-  - Low never ranks;
-  - Needs review gets no angle;
-  - the order doesn't change when signals are missing (tests check all three).
-- Offline evaluation: the recorded coverage fixture reproduces Phase 0's numbers; the existing evaluations are unchanged.
+- **Every observation has:**
+  - a category (firmographic, headcount, hiring, technology, leadership, funding, expansion, product_launch, business_activity, first_party_usage);
+  - a typed value;
+  - its source;
+  - its evidence: a verified quote, or a provider record id;
+  - `observed_at`, `first_seen_at` and `last_checked_at`;
+  - a verification status (`verified_quote` or `structured_record`);
+  - a refresh policy.
 
-- **Free methods, in the order measured** in [phase0/COVERAGE_METHODS.md](phase0/COVERAGE_METHODS.md):
-  - newsroom, press and blog pages, with dated items (+10 of 35 buyers for news);
-  - automatic confirmation of guessed job boards whose name matches the company (+3 for hiring);
-  - JobPosting JSON-LD on careers pages (+1);
-  - technology observed on the company's own pages (18 of 35).
-
-**Out of scope:**
-- news search, and model grading (Phase 2);
-- Workday and Workable adapters (+0 on verified buyers);
-- a JavaScript renderer for script-built newsrooms (11 of 35). Revisit if E4's paid sources don't cover them.
-
-**Cost:** $0 in model spend. About 21 requests per company on first discovery, then 1–3.
+  A stale observation is shown with its date and refreshed before it's used for a new decision.
+- **Identity resolution:**
+  - the registrable domain is canonical;
+  - aliases are recorded;
+  - provider records never match on name alone.
+- **The provider contract** (`prospect/sources/`): the website is the first provider. A missing key reports "not available", and a test checks it.
+- **Website facts** are written during research, with no extra model call:
+  - stated employee count and locations (firmographic);
+  - technology observed on site;
+  - what the company sells.
+- **Fit criterion answers can cite an observation id.**
+  - A structured observation counts at most as indirect evidence.
+  - Seller assessments are stored apart and keyed by company × seller profile version × segment.
+- **Reuse:**
+  - a second seller researching the same company makes no fetch for facts that are still fresh (a test checks it);
+  - research cached before 1a keeps working.
+- **Evaluation:**
+  - offline: fixtures reproduce the Q2 fix's results;
+  - the turn's latency and cost are unchanged (measured).
 
 ## Phase 1b: "Why this company?"
 **Acceptance criteria:**
-- Each prospect gets:
-  - a 2–3 sentence reasoning, written in the existing research call (no extra call) from its verified quotes;
+- **Each prospect gets:**
+  - a 2–3 sentence reasoning, written in the existing research call (no extra call) and citing stored facts and verified quotes;
   - the supporting evidence;
   - a use case, labelled inferred;
   - a buyer role, labelled inferred, verified when a person is found;
   - missing information.
-- Text that states a number, budget, team size or intent not in the quotes is dropped.
-- Research cached before the change keeps its data. Its reasoning is assembled from stored quotes, with no re-research.
-- A "Why this company" column in the table; the full reasoning in the company panel.
+- **Text that states a number, budget, team size or intent not in the facts is dropped** (code-checked).
+- **Earlier research** keeps its data. Its reasoning is assembled from stored quotes, with no re-research.
+- **UI:** a "Why this company" column in the table; the full reasoning in the company panel.
 
-## Phase 2: news, relevance and timing
+## Phase 1c: data connectors and coverage expansion
 **Acceptance criteria:**
-- One capped news search per qualified company (OpenAI web search or Tavily, decided by measured cost and coverage).
-- Events are extracted with a verified quote and date; funding, leadership and expansion events are added.
-- Relevance is graded by a model, labelled inferred.
-- "Why now" and the outreach angle use only observed events plus the company's workflow quote.
-- A live evaluation within an approved budget, on Different.ai and Artly.
+- **The tracker's adapters** (Greenhouse, Lever, Ashby, feeds, sitemaps) and source discovery move into `prospect/sources/` behind the provider contract, with their contract tests and fixtures. The tracker repository is unchanged.
+- **Free methods are added in the order of measured coverage** (D-010):
+  - newsroom pages, with dated items;
+  - confirmation of guessed boards;
+  - careers-page JSON-LD.
+- **Fetching runs as queued background work** (a work-item queue with claims and caps), after the turn. The turn's latency is unchanged (measured).
+- **Paid providers** (TheirStack, PredictLeads, Tavily, Coresignal):
+  - each is an adapter plus a registry entry, used only when its key exists;
+  - each is measured with `evals/signal_methods.py` on the verified buyers, by buyer type, with cost per covered company, before it is turned on;
+  - no subscription without the owner's approval.
+- **Headcount history** comes from providers that offer it, as dated headcount observations. Without one, it shows "insufficient coverage".
+- **Coverage** is reported per company and category (`coverage_checks`). The free-method target for hospitality and venue buyers is set from E4's measurement.
+
+## Phase 2: buying signals and "Why now"
+**Acceptance criteria:**
+- **Events** are clustered from observations, with a verified quote or record, and an event date:
+  - posting opened;
+  - leadership hire;
+  - funding;
+  - expansion;
+  - launch;
+  - technology adopted.
+- **A 90-day look-back** runs for High and Medium companies after fit research, as background work, with no model calls for free sources.
+  - Snapshot items are stored as baseline, so later monitoring doesn't re-alert (a test checks it).
+- **Signal states:** every company shows one state per signal type and overall (not researched, insufficient coverage, no signals found, signals found), with the sources checked.
+- **News search:** one capped search per qualified company, with OpenAI web search or Tavily chosen by measured cost and coverage.
+- **Relevance and timing:**
+  - relevance is graded by a model, labelled inferred;
+  - the timing score comes from the tracker's rules.
+- **Prioritization:** fit tier, then signal state, timing score and fit score.
+  - Low never ranks.
+  - Needs review gets no angle.
+  - The order doesn't change when signals are missing.
+- **"Why now" and the angle** use only observed events plus the company's workflow evidence.
+- **UI:** signal states and coverage, with each source's last checked date.
+- **Live evaluation** within an approved budget: the share of qualified prospects with a verified, dated, relevant signal, and the false-signal rate.
 
 ## Phase 3: signal-first discovery
 **Acceptance criteria:**
-- Each segment has a signal plan: the events that suggest the workflow's need, with search phrases and whether we can detect them.
-- Event search over a date window → candidates carry their event → fit research (the gate) → prioritized.
-- Measured against company-first on qualified prospects per dollar and buyer precision.
+- **Each segment has a signal plan:** the events that suggest the workflow's need, with search phrases and whether we can detect them.
+- **Flow:** event search over a date window, then candidates carrying their event, then fit research (the gate), then prioritization. The event is stored, so it isn't researched again.
+- **Measured against company-first** on:
+  - qualified buyers per search;
+  - cost per genuinely qualified buyer;
+  - buyer precision.
 
 ## Phase 4: continuous monitoring
 **Acceptance criteria:**
-- Watchlists from the results ("Monitor these").
-- The tracker's daily pipeline (diff, claims, drains, cron) runs on the platform's tables, with a digest.
-- The tracker's data is migrated, and its separate deployment is retired with the owner's approval.
+- **Watchlists from the results** ("Monitor these").
+- **The tracker's daily pipeline** (diff, claims, drains, cron) runs on the platform's tables, with refresh policies and a digest.
+- **The tracker's data is migrated,** and its separate deployment is retired with the owner's approval.
+
+## Phase 5: advanced contact intelligence and outreach drafts
+**Acceptance criteria:**
+- **The buyer role** comes from the segment and the company's facts (who owns the workflow).
+- **People:**
+  - a named person only from a page or provider record that shows them, with its source and date;
+  - emails only as published or verified by a provider;
+  - never constructed.
+- **Retention and deletion rules for people data** are written and enforced before people are stored beyond a run.
+- **Outreach drafts** cite only verified facts, events and quotes.
+  - The product never sends (D-016): a person edits and sends.
+  - A draft that claims intent, budget or pain not in the facts is rejected in code.
+
+## Phase 6: CRM and authorized first-party integrations
+**Acceptance criteria:**
+- **CRM connectors** are authorized by the owner, with OAuth and least privilege:
+  - existing customers and open deals come in to exclude and match;
+  - qualified prospects go out only when the user asks.
+- **First-party product usage** is the only source for the technology level "used" and for `first_party_usage` observations, through the provider contract.
+- **Every connector** has its terms, retention and deletion recorded, and can be disconnected.
 
 ## Known limitations carried forward
-- Live buyer accuracy of #28 is unmeasured: the check stopped when the account ran out of credits. It is in production.
+- **Q2 isn't yet accurate.** In iteration E, 5 of 43 returned buyers were qualified, 0 for Different.ai; precision was 5 of 8. The Q2 fix is next.
 - **Free sources cover B2B software buyers, not hospitality and venue buyers.**
   - With all free methods, 3 of Different.ai's 13 buyers have insufficient coverage. For Artly and Instawork it's 20 of 23.
-  - Paid sources are tested in E4.
-- **Tracker:** an ICP score without a fit label isn't a qualification, so imported accounts with only a score are capped at This week until their fit is set.
-- Funding has no free source: SEC Form D needs a project contact email.
+  - Paid sources wait for keys (E4).
+- **Tracker:** an ICP score without a fit label isn't a qualification, so imported accounts with only a score are capped at This week until their fit is set (PR #6, open).
+- **Funding** has no free source: SEC Form D needs a project contact email.
+- **Live samples are small:** 24 turns in iteration E. Targets count as met only across sellers.
