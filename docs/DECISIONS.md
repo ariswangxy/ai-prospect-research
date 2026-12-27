@@ -60,3 +60,30 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
 - Phase 0 coverage: on 36 qualified prospects, 1 had a readable linked job board and 7 a live feed.
 - The look-back ships with "insufficient coverage" shown plainly.
 - Phase 2 adds news search. Additional job-system adapters (careers pages, Workday, Workable…) are weighed against the coverage they add.
+- **Revised by D-010** after measuring each method on verified buyers.
+
+## D-009
+**2026-12-26: An account with an unassessed fit can't be Act now until it is qualified.**
+- In the tracker (branch `fix/fit-gate`), a signal score of 60 or more with no fit label is capped at This week. Its next step is "Qualify the fit first".
+- Act now needs a High or Medium fit.
+- An ICP score without a fit label isn't a qualification: what a score means depends on the seller.
+- The platform's prioritization follows the same rule: no fit assessment, no top tier.
+
+## D-010
+**2026-12-26: Signal sources are built in the order of measured coverage on verified buyers, not by expected value.**
+- **Measured** (`backend/evals/signal_methods.py`, 36 buyers):
+  - newsroom pages +10 for news;
+  - confirmed guessed boards +3 for hiring;
+  - careers-page JSON-LD +1;
+  - Workday and Workable +0;
+  - technology observed on site 18 of 35.
+- **Phase 1 builds** the free methods with gains.
+- **Deferred:** Workday and Workable adapters, and a JavaScript renderer.
+- **Free methods leave 20 of 23 hospitality and venue buyers with insufficient coverage,** so paid hiring and news sources are tested (iteration E4) before a paid integration is chosen.
+- **Every new source** is measured with the same framework before it ships.
+
+## D-011
+**2026-12-26: Evaluations optimize accuracy first, then cost per genuinely qualified prospect.**
+- **Budget (the owner):** $20 total for live evaluations, up to $5 per iteration; no subscriptions; logged in `docs/evals/SPENDING_LOG.md`.
+- **The cost metric** is spend per High/Medium prospect manually classified as a buyer, not spend per call.
+- **Reported with each result:** precision at High, competitor and adjacent contamination, lost buyers, and sample sizes.

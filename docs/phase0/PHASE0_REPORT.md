@@ -192,5 +192,6 @@ Before Phase 1, approve the live buyer-accuracy check for PR #28 ($0.60 cap, 6 t
 Then **Phase 1** as in [ROADMAP.md](../ROADMAP.md), with one change suggested by the coverage findings:
 - **Phase 1a:** the company intelligence tables, the moved adapters and rules, the free-source look-back for High and Medium, the four states, and prioritization. $0 in model spend.
 - **Phase 1.5:** a careers-page connector (JSON-LD `JobPosting` and on-page job lists) plus Workable and Workday adapters, measured with the same coverage script.
+  - **Superseded 2026-12-26** by the measurement in [COVERAGE_METHODS.md](COVERAGE_METHODS.md). On 36 verified buyers, Workday and Workable added 0 and careers pages with JSON-LD added 1. Newsroom pages added 10 for news, and confirming guessed boards added 3 for hiring.
   - The goal is to move hiring coverage of qualified prospects from 1 of 36 to a measured share before any paid news search.
   - Phase 2's news search then fills funding, leadership and expansion, where no free source exists.

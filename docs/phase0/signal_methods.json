@@ -1,0 +1,2364 @@
+{
+ "measured_at": "2026-12-27T00:21:35+00:00",
+ "now": "2026-12-26T00:00:00+00:00",
+ "seconds": 207.9,
+ "companies": [
+  {
+   "seller": "Artly AI",
+   "domain": "airportdimensions.com",
+   "name": "Airport Dimensions",
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 0,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [],
+    "found_by": null,
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.airportdimensions.com/news-and-insights"
+    ],
+    "found_by": "probe /blog",
+    "dated_items": 0,
+    "undated_listing": true,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 30.4,
+   "requests": 33
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "atomicgolf.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://atomicgolf.com/pages/careers"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://atomicgolf.com/blogs/vegas-events"
+    ],
+    "found_by": "link",
+    "dated_items": 0,
+    "undated_listing": true,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [
+     "Shopify"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 18.9,
+   "requests": 22
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "casino.hardrock.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 0,
+    "sitemaps": 2
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [],
+    "found_by": null,
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [],
+    "found_by": null,
+    "dated_items": 0,
+    "undated_listing": false,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 35.0,
+   "requests": 32
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "companycoffeeshop.com",
+   "name": "Company Coffee Shop",
+   "baseline": {
+    "reach": "retry",
+    "reach_reason": "robots.txt could not be read; trying again on a later run",
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 0,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": false,
+   "seconds": 1.0,
+   "requests": 2
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "costa.co.uk",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 0,
+    "sitemaps": 1
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [],
+    "found_by": null,
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.costa.co.uk/press"
+    ],
+    "found_by": "link",
+    "dated_items": 8,
+    "undated_listing": false,
+    "in_window": 7,
+    "newest": "2026-12-04",
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": [
+     {
+      "date": "2026-12-02",
+      "page": "https://www.costa.co.uk/press",
+      "snippet": "ments Stay up to date with the latest news from Costa Coffee. \"We must meet for a coffee\" 132 million catch-ups at risk December 2, 2026 Costa Coffee's Take a B"
+     },
+     {
+      "date": "2026-10-14",
+      "page": "https://www.costa.co.uk/press",
+      "snippet": "offee's Take a Beat campaign tackles 132 million missed festive coffee catch-ups. Rethinking the airport coffee journey October 14, 2026 Sam O Brien discusses w"
+     },
+     {
+      "date": "2026-11-12",
+      "page": "https://www.costa.co.uk/press",
+      "snippet": "ee hospitality looks like across the airport journey. Costa Coffee and NEXT commit to decade-long partnership extension November 12, 2026 Costa Coffee has agree"
+     }
+    ]
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 207.9,
+   "requests": 28
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "delawarenorth.com",
+   "name": "Delaware North",
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [
+     {
+      "kind": "site",
+      "status": "active",
+      "entries": 10,
+      "newest_days": 2,
+      "new_30d": 5,
+      "launch_30d": 0,
+      "new_90d": 9,
+      "launch_90d": 0
+     }
+    ],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "none_found",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://careers.delawarenorth.com"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://media.delawarenorth.com/"
+    ],
+    "found_by": "link",
+    "dated_items": 5,
+    "undated_listing": false,
+    "in_window": 5,
+    "newest": "2026-12-04",
+    "new_feeds": [
+     "https://media.delawarenorth.com/feed/"
+    ],
+    "new_feed_items_in_window": 10,
+    "examples": [
+     {
+      "date": "2026-12-04",
+      "page": "https://media.delawarenorth.com/",
+      "snippet": "Company News Patina Group Hundredfold officially opens its doors for preview service December 3 at The Battery Atlanta December 4, 2026 Company News Sports Rai"
+     },
+     {
+      "date": "2026-12-03",
+      "page": "https://media.delawarenorth.com/",
+      "snippet": "lanta December 4, 2026 Company News Sports Raising the Bar series: a proactive beverage refresh at Climate Pledge Arena December 3, 2026 Company News Parks and"
+     },
+     {
+      "date": "2026-12-02",
+      "page": "https://media.delawarenorth.com/",
+      "snippet": "ber 3, 2026 Company News Parks and Resorts Delaware North names Matt Gaghen president of its Parks and Resorts division December 2, 2026 Parks and Resorts Wuksa"
+     }
+    ]
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 20.7,
+   "requests": 29
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "luckincoffee.com",
+   "name": "Luckin Coffee",
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 0,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://luckincoffee.com/careers"
+    ],
+    "found_by": "probe /careers",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://luckincoffee.com/newsroom"
+    ],
+    "found_by": "link",
+    "dated_items": 1,
+    "undated_listing": false,
+    "in_window": 0,
+    "newest": "2024-09-20",
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 18.2,
+   "requests": 23
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "mataricoffee.com",
+   "name": "Matari Coffee",
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 0,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [],
+    "found_by": null,
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://mataricoffee.com/blog"
+    ],
+    "found_by": "link",
+    "dated_items": 3,
+    "undated_listing": false,
+    "in_window": 0,
+    "newest": "2026-04-23",
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 21.7,
+   "requests": 26
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "no1lounges.com",
+   "name": "No1 Lounges",
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 1
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://no1lounges.com/careers/"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://no1lounges.com/news/",
+     "https://no1lounges.com/news/category/news/"
+    ],
+    "found_by": "link",
+    "dated_items": 0,
+    "undated_listing": true,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [
+     "https://no1lounges.com/feed.xml"
+    ],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 20.4,
+   "requests": 24
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "onyxcoffeelab.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://onyxcoffeelab.com/pages/jobs"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [],
+    "found_by": null,
+    "dated_items": 0,
+    "undated_listing": false,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [
+     "Shopify"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 21.2,
+   "requests": 25
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "paradieslagardere.com",
+   "name": "Vino Volo",
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [
+     {
+      "kind": "site",
+      "status": "active",
+      "entries": 10,
+      "newest_days": 10,
+      "new_30d": 2,
+      "launch_30d": 0,
+      "new_90d": 2,
+      "launch_90d": 0
+     }
+    ],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "none_found",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://paradieslagardere.com/careers/"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://paradieslagardere.com/news/"
+    ],
+    "found_by": "link",
+    "dated_items": 0,
+    "undated_listing": true,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [
+     "https://paradieslagardere.com/comments/feed/"
+    ],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 34.8,
+   "requests": 24
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "partnerscoffee.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 0,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [],
+    "found_by": null,
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [],
+    "found_by": null,
+    "dated_items": 0,
+    "undated_listing": false,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [
+     "Shopify"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 29.2,
+   "requests": 34
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "pearlriverresort.com",
+   "name": "Pearl River Resort",
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 0,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://www.pearlriverresort.com/careers"
+    ],
+    "found_by": "probe /careers",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [],
+    "found_by": null,
+    "dated_items": 0,
+    "undated_listing": false,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 26.3,
+   "requests": 26
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "philzcoffee.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [
+     {
+      "kind": "greenhouse",
+      "status": "active",
+      "open": 97,
+      "name_match": null,
+      "dated": 97,
+      "functions_90d": {
+       "Other": 11,
+       "Engineering": 1,
+       "People": 1,
+       "Marketing": 1
+      },
+      "new_30d": 3,
+      "relevant_30d": 2,
+      "leadership_30d": 0,
+      "new_90d": 14,
+      "relevant_90d": 11,
+      "leadership_90d": 2
+     }
+    ],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "events",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://philzcoffee.com/careers"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://philzcoffee.com/news"
+    ],
+    "found_by": "link",
+    "dated_items": 0,
+    "undated_listing": true,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [
+     "Square"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 14.2,
+   "requests": 17
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "redbaycoffee.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://www.redbaycoffee.com/pages/careers"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.redbaycoffee.com/blogs/stories"
+    ],
+    "found_by": "link",
+    "dated_items": 0,
+    "undated_listing": true,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [
+     "https://www.redbaycoffee.com/blogs/stories.atom"
+    ],
+    "new_feed_items_in_window": 1,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [
+     "ChowNow",
+     "Shopify"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 19.2,
+   "requests": 25
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "shibamcoffee.com",
+   "name": "Shibam Coffee Co.",
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://shibamcoffee.com/careers"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [],
+    "found_by": null,
+    "dated_items": 0,
+    "undated_listing": false,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 21.7,
+   "requests": 26
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "starbucks.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 2,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://careers.starbucks.com",
+     "https://careers.starbucks.com/culture/"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [],
+    "found_by": null,
+    "dated_items": 0,
+    "undated_listing": false,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 26.1,
+   "requests": 31
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "thesphere.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 0,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://www.sphereentertainmentco.com/careers/"
+    ],
+    "found_by": "probe /careers",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [],
+    "found_by": null,
+    "dated_items": 0,
+    "undated_listing": false,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 19.5,
+   "requests": 27
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "us.areas.com",
+   "name": "Areas USA",
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [
+     {
+      "kind": "greenhouse",
+      "status": "needs_confirmation",
+      "open": 1,
+      "name_match": false,
+      "dated": 1,
+      "functions_90d": {},
+      "new_30d": 0,
+      "relevant_30d": 0,
+      "leadership_30d": 0,
+      "new_90d": 0,
+      "relevant_90d": 0,
+      "leadership_90d": 0
+     }
+    ],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://us.areas.com"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://us.areas.com/news"
+    ],
+    "found_by": "link",
+    "dated_items": 0,
+    "undated_listing": true,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 24.2,
+   "requests": 28
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "venuworks.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 2,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://venuworks.com/careers",
+     "https://venuworks.com/careers/why-venuworks"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [],
+    "found_by": null,
+    "dated_items": 0,
+    "undated_listing": false,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "ordering",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 20.0,
+   "requests": 24
+  },
+  {
+   "seller": "Different",
+   "domain": "alloy.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [
+     {
+      "kind": "greenhouse",
+      "status": "needs_confirmation",
+      "open": 28,
+      "name_match": true,
+      "dated": 28,
+      "functions_90d": {
+       "RevOps": 1,
+       "Engineering": 4,
+       "Sales": 4,
+       "Other": 5,
+       "Security": 1,
+       "Support": 1,
+       "Finance": 1,
+       "People": 1
+      },
+      "new_30d": 4,
+      "relevant_30d": 0,
+      "leadership_30d": 0,
+      "new_90d": 18,
+      "relevant_90d": 0,
+      "leadership_90d": 0
+     },
+     {
+      "kind": "lever",
+      "status": "needs_confirmation",
+      "open": 4,
+      "name_match": false,
+      "dated": 4,
+      "functions_90d": {},
+      "new_30d": 0,
+      "relevant_30d": 0,
+      "leadership_30d": 0,
+      "new_90d": 0,
+      "relevant_90d": 0,
+      "leadership_90d": 0
+     }
+    ],
+    "unsupported_ats": [],
+    "feeds": [
+     {
+      "kind": "blog",
+      "status": "active",
+      "entries": 12,
+      "newest_days": 9,
+      "new_30d": 2,
+      "launch_30d": 1,
+      "new_90d": 9,
+      "launch_90d": 3
+     }
+    ],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "events",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://www.alloy.com/about/jobs"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.alloy.com/content-library",
+     "https://www.alloy.com/about/press"
+    ],
+    "found_by": "link",
+    "dated_items": 8,
+    "undated_listing": false,
+    "in_window": 4,
+    "newest": "2026-12-22",
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": [
+     {
+      "date": "2026-12-14",
+      "page": "https://www.alloy.com/content-library",
+      "snippet": "aud, last year's most common type, fell to fifth, while 61% of attempted fraud involves a real account holder.NEW YORK, Dec. 14, 2026 \u2014 Alloy, the AI-powered id"
+     },
+     {
+      "date": "2026-10-09",
+      "page": "https://www.alloy.com/content-library",
+      "snippet": "ty banks, credit unions, and fintechs. The survey was conducted by The Harris Poll on behalf of Alloy from August 21 to October 9, 2026.About AlloyAlloy is the"
+     },
+     {
+      "date": "2026-12-22",
+      "page": "https://www.alloy.com/about/press",
+      "snippet": ""
+     }
+    ]
+   },
+   "technology": {
+    "category": "marketing",
+    "observed_on_site": [
+     "Marketo"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 17.1,
+   "requests": 24
+  },
+  {
+   "seller": "Different",
+   "domain": "barracuda.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 1
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://www.barracuda.com/company/careers"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.barracuda.com/company/news",
+     "https://blog.barracuda.com"
+    ],
+    "found_by": "link",
+    "dated_items": 1,
+    "undated_listing": false,
+    "in_window": 1,
+    "newest": "2026-12-10",
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": [
+     {
+      "date": "2026-12-10",
+      "page": "https://blog.barracuda.com",
+      "snippet": "potlights, industry commentary, and more. Subscribe Forrester study finds Barracuda Email Protection delivered 292% ROI December 10, 2026 | Anne Campbell A Tota"
+     }
+    ]
+   },
+   "technology": {
+    "category": "marketing",
+    "observed_on_site": [
+     "Demandbase",
+     "Marketo",
+     "Qualified"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 18.5,
+   "requests": 26
+  },
+  {
+   "seller": "Different",
+   "domain": "cognism.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [
+     {
+      "kind": "greenhouse",
+      "status": "active",
+      "open": 5,
+      "name_match": null,
+      "dated": 5,
+      "functions_90d": {
+       "Other": 2,
+       "Sales": 1,
+       "Security": 1
+      },
+      "new_30d": 2,
+      "relevant_30d": 0,
+      "leadership_30d": 0,
+      "new_90d": 4,
+      "relevant_90d": 0,
+      "leadership_90d": 0
+     }
+    ],
+    "unsupported_ats": [],
+    "feeds": [
+     {
+      "kind": "news",
+      "status": "active",
+      "entries": 10,
+      "newest_days": 14,
+      "new_30d": 1,
+      "launch_30d": 0,
+      "new_90d": 2,
+      "launch_90d": 0
+     },
+     {
+      "kind": "blog",
+      "status": "active",
+      "entries": 10,
+      "newest_days": 4,
+      "new_30d": 1,
+      "launch_30d": 0,
+      "new_90d": 9,
+      "launch_90d": 0
+     }
+    ],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "none_found",
+   "baseline_news": "none_found",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://www.cognism.com/careers"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.cognism.com/blog",
+     "https://www.cognism.com/newsroom"
+    ],
+    "found_by": "link",
+    "dated_items": 1,
+    "undated_listing": false,
+    "in_window": 0,
+    "newest": "2022-06-15",
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "marketing",
+    "observed_on_site": [
+     "HubSpot",
+     "LinkedIn Insight",
+     "Optimizely",
+     "Pardot / Account Engagement",
+     "Qualified",
+     "ZoomInfo"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 15.9,
+   "requests": 24
+  },
+  {
+   "seller": "Different",
+   "domain": "colabsoftware.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [
+     {
+      "kind": "greenhouse",
+      "status": "needs_confirmation",
+      "open": 23,
+      "name_match": true,
+      "dated": 23,
+      "functions_90d": {
+       "Support": 1,
+       "Engineering": 6,
+       "People": 3,
+       "Other": 6,
+       "Sales": 3,
+       "Data": 1,
+       "Marketing": 1
+      },
+      "new_30d": 1,
+      "relevant_30d": 0,
+      "leadership_30d": 0,
+      "new_90d": 21,
+      "relevant_90d": 1,
+      "leadership_90d": 1
+     }
+    ],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://www.colabsoftware.com/careers"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.colabsoftware.com/blog",
+     "https://www.colabsoftware.com/news"
+    ],
+    "found_by": "link",
+    "dated_items": 30,
+    "undated_listing": false,
+    "in_window": 12,
+    "newest": "2026-12-22",
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": [
+     {
+      "date": "2026-12-22",
+      "page": "https://www.colabsoftware.com/blog",
+      "snippet": "ing the form. Engineering Productivity at Scale How AI Can Preserve Tribal Knowledge as Engineers Retire Ryan McCarvill December 22, 2026 5 min read Learn how t"
+     },
+     {
+      "date": "2026-12-10",
+      "page": "https://www.colabsoftware.com/blog",
+      "snippet": "owledge into future design reviews. Go to article AI in Engineering Best AI Tools for Teamcenter in 2027 Ryan McCarvill December 10, 2026 6 min read Compare fou"
+     },
+     {
+      "date": "2026-12-01",
+      "page": "https://www.colabsoftware.com/blog",
+      "snippet": "from 3D CAD. Go to article Design Review Process How to Improve Supplier Collaboration in Product Design Ryan McCarvill December 1, 2026 5 min read Improve supp"
+     }
+    ]
+   },
+   "technology": {
+    "category": "marketing",
+    "observed_on_site": [
+     "HubSpot"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 22.8,
+   "requests": 31
+  },
+  {
+   "seller": "Different",
+   "domain": "e2open.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 1
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://www.e2open.com/careers"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.e2open.com/blog",
+     "https://www.e2open.com/news"
+    ],
+    "found_by": "link",
+    "dated_items": 194,
+    "undated_listing": false,
+    "in_window": 8,
+    "newest": "2026-12-21",
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": [
+     {
+      "date": "2026-12-21",
+      "page": "https://www.e2open.com/blog",
+      "snippet": "ll Channel Channel Shaping e2net Employee Spotlight ESG Global Trade Logistics Parcel Planning Supply Supply Management December 21, 2026 Channel What Are You R"
+     },
+     {
+      "date": "2026-12-02",
+      "page": "https://www.e2open.com/blog",
+      "snippet": "warfs the rest: shipped product. Volume rebates, quarterly accelerators, a SPIF when inventory needs to move. Read More December 2, 2026 Logistics Your Costs We"
+     },
+     {
+      "date": "2026-11-10",
+      "page": "https://www.e2open.com/blog",
+      "snippet": "ment volume, carrier acceptance, fuel, and accessorial charges. What you may not have is a defensible answer. Read More November 10, 2026 Planning The Hidden Co"
+     }
+    ]
+   },
+   "technology": {
+    "category": "marketing",
+    "observed_on_site": [
+     "LinkedIn Insight",
+     "Marketo",
+     "ZoomInfo"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 22.4,
+   "requests": 27
+  },
+  {
+   "seller": "Different",
+   "domain": "keepit.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [
+     "teamtailor"
+    ],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 1
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://careers.keepit.com"
+    ],
+    "found_by": "discovery",
+    "roles": 10,
+    "relevant_roles": 0,
+    "examples": [
+     "Regional Partner Manager - UK&I",
+     "Sales Development Representative - UK",
+     "Sales Development Representative - Switzerland",
+     "Ecosystem Development Manager, Connectors",
+     "Solutions Engineer - DACH",
+     "Technical Alliance Manager"
+    ]
+   },
+   "jsonld": {
+    "postings": 4,
+    "dated": 4,
+    "in_window": 4,
+    "relevant_in_window": 0,
+    "examples": [
+     "Regional Partner Manager - UK&I (2026-12-17T15:31:57+01:00)",
+     "Sales Development Representative - UK (2026-12-16T11:21:02+01:00)",
+     "Sales Development Representative - Switzerland (2026-12-10T15:19:38+01:00)",
+     "Ecosystem Development Manager, Connectors (2026-12-04T14:14:01+01:00)"
+    ]
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.keepit.com/blog/",
+     "https://www.keepit.com/newsroom/"
+    ],
+    "found_by": "link",
+    "dated_items": 133,
+    "undated_listing": false,
+    "in_window": 6,
+    "newest": "2026-12-17",
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": [
+     {
+      "date": "2026-12-17",
+      "page": "https://www.keepit.com/blog/",
+      "snippet": "ilter content: All Compliance Infrastructure and operations Inside Keepit Partner Research Security Video Inside Keepit December 17, 2026 | 5 minutes AI resilie"
+     },
+     {
+      "date": "2026-12-15",
+      "page": "https://www.keepit.com/blog/",
+      "snippet": "oundations are already in place and what's being built to protect AI tools and workflows. Infrastructure and operations December 15, 2026 | 6 minutes Who contro"
+     },
+     {
+      "date": "2026-12-01",
+      "page": "https://www.keepit.com/blog/",
+      "snippet": "| 6 minutes Who controls your data? What new Omdia research says about data sovereignty, AI, and governance Compliance December 1, 2026 | 7 minutes What is the"
+     }
+    ]
+   },
+   "technology": {
+    "category": "marketing",
+    "observed_on_site": [
+     "Qualified"
+    ],
+    "mentioned_in_jobs": [
+     "Qualified",
+     "ZoomInfo"
+    ]
+   },
+   "seconds": 23.1,
+   "requests": 29
+  },
+  {
+   "seller": "Different",
+   "domain": "mx.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 1
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://www.mx.com:443/careers/"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.mx.com:443/blog/",
+     "https://www.mx.com:443/news/"
+    ],
+    "found_by": "link",
+    "dated_items": 20,
+    "undated_listing": false,
+    "in_window": 10,
+    "newest": "2026-12-17",
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": [
+     {
+      "date": "2026-12-17",
+      "page": "https://www.mx.com:443/blog/",
+      "snippet": "nd us on Quick Read 3 min read Canada Advances Consumer-Driven Banking with FDX Designation as Technical Standards Body December 17, 2026 Quick Read 4 min read"
+     },
+     {
+      "date": "2026-12-16",
+      "page": "https://www.mx.com:443/blog/",
+      "snippet": "ds Body December 17, 2026 Quick Read 4 min read What the New Congress Means for Open Banking and Financial Connectivity December 16, 2026 6 min read Fall 2026 E"
+     },
+     {
+      "date": "2026-11-19",
+      "page": "https://www.mx.com:443/blog/",
+      "snippet": ", 2026 6 min read Fall 2026 Events Season: Balancing Innovation, Accountability, and Financial Inclusion at Money 20/20 November 19, 2026 Quick Read 3 min read"
+     }
+    ]
+   },
+   "technology": {
+    "category": "marketing",
+    "observed_on_site": [
+     "HubSpot"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 26.5,
+   "requests": 34
+  },
+  {
+   "seller": "Different",
+   "domain": "nasuni.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [
+     {
+      "kind": "greenhouse",
+      "status": "needs_confirmation",
+      "open": 21,
+      "name_match": true,
+      "dated": 21,
+      "functions_90d": {
+       "Other": 5,
+       "Sales": 5,
+       "Engineering": 9,
+       "Data": 1,
+       "Security": 1
+      },
+      "new_30d": 11,
+      "relevant_30d": 0,
+      "leadership_30d": 0,
+      "new_90d": 21,
+      "relevant_90d": 0,
+      "leadership_90d": 0
+     }
+    ],
+    "unsupported_ats": [],
+    "feeds": [
+     {
+      "kind": "site",
+      "status": "active",
+      "entries": 10,
+      "newest_days": 8,
+      "new_30d": 3,
+      "launch_30d": 0,
+      "new_90d": 10,
+      "launch_90d": 0
+     }
+    ],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "none_found",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://www.nasuni.com/about-us/careers/"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.nasuni.com/about-us/news/",
+     "https://www.nasuni.com/blog/"
+    ],
+    "found_by": "link",
+    "dated_items": 16,
+    "undated_listing": false,
+    "in_window": 11,
+    "newest": "2026-12-21",
+    "new_feeds": [
+     "https://www.nasuni.com/about-us/news/feed/"
+    ],
+    "new_feed_items_in_window": 0,
+    "examples": [
+     {
+      "date": "2026-10-06",
+      "page": "https://www.nasuni.com/about-us/news/",
+      "snippet": "ational File Data Platform for the AI Era with the Additions of AI Activate, Enterprise Search, Resilio 6.0, and DryvIQ October 06, 2026 Unlocks the Value of Un"
+     },
+     {
+      "date": "2026-12-21",
+      "page": "https://www.nasuni.com/about-us/news/",
+      "snippet": "wers Infrastructure and AI Costs, Strengthens Resilience, and Improves Productivity Read more Nasuni in the news News | December 21, 2026 How to Get AI-Ready Fi"
+     },
+     {
+      "date": "2026-12-17",
+      "page": "https://www.nasuni.com/about-us/news/",
+      "snippet": "ck Burling explains how AI-ready file data needs governance, hybrid architecture and no extra copies. Learn more News | December 17, 2026 Cybersecurity Predicti"
+     }
+    ]
+   },
+   "technology": {
+    "category": "marketing",
+    "observed_on_site": [
+     "HubSpot",
+     "Qualified"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 27.5,
+   "requests": 34
+  },
+  {
+   "seller": "Different",
+   "domain": "rapid7.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [
+     {
+      "kind": "blog",
+      "status": "active",
+      "entries": 20,
+      "newest_days": 3,
+      "new_30d": 20,
+      "launch_30d": 1,
+      "new_90d": 20,
+      "launch_90d": 1
+     }
+    ],
+    "careers_pages": 2,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "events",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://careers.rapid7.com",
+     "https://careers.rapid7.com/culture"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.rapid7.com/blog/",
+     "https://www.rapid7.com/about/news/"
+    ],
+    "found_by": "link",
+    "dated_items": 0,
+    "undated_listing": true,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "marketing",
+    "observed_on_site": [
+     "Marketo"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 22.1,
+   "requests": 28
+  },
+  {
+   "seller": "Different",
+   "domain": "securityhq.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [
+     {
+      "kind": "site",
+      "status": "active",
+      "entries": 10,
+      "newest_days": 10,
+      "new_30d": 7,
+      "launch_30d": 0,
+      "new_90d": 10,
+      "launch_90d": 0
+     }
+    ],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "none_found",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://www.securityhq.com/contact/"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.securityhq.com/blog/"
+    ],
+    "found_by": "probe /blog",
+    "dated_items": 0,
+    "undated_listing": true,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [
+     "https://www.securityhq.com/blog/feed/"
+    ],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "marketing",
+    "observed_on_site": [
+     "HubSpot"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 51.2,
+   "requests": 38
+  },
+  {
+   "seller": "Different",
+   "domain": "talkdesk.com",
+   "name": "Talkdesk",
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://careers.talkdesk.com"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.talkdesk.com/cloud-contact-center/customer-experience-analytics/insights/",
+     "https://www.talkdesk.com/blog/"
+    ],
+    "found_by": "link",
+    "dated_items": 24,
+    "undated_listing": false,
+    "in_window": 22,
+    "newest": "2026-12-17",
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": [
+     {
+      "date": "2026-12-17",
+      "page": "https://www.talkdesk.com/blog/",
+      "snippet": ""
+     },
+     {
+      "date": "2026-12-15",
+      "page": "https://www.talkdesk.com/blog/",
+      "snippet": ""
+     },
+     {
+      "date": "2026-12-10",
+      "page": "https://www.talkdesk.com/blog/",
+      "snippet": ""
+     }
+    ]
+   },
+   "technology": {
+    "category": "marketing",
+    "observed_on_site": [
+     "HubSpot"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 30.3,
+   "requests": 37
+  },
+  {
+   "seller": "Different",
+   "domain": "threataware.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [
+     {
+      "kind": "ashby",
+      "status": "needs_confirmation",
+      "open": 7,
+      "name_match": false,
+      "dated": 7,
+      "functions_90d": {},
+      "new_30d": 0,
+      "relevant_30d": 0,
+      "leadership_30d": 0,
+      "new_90d": 0,
+      "relevant_90d": 0,
+      "leadership_90d": 0
+     }
+    ],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://threataware.com/careers"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://threataware.com/insights"
+    ],
+    "found_by": "link",
+    "dated_items": 0,
+    "undated_listing": true,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "marketing",
+    "observed_on_site": [
+     "HubSpot"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 17.8,
+   "requests": 22
+  },
+  {
+   "seller": "Different",
+   "domain": "workbooks.com",
+   "name": "Workbooks",
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 1
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://www.workbooks.com/about/careers/"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [
+     "https://www.workbooks.com/resources/blog/"
+    ],
+    "found_by": "probe /blog",
+    "dated_items": 0,
+    "undated_listing": true,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [
+     "https://www.workbooks.com/feed/",
+     "https://www.workbooks.com/comments/feed/"
+    ],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "marketing",
+    "observed_on_site": [
+     "HubSpot"
+    ],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 23.0,
+   "requests": 27
+  },
+  {
+   "seller": "Instawork",
+   "domain": "cipriani.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 1,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://www.cipriani.com/careers"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [],
+    "found_by": null,
+    "dated_items": 0,
+    "undated_listing": false,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "workforce",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 23.6,
+   "requests": 27
+  },
+  {
+   "seller": "Instawork",
+   "domain": "venuworks.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 2,
+    "sitemaps": 0
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [
+     "https://venuworks.com/careers",
+     "https://venuworks.com/careers/why-venuworks"
+    ],
+    "found_by": "discovery",
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [],
+    "found_by": null,
+    "dated_items": 0,
+    "undated_listing": false,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "workforce",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 19.9,
+   "requests": 24
+  },
+  {
+   "seller": "Instawork",
+   "domain": "whitecastle.com",
+   "name": null,
+   "baseline": {
+    "reach": "ok",
+    "reach_reason": null,
+    "boards": [],
+    "unsupported_ats": [],
+    "feeds": [],
+    "careers_pages": 0,
+    "sitemaps": 1
+   },
+   "baseline_hiring": "insufficient",
+   "baseline_news": "insufficient",
+   "reachable": true,
+   "careers": {
+    "pages": [],
+    "found_by": null,
+    "roles": 0,
+    "relevant_roles": 0,
+    "examples": []
+   },
+   "jsonld": {
+    "postings": 0,
+    "dated": 0,
+    "in_window": 0,
+    "relevant_in_window": 0,
+    "examples": []
+   },
+   "wd_workable": [],
+   "newsroom": {
+    "pages": [],
+    "found_by": null,
+    "dated_items": 0,
+    "undated_listing": false,
+    "in_window": 0,
+    "newest": null,
+    "new_feeds": [],
+    "new_feed_items_in_window": 0,
+    "examples": []
+   },
+   "technology": {
+    "category": "workforce",
+    "observed_on_site": [],
+    "mentioned_in_jobs": []
+   },
+   "seconds": 23.5,
+   "requests": 29
+  }
+ ]
+}

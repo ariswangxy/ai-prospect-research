@@ -1137,6 +1137,8 @@ def _search_once(plan, criteria, wanted, exclude, client, model):
                 sources.append(url)
     parsed = response.output_parsed
     candidates = [c.model_dump() for c in (parsed.candidates if parsed else [])]
+    for c in candidates:  # a web-search citation copied into a URL field: keep its URL
+        c["found_on"], c["official_website"] = plain_url(c["found_on"]), plain_url(c["official_website"])
     return candidates, sources, usage_of(response, searches=max(1, len(calls)) if calls else 0)
 ````
 

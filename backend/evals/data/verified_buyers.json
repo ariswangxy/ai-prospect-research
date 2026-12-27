@@ -1,0 +1,221 @@
+{
+ "about": "Companies manually classified as buyers (class B: the seller's workflow and need are shown on the company's own site) in the December 2026 evaluations. A judgement from public pages, not a confirmed purchase.",
+ "buyers": [
+  {
+   "seller": "Artly AI",
+   "domain": "airportdimensions.com",
+   "name": "Airport Dimensions",
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "atomicgolf.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "casino.hardrock.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "companycoffeeshop.com",
+   "name": "Company Coffee Shop",
+   "from": "Phase 0 qualified prospects"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "costa.co.uk",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "delawarenorth.com",
+   "name": "Delaware North",
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "luckincoffee.com",
+   "name": "Luckin Coffee",
+   "from": "Phase 0 qualified prospects"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "mataricoffee.com",
+   "name": "Matari Coffee",
+   "from": "Phase 0 qualified prospects"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "no1lounges.com",
+   "name": "No1 Lounges",
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "onyxcoffeelab.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "paradieslagardere.com",
+   "name": "Vino Volo",
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "partnerscoffee.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "pearlriverresort.com",
+   "name": "Pearl River Resort",
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "philzcoffee.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "redbaycoffee.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "shibamcoffee.com",
+   "name": "Shibam Coffee Co.",
+   "from": "Phase 0 qualified prospects"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "starbucks.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "thesphere.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "us.areas.com",
+   "name": "Areas USA",
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "venuworks.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Different",
+   "domain": "alloy.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Different",
+   "domain": "barracuda.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Different",
+   "domain": "cognism.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Different",
+   "domain": "colabsoftware.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Different",
+   "domain": "e2open.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Different",
+   "domain": "keepit.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Different",
+   "domain": "mx.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Different",
+   "domain": "nasuni.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Different",
+   "domain": "rapid7.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Different",
+   "domain": "securityhq.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Different",
+   "domain": "talkdesk.com",
+   "name": "Talkdesk",
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Different",
+   "domain": "threataware.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Different",
+   "domain": "workbooks.com",
+   "name": "Workbooks",
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Instawork",
+   "domain": "cipriani.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Instawork",
+   "domain": "venuworks.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  },
+  {
+   "seller": "Instawork",
+   "domain": "whitecastle.com",
+   "name": null,
+   "from": "live runs 2026-12-24/25"
+  }
+ ]
+}

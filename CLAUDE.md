@@ -48,9 +48,12 @@ Read these before planning or changing anything, and keep them true:
 - **Offline first:**
   - `backend/evals/seller_eval.py` (offline seller evaluation, `--compare` for before/after tables);
   - `backend/evals/signal_coverage.py` (free-source coverage);
+  - `backend/evals/signal_methods.py` (coverage added by each source method, on the verified buyers in `backend/evals/data/verified_buyers.json`);
   - `cd backend && .venv/bin/python -m pytest`;
   - the browser suites in `e2e/` against `e2e/mock_backend.py`. Start it with `OPENAI_API_KEY=offline-dummy` so no real key loads.
-- **Paid API calls (live evaluations) need the owner's approval and a stated budget.** Keys live only in the process environment or `backend/.env` (gitignored). Never print or commit them.
+- **Paid API calls (live evaluations) need the owner's approval and a stated budget.**
+  - The owner's budget (2026-12-26): $20 total, up to $5 per iteration; accuracy first, then cost per genuinely qualified prospect.
+  - Log every paid run in [docs/evals/SPENDING_LOG.md](docs/evals/SPENDING_LOG.md). Never buy a subscription. Keys live only in the process environment or `backend/.env` (gitignored). Never print or commit them.
 - **After changing a prompt, a tool description or a structured-output schema,** run `backend/.venv/bin/python scripts/prompt_inventory.py --tracker ~/buying-signal-tracker`. `tests/test_prompt_inventory.py` fails while the inventory is stale.
 - **Commit messages** end with the co-author line the session provides. PR descriptions say who they are for and what was verified.
 - **Buying Signal Tracker** (a separate repository) stays intact until its monitoring has moved in (roadmap Phase 4). Copy from it; don't change it unless a task says so.
