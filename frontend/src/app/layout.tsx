@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${geist.variable} ${geistMono.variable} h-full antialiased md:overflow-y-hidden md:overscroll-y-none`}>
       <body className="app min-h-full bg-app-ground font-app text-[13px] leading-5 text-app-ink">{children}</body>
     </html>
   );
