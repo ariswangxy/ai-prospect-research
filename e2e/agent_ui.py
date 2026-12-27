@@ -349,6 +349,25 @@ def out_of_credits_keeps_the_partial_results(page):
     # Keep the failure visible, but leave the per-company fallback list in Full reply.
     assert "evidence on " not in research.inner_text()
     assert page.evaluate("document.documentElement.scrollHeight <= window.innerHeight")
+    # The app should fill the resized viewport even after scrolling past the final row.
+    initial = page.viewport_size
+    try:
+        for height in (530, 940):
+            page.set_viewport_size({"width": 1280, "height": height})
+            rows(page).last.hover()
+            page.mouse.wheel(0, 1200)
+            page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))")
+            assert page.evaluate("""() => {
+                const root = document.documentElement;
+                const bottom = selector => document.querySelector(selector).getBoundingClientRect().bottom;
+                return getComputedStyle(root).overscrollBehaviorY === 'none'
+                    && window.scrollY === 0 && document.querySelector('header').getBoundingClientRect().top === 0
+                    && ['Research', 'Prospects'].every(name =>
+                        Math.abs(bottom('section[aria-label="' + name + '"]') - window.innerHeight) <= 1)
+                    && Math.abs(bottom('#composer') - window.innerHeight) < 60;
+            }""")
+    finally:
+        page.set_viewport_size(initial)
     shot(page, "7-no-credits")
     expect(full_reply(page)).to_contain_text("researched and scored")
 
