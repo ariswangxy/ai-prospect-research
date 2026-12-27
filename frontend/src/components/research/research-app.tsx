@@ -777,7 +777,8 @@ export function ResearchApp() {
   );
 
   return (
-    <div className="flex h-dvh min-w-0 flex-col overflow-clip bg-app-ground">
+    // On desktop pin both edges independently of page scroll and document height.
+    <div className="flex min-w-0 flex-col overflow-clip bg-app-ground max-md:h-dvh md:fixed md:inset-0">
       <header className="flex h-[52px] shrink-0 items-center gap-2 border-b border-app-line2 pl-4 pr-2 md:pl-5 md:pr-3">
         <button type="button" onClick={restart} aria-label="Prospect Research: start over" className="inline-flex h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded text-[14px] font-semibold max-md:w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30">
           <span aria-hidden className="size-[18px] rounded-[5px] bg-app-accent" />
