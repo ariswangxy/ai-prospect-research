@@ -777,7 +777,7 @@ export function ResearchApp() {
   );
 
   return (
-    <div className="flex h-dvh flex-col bg-app-ground">
+    <div className="flex h-dvh min-w-0 flex-col overflow-clip bg-app-ground">
       <header className="flex h-[52px] shrink-0 items-center gap-2 border-b border-app-line2 pl-4 pr-2 md:pl-5 md:pr-3">
         <button type="button" onClick={restart} aria-label="Prospect Research: start over" className="inline-flex h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded text-[14px] font-semibold max-md:w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30">
           <span aria-hidden className="size-[18px] rounded-[5px] bg-app-accent" />
@@ -819,9 +819,9 @@ export function ResearchApp() {
         {/* ------------------------------------------------ conversation */}
         <section
           aria-label="Research"
-          className={cn("flex min-h-0 w-full flex-col border-app-line md:w-[400px] md:shrink-0 md:border-r xl:w-[420px]", tab !== "research" && "max-md:hidden")}
+          className={cn("flex min-h-0 min-w-0 w-full flex-col border-app-line md:w-[400px] md:shrink-0 md:border-r xl:w-[420px]", tab !== "research" && "max-md:hidden")}
         >
-          <div ref={thread} className="min-h-0 flex-1 overflow-y-auto px-5 py-5 max-md:text-[15px] max-md:leading-6 md:px-7 md:py-7">
+          <div ref={thread} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [overflow-wrap:anywhere] px-5 py-5 max-md:text-[15px] max-md:leading-6 md:px-7 md:py-7">
             {welcome && (
               <div className="flex min-h-full flex-col justify-center py-6">
                 <h1 className="text-[24px] font-semibold leading-8 tracking-[-0.01em] text-app-ink">What’s your company’s name or website?</h1>
@@ -850,12 +850,11 @@ export function ResearchApp() {
                 i === summaryAt && run ? (
                   <Fragment key={`intro-${i}`}>
                     <ResearchSummary run={run} seconds={m.usage?.seconds} onOpen={openFromThread} onFindContacts={findFromThread} onViewAll={viewAll}
-                      lead={shortReply(m) ? m.text : null} />
-                    {/* A reply built from the stored results says why the written one is missing: shown. */}
-                    {m.usage?.recovered && m.text && <RichText text={m.text} className="mt-4 text-app-ink2" />}
+                      lead={shortReply(m) ? m.text : null} hasQuestion={!!askFor(m, i)} />
+                    {isTableReply(m) && <TableNotice message={m} />}
                     <ResearchDetails key={run.id} state={agentState} icp={agentState?.icp ?? run.icp} run={run} applying={applying || agentBusy}
                       live={!!config?.live} onApply={agentState?.icp ? applyCriteria : undefined} editSignal={editSignal}
-                      turn={{ lines: m.steps ?? [], reply: m.usage?.recovered || shortReply(m) ? "" : m.text, usage: m.usage }} />
+                      turn={{ lines: m.steps ?? [], reply: shortReply(m) ? "" : m.text, usage: m.usage }} />
                     {askFor(m, i) && <Ask text={askFor(m, i)!} />}
                   </Fragment>
                 ) : i === contactsTurn && run ? (
@@ -870,7 +869,12 @@ export function ResearchApp() {
                   </ContactsSummary>
                 ) : (
                   <div key={`intro-${i}`} className="mt-4">
-                    {m.text && <RichText text={m.text} className="text-app-ink" />}
+                    {isTableReply(m) ? (
+                      <>
+                        <TableNotice message={m} historical />
+                        <Fold title="Full reply"><RichText text={m.text} className="text-app-ink" /></Fold>
+                      </>
+                    ) : m.text && <RichText text={m.text} className="text-app-ink" />}
                     {((m.steps?.length ?? 0) > 0 || !!m.usage?.charged) && (
                       <StepList lines={m.steps ?? []} usage={m.usage?.charged ? m.usage : undefined} className="mt-2" />
                     )}
@@ -1171,10 +1175,34 @@ function UserLine({ text, note, failed, onRetry }: { text: string; note?: string
   );
 }
 
+// Saved turns can lose their usage metadata on reload. Recognize the server's
+// results_reply tally as well, without collapsing ordinary follow-up answers.
+function isTableReply(m: ChatMessage) {
+  return !!m.usage?.recovered || /^\d+ (?:company was|companies were) researched and scored[.:]/m.test(m.text);
+}
+
+function TableNotice({ message, historical }: { message: ChatMessage; historical?: boolean }) {
+  const lines = message.text.split("\n");
+  const status = lines[0].replace(/ (?:From the results table|What's saved so far):$/, "");
+  const problem = message.usage?.recovered || /^(The research finished|This turn stopped)/.test(status);
+  const tally = historical && lines.find((line) => /^\d+ .* researched and scored/.test(line));
+  const notes = lines.filter((line) =>
+    /^(Fewer companies than asked for:|No companies were researched|\d+ (?:websites? couldn't|compan(?:y wasn’t|ies weren’t)))/.test(line)
+  );
+  if (!problem && !tally && !notes.length) return null;
+  return (
+    <div className="mt-3 space-y-1 text-[13px] leading-5 text-app-ink2 max-md:text-[14px]">
+      {tally && <p>{tally}</p>}
+      {problem && <p>{status}</p>}
+      {notes.map((line) => <p key={line}>{line.replace(/^Fewer companies than asked for: (.)/, (_, first: string) => first.toUpperCase())}</p>)}
+    </div>
+  );
+}
+
 /** A reply to read in the thread: a short paragraph (2-4 sentences). Longer ones, and lists that
  * repeat the table, stay under the details. */
 const shortReply = (m: ChatMessage) =>
-  !!m.text && !m.usage?.recovered && m.text.length <= 600 && !/^\s*([-*]|\d+\.)\s/m.test(m.text)
+  !!m.text && !isTableReply(m) && m.text.length <= 600 && !/^\s*([-*]|\d+\.)\s/m.test(m.text)
   && m.text.split("\n").filter((l) => l.trim()).length <= 2;
 
 /** The next-step question the app asked after a reply. */
