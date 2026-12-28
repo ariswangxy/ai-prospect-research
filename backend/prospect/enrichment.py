@@ -20,11 +20,12 @@ JSON matching the schema below. Guardrails against made-up data:
 import re
 import secrets
 from typing import Literal, Optional
+from urllib.parse import urlparse
 
 from openai import OpenAI
 from pydantic import BaseModel, Field, model_validator
 
-from prospect import config, qualification
+from prospect import attribution, config, qualification
 from prospect.pricing import usage_of
 
 
@@ -41,6 +42,13 @@ class CriterionAnswer(BaseModel):
     reading: Optional[str] = Field(
         default=None, description="What the passage says, about whom, in your own words (under 20 words). "
                                   "Null when there is no passage")
+    passage_is: Optional[Literal["own_operations", "product_or_service", "customers", "general_content", "hiring",
+                                 "planned", "technology_in_use", "identity"]] = Field(
+        default=None, description="What the passage is: this company's own operations (what it does or has itself), "
+                                  "its product or service as offered to buyers, its customers (who they are, their "
+                                  "practice, a testimonial), general content (a definition or guide), a hiring notice "
+                                  "or requirement, a plan, technology its own team uses, or what kind of organisation "
+                                  "it is. Null when there is no passage")
     status: Literal["confirmed", "rejected", "unknown"]
     # Required, with no default: a confirmed answer must say which. "none" is for rejected and unknown.
     strength: Literal["direct", "indirect", "none"] = Field(
@@ -127,6 +135,10 @@ Rules:
     aside. Prefer unknown over guessing.
 - Confirmed and rejected answers MUST include a short quote (under 25 words) copied
   word-for-word from the text, and the URL of the page it came from.
+- Say what the passage is (passage_is) before the verdict. A passage about what the company sells,
+  about its customers, general content, a hiring requirement or a plan never shows that the company
+  itself does something: only its own operations, technology it uses or what kind of organisation it
+  is can, and its product only for a criterion about what it sells or to whom.
 - For confirmed, give the strength of the quote:
   - "direct": it states the criterion about this company in plain words ("We have 12 branches").
   - "indirect": it only implies it: a related fact, a plural without a count, a hint
@@ -217,6 +229,24 @@ def context_of(evidence, pages, limit=300):
     return None
 
 
+def _attribute(entry, criterion, research, pages, passage_is=None):
+    """Does the verified quote establish the criterion? (prospect/attribution.py, D-027). It only lowers:
+    a passage that doesn't show it becomes unknown, kept as set aside (never negative evidence); one
+    that only supports it becomes indirect."""
+    domain = urlparse(pages[0].url).hostname if pages else ""
+    strength, note, attr = attribution.judge(entry, criterion, getattr(research, "company_name", None) or "",
+                                             (domain or "").removeprefix("www."), passage_is)
+    entry["attribution"] = {**attr, "model_says": passage_is}
+    if strength is None:
+        return {**entry, "status": "unknown", "strength": None, "context": entry.get("context"),
+                "set_aside": {"quote": entry["quote"], "source_url": entry["source_url"],
+                              "reading": entry.get("reading"), "reason": note, "by": "attribution"},
+                "quote": None, "source_url": None, "note": note}
+    if strength != entry["strength"]:
+        entry.update(strength=strength, attribution_note=note)
+    return entry
+
+
 def verify_research(research, pages, icp):
     """Check quotes and tidy answers. Returns {criterion_id: answer_dict}.
 
@@ -243,6 +273,8 @@ def verify_research(research, pages, icp):
                              strength=strength, reading=a.reading, context=context_of(a.evidence, pages))
                 if flag:
                     entry["strength_note"] = flag
+                if a.status == "confirmed":
+                    entry = _attribute(entry, criterion, research, pages, a.passage_is)
             else:
                 entry["note"] = "AI answer discarded: its quote wasn't found on the cited page"
         elif a and a.evidence is not None and quote_is_supported(a.evidence, pages):

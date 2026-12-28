@@ -43,7 +43,7 @@ SELLERS = {
              "buyer_roles": ["CTO", "Head of AI"],
              "criteria": [_c("Ships helpdesk chatbots", "Its product answers support tickets with a chatbot", 40, "fit", True),
                           _c("Heavy inference volume", "Says it runs a large volume of model calls", 35, "need"),
-                          _c("Multilingual deployments", "Deploys in several languages", 25, "fit")],
+                          _c("Multilingual deployments", "Its product is deployed in several languages", 25, "fit")],
              "prospects": [
                  _p("Helply", "helply.io", "Helply ships helpdesk chatbots for online retailers, runs a heavy inference "
                     "volume every day and supports multilingual deployments across Europe.",

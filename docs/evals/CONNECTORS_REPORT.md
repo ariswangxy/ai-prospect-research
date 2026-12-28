@@ -67,6 +67,7 @@ Branch `phase-1c/connectors` (from `phase-1a/company-intelligence`), 2026-12-28.
 | Website only (Phase 1a) | 3 of 4 | "Multi-channel campaign management" needed a direct statement |
 | All sources | **4 of 4** | "Unify calling, emailing, and enrichment into a single workspace…" from `nooks.ai/ai-sequencing`. The own-site search found it (1 credit); the site's own links also led there |
 
+- **Correction (D-027, [EVIDENCE_QUALITY_REPORT.md](EVIDENCE_QUALITY_REPORT.md)):** "4 of 4 direct" overstated the evidence. The quote above describes Nooks' product, not a campaign Nooks runs. Graded by what each statement is, two answers are implied (its market, its customers' number) and two are set aside (a product capability, a testimonial).
 - **Membership:** in segment.
 - **Cost:** 22.3 s, $0.006 for the model, 1 Tavily credit, 0 TheirStack credits. Its TheirStack facts were reused from the first Nooks test.
 

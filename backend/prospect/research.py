@@ -190,6 +190,7 @@ class Researcher:
             # Technology observed on the pages read (code, no model): company facts, whatever the seller.
             research = {"name": name, "favicon": site["favicon"],
                         "profile": profile, "answers": answers, "pages": _sources(pages), "follow_up": looked,
+                        "read_at": time.time(),  # when the website was read: "last checked" for its quotes
                         "evidence_plan": (looked or {}).get("plan"),
                         "membership": profile.pop("membership", None),
                         "technology": technology.observe(pages), "technology_checked": technology.checked(pages)}
@@ -334,7 +335,7 @@ class Researcher:
             raise
         facts = _with_facts(facts, more_ids)
         fields = {"answers": answers, "pages": _sources(pages), "follow_up": looked, "facts": facts,
-                  "evidence_plan": (looked or {}).get("plan"), "refining": False, "deeper_at": time.time(),
+                  "evidence_plan": (looked or {}).get("plan"), "refining": False, "deeper_at": time.time(), "read_at": time.time(),
                   "deeper_error": None}
         self.store.update_company(run_id, domain, **fields)
         cached = self.store.get_research(domain, research_key(icp))
