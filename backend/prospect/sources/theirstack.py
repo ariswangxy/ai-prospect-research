@@ -24,6 +24,8 @@ import urllib.request
 from datetime import date
 from urllib.parse import urlparse
 
+from prospect.sources import Lookup, budget
+
 BASE = "https://api.theirstack.com"
 COST = {"/v1/jobs/search": 1, "/v1/jobs/search/count": 1, "/v1/companies/search": 3,
         "/v1/companies/technologies": 3, "/v2/jobs/insights": 1}  # credits per record (count: per call)
@@ -41,25 +43,36 @@ class TheirStack:
     verification = "structured_record"
     refresh_policy = "monthly"
 
-    def __init__(self, ceiling, api_key=None, opener=None):
+    def __init__(self, ceiling, api_key=None, opener=None, store=None):
         self.api_key = (os.environ.get("THEIRSTACK_API_KEY", "") if api_key is None else api_key).strip()
         self.ceiling, self.spent, self.calls = ceiling, 0, []
         self.opener = opener or _urlopen
+        self.store = store  # with a store, every call is also held to the database caps (sources/budget.py)
 
     def available(self):
         return (True, "") if self.api_key else (False, "no THEIRSTACK_API_KEY")
 
-    def call(self, path, body=None, limit=1, method="POST"):
-        worst = 0 if path.endswith("credit-balance") else COST.get(path, 3) * (1 if path.endswith("count") else limit)
+    def call(self, path, body=None, limit=1, method="POST", company_id="", purpose=""):
+        worst = 0 if path.endswith("credit-balance") else COST.get(path, 3) * (1 if path.endswith(("count", "technologies"))
+                                                                                or path.startswith("/v2/") else limit)
         if self.spent + worst > self.ceiling:
             raise CreditCeiling(f"{path}: worst case {worst} with {self.spent} spent > ceiling {self.ceiling}")
+        call_id = budget.reserve(self.store, "theirstack", worst, company_id, path, purpose) \
+            if self.store is not None and worst else None
         t = time.time()
-        status, headers, data = self.opener(method, BASE + path, body, self.api_key)
+        try:
+            status, headers, data = self.opener(method, BASE + path, body, self.api_key)
+        except Exception:
+            if call_id is not None:  # it may have been counted
+                budget.settle(self.store, call_id, worst, "error", time.time() - t)
+            raise
         charged = headers.get("X-Credits-Charged") or headers.get("x-credits-charged")
         used = int(float(charged)) if charged not in (None, "") else (worst if status == 200 else 0)
         self.spent += used
         self.calls.append({"path": path, "status": status, "credits": used, "reserved": worst,
-                           "seconds": round(time.time() - t, 2)})
+                           "seconds": round(time.time() - t, 2), "purpose": purpose})
+        if call_id is not None:
+            budget.settle(self.store, call_id, used, "ok" if status == 200 else f"http_{status}", time.time() - t)
         if status != 200:
             raise RuntimeError(f"TheirStack {path}: HTTP {status}")
         return data
@@ -144,8 +157,9 @@ def first_party(url, company_id):
     return bool(host) and registrable(host) == registrable(company_id or "")
 
 
-def observe(company_id, jobs, today=None):
-    """Observations (structured_record, provider ids as evidence) from TheirStack postings."""
+def observe(company_id, jobs, today=None, function=None):
+    """Observations (structured_record, provider ids as evidence) from TheirStack postings. function: the
+    job function the search asked for by title (marketing, sales, ...), kept on each role."""
     roles = dedupe(jobs, today)
     by_id = {j.get("id"): j for j in jobs}
     out = []
@@ -153,6 +167,7 @@ def observe(company_id, jobs, today=None):
         kinds = sorted({k for i in r["ids"] for k in work_types(by_id.get(i) or {})})
         out.append({"category": "hiring", "attribute": "job_posting", "key": f"theirstack:{r['ids'][0]}",
                     "value": {"title": r["title"], "work_types": kinds, "open": r["open"], "first_posted": r["first_posted"],
+                              **({"function": function} if function else {}),
                               "last_posted": r["last_posted"], "closed_at": r["closed_at"], "postings": r["postings"],
                               "sources": r["sources"], "syndicated": r["syndicated"], "first_party": False,
                               "own_site_urls": [u for u in r["urls"] if first_party(u, company_id)]},
@@ -160,3 +175,221 @@ def observe(company_id, jobs, today=None):
                     "evidence": {"provider": "theirstack", "provider_ids": r["ids"][:10], "field": "job_title"},
                     "verification": "structured_record", "method": "provider:theirstack:jobs_search"})
     return out
+
+
+# --- the provider (prospect/retrieval.py asks it for the purposes a company's open criteria need) ---
+PURPOSES = ("company", "jobs_hourly", "jobs_function", "trend")
+JOB_SAMPLE = 2          # postings fetched as evidence once a count shows there are some (1 credit each)
+SINCE_DAYS = 365
+_HOURLY_TEXT = [r"per hour", r"hourly", r"part[- ]time", r"seasonal", r"temporary", r"/\s?hr\b"]
+URL_COMPANY = "https://api.theirstack.com/v1/companies/search"
+URL_JOBS = "https://api.theirstack.com/v1/jobs/search"
+
+
+def _since(today=None, days=SINCE_DAYS):
+    from datetime import timedelta
+    return ((today or date.today()) - timedelta(days=days)).isoformat()
+
+
+def _function_titles(function):
+    from prospect.site_facts import _FUNCTIONS
+    pattern = dict(_FUNCTIONS).get(function)
+    return [rf"\b(?:{pattern})\b"] if pattern else []
+
+
+def _slug(name):
+    return re.sub(r"[^a-z0-9]+", "-", (name or "").lower()).strip("-")
+
+
+def tool_slugs(categories):
+    """TheirStack technology slugs for our catalogue's tools in these categories (prospect/technology.py)."""
+    from prospect.technology import categories_full
+    full = categories_full()
+    return sorted({_slug(t) for c in categories for t in (full.get(c) or {}).get("tools", {})})[:25]
+
+
+def _provider_obs(category, attribute, value, key, field, provider_id, method, source_url=URL_COMPANY):
+    return {"category": category, "attribute": attribute, "value": value, "key": key,
+            "source_url": f"{source_url}#{key or attribute}",
+            "evidence": {"provider": "theirstack", "provider_ids": [provider_id] if provider_id else [], "field": field},
+            "verification": "structured_record", "method": f"provider:theirstack:{method}"}
+
+
+def observe_company(company_id, c, tech_categories=None):
+    """Observations from one companies/search record: firmographics, size, funding, hiring activity and
+    the tools asked for (as mentions across its job postings, with TheirStack's confidence)."""
+    if not c:
+        return []
+    pid, out = c.get("id"), []
+    if c.get("industry"):
+        out.append(_provider_obs("firmographic", "industry", {"name": c["industry"], "provider": "theirstack"},
+                                 "theirstack", "industry", pid, "companies_search"))
+    if c.get("country_code") or c.get("city"):
+        place = ", ".join(x for x in (c.get("city"), c.get("country")) if x)
+        out.append(_provider_obs("firmographic", "location", {"place": place, "country": c.get("country_code"),
+                                                              "kind": "headquarters", "provider": "theirstack"},
+                                 "theirstack:hq", "city,country_code", pid, "companies_search"))
+    if c.get("employee_count") or c.get("employee_count_range"):
+        lo = hi = c.get("employee_count")
+        rng = c.get("employee_count_range") or ""
+        if m := re.match(r"(\d+)\s*-\s*(\d+)", rng):
+            lo, hi = int(m.group(1)), int(m.group(2))
+        elif m := re.match(r"(\d+)\+", rng):
+            lo, hi = int(m.group(1)), None
+        phrase = f"{c['employee_count']:,} employees" if c.get("employee_count") else f"{rng} employees"
+        out.append(_provider_obs("headcount", "employee_count_estimate",
+                                 {"count": c.get("employee_count"), "min": lo, "max": hi, "range": rng or None,
+                                  "phrase": f"{phrase} (TheirStack estimate)", "provider": "theirstack"},
+                                 None, "employee_count,employee_count_range", pid, "companies_search"))
+    if c.get("total_funding_usd") or c.get("funding_stage") or c.get("last_funding_round_date"):
+        out.append(_provider_obs("funding", "summary", {"total_usd": c.get("total_funding_usd"),
+                                                        "stage": c.get("funding_stage"),
+                                                        "last_round_date": c.get("last_funding_round_date"),
+                                                        "provider": "theirstack"},
+                                 None, "total_funding_usd,funding_stage,last_funding_round_date", pid, "companies_search"))
+    if c.get("num_jobs") is not None:
+        out.append(_provider_obs("hiring", "posting_volume", {"postings": c.get("num_jobs"),
+                                                              "last_30_days": c.get("num_jobs_last_30_days"),
+                                                              "unit": "postings across sources, not distinct roles",
+                                                              "provider": "theirstack"},
+                                 "theirstack:all", "num_jobs,num_jobs_last_30_days", pid, "companies_search"))
+    if c.get("is_recruiting_agency"):
+        out.append(_provider_obs("firmographic", "recruiting_agency", {"value": True, "provider": "theirstack"},
+                                 "theirstack", "is_recruiting_agency", pid, "companies_search"))
+    from prospect.technology import categories_full
+    full = categories_full()
+    slug_cat = {_slug(t): (cat, t) for cat in (tech_categories or ()) for t in (full.get(cat) or {}).get("tools", {})}
+    for row in c.get("technologies_found") or []:
+        t = row.get("technology") or {}
+        cat, tool = slug_cat.get(t.get("slug"), (None, None))
+        if not cat:
+            continue
+        # Mentions across many of its postings, with TheirStack's confidence: an adoption indicator,
+        # never adoption itself (D-024's distinction); used only at high confidence, and capped at indirect.
+        out.append(_provider_obs("technology", cat, {"tool": tool, "level": "posting_mentions",
+                                                     "confidence": row.get("confidence"), "jobs": row.get("jobs"),
+                                                     "jobs_last_30_days": row.get("jobs_last_30_days"),
+                                                     "first_found": row.get("first_date_found"),
+                                                     "last_found": row.get("last_date_found"), "provider": "theirstack"},
+                                 tool.lower(), "technologies_found", pid, "companies_search"))
+    return out
+
+
+def observe_count(filter_name, count, since):
+    total = (count or {}).get("total_jobs") or (count or {}).get("total_results") or 0
+    return _provider_obs("hiring", "posting_count", {"filter": filter_name, "postings": total, "since": since,
+                                                     "unit": "postings across sources, not distinct roles",
+                                                     "provider": "theirstack"},
+                         f"theirstack:{filter_name}", "total_jobs", None, "jobs_count", URL_JOBS), total
+
+
+def observe_trend(company_id, data):
+    """Postings per quarter (all sources): the hiring trend, one observation per quarter."""
+    out = []
+    for row in (data or {}).get("data") or []:
+        for point in row.get("series") or []:
+            period = (point.get("period") or {}).get("gte")
+            if period:
+                out.append(_provider_obs("hiring", "posting_trend", {"period": period, "postings": point.get("jobs_posted"),
+                                                                     "unit": "postings across sources, not distinct roles",
+                                                                     "provider": "theirstack"},
+                                         f"theirstack:{period}", "jobs_posted", None, "jobs_insights",
+                                         "https://api.theirstack.com/v2/jobs/insights"))
+    return out
+
+
+class TheirStackProvider:
+    """Firmographics, size, funding, hiring (current and historical) and technology indicators for one
+    company, as structured_record observations: supporting evidence only (D-023, D-025). Paid: only what
+    context["purposes"] asks for is called, each within the credit caps."""
+    key = "theirstack"
+    categories = ("firmographic", "headcount", "funding", "hiring", "technology")
+    verification = "structured_record"
+    refresh_policy = "monthly"
+    paid = True
+
+    def __init__(self, client=None):
+        self.client = client
+
+    def available(self):
+        ok, why = (self.client or TheirStack(0)).available()
+        return ok, why
+
+    def lookup(self, company_id, categories, context):
+        """context: {"store", "purposes": {purpose: detail}, "today"}. detail: tool categories for
+        "company", function names for "jobs_function"."""
+        store, purposes = context.get("store"), dict(context.get("purposes") or {})
+        client = self.client or TheirStack(ceiling=float("inf"), store=store)
+        if client.store is None:
+            client.store = store
+        start, found, notes, done = len(client.calls), [], [], set()
+        today = context.get("today")
+        since = _since(today)
+        base = {"company_domain_or": [company_id], "posted_at_gte": since}
+
+        def attempt(purpose, fn):
+            try:
+                return fn()
+            except (budget.LimitReached, CreditCeiling) as exc:
+                notes.append(f"{purpose}: not called ({exc})")
+            except Exception as exc:  # one failed call never sinks the others
+                notes.append(f"{purpose}: failed ({type(exc).__name__}{': ' + str(exc)[-8:] if 'HTTP' in str(exc) else ''})")
+            return None
+
+        if "company" in purposes:
+            body = {"company_domain_or": [company_id], "limit": 1, "page": 0}
+            slugs = tool_slugs(purposes["company"] or ())
+            if slugs:
+                body["expand_technology_slugs"] = slugs
+            data = attempt("company", lambda: client.call("/v1/companies/search", body, limit=1, company_id=company_id,
+                                                          purpose="company"))
+            if data is None and slugs and any("HTTP 422" in n for n in notes):
+                # A tool name TheirStack doesn't know is refused as a whole (charged nothing): ask again
+                # without the tools, for the company's own record.
+                body.pop("expand_technology_slugs")
+                notes.append("company: tool names not recognised; asked again without them")
+                data = attempt("company", lambda: client.call("/v1/companies/search", body, limit=1,
+                                                              company_id=company_id, purpose="company (no tools)"))
+            if data is not None:
+                done.add("company")
+                rows = data.get("data") or []
+                found += observe_company(company_id, rows[0] if rows else None, purposes["company"])
+                notes.append(f"company: {'found' if rows else 'no record'}")
+        searches = []
+        if "jobs_hourly" in purposes:
+            searches.append(("hourly", {**base, "job_description_pattern_or": _HOURLY_TEXT,
+                                        "job_description_pattern_is_case_insensitive": True}, None))
+        for function in purposes.get("jobs_function") or ():
+            titles = _function_titles(function)
+            if titles:
+                searches.append((f"function:{function}", {**base, "job_title_pattern_or": titles}, function))
+        for name, body, function in searches:
+            count = attempt(name, lambda: client.call("/v1/jobs/search/count", body, company_id=company_id,
+                                                      purpose=f"count {name}"))
+            if count is None:
+                continue
+            obs, total = observe_count(name, count, since)
+            found.append(obs)
+            done.add("jobs_hourly" if name == "hourly" else "jobs_function")
+            notes.append(f"{name}: {total} postings since {since}")
+            if total:
+                jobs = attempt(name, lambda: client.call("/v1/jobs/search", {**body, "limit": JOB_SAMPLE, "page": 0},
+                                                         limit=JOB_SAMPLE, company_id=company_id,
+                                                         purpose=f"sample {name}"))
+                if jobs is not None:
+                    found += observe(company_id, jobs.get("data") or [], today, function=function)
+        if "trend" in purposes:
+            body = {"filters": {"company": {"domain": {"in": [company_id]}}, "posted_at": {"gte": _since(today, 730)}},
+                    "metrics": ["jobs_posted"], "interval": "quarter"}
+            data = attempt("trend", lambda: client.call("/v2/jobs/insights", body, company_id=company_id,
+                                                        purpose="trend"))
+            if data is not None:
+                done.add("trend")
+                found += observe_trend(company_id, data)
+        calls = client.calls[start:]
+        out = Lookup(observations=[o for o in found if o["category"] in categories], locator=company_id,
+                     requests=len(calls), notes=notes)
+        out.credits = sum(c["credits"] for c in calls)
+        out.calls = calls
+        out.purposes_done = sorted(done)
+        return out

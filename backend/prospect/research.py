@@ -16,14 +16,14 @@ from pathlib import Path
 
 from openai import OpenAI
 
-from prospect import config, fact_checks, intelligence, observations, technology
+from prospect import company_view, config, fact_checks, intelligence, observations, retrieval, technology
 from prospect.enrichment import enrich_company
 from prospect.enrichment import follow_up as follow_up_answers
 from prospect.evidence import SPARES, Fetchers, _page, collect, fetch_pages, follow_up_links, remember
 from prospect.icp import ICP, criteria_hash
 from prospect.safety import UnsafeURLError, check_public_url, domain_of, normalize_url
 from prospect.scoring import score_company
-from prospect.scraper import PoliteFetcher, scrape_company
+from prospect.scraper import Page, PoliteFetcher, scrape_company
 
 # Part of the research cache key: research cached by an earlier extraction (which matched words
 # rather than judging meaning) isn't reused for new runs. Runs that already hold it keep it.
@@ -127,13 +127,14 @@ class Researcher:
         else:
             work()
 
-    def _research_one(self, run_id, company, icp, client, fresh=False, follow_up=None, on_stage=None):
+    def _research_one(self, run_id, company, icp, client, fresh=False, follow_up=None, on_stage=None, paid=False):
         """Read the pages the criteria call for, extract and check the answers, and, when the
         company's unknown criteria could change its fit and follow_up() grants the budget, take a
         second look at them (see _follow_up). follow_up: None for no follow-up. While that second
         look runs, the first answers are shown, scored, with refining=True: a preliminary score.
         on_stage(domain, stage): told as the company is scraping, extracting, scored (first
-        score shown), refining and final."""
+        score shown), refining and final. paid: the follow-up may ask paid providers for the
+        criteria still open (prospect/retrieval.py), within their credit caps: the owner's runs only."""
         domain = company["domain"]
         stage = (lambda name: on_stage(domain, name)) if on_stage else (lambda name: None)
 
@@ -181,12 +182,15 @@ class Researcher:
                            pages=_sources(pages), status="done", refining=True,
                            membership=profile.get("membership"))
                     stage("refining")
-                answers, pages, looked = self._follow_up(run_id, domain, site, pages, answers, icp, client,
-                                                         follow_up, fetchers, preliminary,
-                                                         intelligence.for_assessment(self.store, facts))
+                answers, pages, looked, more_ids = self._follow_up(
+                    run_id, domain, site, pages, answers, icp, client, follow_up, fetchers, preliminary,
+                    intelligence.for_assessment(self.store, facts), paid=paid,
+                    company_id=(facts or {}).get("company_id"), name=name)
+                facts = _with_facts(facts, more_ids)
             # Technology observed on the pages read (code, no model): company facts, whatever the seller.
             research = {"name": name, "favicon": site["favicon"],
                         "profile": profile, "answers": answers, "pages": _sources(pages), "follow_up": looked,
+                        "evidence_plan": (looked or {}).get("plan"),
                         "membership": profile.pop("membership", None),
                         "technology": technology.observe(pages), "technology_checked": technology.checked(pages)}
             self.store.put_research(domain, key, research)  # seller-specific; company facts are stored apart
@@ -220,33 +224,125 @@ class Researcher:
         return ready
 
     def _follow_up(self, run_id, domain, site, pages, answers, icp, client, allowed, fetchers, started=None,
-                   facts=()):
-        """A second look for a company whose unknown criteria could change its fit: up to
-        FOLLOW_UP_PAGES unread pages chosen for those criteria, and one small call on them only.
-        Criteria the company's stored facts settle (facts) aren't looked for again.
+                   facts=(), paid=False, company_id=None, name=None, deeper=None):
+        """A second look for a company whose open criteria could change its fit (or, deeper: the
+        criteria the owner asked about). The routing (prospect/retrieval.py) picks, per open criterion,
+        the sources that could answer it: unread pages of its site first (free), then, when paid, its
+        own pages found by search and provider records, within their caps. Facts found are stored; up
+        to FOLLOW_UP_PAGES + DEEPER_PAGES pages are read in one small call on the unknown criteria only.
+        Criteria the company's stored facts settle aren't looked for again.
         started(): called once the second look is granted, before its pages are read.
-        Returns (answers, pages, what was done); answers already given are never changed."""
-        scored = score_company({"status": "done", "answers": answers, "observations": list(facts)}, icp)
-        if (config.FOLLOW_UP_PAGES <= 0
-                or (scored["review_status"] != "needs_review" and not scored["missing_could_change"])):
-            return answers, pages, None
-        settled, _ = fact_checks.support(icp.criteria, answers, list(facts), icp)
-        unknown = [c for c in icp.criteria if (settled.get(c.id) or {}).get("status", "unknown") == "unknown"]
-        info = {"criteria": [c.id for c in unknown], "pages": [], "resolved": []}
-        wanted = follow_up_links(site, unknown, read=[p.url for p in pages], n=config.FOLLOW_UP_PAGES + SPARES)
-        if not wanted:
-            return answers, pages, {**info, "skipped": "No unread page on the site matches the missing criteria"}
+        Returns (answers, pages, what was done, new observation ids); answers already given are never
+        changed, and an answer quoted from a third party's page counts at most as implied."""
+        facts = list(facts)
+        scored = score_company({"status": "done", "answers": answers, "observations": facts}, icp)
+        if deeper is None and (config.FOLLOW_UP_PAGES <= 0
+                               or (scored["review_status"] != "needs_review" and not scored["missing_could_change"])):
+            return answers, pages, None, []
+        before = [(c.id, state) for c, state in retrieval.open_criteria(icp, answers, facts)]
+        rows = retrieval.plan(icp, answers, facts, paid=paid and bool(company_id), deeper=deeper)
+        info, new_ids, found = {"criteria": [], "pages": [], "resolved": []}, [], None
+        if company_id and any(st["status"] == "planned" and st["source"] in retrieval.PAID
+                              for r in rows for st in r["steps"]):
+            found = retrieval.run(self.store, company_id, icp, rows, name=name, fetchers=fetchers)
+            new_ids = found["observation_ids"]
+            facts += [o for o in observations.by_ids(self.store, new_ids) if o["id"] not in {f["id"] for f in facts}]
+            info["retrieval"] = {k: found[k] for k in ("credits", "notes", "seconds")}
+            info["retrieval"]["calls"] = len([c for c in found["calls"] if not c.get("cached")])
+        settled, _ = fact_checks.support(icp.criteria, answers, facts, icp)
+        unknown = [c for c in icp.criteria if (settled.get(c.id) or {}).get("status", "unknown") == "unknown"
+                   and (deeper is None or c.id in deeper)]
+        # A required criterion only implied may be upgraded by a direct statement on its own pages.
+        needs = [c for c, state in retrieval.open_criteria(icp, answers, facts)
+                 if state == "needs_direct" and (deeper is None or c.id in deeper)]
+        targets = unknown + needs
+        info["criteria"] = [c.id for c in targets]
+        read = [p.url for p in pages]
+        wanted = follow_up_links(site, targets, read=read, n=config.FOLLOW_UP_PAGES + SPARES) if targets else []
+        searched = [p for p in (found or {}).get("pages") or [] if p.url.rstrip("/") not in {u.rstrip("/") for u in read}
+                    and (getattr(p, "found_for", None) in {c.id for c in targets})][:config.DEEPER_PAGES]
+
+        def done(extra, more=()):
+            after = [(c.id, state) for c, state in retrieval.open_criteria(icp, answers, facts)]
+            for r in rows:
+                for st in r["steps"]:
+                    if st["source"] == "site_pages" and st["status"] == "planned":
+                        st["status"] = "done" if more else "nothing"
+                        st["result"] = f"{len(more)} pages read" if more else extra.get("skipped", "no page")
+            return {**info, **extra, "plan": retrieval.resolved(rows, before, after)}
+
+        if not targets:
+            return answers, pages, done({"skipped": "Its facts now answer the open criteria"}), new_ids
+        if not wanted and not searched:
+            return answers, pages, done({"skipped": "No unread page matches the missing criteria"}), new_ids
         if not allowed():
-            return answers, pages, {**info, "skipped": "Not enough budget or time left this turn"}
+            return answers, pages, done({"skipped": "Not enough budget or time left this turn"}), new_ids
         if started:
             started()
-        more, _ = fetch_pages(wanted, self.store, fetchers, limit=config.FOLLOW_UP_PAGES)
+        more, _ = fetch_pages(wanted, self.store, fetchers, limit=config.FOLLOW_UP_PAGES) if wanted else ([], 0)
+        more = more + searched
         if not more:
-            return answers, pages, {**info, "skipped": "The pages chosen couldn't be read"}
-        answers, resolved, usage = follow_up_answers(more, icp, unknown, answers, client)
+            return answers, pages, done({"skipped": "The pages chosen couldn't be read"}), new_ids
+        before_answers = dict(answers)
+        trial = {**answers, **{c.id: {"status": "unknown", "quote": None, "source_url": None, "note": None}
+                               for c in needs}}
+        answers, resolved, usage = follow_up_answers(more, icp, targets, trial, client)
         self.store.add_usage(run_id, usage)
-        remember(self.store, domain, site, more)
-        return answers, pages + more, {**info, "pages": [p.url for p in more], "resolved": resolved}
+        own = [p for p in more if not getattr(p, "third_party", False)]
+        if (site or {}).get("pages"):  # a site record read before (Research deeper may have none cached)
+            remember(self.store, domain, site, [p for p in own if domain_of(p.url) == domain])
+        answers, resolved = _cap_third_party(answers, before_answers, resolved, company_id or domain)
+        for c in needs:  # kept only as a direct statement; otherwise the earlier answer stands
+            new = answers.get(c.id) or {}
+            if not (c.id in resolved and new.get("status") == "confirmed" and new.get("strength") == "direct"):
+                answers[c.id] = before_answers[c.id]
+                resolved = [r for r in resolved if r != c.id]
+        return answers, pages + more, done({"pages": [p.url for p in more], "resolved": resolved,
+                                            "search_pages": [p.url for p in searched]}, more), new_ids
+
+    def deeper(self, run_id, domain, icp, criteria=None, owner=False):
+        """Research deeper on one company ("Research deeper"): for its open criteria (or those given),
+        every source the routing allows, paid providers too when the owner asks, then one small call on
+        the pages found. Updates the company in the run and its cached research."""
+        company = next(c for c in self.store.get_run(run_id)["companies"] if c["domain"] == domain)
+        if company.get("status") != "done":
+            raise ValueError("Research this company first")
+        site = self.store.get_scrape(domain, allow_stale=True) or {}
+        fetchers = Fetchers(self.fetcher_factory)
+        facts = company.get("facts") or {}
+        if not facts.get("company_id"):
+            home = [_page(p) for p in (site.get("pages") or [])[:1]]
+            facts = intelligence.refresh(self.store, company["url"], name=company.get("name"), site=site,
+                                         pages=home, fetchers=fetchers) or {}
+        cited = observations.by_ids(self.store, facts.get("observation_ids") or [])
+        read = [Page(p["url"], p.get("kind") or "page", "", "") for p in company.get("pages") or []]
+        open_ids = [c.id for c, _ in retrieval.open_criteria(icp, company.get("answers") or {}, cited)]
+        wanted = set(criteria or open_ids) & set(open_ids)
+        if not wanted:
+            return {"skipped": "Nothing is open on this company"}
+        self.store.update_company(run_id, domain, refining=True)
+        try:
+            client = self.client_factory()
+            answers, pages, looked, more_ids = self._follow_up(
+                run_id, domain, site, read, company.get("answers") or {}, icp, client, lambda: True, fetchers,
+                facts=cited, paid=retrieval.allowed_paid(owner, "deeper"), company_id=facts.get("company_id"),
+                name=company.get("name"), deeper=wanted)
+        except Exception as exc:
+            from prospect.access import describe_error
+            self.store.update_company(run_id, domain, refining=False,
+                                      deeper_error=f"Research deeper failed: {describe_error(exc)}")
+            raise
+        facts = _with_facts(facts, more_ids)
+        fields = {"answers": answers, "pages": _sources(pages), "follow_up": looked, "facts": facts,
+                  "evidence_plan": (looked or {}).get("plan"), "refining": False, "deeper_at": time.time(),
+                  "deeper_error": None}
+        self.store.update_company(run_id, domain, **fields)
+        cached = self.store.get_research(domain, research_key(icp))
+        if cached:
+            self.store.put_research(domain, research_key(icp), {**cached, **{k: fields[k] for k in
+                                                                            ("answers", "pages", "follow_up",
+                                                                             "evidence_plan")}})
+        return looked
 
     # --- cached demo ------------------------------------------------------
     def start_demo(self, prompt, icp):
@@ -265,6 +361,31 @@ class Researcher:
                                        researched_on=demo["researched_on"])
         self.store.set_run_state(run_id, "done")
         return run_id
+
+
+def _with_facts(facts, more_ids):
+    """The facts an assessment cites, plus those a follow-up found, as of now."""
+    if not facts or not more_ids:
+        return facts
+    ids = list(dict.fromkeys(list(facts.get("observation_ids") or []) + list(more_ids)))
+    return {**facts, "observation_ids": ids, "as_of": time.time()}
+
+
+def _cap_third_party(answers, before, resolved, company_id):
+    """An answer quoted from a page that isn't the company's own counts at most as implied, and never
+    against it (D-026): a contradiction from a third party is dropped."""
+    from prospect.sources.theirstack import first_party
+    out, kept = dict(answers), []
+    for cid in resolved:
+        a = out.get(cid) or {}
+        if a.get("source_url") and not first_party(a["source_url"], company_id):
+            if a.get("status") != "confirmed":
+                out[cid] = before.get(cid) or {"status": "unknown", "quote": None, "source_url": None, "note": None}
+                continue
+            out[cid] = {**a, "strength": "indirect", "third_party": True,
+                        "note": "Found on another site, not the company's own: supporting evidence."}
+        kept.append(cid)
+    return out, kept
 
 
 def _sources(pages):
@@ -373,8 +494,13 @@ def run_view(run, store=None):
     for c in contacts:
         found[c["domain"]] = found.get(c["domain"], 0) + 1
     cited = company_facts(store, run["companies"])
-    companies = [{**c, **score_company({**c, "observations": cited.get(c["domain"], [])}, icp),
-                  "contacts_found": found.get(c["domain"])} for c in run["companies"]]
+    coverage = company_view.coverage_for(store, run["companies"])
+    companies = []
+    for c in run["companies"]:
+        scored = score_company({**c, "observations": cited.get(c["domain"], [])}, icp)
+        companies.append({**c, **scored, "contacts_found": found.get(c["domain"]),
+                          **company_view.panel(c, scored, cited.get(c["domain"], []),
+                                               coverage.get((c.get("facts") or {}).get("company_id")))})
     done = run["state"] == "done"
     return {
         "id": run["id"], "prompt": run["prompt"], "icp": icp.model_dump(), "source": run["source"],

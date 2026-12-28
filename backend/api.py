@@ -27,6 +27,7 @@ from prospect.strategist import next_turn
 from prospect.personas import default_persona, suggest_persona
 from prospect.icp import ICP, criteria_hash, generate_icp, validate_icp
 from prospect.research import Researcher, TooManyCompanies, load_demo, new_company, prepare_companies, run_view
+from prospect.sources import budget
 from prospect.store import Store
 from prospect.tools import export_csv
 from prospect import state as sessions
@@ -647,7 +648,8 @@ def _agent_turn(text, session, request, selected, received, release, accepted=No
 
     ctx = ToolContext(store=store, session=session, policy=policy, client=OpenAI(), researcher=researcher,
                       contacts=contact_researcher, emit=emit, publish=publish, calls=calls,
-                      checkpoint=lambda: sessions.save(store, session), selected=selected)
+                      checkpoint=lambda: sessions.save(store, session), selected=selected,
+                      owner=access.has_access(request))
 
     def work():
         try:
@@ -893,6 +895,29 @@ def retry_company(run_id: str, domain: str, request: Request):
     allowance(request, SEARCH)
     icp = ICP.model_validate(view["icp"])
     return stream_run(run_id, lambda: researcher.retry(run_id, domain, icp, background=False))
+
+
+class DeeperRequest(BaseModel):
+    criteria: list[str] | None = None
+
+
+@app.post("/api/runs/{run_id}/companies/{domain}/deeper")
+def research_deeper(run_id: str, domain: str, req: DeeperRequest, request: Request):
+    """Research deeper on a company's open criteria (prospect/retrieval.py): free sources for anyone
+    with live access; paid providers (within their credit caps) for the owner only."""
+    view = _get_view(run_id)
+    company = next((c for c in view["companies"] if c["domain"] == domain), None)
+    if company is None:
+        raise HTTPException(404, "Company not found in this run")
+    if view.get("source") == "cached_demo":
+        raise HTTPException(403, "Research deeper is off for the sample.")
+    if company.get("status") != "done":
+        raise HTTPException(409, "Research this company first.")
+    require_live(request)
+    allowance(request, SEARCH)
+    icp = ICP.model_validate(view["icp"])
+    owner = access.has_access(request) and budget.usable(store)
+    return stream_run(run_id, lambda: researcher.deeper(run_id, domain, icp, req.criteria, owner=owner))
 
 
 @app.get("/api/runs/{run_id}/persona")

@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from prospect import config
-from prospect import qualification, seller_cache, technology
+from prospect import qualification, retrieval, seller_cache, technology
 from prospect.contacts import company_name
 from prospect.discovery import SPARE, add_usage, confirm_candidates, diversify, funnel, same_org, search_companies
 from prospect.enrichment import _normalize
@@ -67,6 +67,7 @@ class ToolContext:
     calls: CallLog = field(default_factory=CallLog)  # every model and tool call this turn (prospect/telemetry.py)
     publish: Callable = lambda: None  # sends the session's state (seller, segments, criteria) to the browser now
     outcome: dict = field(default_factory=dict)  # how the turn ended, when its reply wasn't the model's (run_turn)
+    owner: bool = False  # the owner's session (LIVE_ACCESS_CODE or this machine): paid providers may run
 
 
 def traced(ctx, client):
@@ -1045,8 +1046,9 @@ def _run_research(ctx, run_id, icp, queued, held):
         # Each company is its own website, so they all run at once (up to PARALLEL_RESEARCH): a slow
         # site holds only its own row. Each site still gets one request at a time, with its delay.
         with ThreadPoolExecutor(max_workers=max(1, min(config.PARALLEL_RESEARCH, len(queued)))) as pool:
+            paid = retrieval.allowed_paid(ctx.owner, "auto")  # paid providers only for the owner, PAID_LOOKUPS=auto
             jobs = {pool.submit(ctx.researcher._research_one, run_id, c, icp, ctx.client, follow_up=follow_up,
-                                on_stage=ctx.calls.company): c for c in queued}
+                                on_stage=ctx.calls.company, paid=paid): c for c in queued}
             for job in as_completed(jobs):
                 job.result()
                 ctx.emit(f"Researched {jobs[job]['domain']}")

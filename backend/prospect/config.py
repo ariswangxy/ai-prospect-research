@@ -166,6 +166,19 @@ JOB_BOARDS = os.getenv("JOB_BOARDS", "1") != "0"
 # existing practice or adopted technology can be direct criterion evidence. Off until adopted.
 JOB_TEXT_EVIDENCE = os.getenv("JOB_TEXT_EVIDENCE", "0") == "1"
 FACT_PAGES = int(os.getenv("FACT_PAGES", "5"))
+# Paid data providers (prospect/sources/theirstack.py, prospect/sources/tavily.py; docs/PROVIDERS.md).
+# Each runs only when its key is set, only for criteria the free sources left open
+# (prospect/retrieval.py), and only within its credit caps (prospect/sources/budget.py), which hold in
+# the database: per provider per UTC month and per company per month. PAID_LOOKUPS:
+#   off        never;
+#   on_demand  only when the owner asks ("Research deeper" on a company), the default;
+#   auto       also during research, for the owner's runs (an approved evaluation, or local use).
+PAID_LOOKUPS = os.getenv("PAID_LOOKUPS", "on_demand").strip().lower()
+THEIRSTACK_MONTHLY_CREDITS = float(os.getenv("THEIRSTACK_MONTHLY_CREDITS", "50"))
+THEIRSTACK_CREDITS_PER_COMPANY = float(os.getenv("THEIRSTACK_CREDITS_PER_COMPANY", "6"))
+TAVILY_MONTHLY_CREDITS = float(os.getenv("TAVILY_MONTHLY_CREDITS", "50"))
+TAVILY_CREDITS_PER_COMPANY = float(os.getenv("TAVILY_CREDITS_PER_COMPANY", "3"))
+DEEPER_PAGES = int(os.getenv("DEEPER_PAGES", "3"))  # pages a search may add for the model to read
 FACT_SECONDS = float(os.getenv("FACT_SECONDS", "25"))  # the most research waits for them after its call
 RESERVE_PER_FOLLOW_UP_USD = float(os.getenv("RESERVE_PER_FOLLOW_UP_USD", "0.003"))  # 2 pages, unknown criteria
 FOLLOW_UP_SECONDS = 30  # time a follow-up needs, at least, before the turn's limit

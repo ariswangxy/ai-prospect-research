@@ -11,14 +11,18 @@ Dated 2026-12-28.
 
 **First measurement:** [evals/THEIRSTACK_NOOKS.md](evals/THEIRSTACK_NOOKS.md).
 
-**Status (2026-12-28):**
-- **Built:** the first-party job-board provider (`prospect/sources/job_boards.py`, D-025) and the TheirStack client (`prospect/sources/theirstack.py`): credit ceiling, deduplication, open versus historical, mapping.
-- **Measured:** [evals/D024_JOB_BOARDS_REPORT.md](evals/D024_JOB_BOARDS_REPORT.md).
+**Status (2026-12-28, Phase 1c connectors brought forward, [D-026](DECISIONS.md#d-026)):**
+- **Built and in the workflow:**
+  - **First-party job boards:** Greenhouse, Lever, Ashby, Workday (`prospect/sources/job_boards.py`, D-025). Free, run with every company's facts.
+  - **TheirStack:** `prospect/sources/theirstack.py`, `TheirStackProvider`. Company search (firmographics, size, funding, hiring volume, the tools asked for), job counts and samples (hourly, by function), the hiring trend.
+  - **Tavily:** `prospect/sources/tavily.py`, adapted from the tracker's client. Search on the company's own domain, on other sites and for news. Every result is read and verified on its page.
+  - **The routing:** `prospect/retrieval.py`. The second look of research and "Research deeper" ask paid providers only for open criteria they could improve.
+  - **The shared caps:** `prospect/sources/budget.py`, tables `provider_usage` and `provider_calls`. Per provider per month and per company per month.
+- **Measured:** [evals/D024_JOB_BOARDS_REPORT.md](evals/D024_JOB_BOARDS_REPORT.md) (boards, six venues) and [evals/CONNECTORS_REPORT.md](evals/CONNECTORS_REPORT.md) (Nooks and the lost buyers).
 - **Not built yet:**
-  - the shared budget tables;
-  - TheirStack registered as a provider in research (it runs only from the evaluation script);
-  - PredictLeads;
-  - Tavily.
+  - PredictLeads (no key);
+  - the queued background work of Phase 1c (paid lookups run inside the second look or the owner's request, never for visitors);
+  - headcount history beyond what each company lookup records.
 
 ## Audit: what exists
 

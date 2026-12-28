@@ -25,8 +25,8 @@ Restructured 2026-12-27 to the owner's roadmap ([D-013](DECISIONS.md#d-013)). Th
 | Iteration E (paid, $2.73 of $5) | Q1, Q2 | Live buyer accuracy of #28; models; discovery strategies; cost per qualified buyer | **Done 2026-12-27**: [evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md). E4 (paid providers) waits for keys |
 | **Q2 fix: qualification accuracy** | Q2 | Negative verdicts need a contradiction; evidence levels and seven separate questions; code-checked competitor terms; technology observed as supporting evidence; identity checks; gpt-5.4-mini agent default | **Implemented, targets not met** on `fix/q2-qualification` (2026-12-27; $0.46 live). No research fact counts against a company without a contradiction. Different.ai still had 0 qualified buyers; 18 of 22 lost buyers need company data. Next: Phase 1a. [evals/Q2_REPORT.md](evals/Q2_REPORT.md) |
 | **Phase 1a** | Q2, Q3 | Company Intelligence Database: tables, identity resolution, provider contract, website facts (firmographics, technology), fit criteria citing observations | **Implemented, offline** on `phase-1a/company-intelligence` (2026-12-28, $0). 57 criterion answers from facts (14 direct), 0 fits changed: 0 buyers recovered, 0 false positives. Reuse across sellers with 0 requests. The gaps need off-site job boards and posting text: Phase 1c. [evals/PHASE_1A_REPORT.md](evals/PHASE_1A_REPORT.md) |
-| Phase 1b | Q3 | "Why this company?" from stored facts and quotes | **Recommended next** (2026-12-28): it shows each Needs review company's indirect evidence and what would settle it, with no new data or spend |
-| Phase 1c | Q2, Q4 | Data connectors and coverage expansion: tracker job boards, careers pages, newsrooms, paid providers behind the contract, headcount history | Planned |
+| Phase 1b | Q3 | "Why this company?" from stored facts and quotes | **Partly built** (2026-12-28, with 1c's panel): "Why this company" assembled from stored quotes, evidence per criterion, missing information. Still to do: the reasoning written in the research call, the use case and buyer role, and the table column |
+| **Phase 1c (connectors brought forward)** | Q2, Q4 | Data connectors and coverage expansion: tracker job boards, careers pages, newsrooms, paid providers behind the contract, headcount history | **Connectors in the workflow** on `phase-1c/connectors` (2026-12-28): first-party boards, TheirStack and Tavily, routed per open criterion, owner-only, capped (D-026). Research deeper and the company panel are built. Live: Nooks 4 of 4 criteria direct; 2 of 22 lost buyers recovered, 0 false positives; 30 TheirStack + 42 Tavily free credits, $0.09 OpenAI. Next: a statement check on page quotes (6 of 18 new direct answers misread), the TheirStack tool slugs. Still planned: newsrooms, Workday text, background queue, headcount history. [evals/CONNECTORS_REPORT.md](evals/CONNECTORS_REPORT.md) |
 | Phase 2 | Q4 | Buying signals and "Why now": events, 90-day look-back, the four signal states, news, relevance, timing, prioritization, angle | Planned |
 | Phase 3 | Q1, Q4 | Signal-first discovery | Planned |
 | Phase 4 | Q4 | Continuous monitoring; the tracker moves in | Planned |
@@ -245,6 +245,22 @@ Findings: [evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md).
   - no subscription without the owner's approval.
 - **Headcount history** comes from providers that offer it, as dated headcount observations. Without one, it shows "insufficient coverage".
 - **Coverage** is reported per company and category (`coverage_checks`). The free-method target for hospitality and venue buyers is set from E4's measurement.
+
+- **Brought forward (2026-12-28), the owner's request:** first-party boards, TheirStack and Tavily in the research workflow ([D-026](DECISIONS.md#d-026), [evals/CONNECTORS_REPORT.md](evals/CONNECTORS_REPORT.md)).
+  - **Done:**
+    - routing per open criterion, first-party first;
+    - owner-only paid lookups (`PAID_LOOKUPS`, default `on_demand`);
+    - monthly and per-company caps with a ledger;
+    - Tavily results as leads, verified on the page;
+    - TheirStack records as supporting evidence;
+    - stored, deduplicated observations with history;
+    - Research deeper, and the company panel (why, evidence with its source and date, missing information, company intelligence).
+  - **Measured:** Nooks 4 of 4 direct. Lost buyers: 2 of 22 recovered (both by own-site search), 0 false positives in 10 controls.
+  - **Cost:** 30 TheirStack and 42 Tavily free credits, $0.09 OpenAI.
+  - **Open:**
+    - page quotes need D-024's statement check (6 of 18 new direct answers read a product capability or a vendor's placement as practice);
+    - TheirStack refused tool slugs (`HTTP 422`), so technographics are unmeasured;
+    - the remaining 1c items above (Workday text, newsrooms, background queue, headcount history).
 
 ## Phase 2: buying signals and "Why now"
 **Acceptance criteria:**
