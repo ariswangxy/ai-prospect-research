@@ -353,7 +353,7 @@ Only contradictory evidence counts against a company. Every answer cites referen
 
 ## Data providers: one contract, replaceable
 
-**Built in 1a:** `prospect/sources/__init__.py` (`Lookup`, `Provider`, `register`, `gather`) with `WebsiteProvider`. The shape below is the design. As built, `available()` returns `(ok, why)`, `lookup(company_id, categories, context)` returns a `Lookup` (observations, pages read, requests, cost), and cost and terms are added with the first paid adapter.
+**Built in 1a:** `prospect/sources/__init__.py` (`Lookup`, `Provider`, `register`, `gather`) with `WebsiteProvider` and `JobBoardProvider` (first-party boards, D-025). `prospect/sources/theirstack.py` holds the TheirStack client, not yet registered. See [PROVIDERS.md](PROVIDERS.md). The shape below is the design. As built, `available()` returns `(ok, why)`, `lookup(company_id, categories, context)` returns a `Lookup` (observations, pages read, requests, cost), and cost and terms are added with the first paid adapter.
 
 Every outside data source sits behind the same interface in engine 5 (`prospect/sources/`). The rest of the product never imports a provider:
 - the company's own website and careers pages;

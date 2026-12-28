@@ -20,6 +20,7 @@ class Lookup:
     """What one provider found for one company."""
     observations: list = field(default_factory=list)
     pages_read: list = field(default_factory=list)     # URLs actually read (for closing facts no longer there)
+    pages: list = field(default_factory=list)          # the Page objects read, for providers that follow
     requests: int = 0                                  # network requests made (cached pages cost none)
     cost_usd: float = 0.0
     locator: str = ""                                  # what was looked up (a domain, a board token)
@@ -62,6 +63,10 @@ def _defaults():
     if not any(p.key == "website" for p in _REGISTRY):
         from prospect.sources.website import WebsiteProvider
         _REGISTRY.insert(0, WebsiteProvider())
+    from prospect import config
+    if config.JOB_BOARDS and not any(p.key == "job_boards" for p in _REGISTRY):
+        from prospect.sources.job_boards import JobBoardProvider
+        _REGISTRY.insert(1, JobBoardProvider())
 
 
 def gather(company_id, categories, context):
@@ -84,6 +89,8 @@ def gather(company_id, categories, context):
                 states[c].append((p.key, f"failed: {type(exc).__name__}"))
             continue
         results.append((p, found))
+        if found.pages:  # later providers (the job boards) see the pages this one read
+            context = {**context, "more_pages": list(context.get("more_pages") or []) + list(found.pages)}
         for c in wanted:
             states[c].append((p.key, "checked"))
     return results, states

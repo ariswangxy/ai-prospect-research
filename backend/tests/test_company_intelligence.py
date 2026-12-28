@@ -422,7 +422,7 @@ class SiteFetcher:
     def __init__(self, origin):
         self.origin = origin
 
-    def get(self, url):
+    def get(self, url, kinds=("html",)):
         SiteFetcher.requests.append(url)
         if url not in self.pages:
             raise RuntimeError("404")

@@ -270,3 +270,24 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
   - technology detection and technographics are never direct, and never a workflow alone.
 - **Why:** Nooks' own Ashby postings state its channels ("paid media, search and the website"; "in-person moments, outbound plays and direct mail") and "Own marketing automation". Under D-023 those count only as indirect, because no fact kind for stated practices exists yet ([evals/THEIRSTACK_NOOKS.md](evals/THEIRSTACK_NOOKS.md)).
 - **Before adoption:** measure on the 122 records with the free ATS adapters, for buyers recovered and false positives, as in Phase 1a.
+- **Approved for evaluation (2026-12-28), with the owner's distinctions:**
+  - **Classes:** first-party job descriptions are direct evidence only when they explicitly describe the company's existing operations, workflows or technology. Postings are split into existing practice, currently adopted technology, planned capability, candidate skill requirement and customer-facing product capability (`prospect/job_text.py`).
+  - **Technology mentions** are not adoption.
+  - **A shared buyer persona** is not proof of competition: product sentences never reach the competitor check.
+- **Evaluated (2026-12-28), not adopted** ([evals/D024_JOB_BOARDS_REPORT.md](evals/D024_JOB_BOARDS_REPORT.md)):
+  - **Answers:** 4 more direct answers (3 required) on the 122 records, all for non-buyers. 0 buyers recovered, 0 non-buyers introduced. 3 of the 4 are plausible on review; 1 is weak.
+  - **Sample:** only 4 of the 27 buyers have enough first-party posting text, so the sample can't show recall. It can show safety.
+  - **Switch:** kept behind `JOB_TEXT_EVIDENCE` (off).
+  - **Revisit** when criteria are phrased as observable practices.
+
+## D-025
+**2026-12-28: First-party job boards come before any provider, and a provider record never settles a required criterion.**
+- **First-party boards** (`prospect/sources/job_boards.py`, free):
+  - the company's own Greenhouse, Lever, Ashby or Workday board;
+  - linked or embedded on its pages, or guessed from its domain label and name;
+  - a guess is kept only when its postings name the company **and** the board's own page links the company's domain, because a name alone matched the wrong company (maxima.com against maxima.ai's board).
+- **Postings** give job_posting, work_type and stated statements as `verified_quote` facts.
+- **Provider records** (TheirStack and later PredictLeads) are `structured_record`. Every fact check caps them at indirect, and they never contradict. A provider posting becomes first-party only if its URL is the company's own site or board and the text is verified there.
+- **Provider postings are deduplicated** across sources and reposts: one role per normalized title and location within 45 days. A role is open only when unclosed and posted within 200 days; otherwise historical.
+- **TheirStack client:** a hard credit ceiling, the worst case reserved before each call, settled from `X-Credits-Charged`. There is no billing call beyond the free balance read.
+- **Constrains:** a new provider adapter follows the same order and caps.

@@ -100,7 +100,12 @@ page and news.
 9. **Reuse before re-research.**
    - Company facts are stored once and reused across sellers and segments.
    - Model calls run only on new or changed content, and only for prospects worth it (e.g. signals only for qualified companies).
-10. **Bounded cost, visible cost.**
+10. **First-party before providers.**
+    - The company's own pages and its own job boards come first.
+    - A provider record (a paid job or company database) supports a criterion but never settles a required one, and never counts against a company.
+    - A job posting is the company's own statement only about its existing practice or the technology its team runs. A skill a candidate needs, a plan, or a product claim is not.
+    - A shared buyer persona is not proof of competition.
+11. **Bounded cost, visible cost.**
     - Every paid call reserves its worst case against a cap first.
     - Costs and latency are reported per run and per phase.
 

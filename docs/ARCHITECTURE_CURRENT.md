@@ -98,6 +98,10 @@ Example: *"I work at Northwind. Find me potential customers."*
    **Company facts** (Phase 1a, `prospect/intelligence.py`; `COMPANY_FACTS`, on by default). These are company-level, reused by every seller, and never written into the research cache.
    - **Identity first:** `companies.resolve` gives the company its canonical record. A redirect becomes an alias domain, and an uncertain match becomes a pending identity match.
    - **Reading in the background:** when the website source was checked within 7 days, its stored facts are reused with no request. Otherwise a background thread runs, during the research model call, `sources.gather`, which runs the available providers (today only `WebsiteProvider`). It reads up to `FACT_PAGES` (5) fact pages linked from the pages already fetched (careers, a job board, about, locations, events, resources, news) and extracts facts with rules, no model (`site_facts.py`): headcount, locations, hiring, activities, a parent company and technology.
+   - **First-party job boards** (`JOB_BOARDS`, on): next, `JobBoardProvider` reads the company's own Greenhouse, Lever, Ashby or Workday board.
+     - **Finding it:** a board linked from the pages read, or a guess confirmed by its postings naming the company and its page linking the domain.
+     - **What it records:** postings, work types, and posting statements by class (`job_text.py`).
+     - **D-024:** stated practices count as direct only with `JOB_TEXT_EVIDENCE` on (off).
    - **Recording:** `observations.record` writes, confirms, supersedes or closes facts, and `coverage_checks` notes what was checked.
    - **Time limit:** research waits for the thread at most `FACT_SECONDS` (25), then goes on without the facts.
    - **Scoring:** the facts are passed to scoring as `company["observations"]`. `fact_checks.support` fills unknown answers at the level of each fact kind (D-023), and answers cite `observation_ids`. The follow-up skips criteria that facts settle.

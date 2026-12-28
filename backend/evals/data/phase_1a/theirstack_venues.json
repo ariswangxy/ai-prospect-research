@@ -1,0 +1,495 @@
+{
+ "ceiling": 45,
+ "since": "2024-01-01",
+ "balance_before": {
+  "credits": 350,
+  "used_credits": 17,
+  "credits_left": 333,
+  "earliest_expiration": "2027-01-28T05:27:34.430572Z"
+ },
+ "venues": {
+  "iowaeventscenter.com": {
+   "domain": "iowaeventscenter.com",
+   "count_all": {
+    "total_jobs": 1,
+    "total_companies": 1
+   },
+   "hourly_sample": 1,
+   "roles": [
+    {
+     "title": "Graphic Design Intern",
+     "location": "Des Moines, IA",
+     "first_posted": "2025-08-11",
+     "postings": 1,
+     "sources": [
+      "linkedin.com"
+     ],
+     "ids": [
+      551110891
+     ],
+     "last_posted": "2025-08-11",
+     "open": true,
+     "closed_at": null,
+     "syndicated": false
+    }
+   ],
+   "work_types": [
+    "hourly",
+    "part_time"
+   ],
+   "observations": [
+    {
+     "category": "hiring",
+     "attribute": "job_posting",
+     "key": "theirstack:551110891",
+     "value": {
+      "title": "Graphic Design Intern",
+      "work_types": [
+       "hourly",
+       "part_time"
+      ],
+      "open": true,
+      "first_posted": "2025-08-11",
+      "last_posted": "2025-08-11",
+      "closed_at": null,
+      "postings": 1,
+      "sources": [
+       "linkedin.com"
+      ],
+      "syndicated": false,
+      "first_party": false,
+      "own_site_urls": []
+     },
+     "source_url": "https://api.theirstack.com/v1/jobs/search#iowaeventscenter.com",
+     "evidence": {
+      "provider": "theirstack",
+      "provider_ids": [
+       551110891
+      ],
+      "field": "job_title"
+     },
+     "verification": "structured_record",
+     "method": "provider:theirstack:jobs_search"
+    }
+   ],
+   "count_open_hourly": {
+    "total_jobs": 0,
+    "total_companies": 0
+   },
+   "seconds": 1.63
+  },
+  "nashvillestadium.com": {
+   "domain": "nashvillestadium.com",
+   "count_all": {
+    "total_jobs": 0,
+    "total_companies": 0
+   },
+   "seconds": 0.37
+  },
+  "raymondjamesstadium.com": {
+   "domain": "raymondjamesstadium.com",
+   "count_all": {
+    "total_jobs": 0,
+    "total_companies": 0
+   },
+   "seconds": 0.27
+  },
+  "sofistadium.com": {
+   "domain": "sofistadium.com",
+   "count_all": {
+    "total_jobs": 66,
+    "total_companies": 1
+   },
+   "hourly_sample": 5,
+   "roles": [
+    {
+     "title": "Team Member Support Representative (Part-Time)",
+     "location": "Inglewood, CA",
+     "first_posted": "2026-10-15",
+     "postings": 1,
+     "sources": [
+      "linkedin.com"
+     ],
+     "ids": [
+      890416274
+     ],
+     "last_posted": "2026-10-15",
+     "open": false,
+     "closed_at": "2026-11-04T22:33:22Z",
+     "syndicated": false
+    },
+    {
+     "title": "Director of Guest Experience & Security, YouTube Theater",
+     "location": "Inglewood, CA",
+     "first_posted": "2026-10-22",
+     "postings": 1,
+     "sources": [
+      "linkedin.com"
+     ],
+     "ids": [
+      900798149
+     ],
+     "last_posted": "2026-10-22",
+     "open": false,
+     "closed_at": "2026-12-20T22:38:49Z",
+     "syndicated": false
+    },
+    {
+     "title": "Broadcast Coordinator - Part Time",
+     "location": "Inglewood, CA",
+     "first_posted": "2026-10-27",
+     "postings": 1,
+     "sources": [
+      "linkedin.com"
+     ],
+     "ids": [
+      914868552
+     ],
+     "last_posted": "2026-10-27",
+     "open": false,
+     "closed_at": "2026-12-16T22:51:06Z",
+     "syndicated": false
+    },
+    {
+     "title": "Event Operations Crew Member (Part-Time) - SoFi Stadium",
+     "location": "Inglewood, CA",
+     "first_posted": "2026-10-31",
+     "postings": 1,
+     "sources": [
+      "linkedin.com"
+     ],
+     "ids": [
+      914868555
+     ],
+     "last_posted": "2026-10-31",
+     "open": false,
+     "closed_at": "2026-12-10T22:42:25Z",
+     "syndicated": false
+    },
+    {
+     "title": "Specialist, Ticket Operations YouTube Theater",
+     "location": "Inglewood, CA",
+     "first_posted": "2026-12-04",
+     "postings": 1,
+     "sources": [
+      "linkedin.com"
+     ],
+     "ids": [
+      1016427308
+     ],
+     "last_posted": "2026-12-04",
+     "open": true,
+     "closed_at": null,
+     "syndicated": false
+    }
+   ],
+   "work_types": [
+    "hourly",
+    "part_time",
+    "temporary"
+   ],
+   "observations": [
+    {
+     "category": "hiring",
+     "attribute": "job_posting",
+     "key": "theirstack:890416274",
+     "value": {
+      "title": "Team Member Support Representative (Part-Time)",
+      "work_types": [
+       "hourly",
+       "part_time"
+      ],
+      "open": false,
+      "first_posted": "2026-10-15",
+      "last_posted": "2026-10-15",
+      "closed_at": "2026-11-04T22:33:22Z",
+      "postings": 1,
+      "sources": [
+       "linkedin.com"
+      ],
+      "syndicated": false,
+      "first_party": false,
+      "own_site_urls": []
+     },
+     "source_url": "https://api.theirstack.com/v1/jobs/search#sofistadium.com",
+     "evidence": {
+      "provider": "theirstack",
+      "provider_ids": [
+       890416274
+      ],
+      "field": "job_title"
+     },
+     "verification": "structured_record",
+     "method": "provider:theirstack:jobs_search"
+    },
+    {
+     "category": "hiring",
+     "attribute": "job_posting",
+     "key": "theirstack:900798149",
+     "value": {
+      "title": "Director of Guest Experience & Security, YouTube Theater",
+      "work_types": [
+       "part_time"
+      ],
+      "open": false,
+      "first_posted": "2026-10-22",
+      "last_posted": "2026-10-22",
+      "closed_at": "2026-12-20T22:38:49Z",
+      "postings": 1,
+      "sources": [
+       "linkedin.com"
+      ],
+      "syndicated": false,
+      "first_party": false,
+      "own_site_urls": []
+     },
+     "source_url": "https://api.theirstack.com/v1/jobs/search#sofistadium.com",
+     "evidence": {
+      "provider": "theirstack",
+      "provider_ids": [
+       900798149
+      ],
+      "field": "job_title"
+     },
+     "verification": "structured_record",
+     "method": "provider:theirstack:jobs_search"
+    },
+    {
+     "category": "hiring",
+     "attribute": "job_posting",
+     "key": "theirstack:914868552",
+     "value": {
+      "title": "Broadcast Coordinator - Part Time",
+      "work_types": [
+       "hourly",
+       "part_time"
+      ],
+      "open": false,
+      "first_posted": "2026-10-27",
+      "last_posted": "2026-10-27",
+      "closed_at": "2026-12-16T22:51:06Z",
+      "postings": 1,
+      "sources": [
+       "linkedin.com"
+      ],
+      "syndicated": false,
+      "first_party": false,
+      "own_site_urls": []
+     },
+     "source_url": "https://api.theirstack.com/v1/jobs/search#sofistadium.com",
+     "evidence": {
+      "provider": "theirstack",
+      "provider_ids": [
+       914868552
+      ],
+      "field": "job_title"
+     },
+     "verification": "structured_record",
+     "method": "provider:theirstack:jobs_search"
+    },
+    {
+     "category": "hiring",
+     "attribute": "job_posting",
+     "key": "theirstack:914868555",
+     "value": {
+      "title": "Event Operations Crew Member (Part-Time) - SoFi Stadium",
+      "work_types": [
+       "hourly",
+       "part_time",
+       "temporary"
+      ],
+      "open": false,
+      "first_posted": "2026-10-31",
+      "last_posted": "2026-10-31",
+      "closed_at": "2026-12-10T22:42:25Z",
+      "postings": 1,
+      "sources": [
+       "linkedin.com"
+      ],
+      "syndicated": false,
+      "first_party": false,
+      "own_site_urls": []
+     },
+     "source_url": "https://api.theirstack.com/v1/jobs/search#sofistadium.com",
+     "evidence": {
+      "provider": "theirstack",
+      "provider_ids": [
+       914868555
+      ],
+      "field": "job_title"
+     },
+     "verification": "structured_record",
+     "method": "provider:theirstack:jobs_search"
+    },
+    {
+     "category": "hiring",
+     "attribute": "job_posting",
+     "key": "theirstack:1016427308",
+     "value": {
+      "title": "Specialist, Ticket Operations YouTube Theater",
+      "work_types": [
+       "hourly"
+      ],
+      "open": true,
+      "first_posted": "2026-12-04",
+      "last_posted": "2026-12-04",
+      "closed_at": null,
+      "postings": 1,
+      "sources": [
+       "linkedin.com"
+      ],
+      "syndicated": false,
+      "first_party": false,
+      "own_site_urls": []
+     },
+     "source_url": "https://api.theirstack.com/v1/jobs/search#sofistadium.com",
+     "evidence": {
+      "provider": "theirstack",
+      "provider_ids": [
+       1016427308
+      ],
+      "field": "job_title"
+     },
+     "verification": "structured_record",
+     "method": "provider:theirstack:jobs_search"
+    }
+   ],
+   "count_open_hourly": {
+    "total_jobs": 3,
+    "total_companies": 1
+   },
+   "seconds": 1.86
+  },
+  "statefarmstadium.com": {
+   "domain": "statefarmstadium.com",
+   "count_all": {
+    "total_jobs": 0,
+    "total_companies": 0
+   },
+   "seconds": 0.26
+  },
+  "vikings.com": {
+   "domain": "vikings.com",
+   "count_all": {
+    "total_jobs": 2,
+    "total_companies": 1
+   },
+   "hourly_sample": 0,
+   "roles": [],
+   "work_types": [],
+   "observations": [],
+   "count_open_hourly": {
+    "total_jobs": 0,
+    "total_companies": 0
+   },
+   "seconds": 1.25
+  }
+ },
+ "calls": [
+  {
+   "path": "/v1/billing/credit-balance",
+   "status": 200,
+   "credits": 0,
+   "reserved": 0,
+   "seconds": 0.51
+  },
+  {
+   "path": "/v1/jobs/search/count",
+   "status": 200,
+   "credits": 1,
+   "reserved": 1,
+   "seconds": 0.36
+  },
+  {
+   "path": "/v1/jobs/search",
+   "status": 200,
+   "credits": 1,
+   "reserved": 5,
+   "seconds": 0.75
+  },
+  {
+   "path": "/v1/jobs/search/count",
+   "status": 200,
+   "credits": 0,
+   "reserved": 1,
+   "seconds": 0.53
+  },
+  {
+   "path": "/v1/jobs/search/count",
+   "status": 200,
+   "credits": 0,
+   "reserved": 1,
+   "seconds": 0.37
+  },
+  {
+   "path": "/v1/jobs/search/count",
+   "status": 200,
+   "credits": 0,
+   "reserved": 1,
+   "seconds": 0.27
+  },
+  {
+   "path": "/v1/jobs/search/count",
+   "status": 200,
+   "credits": 1,
+   "reserved": 1,
+   "seconds": 0.55
+  },
+  {
+   "path": "/v1/jobs/search",
+   "status": 200,
+   "credits": 5,
+   "reserved": 5,
+   "seconds": 1.03
+  },
+  {
+   "path": "/v1/jobs/search/count",
+   "status": 200,
+   "credits": 1,
+   "reserved": 1,
+   "seconds": 0.27
+  },
+  {
+   "path": "/v1/jobs/search/count",
+   "status": 200,
+   "credits": 0,
+   "reserved": 1,
+   "seconds": 0.26
+  },
+  {
+   "path": "/v1/jobs/search/count",
+   "status": 200,
+   "credits": 1,
+   "reserved": 1,
+   "seconds": 0.31
+  },
+  {
+   "path": "/v1/jobs/search",
+   "status": 200,
+   "credits": 0,
+   "reserved": 5,
+   "seconds": 0.54
+  },
+  {
+   "path": "/v1/jobs/search/count",
+   "status": 200,
+   "credits": 0,
+   "reserved": 1,
+   "seconds": 0.4
+  },
+  {
+   "path": "/v1/billing/credit-balance",
+   "status": 200,
+   "credits": 0,
+   "reserved": 0,
+   "seconds": 0.3
+  }
+ ],
+ "credits_spent": 10,
+ "balance_after": {
+  "credits": 350,
+  "used_credits": 27,
+  "credits_left": 323,
+  "earliest_expiration": "2027-01-28T05:27:34.430572Z"
+ }
+}

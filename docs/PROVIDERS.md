@@ -11,6 +11,15 @@ Dated 2026-12-28.
 
 **First measurement:** [evals/THEIRSTACK_NOOKS.md](evals/THEIRSTACK_NOOKS.md).
 
+**Status (2026-12-28):**
+- **Built:** the first-party job-board provider (`prospect/sources/job_boards.py`, D-025) and the TheirStack client (`prospect/sources/theirstack.py`): credit ceiling, deduplication, open versus historical, mapping.
+- **Measured:** [evals/D024_JOB_BOARDS_REPORT.md](evals/D024_JOB_BOARDS_REPORT.md).
+- **Not built yet:**
+  - the shared budget tables;
+  - TheirStack registered as a provider in research (it runs only from the evaluation script);
+  - PredictLeads;
+  - Tavily.
+
 ## Audit: what exists
 
 ### Prospect Research (this repository)

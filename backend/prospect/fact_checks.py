@@ -27,7 +27,7 @@ never a company, industry or seller.
 
 import re
 
-from prospect import technology
+from prospect import config, technology
 
 _W = lambda p: re.compile(p, re.I)  # noqa: E731
 
@@ -141,7 +141,7 @@ def _check_hourly(text, obs, icp):
     hits = posts[:2] + types[:2]
     if hits:
         kinds = sorted({t for o in posts for t in o["value"]["work_types"]} | {o["value"]["type"] for o in types})
-        return "confirmed", "direct", hits, f"its own careers pages state {', '.join(k.replace('_', '-') for k in kinds)} work"
+        return "confirmed", "direct", hits, f"its job postings state {', '.join(k.replace('_', '-') for k in kinds)} work"
     return None
 
 
@@ -177,14 +177,59 @@ def _check_activity(text, obs, icp):
             hits = [o for o in obs if o["category"] == "business_activity" and o["attribute"] in attrs]
             if hits:
                 return "confirmed", "direct", hits[:2], f"its site lists {hits[0]['attribute'].replace('_', ' ')}"
+            said = _stated(obs, [a for a in attrs if a in ("webinars", "events")])
+            if said:
+                return "confirmed", "direct", said[:2], f"its own job postings say it runs {attrs[0].replace('_', ' ')}"
+    return None
+
+
+def _tech(obs):
+    """Technology the company uses as far as its facts show: seen on its pages, or stated as its own in a
+    first-party posting. A tool a posting only names (a skill, a plan, a product integration) is left out."""
+    return [o for o in obs if o["category"] == "technology" and (o.get("value") or {}).get("level") != "mentioned_in_posting"]
+
+
+def _stated(obs, channels=None):
+    """D-024: existing practices stated in the company's own postings (first-party boards), when enabled."""
+    if not config.JOB_TEXT_EVIDENCE:
+        return []
+    return [o for o in obs if o["category"] == "business_activity" and o["attribute"] == "stated_practice"
+            and o["value"].get("class") == "existing_practice" and o["value"].get("first_party")
+            and (channels is None or set(o["value"].get("channels") or ()) & set(channels))]
+
+
+_PAID = _W(r"\bpaid\b|\bppc\b|\bsem\b|\badvertis\w*")
+
+
+def _check_stated_campaigns(text, obs):
+    # Campaigns are marketing work: a sales role's outreach channels don't show them.
+    stated = [o for o in _stated(obs) if o["value"].get("function") == "marketing"]
+    if _PAID.search(text):  # a criterion about paid programs needs a paid channel stated
+        stated = [o for o in stated if "paid_media" in o["value"]["channels"]]
+    if not stated:
+        return None
+    if _ACCOUNTS.search(text):
+        hits = [o for o in stated if "account_based" in o["value"]["channels"]]
+        if hits:
+            return "confirmed", "direct", hits[:2], "its own job postings say it runs account-based programs"
+        return None
+    best = max(stated, key=lambda o: len(o["value"]["channels"]))
+    union = sorted({c for o in stated for c in o["value"]["channels"]})
+    if len(best["value"]["channels"]) >= 2 or len(union) >= 3:
+        hits = [best] + [o for o in stated if o is not best][:2]
+        return "confirmed", "direct", hits, ("its own job postings state the channels it runs ("
+                                             f"{', '.join(c.replace('_', ' ') for c in union[:5])})")
     return None
 
 
 def _check_campaigns(text, obs, icp):
     if not _CAMPAIGNS.search(text):
         return None
+    stated = _check_stated_campaigns(text, obs)
+    if stated:
+        return stated
     acts = {o["attribute"]: o for o in obs if o["category"] == "business_activity" and o["attribute"] in _CHANNEL_ACTIVITIES}
-    tech = {o["attribute"]: o for o in obs if o["category"] == "technology" and o["attribute"] in _CHANNEL_TECH}
+    tech = {o["attribute"]: o for o in _tech(obs) if o["attribute"] in _CHANNEL_TECH}
     channels = list(acts.values()) + list(tech.values())
     if _ACCOUNTS.search(text):  # needs an account-based tool on its site, plus an activity it states
         if "account_based_marketing" in tech and acts:
@@ -241,7 +286,12 @@ def _check_technology(text, obs, icp):
         named = list(getattr(icp, "workflow_technologies", None) or [])
     if not named:
         return None
-    hits = [o for o in obs if o["category"] == "technology" and o["attribute"] in named]
+    hits = [o for o in _tech(obs) if o["attribute"] in named]
+    own = [o for o in hits if o["value"].get("level") == "adopted_stated" and o["value"].get("first_party")]
+    if own and config.JOB_TEXT_EVIDENCE:  # D-024: its own posting says its team runs the tool
+        tools = ", ".join(o["value"]["tool"] for o in own[:3])
+        return "confirmed", "direct", own[:3], f"its own job postings say its team runs {tools}"
+    hits = [o for o in hits if o["value"].get("level") != "adopted_stated"] or hits
     if hits:
         tools = ", ".join(o["value"]["tool"] for o in hits[:3])
         return "confirmed", "indirect", hits[:3], f"its site loads {tools}: supporting evidence, not proof"
@@ -261,10 +311,21 @@ def evaluate(criterion, observations, icp=None):
     text = _text(criterion)
     usable = [o for o in observations or [] if not o.get("stale") and o.get("valid_until") is None]
     best = None
-    for name, check in CHECKS:
-        found = check(text, usable, icp)
-        if found and (best is None or _RANK[found[:2]] > _RANK[best[1][:2]]):
-            best = (name, found)
+    # Facts read on the company's own pages first; a provider's record (structured_record) counts at
+    # most as indirect, whatever the check (D-023), so it is judged on its own and capped.
+    own = [o for o in usable if o.get("verification") != "structured_record"]
+    provided = [o for o in usable if o.get("verification") == "structured_record"]
+    for pool, capped in ((own, False), (provided, True)):
+        if not pool:
+            continue
+        for name, check in CHECKS:
+            found = check(text, pool, icp)
+            if found and capped and found[1] == "direct":
+                found = (found[0], "indirect", found[2], f"{found[3]}, from a provider record: supporting evidence")
+                if found[0] != "confirmed":
+                    continue  # a provider record never contradicts
+            if found and (best is None or _RANK[found[:2]] > _RANK[best[1][:2]]):
+                best = (name, found)
     if not best:
         return None
     name, (status, strength, hits, note) = best
@@ -315,5 +376,8 @@ def workflow_support(icp, observations):
     if not f or f["status"] != "confirmed":
         return None, None
     # A post in the function shows the team exists, not that it does this work: supporting only.
-    direct = f["strength"] == "direct" and f["check"] in ("hourly_work", "activity")
+    # A practice its own postings state (D-024, when enabled) shows the work itself.
+    direct = f["strength"] == "direct" and (f["check"] in ("hourly_work", "activity") or (
+        f["check"] == "campaign_channels" and any(o.get("attribute") == "stated_practice" for o in
+                                                  observations if o["id"] in f["observation_ids"])))
     return ("direct" if direct else "strong"), f

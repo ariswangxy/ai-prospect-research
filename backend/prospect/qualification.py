@@ -312,7 +312,8 @@ def stored_technology(observations):
     return [{"category": "technology", "attribute": o["attribute"], "value": o["value"].get("tool"),
              "level": "observed", "source_url": o.get("source_url"), "evidence": (o.get("evidence") or {}).get("asset"),
              "observed_at": o.get("observed_at"), "verification": o.get("verification"), "id": o.get("id")}
-            for o in observations or [] if o.get("category") == "technology" and not o.get("stale")]
+            for o in observations or [] if o.get("category") == "technology" and not o.get("stale")
+            and (o.get("value") or {}).get("level") != "mentioned_in_posting"]  # a posting naming a tool isn't adoption
 
 
 def assess(company, icp, breakdown, workflow_facts=(None, None)):

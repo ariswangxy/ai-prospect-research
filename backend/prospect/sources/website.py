@@ -34,4 +34,4 @@ class WebsiteProvider:
                 pages += board
         found = [o for o in site_facts.extract(pages) if o["category"] in categories]
         return Lookup(observations=found, pages_read=[p.url for p in pages], requests=requests,
-                      locator=company_id)
+                      locator=company_id, pages=pages)

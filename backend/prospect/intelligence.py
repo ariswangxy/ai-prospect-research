@@ -41,7 +41,7 @@ def refresh(store, url, name=None, site=None, pages=(), fetchers=None, force=Fal
         ids = [o["id"] for o in observations.current(store, company_id, as_of=now) if not o["stale"]]
         return {"company_id": company_id, "observation_ids": ids, "as_of": now, "reused": True, "requests": 0,
                 "pages_read": [], "found": {}}
-    context = {"pages": list(pages), "site": site or {}, "store": store, "fetchers": fetchers}
+    context = {"pages": list(pages), "site": site or {}, "store": store, "fetchers": fetchers, "name": name}
     categories = sorted({c for p in sources.providers() for c in p.categories})
     results, states = sources.gather(company_id, categories, context)
     requests, read, found = 0, [], {}

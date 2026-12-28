@@ -25,7 +25,7 @@ Restructured 2026-12-27 to the owner's roadmap ([D-013](DECISIONS.md#d-013)). Th
 | Iteration E (paid, $2.73 of $5) | Q1, Q2 | Live buyer accuracy of #28; models; discovery strategies; cost per qualified buyer | **Done 2026-12-27**: [evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md). E4 (paid providers) waits for keys |
 | **Q2 fix: qualification accuracy** | Q2 | Negative verdicts need a contradiction; evidence levels and seven separate questions; code-checked competitor terms; technology observed as supporting evidence; identity checks; gpt-5.4-mini agent default | **Implemented, targets not met** on `fix/q2-qualification` (2026-12-27; $0.46 live). No research fact counts against a company without a contradiction. Different.ai still had 0 qualified buyers; 18 of 22 lost buyers need company data. Next: Phase 1a. [evals/Q2_REPORT.md](evals/Q2_REPORT.md) |
 | **Phase 1a** | Q2, Q3 | Company Intelligence Database: tables, identity resolution, provider contract, website facts (firmographics, technology), fit criteria citing observations | **Implemented, offline** on `phase-1a/company-intelligence` (2026-12-28, $0). 57 criterion answers from facts (14 direct), 0 fits changed: 0 buyers recovered, 0 false positives. Reuse across sellers with 0 requests. The gaps need off-site job boards and posting text: Phase 1c. [evals/PHASE_1A_REPORT.md](evals/PHASE_1A_REPORT.md) |
-| Phase 1b | Q3 | "Why this company?" from stored facts and quotes | Planned |
+| Phase 1b | Q3 | "Why this company?" from stored facts and quotes | **Recommended next** (2026-12-28): it shows each Needs review company's indirect evidence and what would settle it, with no new data or spend |
 | Phase 1c | Q2, Q4 | Data connectors and coverage expansion: tracker job boards, careers pages, newsrooms, paid providers behind the contract, headcount history | Planned |
 | Phase 2 | Q4 | Buying signals and "Why now": events, 90-day look-back, the four signal states, news, relevance, timing, prioritization, angle | Planned |
 | Phase 3 | Q1, Q4 | Signal-first discovery | Planned |
@@ -207,6 +207,11 @@ Findings: [evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md).
   - 0 paid calls, about 2.5 extra requests per new company, in the background;
   - live latency not measured.
 - **Follow-up in 1a scope (small):** choose deeper pages by the criterion's own nouns (menus, venues), for 4 of the diagnostic 22.
+- **Follow-up done (2026-12-28):** first-party job boards and the D-024 and TheirStack evaluation ([evals/D024_JOB_BOARDS_REPORT.md](evals/D024_JOB_BOARDS_REPORT.md)).
+  - **Boards:** a free provider. 23 of 119 companies have one, but only 4 of 27 buyers.
+  - **D-024:** 4 direct answers, 0 buyers recovered, 0 false positives. Kept off.
+  - **TheirStack for six venues:** 10 credits. Hourly evidence for 2, all indirect, 0 recovered.
+  - **Recommendation:** Phase 1b next. The hiring connectors in 1c stay where they are.
 
 ## Phase 1b: "Why this company?"
 **Acceptance criteria:**

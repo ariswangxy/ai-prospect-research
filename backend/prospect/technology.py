@@ -37,6 +37,11 @@ def categories():
     return {key: value["label"] for key, value in catalogue().items()}
 
 
+def categories_full():
+    """{category key: {"label", "tools": {name: pattern}}} from the catalogue."""
+    return catalogue()
+
+
 def known(category_keys):
     """The given keys that are catalogue categories, in order, without repeats."""
     cats = catalogue()

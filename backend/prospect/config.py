@@ -158,6 +158,13 @@ FOLLOW_UP_PAGES = int(os.getenv("FOLLOW_UP_PAGES", "2"))
 # careers and its job board, locations, events, resources, news) read by rules, no model, while the
 # research call runs; reused by any seller until the website's check is older than its policy (7 days).
 COMPANY_FACTS = os.getenv("COMPANY_FACTS", "1") != "0"
+# First-party job boards (prospect/sources/job_boards.py): the company's own board on an applicant
+# tracking system with a public postings API, linked from its pages or a guessed board its postings
+# confirm. Free, polite.
+JOB_BOARDS = os.getenv("JOB_BOARDS", "1") != "0"
+# D-024 (approved for evaluation, not adopted): statements in first-party postings about the company's
+# existing practice or adopted technology can be direct criterion evidence. Off until adopted.
+JOB_TEXT_EVIDENCE = os.getenv("JOB_TEXT_EVIDENCE", "0") == "1"
 FACT_PAGES = int(os.getenv("FACT_PAGES", "5"))
 FACT_SECONDS = float(os.getenv("FACT_SECONDS", "25"))  # the most research waits for them after its call
 RESERVE_PER_FOLLOW_UP_USD = float(os.getenv("RESERVE_PER_FOLLOW_UP_USD", "0.003"))  # 2 pages, unknown criteria

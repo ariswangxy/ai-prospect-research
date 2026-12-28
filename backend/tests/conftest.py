@@ -6,6 +6,8 @@ os.environ["DB_PATH"] = os.path.join(tempfile.mkdtemp(), "test.db")
 # Postgres only when a test run asks for it explicitly (TEST_DATABASE_URL); never a URL from .env.
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "")
 os.environ["POSTGRES_URL"] = ""
+# Job-board guessing would reach real ATS APIs: off in tests (tests/test_job_boards.py uses fixtures).
+os.environ["JOB_BOARDS"] = "0"
 # An empty value (not a missing one) so load_dotenv never fills in the real key from .env.
 os.environ["OPENAI_API_KEY"] = ""
 
