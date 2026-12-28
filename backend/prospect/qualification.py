@@ -197,18 +197,27 @@ def sells(membership):
             "evidence": evidence}
 
 
-def workflow(membership, technology, icp, need_direct):
-    """Does it do the work itself? direct: a verified passage shows it; strong: technology for that
-    work observed on its site and a need criterion confirmed directly (two independent supports);
-    weak: the technology alone; unknown: neither."""
+def workflow(membership, technology, icp, need_direct, facts=(None, None)):
+    """Does it do the work itself? direct: a verified passage shows it, or a stored company fact
+    states it (hourly work, an activity: prospect/fact_checks.workflow_support); strong: a fact that
+    implies it, or technology for that work observed on its site and a need criterion confirmed
+    directly (two independent supports); weak: the technology alone; unknown: none of these."""
     from prospect.technology import relevant
     evidence = []
+    fact_level, fact = facts or (None, None)
     if membership.get("workflow_quote"):
         evidence.append(quote_ref("workflow", membership["workflow_quote"], membership.get("workflow_source"),
                                   "direct"))
+    elif fact_level == "direct":
+        evidence.append({**quote_ref("workflow", fact["quote"], fact["source_url"], "direct"),
+                         "kind": "observation", "observation_ids": fact["observation_ids"], "note": fact["note"]})
     tech = relevant(technology, getattr(icp, "workflow_technologies", None) or [])
     if evidence:
         level = "direct"
+    elif fact_level == "strong":
+        level = "strong"
+        evidence.append({**quote_ref("workflow", fact["quote"], fact["source_url"], "strong"),
+                         "kind": "observation", "observation_ids": fact["observation_ids"], "note": fact["note"]})
     elif tech and need_direct:
         level = "strong"
     elif tech:
@@ -259,7 +268,9 @@ def role(membership, workflow_answer, icp):
     quoted = bool(membership.get("overlap_quote") or membership.get("quote"))
     hit = matches(text, terms) if quoted else []
     overlap, status = membership.get("overlap"), membership.get("status")
-    does_work = workflow_answer["level"] == "direct"
+    # Only the research's own quoted reading shows a vendor or another kind does the work itself: a
+    # stored fact (hourly work on a vendor's careers page) may describe the work it sells.
+    does_work = workflow_answer["level"] == "direct" and bool(membership.get("workflow_quote"))
     quote = membership.get("overlap_quote") or membership.get("quote")
     source = membership.get("overlap_source") or membership.get("source_url")
     evidence = [quote_ref("sells", quote, source, "direct", value=membership.get("sells"))] if quote else []
@@ -296,15 +307,25 @@ def unknowns(breakdown, answers, technology_checked):
     return out
 
 
-def assess(company, icp, breakdown):
-    """The seven answers for one company and segment (a seller assessment citing company facts)."""
+def stored_technology(observations):
+    """Technology observations from the company-facts store, in the research record's shape."""
+    return [{"category": "technology", "attribute": o["attribute"], "value": o["value"].get("tool"),
+             "level": "observed", "source_url": o.get("source_url"), "evidence": (o.get("evidence") or {}).get("asset"),
+             "observed_at": o.get("observed_at"), "verification": o.get("verification"), "id": o.get("id")}
+            for o in observations or [] if o.get("category") == "technology" and not o.get("stale")]
+
+
+def assess(company, icp, breakdown, workflow_facts=(None, None)):
+    """The seven answers for one company and segment (a seller assessment citing company facts).
+    workflow_facts: (level, fact) from prospect.fact_checks.workflow_support, for stored facts."""
     membership = company.get("membership") or {}
-    technology = company.get("technology") or []
+    technology = company.get("technology") or stored_technology(company.get("observations"))
     need_answer = need(breakdown)
     answers = {"version": VERSION, "identity": identity(company), "sells": sells(membership)}
-    answers["workflow"] = workflow(membership, technology, icp, need_answer["level"] == "direct")
+    answers["workflow"] = workflow(membership, technology, icp, need_answer["level"] == "direct", workflow_facts)
     answers["need"] = need_answer
     answers["criteria"] = criteria(breakdown)
     answers["role"] = role(membership, answers["workflow"], icp)
-    answers["unknowns"] = unknowns(breakdown, answers, bool(company.get("technology_checked") or technology))
+    answers["unknowns"] = unknowns(breakdown, answers, bool(company.get("technology_checked") or technology
+                                                            or company.get("observations")))
     return answers

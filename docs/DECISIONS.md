@@ -213,3 +213,60 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
   - Segment summaries should name the kind of organisation as their head noun.
   - Technology stays supporting evidence (D-015) until Phase 1a makes it criterion evidence with its own level.
 - **Open:** the agent's offering terms are its own product phrasing and catch 1 of 28 known competitors offline ([evals/Q2_REPORT.md](evals/Q2_REPORT.md)). The `offering_terms` description should ask for the category words competitors use for themselves. Proposed; not changed yet.
+
+## D-022
+**2026-12-28: Company identity and observation history (Phase 1a).**
+- **Canonical id:** the website's host without "www.", the key research already uses. It isn't the registrable domain: a company whose site sits on a subdomain keeps its own record, and the parent domain becomes a pending match.
+- **What counts as an alias:**
+  - a host that redirects to a company's site becomes an alias domain;
+  - a name becomes an alias only when the company's own page states it.
+- **Nothing merges on a name alone.** These are kept as `identity_matches` (pending) until someone confirms them:
+  - the same name on another domain;
+  - a subdomain of a known company;
+  - a parent named in text without a link to the parent's site.
+
+  A confirmed merge moves aliases, sources and facts to the surviving company. The merged row stays, with status merged and merged_into.
+- **A subsidiary** stays its own company. It gets `parent_id` only when its page names the parent and links to the parent's site.
+- **History:**
+  - **Slots:** an observation's slot is its attribute for single-valued facts (employee count, headquarters) or the attribute plus its key otherwise.
+  - **Changes:** a changed value supersedes the slot's open row (`valid_until`, `superseded_by`).
+  - **Disappearances:** a many-valued fact missing from a page that was re-read is closed, never deleted. It reopens with `reappeared_at` if it comes back.
+  - **Staleness** comes from the refresh policy. A stale fact is ignored as criterion evidence until it is refreshed.
+- **First-party usage** is a private category. It is never returned with public facts unless asked for.
+- **Deferred to Phase 2:** `items`, `events` and `event_evidence`. Qualification doesn't need them.
+- **Constrains:** every provider writes through `observations.record()`, and every identity question goes through `companies.resolve()`.
+
+## D-023
+**2026-12-28: Company facts as criterion evidence, with a fixed level per fact kind; required criteria still need direct evidence.**
+- **Mapping:** `prospect/fact_checks.py` maps a criterion's label and description to the fact kinds that can answer it. The words matched are generic (size, hourly, roles by function, activities, locations, region, volume, channels, technology), never seller terms.
+- **Direct** (the company's own page states it in plain words):
+  - its stated headcount (its own statement, or a number on its about, careers or home page);
+  - hourly, part-time, seasonal, shift or temporary work on its own careers pages or hiring lines;
+  - postings for a function on its own careers pages or board;
+  - an activity it states (webinars, events, podcasts);
+  - its own location counts, addresses and headquarters.
+- **Indirect:**
+  - channels it shows, for a "campaigns" criterion: at least 2, one of them a stated activity;
+  - an account-based tool plus an activity, for an account-targeting criterion;
+  - a stated volume, for a peak or traffic criterion;
+  - job posts, for a staffing criterion;
+  - technology observed on its pages. Technology is never direct, and never establishes a workflow alone (D-015, D-021).
+- **Facts fill, never override:**
+  - a fact answers only an unknown criterion, or upgrades an indirect answer to a direct fact;
+  - a reading graded direct, or a contradiction, stands;
+  - a size contradiction needs the company's own statement and an exact number;
+  - a fact never rescues a competitor or another kind of company.
+- **Required criteria still need direct evidence** (`REQUIRED_EVIDENCE = "direct"`). Accepting strong evidence was measured on 122 records: it recovers 1 buyer and admits 3 non-buyers (2 competitors). Not adopted ([evals/PHASE_1A_REPORT.md](evals/PHASE_1A_REPORT.md)).
+- **Two layers:** answers cite `observation_ids`, and the explanation names the fact and quotes it. Facts stay company-level. The research cache stays seller-only, and runs carry fact ids.
+- **Constrains:** a new fact kind needs a check with a stated level and a test. Facts from paid providers (`structured_record`) count at most as indirect, as in the Phase 1a acceptance criteria.
+
+## D-024
+**2026-12-28, proposed (not adopted): posting text verified on the company's own board is the company's own statement.**
+- **The rule:** a job posting read on the company's own ATS board or careers page, with its quote verified there, can be direct evidence for:
+  - a practice it states (campaign channels, webinars, hourly shifts);
+  - a tool its team says it owns or runs.
+- **What stays the same:**
+  - the same posting seen only through a provider (LinkedIn, aggregators) stays `structured_record`, at most indirect (D-023);
+  - technology detection and technographics are never direct, and never a workflow alone.
+- **Why:** Nooks' own Ashby postings state its channels ("paid media, search and the website"; "in-person moments, outbound plays and direct mail") and "Own marketing automation". Under D-023 those count only as indirect, because no fact kind for stated practices exists yet ([evals/THEIRSTACK_NOOKS.md](evals/THEIRSTACK_NOOKS.md)).
+- **Before adoption:** measure on the 122 records with the free ATS adapters, for buyers recovered and false positives, as in Phase 1a.

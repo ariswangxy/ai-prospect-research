@@ -24,7 +24,7 @@ Restructured 2026-12-27 to the owner's roadmap ([D-013](DECISIONS.md#d-013)). Th
 | Phase 0 | — | Blueprint, architecture, prompt inventory, tracker fit gate, coverage by source method | **Done 2026-12-26**: [phase0/PHASE0_REPORT.md](phase0/PHASE0_REPORT.md), [phase0/COVERAGE_METHODS.md](phase0/COVERAGE_METHODS.md) |
 | Iteration E (paid, $2.73 of $5) | Q1, Q2 | Live buyer accuracy of #28; models; discovery strategies; cost per qualified buyer | **Done 2026-12-27**: [evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md). E4 (paid providers) waits for keys |
 | **Q2 fix: qualification accuracy** | Q2 | Negative verdicts need a contradiction; evidence levels and seven separate questions; code-checked competitor terms; technology observed as supporting evidence; identity checks; gpt-5.4-mini agent default | **Implemented, targets not met** on `fix/q2-qualification` (2026-12-27; $0.46 live). No research fact counts against a company without a contradiction. Different.ai still had 0 qualified buyers; 18 of 22 lost buyers need company data. Next: Phase 1a. [evals/Q2_REPORT.md](evals/Q2_REPORT.md) |
-| Phase 1a | Q2, Q3 | Company Intelligence Database: tables, identity resolution, provider contract, website facts (firmographics, technology), fit criteria citing observations | Planned |
+| **Phase 1a** | Q2, Q3 | Company Intelligence Database: tables, identity resolution, provider contract, website facts (firmographics, technology), fit criteria citing observations | **Implemented, offline** on `phase-1a/company-intelligence` (2026-12-28, $0). 57 criterion answers from facts (14 direct), 0 fits changed: 0 buyers recovered, 0 false positives. Reuse across sellers with 0 requests. The gaps need off-site job boards and posting text: Phase 1c. [evals/PHASE_1A_REPORT.md](evals/PHASE_1A_REPORT.md) |
 | Phase 1b | Q3 | "Why this company?" from stored facts and quotes | Planned |
 | Phase 1c | Q2, Q4 | Data connectors and coverage expansion: tracker job boards, careers pages, newsrooms, paid providers behind the contract, headcount history | Planned |
 | Phase 2 | Q4 | Buying signals and "Why now": events, 90-day look-back, the four signal states, news, relevance, timing, prioritization, angle | Planned |
@@ -186,6 +186,28 @@ Findings: [evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md).
   - offline: fixtures reproduce the Q2 fix's results;
   - the turn's latency and cost are unchanged (measured).
 
+**Result (2026-12-28):** [evals/PHASE_1A_REPORT.md](evals/PHASE_1A_REPORT.md), [D-022](DECISIONS.md#d-022), [D-023](DECISIONS.md#d-023).
+- **Met:**
+  - the tables `companies`, `company_aliases`, `identity_matches`, `sources`, `observations` and `coverage_checks` exist in both dialects, with migrations;
+  - observations carry every field above, plus history (supersede, close, reappear);
+  - identity rules with pending matches;
+  - the provider contract with the website provider, and "not available" tested;
+  - website facts from deeper pages, with no model call;
+  - answers cite observation ids, and structured or technology facts count at most as indirect;
+  - reuse with 0 fetches, tested;
+  - pre-1a research unchanged, tested.
+- **Changed from the criteria:**
+  - the canonical id is the host without "www." (D-022);
+  - `items`, `events` and `event_evidence` move to Phase 2;
+  - seller assessments stay in the research cache and runs, keyed as before, with no `fit_assessments` table yet;
+  - verification adds `observed_on_site` for technology.
+- **Evaluation:**
+  - offline, 122 records: 57 answers from facts, 0 fits changed;
+  - the "strong for required" what-if was rejected;
+  - 0 paid calls, about 2.5 extra requests per new company, in the background;
+  - live latency not measured.
+- **Follow-up in 1a scope (small):** choose deeper pages by the criterion's own nouns (menus, venues), for 4 of the diagnostic 22.
+
 ## Phase 1b: "Why this company?"
 **Acceptance criteria:**
 - **Each prospect gets:**
@@ -200,7 +222,13 @@ Findings: [evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md).
 
 ## Phase 1c: data connectors and coverage expansion
 **Acceptance criteria:**
-- **The tracker's adapters** (Greenhouse, Lever, Ashby, feeds, sitemaps) and source discovery move into `prospect/sources/` behind the provider contract, with their contract tests and fixtures. The tracker repository is unchanged.
+- **First, structured job boards** (Phase 1a's diagnosis: 13 of the 22 lost buyers need hiring facts or posting text, [evals/PHASE_1A_REPORT.md](evals/PHASE_1A_REPORT.md)):
+  - the tracker's adapters (Greenhouse, Lever, Ashby), feeds, sitemaps and source discovery move into `prospect/sources/` behind the provider contract, with their contract tests and fixtures, as `structured_record` observations;
+  - add Workday, detected on 8 of 120 companies, and follow careers links that leave the company's site;
+  - read the full text of each posting, so a posting that requires a tool counts as adoption.
+
+  The tracker repository is unchanged.
+- **Provider design and the first TheirStack test:** [PROVIDERS.md](PROVIDERS.md), [evals/THEIRSTACK_NOOKS.md](evals/THEIRSTACK_NOOKS.md). Free job boards come first, and TheirStack runs only for what they leave open, within credit caps (D-024 proposed).
 - **Free methods are added in the order of measured coverage** (D-010):
   - newsroom pages, with dated items;
   - confirmation of guessed boards;

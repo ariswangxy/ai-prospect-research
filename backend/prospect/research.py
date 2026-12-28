@@ -16,10 +16,10 @@ from pathlib import Path
 
 from openai import OpenAI
 
-from prospect import config, technology
+from prospect import config, fact_checks, intelligence, observations, technology
 from prospect.enrichment import enrich_company
 from prospect.enrichment import follow_up as follow_up_answers
-from prospect.evidence import SPARES, Fetchers, collect, fetch_pages, follow_up_links, remember
+from prospect.evidence import SPARES, Fetchers, _page, collect, fetch_pages, follow_up_links, remember
 from prospect.icp import ICP, criteria_hash
 from prospect.safety import UnsafeURLError, check_public_url, domain_of, normalize_url
 from prospect.scoring import score_company
@@ -149,6 +149,10 @@ class Researcher:
             cached = None if fresh else self.store.get_research(domain, key)
             if cached:
                 update(**cached, status="done", cached=True, refining=False)
+                site = self.store.get_scrape(domain, allow_stale=True)
+                facts = self._facts(company, site, [_page(p) for p in (site or {}).get("pages") or []])()
+                if facts:
+                    update(facts=facts)
                 return
 
             update(status="scraping")
@@ -163,10 +167,14 @@ class Researcher:
             stage("extracting")
             if client is None:
                 raise RuntimeError("live research isn't set up")
+            facts_ready = self._facts(company, site, pages, fresh)  # company facts, read while the call runs
             profile, answers, usage = enrich_company(pages, icp, client=client)
             self.store.add_usage(run_id, usage)
             looked = None
             name = profile.get("company_name") or domain
+            facts = facts_ready()
+            if facts and facts.get("company_id"):
+                intelligence.note_reading(self.store, facts["company_id"], profile, profile.get("membership"), pages)
             if follow_up is not None:
                 def preliminary():  # the first answers, scored, while the second look runs
                     update(name=name, favicon=site["favicon"], profile=profile, answers=answers,
@@ -174,29 +182,56 @@ class Researcher:
                            membership=profile.get("membership"))
                     stage("refining")
                 answers, pages, looked = self._follow_up(run_id, domain, site, pages, answers, icp, client,
-                                                         follow_up, fetchers, preliminary)
+                                                         follow_up, fetchers, preliminary,
+                                                         intelligence.for_assessment(self.store, facts))
             # Technology observed on the pages read (code, no model): company facts, whatever the seller.
             research = {"name": name, "favicon": site["favicon"],
                         "profile": profile, "answers": answers, "pages": _sources(pages), "follow_up": looked,
                         "membership": profile.pop("membership", None),
                         "technology": technology.observe(pages), "technology_checked": technology.checked(pages)}
-            self.store.put_research(domain, key, research)
-            update(**research, status="done", refining=False)
+            self.store.put_research(domain, key, research)  # seller-specific; company facts are stored apart
+            update(**research, **({"facts": facts} if facts else {}), status="done", refining=False)
         except Exception as exc:
             from prospect.access import describe_error
             update(status="failed", error=f"Research failed: {describe_error(exc)}", refining=False)
             stage("final")
 
-    def _follow_up(self, run_id, domain, site, pages, answers, icp, client, allowed, fetchers, started=None):
+    def _facts(self, company, site, pages, fresh=False):
+        """Refresh the company's facts in the background (prospect/intelligence.py): a function that
+        waits up to FACT_SECONDS and returns them ({"observation_ids", "as_of", ...}), or None (off, still
+        running, or failed: research goes on without them)."""
+        if not config.COMPANY_FACTS:
+            return lambda: None
+        box = {}
+
+        def work():
+            try:
+                box["facts"] = intelligence.refresh(self.store, company["url"], name=company.get("name"), site=site,
+                                                    pages=pages, fetchers=Fetchers(self.fetcher_factory), force=fresh)
+            except Exception as exc:  # facts never sink research
+                import logging
+                logging.warning("company facts failed for %s: %s", company.get("domain"), exc)
+        thread = threading.Thread(target=work, daemon=True)
+        thread.start()
+
+        def ready():
+            thread.join(config.FACT_SECONDS)
+            return box.get("facts")
+        return ready
+
+    def _follow_up(self, run_id, domain, site, pages, answers, icp, client, allowed, fetchers, started=None,
+                   facts=()):
         """A second look for a company whose unknown criteria could change its fit: up to
         FOLLOW_UP_PAGES unread pages chosen for those criteria, and one small call on them only.
+        Criteria the company's stored facts settle (facts) aren't looked for again.
         started(): called once the second look is granted, before its pages are read.
         Returns (answers, pages, what was done); answers already given are never changed."""
-        scored = score_company({"status": "done", "answers": answers}, icp)
+        scored = score_company({"status": "done", "answers": answers, "observations": list(facts)}, icp)
         if (config.FOLLOW_UP_PAGES <= 0
                 or (scored["review_status"] != "needs_review" and not scored["missing_could_change"])):
             return answers, pages, None
-        unknown = [c for c in icp.criteria if (answers.get(c.id) or {}).get("status", "unknown") == "unknown"]
+        settled, _ = fact_checks.support(icp.criteria, answers, list(facts), icp)
+        unknown = [c for c in icp.criteria if (settled.get(c.id) or {}).get("status", "unknown") == "unknown"]
         info = {"criteria": [c.id for c in unknown], "pages": [], "resolved": []}
         wanted = follow_up_links(site, unknown, read=[p.url for p in pages], n=config.FOLLOW_UP_PAGES + SPARES)
         if not wanted:
@@ -337,7 +372,9 @@ def run_view(run, store=None):
     found = {}
     for c in contacts:
         found[c["domain"]] = found.get(c["domain"], 0) + 1
-    companies = [{**c, **score_company(c, icp), "contacts_found": found.get(c["domain"])} for c in run["companies"]]
+    cited = company_facts(store, run["companies"])
+    companies = [{**c, **score_company({**c, "observations": cited.get(c["domain"], [])}, icp),
+                  "contacts_found": found.get(c["domain"])} for c in run["companies"]]
     done = run["state"] == "done"
     return {
         "id": run["id"], "prompt": run["prompt"], "icp": icp.model_dump(), "source": run["source"],
@@ -352,6 +389,21 @@ def run_view(run, store=None):
         "costs": cost_report(run, store.get_meta(f"run:{run['id']}") if store else None, job,
                              store.get_meta(f"chat:{run['id']}") if store else None),
     }
+
+
+def company_facts(store, companies):
+    """{domain: the observations each company's assessment cites}, as they were when it was made
+    (stale as of then). One query for the run. Research from before company facts has none."""
+    ids = [i for c in companies for i in ((c.get("facts") or {}).get("observation_ids") or [])]
+    if not store or not ids:
+        return {}
+    loaded = {o["id"]: o for o in observations.by_ids(store, ids)}
+    out = {}
+    for c in companies:
+        facts = c.get("facts") or {}
+        out[c["domain"]] = [{**loaded[i], "stale": observations.stale(loaded[i], facts.get("as_of"))}
+                            for i in facts.get("observation_ids") or [] if i in loaded]
+    return out
 
 
 def _discovery(store, run):

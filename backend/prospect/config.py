@@ -154,6 +154,12 @@ RESERVE_FOR_REPLY_USD = 0.01  # the agent's last call, which writes the reply
 # the turn's budget still covers it after the companies it may yet research (and a search under
 # way), and there's time; otherwise the company stays "Needs review".
 FOLLOW_UP_PAGES = int(os.getenv("FOLLOW_UP_PAGES", "2"))
+# Company facts (Phase 1a, prospect/intelligence.py): up to FACT_PAGES company-level pages (about,
+# careers and its job board, locations, events, resources, news) read by rules, no model, while the
+# research call runs; reused by any seller until the website's check is older than its policy (7 days).
+COMPANY_FACTS = os.getenv("COMPANY_FACTS", "1") != "0"
+FACT_PAGES = int(os.getenv("FACT_PAGES", "5"))
+FACT_SECONDS = float(os.getenv("FACT_SECONDS", "25"))  # the most research waits for them after its call
 RESERVE_PER_FOLLOW_UP_USD = float(os.getenv("RESERVE_PER_FOLLOW_UP_USD", "0.003"))  # 2 pages, unknown criteria
 FOLLOW_UP_SECONDS = 30  # time a follow-up needs, at least, before the turn's limit
 # A turn runs inside one streaming request: stop calling tools in time to answer.

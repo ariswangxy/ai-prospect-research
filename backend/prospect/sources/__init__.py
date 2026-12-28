@@ -1,0 +1,89 @@
+"""Data providers (engine 5): one contract, replaceable (docs/ARCHITECTURE.md, "Data providers").
+
+Every outside source of company facts implements Provider and returns observations in the shared
+schema (prospect/observations.py). The rest of the product never imports a provider: it asks
+gather() for categories of facts about a company. A provider that isn't available (no key, over
+quota) is reported as "not available" and skipped, never an error, so a category it alone covers
+reads "insufficient coverage", never "nothing found".
+
+The company's own website is the first provider (sources/website.py). Paid providers (job and
+company APIs, news search) are added as adapters plus a registry entry, and only after the coverage
+framework measures them (D-010).
+"""
+
+from dataclasses import dataclass, field
+from typing import Protocol
+
+
+@dataclass
+class Lookup:
+    """What one provider found for one company."""
+    observations: list = field(default_factory=list)
+    pages_read: list = field(default_factory=list)     # URLs actually read (for closing facts no longer there)
+    requests: int = 0                                  # network requests made (cached pages cost none)
+    cost_usd: float = 0.0
+    locator: str = ""                                  # what was looked up (a domain, a board token)
+    notes: list = field(default_factory=list)
+
+
+class Provider(Protocol):
+    key: str                 # "website", later "greenhouse", "theirstack", ...
+    categories: tuple        # observation categories it can supply
+    verification: str        # "verified_quote" (pages read) or "structured_record" (provider fields)
+    refresh_policy: str      # how long its check stays fresh (prospect.observations.REFRESH_DAYS)
+
+    def available(self) -> tuple:      # (True, "") or (False, why): a missing key is not an error
+        ...
+
+    def lookup(self, company_id, categories, context) -> Lookup:
+        ...
+
+
+_REGISTRY = []
+
+
+def register(provider):
+    """Add a provider (in order of preference within each category)."""
+    if not any(p.key == provider.key for p in _REGISTRY):
+        _REGISTRY.append(provider)
+    return provider
+
+
+def unregister(key):
+    _REGISTRY[:] = [p for p in _REGISTRY if p.key != key]
+
+
+def providers(category=None):
+    _defaults()
+    return [p for p in _REGISTRY if category is None or category in p.categories]
+
+
+def _defaults():
+    if not any(p.key == "website" for p in _REGISTRY):
+        from prospect.sources.website import WebsiteProvider
+        _REGISTRY.insert(0, WebsiteProvider())
+
+
+def gather(company_id, categories, context):
+    """Run every available provider for these categories: ([(provider, Lookup)], {category: [state per
+    provider]}) where a state is "checked" or "not available: <why>"."""
+    results, states = [], {c: [] for c in categories}
+    for p in providers():
+        wanted = [c for c in categories if c in p.categories]
+        if not wanted:
+            continue
+        ok, why = p.available()
+        if not ok:
+            for c in wanted:
+                states[c].append((p.key, f"not available: {why}"))
+            continue
+        try:
+            found = p.lookup(company_id, wanted, context)
+        except Exception as exc:  # one failing provider never sinks the others
+            for c in wanted:
+                states[c].append((p.key, f"failed: {type(exc).__name__}"))
+            continue
+        results.append((p, found))
+        for c in wanted:
+            states[c].append((p.key, "checked"))
+    return results, states

@@ -61,7 +61,8 @@ How it works today:
  │ + web_search    │   │ 10 s timeout, no logins,      │   │ Vercel            │
  │ (max_tool_calls │   │ LinkedIn never fetched        │   │ sessions, runs,   │
  │ on every call)  │   └───────────────────────────────┘   │ caches, contacts, │
- └─────────────────┘                                       │ allowances, spend │
+ └─────────────────┘                                       │ allowances, spend,│
+                                                           │ companies, facts  │
                                                            └───────────────────┘
 ```
 
@@ -94,6 +95,14 @@ Example: *"I work at Northwind. Find me potential customers."*
    - the explanation says why, with need and fit points, what is contradicted or set aside, and what is missing and could add.
 
    Each criterion is required or a signal, and a customer need or a product fit; weights are capped at 40%. Scrapes are cached 7 days per domain; answers per domain and criteria (so new weights rescore for free).
+   **Company facts** (Phase 1a, `prospect/intelligence.py`; `COMPANY_FACTS`, on by default). These are company-level, reused by every seller, and never written into the research cache.
+   - **Identity first:** `companies.resolve` gives the company its canonical record. A redirect becomes an alias domain, and an uncertain match becomes a pending identity match.
+   - **Reading in the background:** when the website source was checked within 7 days, its stored facts are reused with no request. Otherwise a background thread runs, during the research model call, `sources.gather`, which runs the available providers (today only `WebsiteProvider`). It reads up to `FACT_PAGES` (5) fact pages linked from the pages already fetched (careers, a job board, about, locations, events, resources, news) and extracts facts with rules, no model (`site_facts.py`): headcount, locations, hiring, activities, a parent company and technology.
+   - **Recording:** `observations.record` writes, confirms, supersedes or closes facts, and `coverage_checks` notes what was checked.
+   - **Time limit:** research waits for the thread at most `FACT_SECONDS` (25), then goes on without the facts.
+   - **Scoring:** the facts are passed to scoring as `company["observations"]`. `fact_checks.support` fills unknown answers at the level of each fact kind (D-023), and answers cite `observation_ids`. The follow-up skips criteria that facts settle.
+   - **Runs** keep the fact ids (`facts`). `run_view` loads them, marking the stale ones.
+   - **Older research:** research cached before 1a scores exactly as before when it has no facts.
 8. **Reply.** The agent writes the reply from tool results: each company's fit, score and `why` as scored. When it judges a scored quote doesn't show its criterion, it calls `set_aside_evidence` (free, no AI), which turns that answer into *unknown* with the quote kept and rescores, so the reply and the table agree; it can't confirm anything. `policy.review` sends it back to work at most twice: for a permission question, a workflow stopped half-way, or a discovery that found nothing. Control characters are stripped, and any email address the tools didn't return is replaced by `[no published email]`. **When the reply can't be written** after the turn did work (the agent's model call fails, the step limit ends the turn without a reply, or less than `REPLY_MIN_SECONDS` is left before the request's limit), the reply is built from the stored results instead (`prospect/recovery.py`: seller, segment, each company's fit, score and coverage as scored, what wasn't researched; no model call). Its first line says the research finished but the summary failed, and why; the failure goes to the turn log (`outcome`), the session's `turn_logs`, the server log and the stream's `done` event (`recovered`). A model failure before any work is still an error, and its reason is kept with the session (`last_error`, internal). A turn that never replied (an error or a cut-off) is noticed on the next message: "continue" then gets the results from the table for free if research is settled, and anything else reaches the agent with a note not to repeat finished work.
 9. **Stream end.** The final `state` (session view, including `buyer_roles`) and `done` (usage, seconds, what was charged, latency milestones) events. Milestones count seconds from when the server received the message: first progress line, seller saved, criteria ready, search started, candidates found, first company visible, research started, first scored (a preliminary score counts), all scored, first final, all done, reply, plus each company's stages. They are also in the turn log (`prospect.turns`) and the session's `turn_logs`. The session is saved after every tool, so a cut-off turn keeps its work.
 
