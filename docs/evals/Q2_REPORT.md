@@ -33,7 +33,7 @@ Production settings were not changed. If Vercel sets `AGENT_MODEL`, that value s
 
 ## Offline regression: the 212 labelled records
 **Method:**
-- `backend/evals/qualification_replay.py` rescores recorded answers with this branch's scorer and with main's (read from `origin/main`). There are no model calls.
+- `backend/evals/qualification_replay.py` rescores recorded answers with this branch's scorer and with main's before Q2 (read with git from the merge of #32, `a5d9f76`; `origin/main` has moved on since #33 merged). There are no model calls.
 - Data: `backend/evals/data/iteration_e/records.json`.
 - **Records:** 213 were labelled; 212 have a recorded output (venuworks.com for Artly has none).
   - 122 records are from iteration E: dev 85, held-out 37.
