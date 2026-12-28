@@ -88,6 +88,21 @@ def _obj(properties):
 
 _S, _I = {"type": "string"}, {"type": "integer"}
 
+# The offering terms' description (D-021). The earlier one asked for the offering "the way a company
+# selling it would describe" it, and the agent wrote the seller's own product phrasing, which other
+# companies don't use (evals/offering_terms_experiment.py measures both).
+OFFERING_TERMS_DESCRIPTION = (
+    "2-8 phrases of 1-4 words naming the category of offering the seller sells, in the generic words any "
+    "company selling that kind of product or service uses for it on its own site: the category's usual "
+    "names and their common forms, built from words in the seller's saved profile. Never the seller's own "
+    "product name, tagline or feature words, brand names, the buyers' own work, or words as general as "
+    "'software'. A company whose own text names one is a competitor")
+OFFERING_TERMS_DESCRIPTION_BEFORE = (
+    "2-8 phrases of 1-4 words naming the seller's own kind of offering the way a company selling it would "
+    "describe its product or service on its own site, in the words of the seller's saved profile and their "
+    "usual forms. A company whose own text names one is a competitor. Never brand names, the buyers' own "
+    "work, or words as general as 'software'")
+
 # One customer segment, as set_target takes it (for the first segment and each other one).
 _SEGMENT = {
     "segment": {**_S, "description": "One kind of organisation, findable by web search, with what makes it "
@@ -137,11 +152,7 @@ _SEGMENT = {
                     "description": "1-4 job titles at such an organisation who own that workflow and would "
                                    "decide on or champion buying the offering, most likely first"},
     "offering_terms": {"type": "array", "items": _S,
-                       "description": "2-8 phrases of 1-4 words naming the seller's own kind of offering the "
-                                      "way a company selling it would describe its product or service on its "
-                                      "own site, in the words of the seller's saved profile and their usual "
-                                      "forms. A company whose own text names one is a competitor. Never brand "
-                                      "names, the buyers' own work, or words as general as 'software'"},
+                       "description": OFFERING_TERMS_DESCRIPTION},
     "workflow_technologies": {"type": "array", "items": {"type": "string", "enum": list(technology.categories())},
                               "description": "Technology categories a company that does this workflow itself "
                                              "would load on its own website (empty if none fits). Seen on a site, "
