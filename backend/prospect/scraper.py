@@ -27,6 +27,10 @@ class Page:
     title: str
     text: str
     mentions: list = field(default_factory=list)  # organisations its logos, testimonials and story links name
+    # URLs of its scripts, frames, forms, links, outbound anchors and the URLs inside inline scripts
+    # (page_assets), for technology observed on site (prospect/technology.py). None: not kept (a
+    # page read before assets were), so its technology wasn't checked.
+    assets: list = None
 
 
 @dataclass
@@ -74,6 +78,38 @@ def read_html(html, url):
     from prospect.customers import page_mentions
     soup = BeautifulSoup(html, "html.parser")
     return page_mentions(soup, url, _text)
+
+
+MAX_ASSETS = 150
+_INLINE_URL = re.compile(r"(?:https?:)?//[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:/[^\s'\"<>)]*)?", re.I)
+
+
+def page_assets(html, base_url):
+    """The URLs a page loads or links out to: script, iframe, embed and img sources, form actions,
+    link hrefs, anchors to other sites, and URLs written inside inline scripts. In page order,
+    without repeats, at most MAX_ASSETS. Only for matching tool signatures; never shown as text."""
+    soup = BeautifulSoup(html, "html.parser")
+    found = []
+
+    def add(url):
+        url = (url or "").strip()
+        if url and not url.startswith(("data:", "javascript:", "mailto:", "tel:", "#")):
+            url = urljoin(base_url + "/", url) if not url.startswith("//") else "https:" + url
+            if url not in found:
+                found.append(url)
+
+    for tag, attr in (("script", "src"), ("iframe", "src"), ("embed", "src"), ("img", "src"),
+                      ("form", "action"), ("link", "href")):
+        for el in soup.find_all(tag, **{attr: True}):
+            add(el[attr])
+    for a in soup.find_all("a", href=True):
+        url = urljoin(base_url + "/", a["href"])
+        if url.startswith("http") and not same_site(url, base_url):
+            add(url)
+    for script in soup.find_all("script", src=False):
+        for match in _INLINE_URL.findall(script.string or "")[:40]:
+            add(match)
+    return found[:MAX_ASSETS]
 
 
 def find_favicon(html, base_url):
@@ -311,7 +347,8 @@ def scrape_company(url, session=None, url_check=check_public_url, pick=None, hom
             result.error = str(exc)
             return result
         result.favicon = home.get("favicon")
-        result.pages.append(Page(final_url, "homepage", page.get("title") or "", page.get("text") or ""))
+        result.pages.append(Page(final_url, "homepage", page.get("title") or "", page.get("text") or "",
+                                 assets=page.get("assets")))
         result.links, result.hosts = list(home.get("links") or []), list(home.get("hosts") or [])
         result.link_texts = [list(x) for x in home.get("link_texts") or []]
         result.page_hosts = [list(result.hosts)]
@@ -340,7 +377,8 @@ def scrape_company(url, session=None, url_check=check_public_url, pick=None, hom
     result.error = None
     result.favicon = find_favicon(html, final_url)
     text, mentions = read_html(html, final_url)
-    result.pages.append(Page(final_url, "homepage", page_title(html), text, mentions))
+    result.pages.append(Page(final_url, "homepage", page_title(html), text, mentions,
+                             assets=page_assets(html, final_url)))
     result.links = site_links(html, final_url)
     result.hosts = linked_hosts(html, final_url)
     result.link_texts = page_links(html, final_url)
@@ -365,7 +403,8 @@ def _fetch_chosen(result, chosen, final_url, fetcher, session, url_check):
             text, mentions = read_html(sub_html, sub_url)
             if not text.strip() or sub_url.rstrip("/") in {p.url.rstrip("/") for p in result.pages}:
                 continue  # empty, or two links redirecting to one page
-            result.pages.append(Page(sub_url, kind, page_title(sub_html), text, mentions))
+            result.pages.append(Page(sub_url, kind, page_title(sub_html), text, mentions,
+                                     assets=page_assets(sub_html, sub_url)))
             hosts = linked_hosts(sub_html, sub_url)
             result.page_hosts.append(hosts)
             result.hosts += [h for h in hosts if h not in result.hosts]

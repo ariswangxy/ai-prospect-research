@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from prospect import config
-from prospect import seller_cache
+from prospect import qualification, seller_cache, technology
 from prospect.contacts import company_name
 from prospect.discovery import SPARE, add_usage, confirm_candidates, diversify, funnel, same_org, search_companies
 from prospect.enrichment import _normalize
@@ -136,6 +136,16 @@ _SEGMENT = {
     "buyer_roles": {"type": "array", "items": _S,
                     "description": "1-4 job titles at such an organisation who own that workflow and would "
                                    "decide on or champion buying the offering, most likely first"},
+    "offering_terms": {"type": "array", "items": _S,
+                       "description": "2-8 phrases of 1-4 words naming the seller's own kind of offering the "
+                                      "way a company selling it would describe its product or service on its "
+                                      "own site, in the words of the seller's saved profile and their usual "
+                                      "forms. A company whose own text names one is a competitor. Never brand "
+                                      "names, the buyers' own work, or words as general as 'software'"},
+    "workflow_technologies": {"type": "array", "items": {"type": "string", "enum": list(technology.categories())},
+                              "description": "Technology categories a company that does this workflow itself "
+                                             "would load on its own website (empty if none fits). Seen on a site, "
+                                             "they support that it does the work; they never prove it"},
 }
 _SEGMENT_NAME = _nullable({**_S, "description": "Which segment from set_target to work on, by its name; null "
                                                "for the one in use (the first, unless another was named)"})
@@ -481,6 +491,15 @@ def seller_offering_text(seller, offering=None):
     return text if len(text) <= 300 else text[:298].rsplit(" ", 1)[0] + "…"
 
 
+def seller_profile_text(seller):
+    """Everything the seller's saved profile says it is and sells (summary, facts, offerings), for
+    grounding the offering terms that find its competitors."""
+    seller = seller or {}
+    facts = seller.get("facts") or []
+    return " ".join([seller.get("summary") or ""] + [f.get("text") or "" for f in facts]
+                    + [f.get("offering") or "" for f in facts])
+
+
 def _offered(offering, seller):
     o = _normalize(offering)
     return any(o in _normalize(n) or _normalize(n) in o for n in seller_offerings(seller))
@@ -663,7 +682,7 @@ def set_target(ctx, args):
     sync_segment(session)
     before = session.get("segments") or ([{k: session.get(k) for k in SEGMENT_KEYS}] if session.get("target") else [])
     old = {_fold(b["target"]["segment"]): b for b in before if b.get("target")}
-    segments = []
+    segments, dropped_terms = [], []
     for d, ev in ranked:
         name = d["segment"].strip()
         summary = name + (f" in {location}" if location and location.lower() not in name.lower() else "")
@@ -672,12 +691,19 @@ def set_target(ctx, args):
                                   for c in d.get("criteria") or []])
         icp.workflow = (d.get("workflow") or "").strip() or None
         icp.seller_offering = seller_offering_text(session.get("seller"), d.get("offering"))
+        icp.offering_terms, dropped = qualification.ground_terms(d.get("offering_terms"),
+                                                                 seller_profile_text(session.get("seller")))
+        icp.workflow_technologies = technology.known(d.get("workflow_technologies"))
+        if dropped:
+            dropped_terms.extend(f"'{t}' ({why})" for t, why in dropped)
         icp = icp.model_dump()
+        terms_dropped = [t for t, _ in dropped]
         target = {"segment": name, "offering": (d.get("offering") or "").strip() or None,
                   "need": (d.get("need") or "").strip() or None, "location": location,
                   "workflow": (d.get("workflow") or "").strip() or None,
                   "exclude": (d.get("exclude") or args.get("exclude") or "").strip() or None, "why": d.get("why") or "",
-                  "evidence": {k: v for k, v in ev.items() if k != "points"}}
+                  "evidence": {k: v for k, v in ev.items() if k != "points"},
+                  "offering_terms_dropped": terms_dropped}
         prev = old.get(_fold(name))
         same = bool(prev) and prev.get("icp") == icp and _comparable(prev.get("target")) == _comparable(target)
         segments.append({"target": target, "icp": icp, "run_id": prev.get("run_id") if same else None,
@@ -695,6 +721,9 @@ def set_target(ctx, args):
     session["target"] = segments[0]["target"]
     out = {"icp": segments[0]["icp"], "priority": reason,
            "next": "discover_companies, or research_companies for websites the user gave"}
+    if dropped_terms:
+        out["offering_terms_dropped"] = ("Not used to find competitors: " + "; ".join(dropped_terms[:8])
+                                         + ". Terms must use the seller's saved words.")
     if ranked[0][0] is not args:
         out["reordered"] = (f"Ranked by evidence, {segments[0]['target']['segment']} comes first, not "
                             f"{args['segment']}: discover_companies works on it unless you name another segment.")
@@ -715,7 +744,7 @@ def _own_kind(target, seller):
 
 def _comparable(target):
     """A segment's definition, without what is derived from it (its rank's reason, its evidence)."""
-    return {k: v for k, v in (target or {}).items() if k not in ("priority_reason", "evidence")}
+    return {k: v for k, v in (target or {}).items() if k not in ("priority_reason", "evidence", "offering_terms_dropped")}
 
 
 def _use_segment(ctx, args):

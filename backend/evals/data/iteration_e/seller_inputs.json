@@ -1,0 +1,64 @@
+{
+ "about": "Seller-derived inputs for the replay (evals/qualification_replay.py). profile_text: each seller's saved profile as recorded in iteration E (summary, facts, offerings), against which offering terms are grounded. stand_in: written by hand for the report's free test (2026-12-27), after seeing the companies: provisional, for the replay before the live check. generated: what the agent's set_target wrote in the Q2 live check, grounded by code: the measurement that counts.",
+ "profile_text": {
+  "Different": "Different offers an AI marketing system that enables B2B marketing teams to create, orchestrate, and optimize demand generation campaigns across multiple channels. It automates campaign execution, content creation, and optimization to improve marketing effectiveness and efficiency. AI marketing system that lets B2B marketing teams create, orchestrate and optimize demand generation campaigns across channels. Builds journeys across channels and creates content for each step, tailored to stage, target account, industry and buyer persona. Launches email, ads and landing pages with steps running on schedule or triggered by account actions. Suggests message, offer and budget updates during campaigns and tracks AI visibility to recommend content improvements. Used by B2B marketing teams to run demand generation campaigns across channels efficiently and effectively. Charges by subscription, offering demos and targeting mid-market to enterprise B2B companies. Enables marketers to focus on strategy while the system runs campaigns reliably and improves with every campaign. Serves B2B marketing teams, including mid-market and enterprise companies with complex demand generation needs.        ",
+  "Artly AI": "Artly AI offers an AI platform that trains robots to learn real-world physical skills from human demonstrations, enabling precise, repeatable actions at commercial scale. It sells AI-powered robotic systems like Barista Bot, Bartender Bot, and Teaism Bot for beverage preparation in high-traffic and premium environments, and provides Robot School for robot skill training and adaptation. AI-powered robotic coffee system called Barista Bot that delivers consistent, barista-quality espresso drinks at scale. Robotic cocktail system called Bartender Bot that mixes cocktails with speed and precision for hospitality venues. AI-driven tea-brewing system called Teaism Bot that controls temperature, steep time, and pouring for premium tea environments. Robot School powered by Artly’s AGI system that trains robots to acquire complex manipulation skills with minimal tuning and faster deployment. Robots learn real-world skills in just 30 minutes from human demonstrations, performing precise, repeatable actions at commercial scale. Barista Bot automates coffee-making in high-traffic environments like airports, offices, universities, and retail spaces, reducing labor and ensuring quality. Bartender Bot serves bars, lounges, hotels, cruise ships, and entertainment venues by mixing cocktails consistently and reducing waste. Teaism Bot is designed for premium tea environments to ensure consistent flavor and preserve tea preparation artistry. Robot School supports robot OEMs and manufacturers by providing post-training world model alignment and skill acquisition services. Charges for robotic systems and training services, with enterprise rollouts and customization for specific labor gaps and environments. Enables fast robot training and deployment with minimal tuning, delivering reliable real-world performance and repeatable operations. Serves Fortune 500 partners and enterprises deploying robots in live environments with uptime requirements.            ",
+  "Instawork": "Instawork is an AI-powered staffing platform that connects businesses with vetted hourly and frontline workers for short-term, long-term, and permanent positions across various industries in North America. It charges a service fee included in the hourly rate and offers features like background checks, skill assessments, and shift management. Instawork offers staffing services for short-term temporary workers, long-term temporary workers, and permanent workers. Instawork uses AI-powered worker matching to connect businesses with reliable and qualified workers quickly. Instawork provides comprehensive vetting including background checks, skill assessments, and competency quizzes for workers. Businesses use Instawork to fill shifts quickly for one-off events, seasonal demand spikes, longer-term projects, and permanent hires. Instawork charges a service fee included in the hourly rate paid by businesses, with no subscriptions or surprise fees. Instawork offers faster shift fill times (less than 24 hours), higher worker show rates (98%), and AI-driven precision matching for reliability. Instawork serves small and large businesses across industries such as warehousing, manufacturing, food and beverage, events, retail, cleaning, and hospitality in North America. Confirmed customers include Bill Hansen, Target, Warby Parker, Google, Nobu, Sodexo, Embassy Suites, and Stanford University.        "
+ },
+ "stand_in": {
+  "Different": {
+   "offering_terms": [
+    "marketing automation",
+    "demand generation",
+    "demand gen",
+    "ai marketing",
+    "marketing agent",
+    "campaign automation",
+    "abm",
+    "account-based",
+    "lead generation",
+    "marketing platform",
+    "go-to-market",
+    "gtm"
+   ],
+   "workflow_technologies": [
+    "marketing_automation",
+    "account_based_marketing",
+    "conversational_marketing"
+   ]
+  },
+  "Artly AI": {
+   "offering_terms": [
+    "robot",
+    "robotic",
+    "barista",
+    "automated coffee",
+    "coffee machine",
+    "beverage automation",
+    "kiosk"
+   ],
+   "workflow_technologies": [
+    "online_ordering",
+    "reservations",
+    "loyalty"
+   ]
+  },
+  "Instawork": {
+   "offering_terms": [
+    "staffing",
+    "staff",
+    "workforce marketplace",
+    "temp",
+    "hourly workers",
+    "gig",
+    "shift"
+   ],
+   "workflow_technologies": [
+    "applicant_tracking",
+    "workforce_scheduling",
+    "hr_payroll"
+   ]
+  }
+ },
+ "generated": {}
+}

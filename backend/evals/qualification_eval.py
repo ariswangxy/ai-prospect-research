@@ -85,7 +85,9 @@ class OfflineExtractor:
                     if status == "unrelated":
                         return CriterionAnswer(criterion_id=cid, status="unknown", evidence=evidence,
                                                reading="a passage that shares the words, not the meaning")
-                    extra = {"strength": (strength or ["direct"])[0] if status == "confirmed" else None} \
+                    # A fixture's rejection is a plain statement against the criterion: graded direct.
+                    extra = {"strength": (strength or ["direct"])[0] if status == "confirmed"
+                             else "direct" if status == "rejected" else None} \
                         if "strength" in CriterionAnswer.model_fields else {}
                     return CriterionAnswer(criterion_id=cid, status=status, **extra, evidence=evidence)
         return CriterionAnswer(criterion_id=cid, status="unknown", evidence=None)

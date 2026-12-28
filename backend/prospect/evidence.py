@@ -24,7 +24,7 @@ from urllib.parse import urlparse
 
 from prospect import config
 from prospect.safety import domain_of
-from prospect.scraper import Page, PoliteFetcher, clean_text, linked_hosts, page_title
+from prospect.scraper import Page, PoliteFetcher, clean_text, linked_hosts, page_assets, page_title
 
 # Words that say nothing about where evidence is: English filler and words every criterion
 # description uses ("the company's website plainly states..."). Product, customer and similar
@@ -209,7 +209,7 @@ def page_key(url):
 def cached_page(store, url):
     record = store.get_scrape(page_key(url)) if store else None
     pages = (record or {}).get("pages") or []
-    return Page(**{k: pages[0][k] for k in ("url", "kind", "title", "text")}) if pages else None
+    return _page(pages[0]) if pages else None
 
 
 def cache_page(store, page, hosts=()):
@@ -219,7 +219,15 @@ def cache_page(store, page, hosts=()):
 
 
 def _dict(page):
-    return {"url": page.url, "kind": page.kind, "title": page.title, "text": page.text}
+    out = {"url": page.url, "kind": page.kind, "title": page.title, "text": page.text}
+    if getattr(page, "assets", None) is not None:
+        out["assets"] = list(page.assets)
+    return out
+
+
+def _page(record, kind=None):
+    """A Page from its stored record (assets only when they were kept)."""
+    return Page(record["url"], kind or record["kind"], record["title"], record["text"], assets=record.get("assets"))
 
 
 def site_record(result):
@@ -255,11 +263,11 @@ def fetch_pages(wanted, store, fetchers, limit=None):
                 html, final = fetchers.get(url)
             except Exception:
                 continue  # one broken page shouldn't sink the company
-            page = Page(final, kind, page_title(html), clean_text(html))
+            page = Page(final, kind, page_title(html), clean_text(html), assets=page_assets(html, final))
             cache_page(store, page, linked_hosts(html, final))
             fetched += 1
         if page.text.strip() and page.url.rstrip("/") not in {p.url.rstrip("/") for p in pages}:
-            pages.append(Page(page.url, kind, page.title, page.text))  # two links may redirect to one page
+            pages.append(Page(page.url, kind, page.title, page.text, assets=page.assets))  # two links may redirect to one page
     return pages, fetched
 
 
@@ -279,7 +287,7 @@ def collect(url, criteria, store, scrape, fetchers, fresh=False):
         if store:
             store.put_scrape(domain, site)
         return site, list(result.pages)
-    home = Page(**{k: site["pages"][0][k] for k in ("url", "kind", "title", "text")})
+    home = _page(site["pages"][0])
     wanted = rank_links(site.get("link_texts") or [], criteria, config.MAX_PAGES - 1 + SPARES)
     pages, _ = fetch_pages(wanted, store, fetchers, limit=config.MAX_PAGES - 1)
     remember(store, domain, site, pages)

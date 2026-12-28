@@ -130,7 +130,8 @@ def test_extraction_records_strength_and_never_assumes_direct():
                                         CriterionAnswer(criterion_id="c", status="rejected", strength="direct",
                                                         evidence=Evidence(quote="We have twelve", source_url=page.url))])
     answers = verify_research(research, [page], LEGACY)
-    assert [answers[c]["strength"] for c in "abcd"] == ["indirect", "indirect", None, None]
+    # A rejection keeps its grade: it stands only when direct (D-015).
+    assert [answers[c]["strength"] for c in "abcd"] == ["indirect", "indirect", "direct", None]
     assert answers["b"]["strength_note"] == UNCLASSIFIED and "strength_note" not in answers["a"]
 
 

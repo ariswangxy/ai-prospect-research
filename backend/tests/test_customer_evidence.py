@@ -263,8 +263,12 @@ def test_a_look_alike_outside_the_segment_is_low_whatever_its_points(tmp):
 def test_segment_membership_needs_a_quote_and_unclear_is_never_high():
     page = Page("https://x.example", "homepage", "X", "X is a marketing agency.")
     ok = verify_segment(SegmentAnswer(evidence=Evidence(quote="a marketing agency", source_url=page.url),
-                                      reading="agency", status="outside"), [page])
-    assert ok["status"] == "outside" and ok["quote"] == "a marketing agency"
+                                      reading="agency", status="outside", other_kind="a marketing agency"), [page])
+    assert ok["status"] == "outside" and ok["quote"] == "a marketing agency" and ok["other_kind"] == "a marketing agency"
+    # "outside" without the other kind named is set aside: unclear, never Low (D-015).
+    unnamed = verify_segment(SegmentAnswer(evidence=Evidence(quote="a marketing agency", source_url=page.url),
+                                           reading="agency", status="outside"), [page])
+    assert unnamed["status"] == "unclear" and "didn't name" in unnamed["note"]
     made_up = verify_segment(SegmentAnswer(evidence=Evidence(quote="a software company", source_url=page.url),
                                            reading="software", status="in_segment"), [page])
     assert made_up["status"] == "unclear" and "discarded" in made_up["note"]

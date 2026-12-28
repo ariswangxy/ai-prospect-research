@@ -44,8 +44,9 @@ class CriterionAnswer(BaseModel):
     status: Literal["confirmed", "rejected", "unknown"]
     # Required, with no default: a confirmed answer must say which. "none" is for rejected and unknown.
     strength: Literal["direct", "indirect", "none"] = Field(
-        description="Confirmed: direct if the quote states it, indirect if it only implies it. "
-                    "Rejected or unknown: none")
+        description="Confirmed: direct if the quote states it, indirect if it only implies it. Rejected: "
+                    "direct, only when the quote states in plain words that this company does not meet it "
+                    "(otherwise the answer is unknown, not rejected). Unknown: none")
 
     @model_validator(mode="before")
     @classmethod
@@ -65,7 +66,11 @@ class SegmentAnswer(BaseModel):
     status: Literal["in_segment", "outside", "unclear"] = Field(
         description="in_segment: the passage shows it is the segment's kind of organisation. outside: it shows "
                     "it is another kind (it sells to them, serves them as an agency or consultant, is a "
-                    "competitor of the seller, or is in another business). unclear: the text doesn't show")
+                    "competitor of the seller, or is in another business), and other_kind names that kind. "
+                    "unclear: the text doesn't show, or the passage is about something else")
+    other_kind: Optional[str] = Field(
+        default=None, description="For outside only: the kind of organisation the passage shows it is instead, "
+                                  "in under 10 words (e.g. 'an agency serving such companies'); else null")
     sells: Optional[str] = Field(default=None, description="What this company sells, in under 10 words, from its "
                                                            "own text; null if unclear")
     overlap: Literal["same", "adjacent", "none", "unclear"] = Field(
@@ -114,7 +119,9 @@ Rules:
   subject, another sense of the word, or a related but different capability.
 - Answer every criterion:
   - "confirmed": the passage shows this company meets the criterion as described.
-  - "rejected": it shows this company does not (e.g. "we only serve institutions").
+  - "rejected": it states in plain words that this company does not (e.g. "we only serve
+    institutions"). A passage about something else, or one that just doesn't mention the
+    criterion, is unknown, never rejected: missing evidence is not evidence against.
   - "unknown": the text doesn't show it either way. If you found a passage that only looks
     relevant, answer unknown but keep its quote and reading, so a reviewer sees what was set
     aside. Prefer unknown over guessing.
@@ -126,10 +133,12 @@ Rules:
     ("visit any of our locations" for "three or more locations"). When unsure, indirect.
   Every confirmed answer needs one of the two. "none" for rejected and unknown.
 - Segment: say whether this company is itself the kind of organisation the segment names,
-  from what the text says it does and for whom. "outside" when the text shows another kind:
-  it sells to or serves such organisations (a vendor, agency or consultant), or it is in
-  another business. Quote the passage, word for word, as for criteria. "unclear" if the text
-  doesn't show it. Meeting the criteria' words doesn't make a company the segment's kind.
+  from what the text says it does and for whom. "outside" only when the text shows another
+  kind: it sells to or serves such organisations (a vendor, agency or consultant), or it is in
+  another business; name that kind in other_kind and quote the passage that shows it, word for
+  word, as for criteria. "unclear" if the text doesn't show it, or the passage is about
+  something else (its staff, its partners, its awards). Meeting the criteria' words doesn't make
+  a company the segment's kind.
 - Seller and workflow (when the prompt names them): say what this company sells, and whether
   that is the seller's offering itself (same: a competitor), something else sold to the people
   who do the workflow (adjacent: a vendor to them), or unrelated (none), quoting the passage.
@@ -224,8 +233,12 @@ def verify_research(research, pages, icp):
         entry = {"status": "unknown", "quote": None, "source_url": None, "note": None, "strength": None,
                  "reading": None, "context": None}
         if a and a.status != "unknown":
-            if quote_is_supported(a.evidence, pages):
-                strength, flag = strength_of(a) if a.status == "confirmed" else (None, None)
+            if quote_is_supported(a.evidence, pages) and a.status == "rejected" and a.strength != "direct":
+                # Not a plain statement against the criterion: the passage is set aside, never negative.
+                entry["set_aside"] = {"quote": a.evidence.quote, "source_url": a.evidence.source_url,
+                                      "reading": a.reading, "reason": "doesn't contradict it"}
+            elif quote_is_supported(a.evidence, pages):
+                strength, flag = strength_of(a) if a.status == "confirmed" else ("direct", None)
                 entry.update(status=a.status, quote=a.evidence.quote, source_url=a.evidence.source_url,
                              strength=strength, reading=a.reading, context=context_of(a.evidence, pages))
                 if flag:
@@ -246,14 +259,20 @@ def verify_research(research, pages, icp):
 
 def verify_segment(answer, pages):
     """The segment answer as stored: in_segment or outside only with a quote found on the page
-    it cites, else unclear (its passage kept for a reviewer). None when the model gave none."""
+    it cites, and outside only with the other kind named, else unclear (its passage kept for a
+    reviewer). None when the model gave none."""
     if answer is None:
         return None
     entry = {"status": "unclear", "quote": None, "source_url": None, "reading": answer.reading}
     if answer.evidence is not None and quote_is_supported(answer.evidence, pages):
         entry.update(quote=answer.evidence.quote, source_url=answer.evidence.source_url)
-        if answer.status != "unclear":
+        other = (answer.other_kind or "").strip()
+        if answer.status == "outside" and not other:
+            entry["note"] = "Outside answer set aside: it didn't name what kind of organisation it is instead"
+        elif answer.status != "unclear":
             entry["status"] = answer.status
+            if answer.status == "outside":
+                entry["other_kind"] = other[:120]
     elif answer.status != "unclear":
         entry["note"] = "AI answer discarded: its quote wasn't found on the cited page"
     if answer.sells:

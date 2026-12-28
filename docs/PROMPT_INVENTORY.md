@@ -654,6 +654,36 @@ def seller_only_note(session, message):
      },
      "description": "1-4 job titles at such an organisation who own that workflow and would decide on or champion buying the offering, most likely first"
     },
+    "offering_terms": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "2-8 phrases of 1-4 words naming the seller's own kind of offering the way a company selling it would describe its product or service on its own site, in the words of the seller's saved profile and their usual forms. A company whose own text names one is a competitor. Never brand names, the buyers' own work, or words as general as 'software'"
+    },
+    "workflow_technologies": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "marketing_automation",
+       "account_based_marketing",
+       "conversational_marketing",
+       "experimentation_personalization",
+       "advertising_tracking",
+       "customer_data_platform",
+       "online_ordering",
+       "reservations",
+       "loyalty",
+       "ecommerce",
+       "event_ticketing",
+       "applicant_tracking",
+       "workforce_scheduling",
+       "hr_payroll"
+      ]
+     },
+     "description": "Technology categories a company that does this workflow itself would load on its own website (empty if none fits). Seen on a site, they support that it does the work; they never prove it"
+    },
     "location": {
      "type": [
       "string",
@@ -768,6 +798,36 @@ def seller_only_note(session, message):
          "type": "string"
         },
         "description": "1-4 job titles at such an organisation who own that workflow and would decide on or champion buying the offering, most likely first"
+       },
+       "offering_terms": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "2-8 phrases of 1-4 words naming the seller's own kind of offering the way a company selling it would describe its product or service on its own site, in the words of the seller's saved profile and their usual forms. A company whose own text names one is a competitor. Never brand names, the buyers' own work, or words as general as 'software'"
+       },
+       "workflow_technologies": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "marketing_automation",
+          "account_based_marketing",
+          "conversational_marketing",
+          "experimentation_personalization",
+          "advertising_tracking",
+          "customer_data_platform",
+          "online_ordering",
+          "reservations",
+          "loyalty",
+          "ecommerce",
+          "event_ticketing",
+          "applicant_tracking",
+          "workforce_scheduling",
+          "hr_payroll"
+         ]
+        },
+        "description": "Technology categories a company that does this workflow itself would load on its own website (empty if none fits). Seen on a site, they support that it does the work; they never prove it"
        }
       },
       "required": [
@@ -781,7 +841,9 @@ def seller_only_note(session, message):
        "customer_evidence",
        "fact_evidence",
        "accessibility",
-       "buyer_roles"
+       "buyer_roles",
+       "offering_terms",
+       "workflow_technologies"
       ],
       "additionalProperties": false
      },
@@ -808,6 +870,8 @@ def seller_only_note(session, message):
     "fact_evidence",
     "accessibility",
     "buyer_roles",
+    "offering_terms",
+    "workflow_technologies",
     "location",
     "other_segments",
     "assumptions"
@@ -1378,7 +1442,9 @@ Rules:
   subject, another sense of the word, or a related but different capability.
 - Answer every criterion:
   - "confirmed": the passage shows this company meets the criterion as described.
-  - "rejected": it shows this company does not (e.g. "we only serve institutions").
+  - "rejected": it states in plain words that this company does not (e.g. "we only serve
+    institutions"). A passage about something else, or one that just doesn't mention the
+    criterion, is unknown, never rejected: missing evidence is not evidence against.
   - "unknown": the text doesn't show it either way. If you found a passage that only looks
     relevant, answer unknown but keep its quote and reading, so a reviewer sees what was set
     aside. Prefer unknown over guessing.
@@ -1390,10 +1456,12 @@ Rules:
     ("visit any of our locations" for "three or more locations"). When unsure, indirect.
   Every confirmed answer needs one of the two. "none" for rejected and unknown.
 - Segment: say whether this company is itself the kind of organisation the segment names,
-  from what the text says it does and for whom. "outside" when the text shows another kind:
-  it sells to or serves such organisations (a vendor, agency or consultant), or it is in
-  another business. Quote the passage, word for word, as for criteria. "unclear" if the text
-  doesn't show it. Meeting the criteria' words doesn't make a company the segment's kind.
+  from what the text says it does and for whom. "outside" only when the text shows another
+  kind: it sells to or serves such organisations (a vendor, agency or consultant), or it is in
+  another business; name that kind in other_kind and quote the passage that shows it, word for
+  word, as for criteria. "unclear" if the text doesn't show it, or the passage is about
+  something else (its staff, its partners, its awards). Meeting the criteria' words doesn't make
+  a company the segment's kind.
 - Seller and workflow (when the prompt names them): say what this company sells, and whether
   that is the seller's offering itself (same: a competitor), something else sold to the people
   who do the workflow (adjacent: a vendor to them), or unrelated (none), quoting the passage.
@@ -1465,7 +1533,7 @@ def build_prompt(pages, icp):
      "type": "string"
     },
     "strength": {
-     "description": "Confirmed: direct if the quote states it, indirect if it only implies it. Rejected or unknown: none",
+     "description": "Confirmed: direct if the quote states it, indirect if it only implies it. Rejected: direct, only when the quote states in plain words that this company does not meet it (otherwise the answer is unknown, not rejected). Unknown: none",
      "enum": [
       "direct",
       "indirect",
@@ -1531,7 +1599,7 @@ def build_prompt(pages, icp):
      "title": "Reading"
     },
     "status": {
-     "description": "in_segment: the passage shows it is the segment's kind of organisation. outside: it shows it is another kind (it sells to them, serves them as an agency or consultant, is a competitor of the seller, or is in another business). unclear: the text doesn't show",
+     "description": "in_segment: the passage shows it is the segment's kind of organisation. outside: it shows it is another kind (it sells to them, serves them as an agency or consultant, is a competitor of the seller, or is in another business), and other_kind names that kind. unclear: the text doesn't show, or the passage is about something else",
      "enum": [
       "in_segment",
       "outside",
@@ -1539,6 +1607,19 @@ def build_prompt(pages, icp):
      ],
      "title": "Status",
      "type": "string"
+    },
+    "other_kind": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "For outside only: the kind of organisation the passage shows it is instead, in under 10 words (e.g. 'an agency serving such companies'); else null",
+     "title": "Other Kind"
     },
     "sells": {
      "anyOf": [
@@ -1830,7 +1911,7 @@ def follow_up(pages, icp, criteria, answers, client, model=None):
      "type": "string"
     },
     "strength": {
-     "description": "Confirmed: direct if the quote states it, indirect if it only implies it. Rejected or unknown: none",
+     "description": "Confirmed: direct if the quote states it, indirect if it only implies it. Rejected: direct, only when the quote states in plain words that this company does not meet it (otherwise the answer is unknown, not rejected). Unknown: none",
      "enum": [
       "direct",
       "indirect",

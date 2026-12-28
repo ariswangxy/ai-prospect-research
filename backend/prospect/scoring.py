@@ -12,14 +12,24 @@ doesn't meet it) or missing. Missing is never treated as a "no": when it could c
 tier, the fit is "Needs review" instead of a guess. A passage the extractor (or the agent, on
 review) judged not to show the criterion counts as missing and is listed as set aside.
 
-Segment membership is kept apart from the criteria, like missing evidence from negative: a
-company whose own website shows it is another kind of organisation than the segment (quoted)
-is Low whatever its points; one whose website doesn't show its kind can't be High (Needs
-review instead). Research from before membership was judged has none and scores as before.
+Only a contradiction counts against a company (D-015). Research enforces it where answers are
+verified (prospect/enrichment.py): a rejection stands only when graded direct (the passage states
+the opposite in plain words), and "outside" only with the other kind named; anything less is kept
+as a passage set aside or "unclear". Research from before those rules scores exactly as it did.
+
+The separate qualification questions (identity, what it sells, the workflow, the need, the
+required criteria, competitor or buyer, what is unknown) are answered in prospect/qualification.py,
+each with its evidence level; the gate below reads them. A company whose own website shows it is
+another kind of organisation (the kind named, quoted) is Low whatever its points, unless its site
+also shows it does the work itself (then a reviewer decides); one whose website doesn't show its
+kind can't be High (Needs review instead). Research from before membership was judged has none and
+scores as before.
 A company the seller's own site names (a partner, a logo, a customer) is scored like any
 other; its explanation says so.
 """
 
+
+from prospect import qualification
 
 # How missing signals affect the fit once every required criterion is confirmed. "settle": the
 # fit is the score's tier, and missing evidence only means Needs review when it would otherwise be
@@ -113,6 +123,8 @@ def score_company(company, icp):
             reason = "evidence strength wasn't classified: " + reason
         breakdown.append({
             "criterion_id": c.id, "label": c.label, "weight": c.weight, "status": a["status"],
+            "level": {"direct": "direct", "indirect": "strong", "contradicts": "contradictory"}.get(
+                evidence, "weak" if a.get("set_aside") else "unknown"),
             "points": points, "quote": a.get("quote"), "source_url": a.get("source_url"), "note": a.get("note"),
             "required": c.required, "basis": c.basis, "strength": strength, "evidence": evidence, "reason": reason,
             "unclassified": unclassified,
@@ -148,45 +160,84 @@ def score_company(company, icp):
     explanation = _explain(breakdown, fit, settled, best, score, coverage, ceiling, failed_gate, open_gate,
                            need, need_shown, icp)
     membership = company.get("membership") or {}
-    if membership.get("status") == "outside":
-        what = f" (“{membership['quote']}”)" if membership.get("quote") else ""
-        explanation = (f"Low fit: its website shows it isn't one of {icp.summary}{what}, whatever the criteria "
-                       "score." + _after_head(explanation))
+    answers_q = qualification.assess(company, icp, breakdown)
+    role = answers_q["role"]["answer"]
+    if answers_q["identity"]["answer"] == "placeholder":
+        explanation = (f"Low fit: {answers_q['identity']['note']}, so its website can't be checked against the "
+                       "segment." + _after_head(explanation))
         fit, needs_review = "Low", False
+    elif role == "other_kind":
+        what = f" (“{membership['quote']}”)" if membership.get("quote") else ""
+        kind = f" It is another kind: {membership['other_kind'].rstrip('.')}." if membership.get("other_kind") else ""
+        explanation = (f"Low fit: its website shows it isn't one of {icp.summary}{what}, whatever the criteria "
+                       "score." + kind + _after_head(explanation))
+        fit, needs_review = "Low", False
+    elif role == "other_kind_doing_work":
+        if fit != "Low":
+            kind = (membership.get("other_kind") or f"not one of {icp.summary}").rstrip(".")
+            explanation = (f"Needs review: its website shows it is {kind} "
+                           f"(“{membership.get('quote')}”), though it also does this work itself "
+                           f"(“{membership['workflow_quote']}”). Check it would buy for its own use."
+                           + _after_head(explanation))
+            fit, needs_review = "Needs review", True
     elif membership.get("status") == "unclear" and fit == "High":
         explanation = (f"Needs review: High on the criteria, but its website doesn't show it is one of "
                        f"{icp.summary}." + _after_head(explanation))
         fit, needs_review = "Needs review", True
-    if membership and membership.get("status") != "outside" and (icp.workflow or icp.seller_offering):
-        fit, needs_review, explanation = _buyer_check(fit, needs_review, explanation, membership, icp)
+    if (membership and role not in ("other_kind", "other_kind_doing_work")
+            and answers_q["identity"]["answer"] != "placeholder"
+            and (icp.workflow or icp.seller_offering or icp.offering_terms)):
+        fit, needs_review, explanation = _buyer_check(fit, needs_review, explanation, membership, icp, answers_q)
     if note := relation_note(company.get("seller_relation")):
         explanation += " " + note
     return {"score": score, "coverage": coverage, "ceiling": ceiling, "fit": fit,
             "missing_could_change": best != settled,
             "review_status": "needs_review" if needs_review else "complete",
             "breakdown": breakdown, "missing": [b["label"] for b in breakdown if b["evidence"] == "missing"],
-            "explanation": explanation}
+            "explanation": explanation, "qualification": answers_q}
 
 
-def _buyer_check(fit, needs_review, explanation, membership, icp):
-    """(fit, needs_review, explanation) once what the company sells and does is known. A company
-    that sells the seller's own kind of offering is a competitor: Low, unless a quoted passage shows
-    it also does the work itself (then a reviewer decides, never High or Medium). High and Medium
-    need a quoted passage showing the company does the workflow itself; without one it is Needs
-    review (missing evidence, not evidence against it)."""
+def _buyer_check(fit, needs_review, explanation, membership, icp, answers_q):
+    """(fit, needs_review, explanation) once what the company sells and does is known.
+    - A competitor (its own text names one of the seller's offering terms, quoted; without terms,
+      the model's quoted "same"): Low, unless a quoted passage shows it also does the work itself
+      (then a reviewer decides, never High or Medium).
+    - A possible competitor (judged "same", but no offering term appears): High and Medium become
+      Needs review.
+    - High and Medium need the workflow shown: a quoted passage (direct). Technology for that work
+      observed on its site plus a need criterion confirmed directly (strong) allows Medium, never
+      High. Technology alone, or nothing, is Needs review: missing evidence, not evidence against."""
     works = membership.get("workflow_quote")
-    if membership.get("overlap") == "same":
-        sells = f" (“{membership['overlap_quote']}”)" if membership.get("overlap_quote") else ""
+    role, level = answers_q["role"], answers_q["workflow"]["level"]
+    sells = (f" (“{membership.get('overlap_quote') or membership.get('quote')}”)"
+             if membership.get("overlap_quote") or membership.get("quote") else "")
+    named = f", and it names “{role['terms_matched'][0]}”" if role["terms_matched"] else ""
+    tech = ", ".join(answers_q["workflow"]["technology"][:3])
+    if role["answer"] == "competitor":
         if not works:
-            return "Low", False, (f"Low fit: it sells the same kind of offering as the seller{sells}: a competitor, "
-                                  "not a buyer, whatever the criteria score." + _after_head(explanation))
+            return "Low", False, (f"Low fit: it sells the same kind of offering as the seller{sells}{named}: a "
+                                  "competitor, not a buyer, whatever the criteria score." + _after_head(explanation))
         if fit in ("High", "Medium"):
             return "Needs review", True, (f"Needs review: it sells the same kind of offering as the seller{sells}, "
                                           f"though its site shows it does the work itself (“{works}”). Check that "
                                           "it would buy before contacting it." + _after_head(explanation))
+    elif role["answer"] == "possible_competitor" and fit in ("High", "Medium"):
+        return "Needs review", True, (f"Needs review: {fit} on the criteria, and it may sell the seller's kind of "
+                                      f"offering{sells}, though none of the seller's offering terms appears in what it "
+                                      "sells. Check it isn't a competitor before contacting it." + _after_head(explanation))
     elif fit in ("High", "Medium") and icp.workflow and not works:
-        return "Needs review", True, (f"Needs review: {fit} on the criteria, but no passage on its site shows it "
-                                      f"does this work itself ({icp.workflow.rstrip('.')})." + _after_head(explanation))
+        if level == "strong":
+            note = (f" No passage shows it does this work itself, but its site loads {tech} and a need criterion "
+                    "is confirmed directly: supporting evidence, not proof, so it can't be High.")
+            if fit == "High":
+                return "Medium", False, ("Medium fit." + note + _after_head(explanation))
+            explanation += note
+        else:
+            loads = (f" Its site loads {tech}: supporting evidence of the activity, not proof that it does this work "
+                     "itself." if tech else "")
+            return "Needs review", True, (f"Needs review: {fit} on the criteria, but no passage on its site shows it "
+                                          f"does this work itself ({icp.workflow.rstrip('.')})." + loads
+                                          + _after_head(explanation))
     if membership.get("overlap") == "adjacent" and membership.get("overlap_quote"):
         explanation += (f" It sells to the people who do this work (“{membership['overlap_quote']}”): a buyer only "
                         "for its own use of it.")

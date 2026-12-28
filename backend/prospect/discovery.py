@@ -30,7 +30,8 @@ from prospect.pricing import usage_of as _usage_of
 from prospect.customers import match as match_customer
 from prospect.research import new_company
 from prospect.safety import UnsafeURLError, check_public_url, domain_of, normalize_url, plain_url
-from prospect.scraper import PoliteFetcher, clean_text, find_favicon, linked_hosts, page_links, page_title, site_links
+from prospect.scraper import (PoliteFetcher, clean_text, find_favicon, linked_hosts, page_assets, page_links, page_title,
+                              site_links)
 from prospect.team import _fold, new_person
 
 # Sites that list organisations but aren't them.
@@ -181,6 +182,21 @@ STOP = {"the", "of", "and", "for", "inc", "llc", "a", "an", "org", "organization
         "rescue", "animal", "animals", "pet", "pets", "group", "center", "co", "company"}
 
 
+# A name made of a generic word and a letter or number ("Company C", "Business 2", "Client X"), or a
+# stock example name: what a search answer writes when it has no real organisation to name. Such a
+# name can still match a real site (a rug maker is called Company C), so it is never accepted.
+_GENERIC_HEAD = (r"company|business|firm|organi[sz]ation|org|client|customer|vendor|supplier|brand|"
+                 r"enterprise|startup|example|sample|placeholder")
+_PLACEHOLDER = re.compile(rf"^(?:the\s+)?(?:(?:{_GENERIC_HEAD})\s*(?:[a-z]|\d{{1,3}}|#\d+)|"
+                          r"(?:acme|example|sample|placeholder|lorem ipsum)(?:\s+(?:inc|corp|corporation|co|company|llc|ltd))?|"
+                          r"(?:company|business|organi[sz]ation) name|n/?a|unknown|tbd)$", re.I)
+
+
+def placeholder_name(name):
+    """True for a placeholder or generic name, never an organisation's own (see _PLACEHOLDER)."""
+    return bool(_PLACEHOLDER.match(re.sub(r"[\s.,;:!]+$", "", (name or "").strip())))
+
+
 def name_on_page(name, title, text):
     """At least half of the name's distinctive words appear on the homepage (or all, if few)."""
     words = [w for w in re.findall(r"[a-z0-9]+", _fold(name)) if w not in STOP and len(w) > 2]
@@ -274,6 +290,8 @@ def verify_candidate(candidate, fetcher_factory=PoliteFetcher, url_check=check_p
     title, text = page_title(html), clean_text(html)
     if page is not None:
         page.update(title=title, text=text)
+    if placeholder_name(candidate.get("name")):
+        return None, "A placeholder name, not an organisation's own"
     if not name_on_page(candidate["name"], title, text):
         return None, "The website doesn't show the organisation's name"
     if check and (reason := check(candidate["name"], title, text)):
@@ -283,7 +301,8 @@ def verify_candidate(candidate, fetcher_factory=PoliteFetcher, url_check=check_p
     # from the company): research reads only the pages the criteria call for, not the homepage again.
     company["homepage"] = {"favicon": find_favicon(html, final), "links": site_links(html, final),
                            "hosts": linked_hosts(html, final), "link_texts": page_links(html, final),
-                           "pages": [{"url": final, "kind": "homepage", "title": title, "text": text}]}
+                           "pages": [{"url": final, "kind": "homepage", "title": title, "text": text,
+                                      "assets": page_assets(html, final)}]}
     company["discovery"] = {
         "name": candidate["name"], "why": candidate.get("why_it_matches"), "found_on": candidate.get("found_on"),
         "city": candidate.get("city"), "via": "web search",
