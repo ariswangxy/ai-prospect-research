@@ -1,0 +1,473 @@
+{
+ "about": "Offering-term wording experiment (D-021), 2026-12-27: generated terms (paid, $0.0141) and their scores (free, evals/offering_terms_experiment.py score).",
+ "spent_usd": 0.014062,
+ "model": "gpt-5.4-mini",
+ "results": [
+  {
+   "seller": "Different",
+   "variant": "before",
+   "sample": 0,
+   "segment": "mid-market and enterprise B2B companies with in-house marketing teams",
+   "offering_terms": [
+    "demand generation campaigns",
+    "AI marketing system",
+    "campaign orchestration",
+    "content creation",
+    "campaign optimization",
+    "multi-channel journeys",
+    "landing pages",
+    "email automation"
+   ],
+   "cost_usd": 0.000611
+  },
+  {
+   "seller": "Different",
+   "variant": "proposed",
+   "sample": 0,
+   "segment": "mid-market and enterprise B2B companies with in-house marketing teams",
+   "offering_terms": [
+    "demand generation platform",
+    "campaign orchestration",
+    "marketing automation",
+    "journey orchestration",
+    "AI content generation",
+    "multi-channel campaign software"
+   ],
+   "cost_usd": 0.001205
+  },
+  {
+   "seller": "Artly AI",
+   "variant": "before",
+   "sample": 0,
+   "segment": "high-traffic hospitality venues and premium beverage service operators",
+   "offering_terms": [
+    "robotic coffee system",
+    "robotic cocktail system",
+    "robotic tea system",
+    "robot training platform",
+    "robot skill training",
+    "commercial robotic systems"
+   ],
+   "cost_usd": 0.000688
+  },
+  {
+   "seller": "Artly AI",
+   "variant": "proposed",
+   "sample": 0,
+   "segment": "high-traffic hospitality venues",
+   "offering_terms": [
+    "robotic coffee system",
+    "robotic cocktail system",
+    "robotic tea system",
+    "robot training platform",
+    "robotic beverage automation"
+   ],
+   "cost_usd": 0.001498
+  },
+  {
+   "seller": "Instawork",
+   "variant": "before",
+   "sample": 0,
+   "segment": "warehousing and distribution centers",
+   "offering_terms": [
+    "hourly staffing",
+    "temporary staffing",
+    "permanent staffing",
+    "worker matching",
+    "shift management",
+    "background checks"
+   ],
+   "cost_usd": 0.001706
+  },
+  {
+   "seller": "Instawork",
+   "variant": "proposed",
+   "sample": 0,
+   "segment": "warehousing and logistics companies with hourly frontline staffing needs",
+   "offering_terms": [
+    "temporary staffing",
+    "temp staffing",
+    "hourly staffing",
+    "light industrial staffing",
+    "shift staffing",
+    "flex staffing"
+   ],
+   "cost_usd": 0.001337
+  },
+  {
+   "seller": "Different",
+   "variant": "before",
+   "sample": 1,
+   "segment": "B2B marketing teams at mid-market and enterprise companies with complex demand generation needs",
+   "offering_terms": [
+    "AI marketing system",
+    "demand generation campaigns",
+    "campaign orchestration",
+    "content creation",
+    "multi-channel journeys",
+    "campaign optimization",
+    "landing pages",
+    "email and ads"
+   ],
+   "cost_usd": 0.000629
+  },
+  {
+   "seller": "Different",
+   "variant": "proposed",
+   "sample": 1,
+   "segment": "Mid-market and enterprise B2B marketing teams with complex demand generation needs",
+   "offering_terms": [
+    "demand generation",
+    "campaign orchestration",
+    "campaign automation",
+    "marketing automation",
+    "multichannel campaigns",
+    "journey orchestration"
+   ],
+   "cost_usd": 0.001038
+  },
+  {
+   "seller": "Artly AI",
+   "variant": "before",
+   "sample": 1,
+   "segment": "high-traffic and premium beverage venues",
+   "offering_terms": [
+    "AI robotic coffee system",
+    "robotic cocktail system",
+    "robotic tea-brewing system",
+    "robot skill training",
+    "robotic beverage automation",
+    "AI-powered robotic systems"
+   ],
+   "cost_usd": 0.000697
+  },
+  {
+   "seller": "Artly AI",
+   "variant": "proposed",
+   "sample": 1,
+   "segment": "hospitality venues with beverage service",
+   "offering_terms": [
+    "robotic beverage systems",
+    "automated coffee machines",
+    "robotic bartending systems",
+    "tea brewing systems",
+    "robot training services"
+   ],
+   "cost_usd": 0.001763
+  },
+  {
+   "seller": "Instawork",
+   "variant": "before",
+   "sample": 1,
+   "segment": "businesses with high-volume hourly and frontline staffing needs",
+   "offering_terms": [
+    "temporary staffing",
+    "hourly staffing",
+    "frontline staffing",
+    "shift staffing",
+    "temp labor",
+    "worker matching",
+    "shift management"
+   ],
+   "cost_usd": 0.001409
+  },
+  {
+   "seller": "Instawork",
+   "variant": "proposed",
+   "sample": 1,
+   "segment": "warehousing businesses with hourly frontline labor needs",
+   "offering_terms": [
+    "temporary staffing",
+    "temp labor",
+    "hourly staffing",
+    "light industrial staffing"
+   ],
+   "cost_usd": 0.001481
+  }
+ ],
+ "scores": {
+  "before": [
+   {
+    "sample": 0,
+    "grounding": {
+     "Different": {
+      "kept": [
+       "demand generation campaigns",
+       "ai marketing system",
+       "campaign orchestration",
+       "content creation",
+       "campaign optimization",
+       "multi-channel journeys",
+       "landing pages",
+       "email automation"
+      ],
+      "dropped": []
+     },
+     "Artly AI": {
+      "kept": [
+       "robotic coffee system",
+       "robotic cocktail system",
+       "robotic tea system",
+       "robot training platform",
+       "robot skill training",
+       "commercial robotic systems"
+      ],
+      "dropped": []
+     },
+     "Instawork": {
+      "kept": [
+       "hourly staffing",
+       "temporary staffing",
+       "permanent staffing",
+       "worker matching",
+       "shift management",
+       "background checks"
+      ],
+      "dropped": []
+     }
+    },
+    "competitors": {
+     "dev": {
+      "competitors": 19,
+      "caught": 0,
+      "possible": 3,
+      "false_negatives": 19,
+      "false_positives": [],
+      "buyers_flagged": 0
+     },
+     "heldout": {
+      "competitors": 9,
+      "caught": 0,
+      "possible": 0,
+      "false_negatives": 9,
+      "false_positives": [],
+      "buyers_flagged": 0
+     },
+     "all": {
+      "competitors": 28,
+      "caught": 0,
+      "possible": 3,
+      "false_negatives": 28,
+      "false_positives": [],
+      "buyers_flagged": 0
+     }
+    },
+    "precision_qualified": "5/8",
+    "competitors_at_hm": "2/8",
+    "recall": "5/27"
+   },
+   {
+    "sample": 1,
+    "grounding": {
+     "Different": {
+      "kept": [
+       "ai marketing system",
+       "demand generation campaigns",
+       "campaign orchestration",
+       "content creation",
+       "multi-channel journeys",
+       "campaign optimization",
+       "landing pages",
+       "email and ads"
+      ],
+      "dropped": []
+     },
+     "Artly AI": {
+      "kept": [
+       "ai robotic coffee system",
+       "robotic cocktail system",
+       "robotic tea-brewing system",
+       "robot skill training",
+       "robotic beverage automation",
+       "ai-powered robotic systems"
+      ],
+      "dropped": []
+     },
+     "Instawork": {
+      "kept": [
+       "temporary staffing",
+       "hourly staffing",
+       "frontline staffing",
+       "shift staffing",
+       "temp labor",
+       "worker matching",
+       "shift management"
+      ],
+      "dropped": []
+     }
+    },
+    "competitors": {
+     "dev": {
+      "competitors": 19,
+      "caught": 0,
+      "possible": 3,
+      "false_negatives": 19,
+      "false_positives": [],
+      "buyers_flagged": 0
+     },
+     "heldout": {
+      "competitors": 9,
+      "caught": 0,
+      "possible": 0,
+      "false_negatives": 9,
+      "false_positives": [],
+      "buyers_flagged": 0
+     },
+     "all": {
+      "competitors": 28,
+      "caught": 0,
+      "possible": 3,
+      "false_negatives": 28,
+      "false_positives": [],
+      "buyers_flagged": 0
+     }
+    },
+    "precision_qualified": "5/8",
+    "competitors_at_hm": "2/8",
+    "recall": "5/27"
+   }
+  ],
+  "proposed": [
+   {
+    "sample": 0,
+    "grounding": {
+     "Different": {
+      "kept": [
+       "demand generation platform",
+       "campaign orchestration",
+       "marketing automation",
+       "journey orchestration",
+       "ai content generation",
+       "multi-channel campaign software"
+      ],
+      "dropped": []
+     },
+     "Artly AI": {
+      "kept": [
+       "robotic coffee system",
+       "robotic cocktail system",
+       "robotic tea system",
+       "robot training platform",
+       "robotic beverage automation"
+      ],
+      "dropped": []
+     },
+     "Instawork": {
+      "kept": [
+       "temporary staffing",
+       "temp staffing",
+       "hourly staffing",
+       "light industrial staffing",
+       "shift staffing",
+       "flex staffing"
+      ],
+      "dropped": []
+     }
+    },
+    "competitors": {
+     "dev": {
+      "competitors": 19,
+      "caught": 0,
+      "possible": 3,
+      "false_negatives": 19,
+      "false_positives": [
+       "salesforce.com (W)"
+      ],
+      "buyers_flagged": 0
+     },
+     "heldout": {
+      "competitors": 9,
+      "caught": 2,
+      "possible": 0,
+      "false_negatives": 7,
+      "false_positives": [],
+      "buyers_flagged": 0
+     },
+     "all": {
+      "competitors": 28,
+      "caught": 2,
+      "possible": 3,
+      "false_negatives": 26,
+      "false_positives": [
+       "salesforce.com (W)"
+      ],
+      "buyers_flagged": 0
+     }
+    },
+    "precision_qualified": "5/8",
+    "competitors_at_hm": "2/8",
+    "recall": "5/27"
+   },
+   {
+    "sample": 1,
+    "grounding": {
+     "Different": {
+      "kept": [
+       "demand generation",
+       "campaign orchestration",
+       "campaign automation",
+       "marketing automation",
+       "multichannel campaigns",
+       "journey orchestration"
+      ],
+      "dropped": []
+     },
+     "Artly AI": {
+      "kept": [
+       "robotic beverage systems",
+       "automated coffee machines",
+       "robotic bartending systems",
+       "tea brewing systems",
+       "robot training services"
+      ],
+      "dropped": []
+     },
+     "Instawork": {
+      "kept": [
+       "temporary staffing",
+       "temp labor",
+       "hourly staffing",
+       "light industrial staffing"
+      ],
+      "dropped": []
+     }
+    },
+    "competitors": {
+     "dev": {
+      "competitors": 19,
+      "caught": 0,
+      "possible": 3,
+      "false_negatives": 19,
+      "false_positives": [
+       "demanddrive.com (A)",
+       "salesforce.com (W)"
+      ],
+      "buyers_flagged": 0
+     },
+     "heldout": {
+      "competitors": 9,
+      "caught": 2,
+      "possible": 0,
+      "false_negatives": 7,
+      "false_positives": [],
+      "buyers_flagged": 0
+     },
+     "all": {
+      "competitors": 28,
+      "caught": 2,
+      "possible": 3,
+      "false_negatives": 26,
+      "false_positives": [
+       "demanddrive.com (A)",
+       "salesforce.com (W)"
+      ],
+      "buyers_flagged": 0
+     }
+    },
+    "precision_qualified": "5/8",
+    "competitors_at_hm": "2/8",
+    "recall": "5/27"
+   }
+  ]
+ }
+}
