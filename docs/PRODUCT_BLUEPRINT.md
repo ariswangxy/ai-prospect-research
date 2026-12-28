@@ -13,10 +13,33 @@ until then.
 | # | Question | Capability | Status |
 |---|---|---|---|
 | 1 | **Who should I target?** | ICP generation: seller research → evidence-backed segments, each with its workflow and buyer roles | Built (PR #26 and #28) |
-| 2 | **Can they be my customer?** | Company qualification: ICP fit from verified website evidence, with competitors and vendors kept out | Built (PR #28) |
-| 3 | **Why this company?** | Evidence-backed reasoning: what the company does, how the seller's offering fits that work, with quotes | Partly built: evidence is shown; the reasoning section is planned ([ROADMAP](ROADMAP.md) Phase 1b) |
-| 4 | **Why now?** | Buying signals: recent, dated, verified events, graded for relevance as inferences | Monitoring exists in the tracker; the look-back for new prospects is Phase 1 |
-| 5 | **Who should I contact?** | Buyer identification: the role that owns the workflow, then verified people and published emails | Built (contacts, Hunter for the owner) |
+| 2 | **Can they be my customer?** | Company qualification: ICP fit from verified website evidence, with competitors and vendors kept out | Built (PR #28), **not yet accurate**: iteration E qualified 5 of 43 returned buyers. The Q2 fix is next ([ROADMAP](ROADMAP.md)) |
+| 3 | **Why this company?** | Evidence-backed reasoning: what the company does, how the seller's offering fits that work, with quotes | Partly built: evidence is shown; the reasoning is Phase 1b, on the facts from Phase 1a |
+| 4 | **Why now?** | Buying signals: recent, dated, verified events, graded for relevance as inferences | Monitoring exists in the tracker; the look-back for new prospects is Phase 2, on the connectors of Phase 1c |
+| 5 | **Who should I contact?** | Buyer identification: the role that owns the workflow, then verified people and published emails | Built (contacts, Hunter for the owner); advanced contact intelligence and drafts are Phase 5 |
+
+## The intelligence layer
+One company record, reused across sellers, built from observations (Phase 1a on):
+- firmographics;
+- employee count and historical headcount;
+- hiring;
+- technology adoption;
+- leadership changes;
+- funding and expansion;
+- product launches and news;
+- in future, authorized first-party product usage (Phase 6).
+
+Every observation records:
+- its source;
+- its evidence: a verified quote, or a provider record;
+- the observation date;
+- the last checked date;
+- its verification status;
+- its refresh policy.
+
+Seller assessments (fit, relevance, why this company, why now, angle) are kept apart and cite observations. Providers
+are replaceable behind one interface ([ARCHITECTURE](ARCHITECTURE.md#data-providers-one-contract-replaceable)). Over
+time the platform watches chosen accounts continuously (Phase 4).
 
 ## Who it is for
 A founder, SDR or GTM engineer at a B2B company who wants to know which accounts to work, why each one
@@ -105,12 +128,13 @@ Evidence coverage is shown beside them, never folded in.
 - Claiming intent, budget or a decision to buy that no source states.
 - Guessing or constructing email addresses.
 - Reading sites that require a login, or LinkedIn.
-- Sending outreach. The product suggests an angle; a person writes and sends.
+- Sending outreach. The product suggests an angle and, from Phase 5, writes a draft from verified facts; a person edits and sends ([D-016](DECISIONS.md#d-016), proposed).
 - First-party product usage data before an explicit, authorized integration exists. The data model reserves a place for it.
 
 ## How success is measured
 The offline evaluation runs on every change; live runs happen only with approval and a budget. Metrics:
 - **Buyer precision:** High/Medium prospects a reviewer agrees are buyers.
+- **Buyer recall within evaluated candidates,** and qualified buyers per search.
 - **Competitor and vendor leakage** into High/Medium.
 - **Evidence:** High/Medium with a quote showing the workflow.
 - **Signals:** coverage, and the share of qualified prospects with a verified, dated, relevant signal.

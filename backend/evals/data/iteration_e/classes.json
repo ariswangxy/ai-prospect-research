@@ -1,0 +1,872 @@
+{
+ "about": "Manual classes from each company's own site, by seller. A judgement, not a confirmed purchase. Used by evals/live_metrics.py.",
+ "legend": {
+  "B": "buyer: does the work the seller's offering supports, shown on its own site",
+  "W": "weak: plausible only by size or similarity, need not shown",
+  "C": "competitor: sells the seller's kind of offering",
+  "A": "adjacent: agency, consultancy, distributor, media, or a vendor to the people who do the work",
+  "E": "existing customer, logo on the seller's site, or the seller itself",
+  "U": "unrelated (including placeholder names and wrong domains)",
+  "X": "can't judge"
+ },
+ "classes": {
+  "Different": {
+   "colabsoftware.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "nasuni.com": {
+    "class": "B",
+    "why": "mid-market B2B file-data SaaS with campaigns and events (as before)"
+   },
+   "keepit.com": {
+    "class": "B",
+    "why": "mid-market SaaS backup vendor with an active demand-gen program (as before)"
+   },
+   "e2open.com": {
+    "class": "B",
+    "why": "mid-to-large B2B supply-chain SaaS with a demand-gen program (as before)"
+   },
+   "alloy.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "threataware.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "securityhq.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "rapid7.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "barracuda.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "talkdesk.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "cognism.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "mx.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "workbooks.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "lumen.com": {
+    "class": "W",
+    "why": "large telecom; plausible only by size (as before)"
+   },
+   "swisscom.ch": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "salesforce.com": {
+    "class": "W",
+    "why": "as before: giant, sells marketing cloud (partly a competitor)"
+   },
+   "motorolasolutions.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "trendmicro.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "intuit.com": {
+    "class": "W",
+    "why": "as before"
+   },
+   "box.com": {
+    "class": "W",
+    "why": "as before"
+   },
+   "zscaler.com": {
+    "class": "W",
+    "why": "as before"
+   },
+   "redhat.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "adobe.com": {
+    "class": "W",
+    "why": "as before"
+   },
+   "concur.com": {
+    "class": "W",
+    "why": "as before"
+   },
+   "microsoft.com": {
+    "class": "W",
+    "why": "as before"
+   },
+   "cloudflare.com": {
+    "class": "W",
+    "why": "as before"
+   },
+   "okta.com": {
+    "class": "W",
+    "why": "as before"
+   },
+   "broadcom.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "shure.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "thermofisher.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "marketstar.com": {
+    "class": "A",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "accenture.com": {
+    "class": "A",
+    "why": "consultancy (as before)"
+   },
+   "westconcomstor.com": {
+    "class": "A",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "pedowitzgroup.com": {
+    "class": "A",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "the-marketinghub.com": {
+    "class": "A",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "marketbridge.com": {
+    "class": "A",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "cognizant.com": {
+    "class": "A",
+    "why": "IT and consulting services firm (as before)"
+   },
+   "techinformed.com": {
+    "class": "A",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "vsynergize.com": {
+    "class": "C",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "infuse.com": {
+    "class": "C",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "anteriad.com": {
+    "class": "C",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "gradial.com": {
+    "class": "C",
+    "why": "agentic marketing automation (as in Phase 0)"
+   },
+   "televerde.com": {
+    "class": "C",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "integrate.com": {
+    "class": "C",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "campaigner.com": {
+    "class": "C",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "brevo.com": {
+    "class": "C",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "zoho.com": {
+    "class": "C",
+    "why": "sells marketing automation and CRM (Zoho Campaigns, Marketing Automation): the seller's own kind of product"
+   },
+   "trison.com": {
+    "class": "U",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "memoryblue.com": {
+    "class": "A",
+    "why": "outsourced sales-development agency for B2B tech companies: does the work for clients, an agency"
+   },
+   "techinnovations.com": {
+    "class": "U",
+    "why": "investment and portfolio management (per its site): not a B2B marketer"
+   },
+   "digitaldynamics.com": {
+    "class": "U",
+    "why": "industrial safety I/O hardware: the domain doesn't match a B2B marketing team"
+   },
+   "arcticwolf.com": {
+    "class": "B",
+    "why": "mid-to-large security vendor with heavy B2B demand generation (webinars, campaigns)"
+   },
+   "veeam.com": {
+    "class": "W",
+    "why": "large data-protection vendor: enterprise scale, plausible by size"
+   },
+   "unisys.com": {
+    "class": "W",
+    "why": "large IT services company, plausible by size"
+   },
+   "b2bmarketing.net": {
+    "class": "A",
+    "why": "B2B marketing community and media"
+   },
+   "zenity.com": {
+    "class": "X",
+    "why": "the page read was art and affirmation content, not the security company: the site couldn't be judged"
+   },
+   "meta.com": {
+    "class": "W",
+    "why": "consumer tech giant, plausible only by size"
+   },
+   "snap.com": {
+    "class": "W",
+    "why": "consumer tech, plausible only by size"
+   },
+   "open.spotify.com": {
+    "class": "X",
+    "why": "a player page, not a company site"
+   },
+   "vmgpartners.com": {
+    "class": "U",
+    "why": "consumer-brand investment firm"
+   },
+   "databricks.com": {
+    "class": "W",
+    "why": "large data platform vendor, plausible by size"
+   },
+   "pipedrive.com": {
+    "class": "C",
+    "why": "CRM with marketing automation (Campaigns): sells to the same teams the seller's kind of tool"
+   },
+   "crowdstrike.com": {
+    "class": "W",
+    "why": "large public security vendor, plausible by size"
+   },
+   "figma.com": {
+    "class": "W",
+    "why": "design software, large; demand gen not shown"
+   },
+   "palantir.com": {
+    "class": "W",
+    "why": "large; plausible by size"
+   },
+   "newnorth.com": {
+    "class": "A",
+    "why": "B2B demand-generation agency"
+   },
+   "demanddrive.com": {
+    "class": "A",
+    "why": "outsourced SDR and demand-gen agency"
+   },
+   "hubspot.com": {
+    "class": "C",
+    "why": "marketing automation platform: the seller's own category"
+   },
+   "mutinyhq.com": {
+    "class": "C",
+    "why": "AI marketing personalisation for B2B: same buyer, same budget"
+   },
+   "nrich.com": {
+    "class": "U",
+    "why": "sports-organisation software; domain mismatch"
+   },
+   "maxima.com": {
+    "class": "U",
+    "why": "catering equipment: wrong company for the name"
+   },
+   "sugarai.com": {
+    "class": "C",
+    "why": "AI CRM and marketing automation"
+   },
+   "genesys.com": {
+    "class": "W",
+    "why": "large CX software vendor, plausible by size"
+   },
+   "otter.ai": {
+    "class": "W",
+    "why": "mostly prosumer transcription; B2B demand gen not shown"
+   },
+   "mongodb.com": {
+    "class": "W",
+    "why": "large public database vendor"
+   },
+   "snowflake.com": {
+    "class": "W",
+    "why": "large public data platform"
+   },
+   "splunk.com": {
+    "class": "W",
+    "why": "large; now part of Cisco"
+   },
+   "siemens.com": {
+    "class": "W",
+    "why": "industrial conglomerate"
+   },
+   "f5.com": {
+    "class": "W",
+    "why": "large public networking vendor"
+   },
+   "docusign.com": {
+    "class": "W",
+    "why": "large public SaaS"
+   },
+   "workday.com": {
+    "class": "W",
+    "why": "large public SaaS"
+   },
+   "atlassian.com": {
+    "class": "W",
+    "why": "large public SaaS, product-led"
+   },
+   "kraftheinzcompany.com": {
+    "class": "U",
+    "why": "consumer food company"
+   },
+   "beamery.com": {
+    "class": "B",
+    "why": "mid-market HR-tech SaaS selling to enterprises with a demand-gen program"
+   },
+   "seismic.com": {
+    "class": "A",
+    "why": "sales and marketing enablement platform sold to marketing teams"
+   },
+   "companyc.com": {
+    "class": "U",
+    "why": "placeholder name from a search result ('Company C'); the domain is a rug maker"
+   },
+   "companyd.com": {
+    "class": "U",
+    "why": "placeholder name; the domain is a furniture showroom"
+   },
+   "companyk.com": {
+    "class": "U",
+    "why": "placeholder name; the domain is a fabrication shop"
+   },
+   "signifyd.com": {
+    "class": "B",
+    "why": "mid-market B2B fraud-prevention SaaS with a demand-gen program"
+   },
+   "ookla.com": {
+    "class": "W",
+    "why": "network data company; mostly consumer brand"
+   },
+   "sedgwick.com": {
+    "class": "W",
+    "why": "claims services giant"
+   },
+   "wrike.com": {
+    "class": "A",
+    "why": "marketing project-management software sold to marketing teams"
+   },
+   "nvidia.com": {
+    "class": "W",
+    "why": "as before"
+   },
+   "ibm.com": {
+    "class": "W",
+    "why": "as before"
+   },
+   "slack.com": {
+    "class": "W",
+    "why": "Salesforce-owned; product-led"
+   },
+   "shopify.com": {
+    "class": "W",
+    "why": "large commerce platform"
+   },
+   "acquia.com": {
+    "class": "A",
+    "why": "digital-experience platform sold to marketers"
+   },
+   "businessinsider.com": {
+    "class": "A",
+    "why": "media"
+   },
+   "infor.com": {
+    "class": "W",
+    "why": "large ERP vendor"
+   },
+   "canva.com": {
+    "class": "W",
+    "why": "large, product-led"
+   },
+   "endava.com": {
+    "class": "A",
+    "why": "IT services"
+   },
+   "coframe.com": {
+    "class": "C",
+    "why": "AI conversion optimisation for marketing teams"
+   },
+   "nectarsocial.com": {
+    "class": "C",
+    "why": "AI social marketing platform"
+   },
+   "monaco.com": {
+    "class": "C",
+    "why": "AI marketing and sales automation"
+   },
+   "plot.com": {
+    "class": "X",
+    "why": "site couldn't be read"
+   },
+   "trackstreet.com": {
+    "class": "B",
+    "why": "small B2B SaaS (brand protection) that markets to brands"
+   }
+  },
+  "Artly AI": {
+   "paradieslagardere.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "delawarenorth.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "airportdimensions.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "no1lounges.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "pearlriverresort.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "casino.hardrock.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "atomicgolf.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "thesphere.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "us.areas.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "philzcoffee.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "costa.co.uk": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "starbucks.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "partnerscoffee.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "redbaycoffee.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "onyxcoffeelab.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "venuworks.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "redlobster.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "captainds.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "papajohns.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "daveshotchicken.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "bostonpizza.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "bk.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "whitecastle.com": {
+    "class": "W",
+    "why": "quick-service burgers; beverage service only incidental (as before)"
+   },
+   "jpmorganchase.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "abc.xyz": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "visa.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "honeywell.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "ibm.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "ford.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "apple.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "meta.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "samsung.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "ge.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "lg.com": {
+    "class": "W",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "tendedbar.com": {
+    "class": "C",
+    "why": "automated beverage dispensing (as before)"
+   },
+   "botbarcoffee.com": {
+    "class": "C",
+    "why": "robotic coffee bar (as before)"
+   },
+   "shop.robotica.coffee": {
+    "class": "C",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "cafexapp.com": {
+    "class": "C",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "hellogard.com": {
+    "class": "C",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "mashgin.com": {
+    "class": "A",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "starship.xyz": {
+    "class": "A",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "cdw.com": {
+    "class": "A",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "nvidia.com": {
+    "class": "E",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "microsoft.com": {
+    "class": "E",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "workday.com": {
+    "class": "E",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "intel.com": {
+    "class": "E",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "artly.coffee": {
+    "class": "E",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "thegoldenmill.com": {
+    "class": "X",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "trocglobal.com": {
+    "class": "X",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "yokaiexpress.com": {
+    "class": "C",
+    "why": "autonomous robotic restaurant and food-service machines: automated food and beverage, the seller's kind of offering"
+   },
+   "evonovagroup.com": {
+    "class": "X",
+    "why": "the site didn't show what it does"
+   },
+   "kape.coffee": {
+    "class": "U",
+    "why": "sells packaged Philippine coffee products, not a venue"
+   },
+   "velcroc.com": {
+    "class": "W",
+    "why": "a single bistro and bar: beverage service, but small and one site"
+   },
+   "noir.coffee": {
+    "class": "B",
+    "why": "specialty coffee and tea shops: high-volume beverage preparation (like the earlier coffee chains)"
+   },
+   "reliantcoffee.com": {
+    "class": "A",
+    "why": "office coffee service and equipment distributor"
+   },
+   "sodexolive.us": {
+    "class": "B",
+    "why": "runs food and beverage at stadiums, arenas and 170 lounges"
+   },
+   "thefewhospitality.com": {
+    "class": "B",
+    "why": "nightlife and hospitality group operating bars and lounges"
+   },
+   "carnival.com": {
+    "class": "B",
+    "why": "cruise line: bars and coffee service at sea"
+   },
+   "ncl.com": {
+    "class": "B",
+    "why": "cruise line with onboard bars and cafés"
+   },
+   "cityexperiences.com": {
+    "class": "B",
+    "why": "dining and entertainment cruises with bar service"
+   },
+   "hotelmonteleone.com": {
+    "class": "B",
+    "why": "hotel with bars and event venues"
+   },
+   "venetianlasvegas.com": {
+    "class": "B",
+    "why": "resort with many bars, lounges and cafés"
+   },
+   "disneyworld.disney.go.com": {
+    "class": "B",
+    "why": "theme parks and resorts operating many beverage outlets"
+   },
+   "taogroup.com": {
+    "class": "B",
+    "why": "hospitality group operating restaurants, nightclubs and lounges"
+   }
+  },
+  "Instawork": {
+   "venuworks.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "cipriani.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "whitecastle.com": {
+    "class": "B",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "jobble.com": {
+    "class": "C",
+    "why": "as before: gig staffing platform"
+   },
+   "equiliem.com": {
+    "class": "C",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "talentpronto.ai": {
+    "class": "C",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "hireapp.me": {
+    "class": "C",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "workday.com": {
+    "class": "A",
+    "why": "HR software (as before)"
+   },
+   "workjam.com": {
+    "class": "A",
+    "why": "as before"
+   },
+   "cvent.com": {
+    "class": "A",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "hospitable.com": {
+    "class": "A",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "spectrumreach.com": {
+    "class": "A",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "workforce.com": {
+    "class": "A",
+    "why": "as before"
+   },
+   "sentryeventservices.com": {
+    "class": "A",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "brandbucket.com": {
+    "class": "U",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "argustech.com": {
+    "class": "U",
+    "why": "as before"
+   },
+   "sonora.com": {
+    "class": "U",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "reflex.com": {
+    "class": "X",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "sidecarsocial.com": {
+    "class": "X",
+    "why": "classified in the #26 evaluation (2026-12-25)"
+   },
+   "almo.com": {
+    "class": "U",
+    "why": "appliance and electronics distributor"
+   },
+   "soundpro.com": {
+    "class": "U",
+    "why": "pro audio and lighting retailer"
+   },
+   "fordav.com": {
+    "class": "U",
+    "why": "AV systems integrator"
+   },
+   "dyflexis.com": {
+    "class": "A",
+    "why": "workforce scheduling software: sells to the buyer, not a buyer"
+   },
+   "joinhomebase.com": {
+    "class": "A",
+    "why": "scheduling software vendor"
+   },
+   "ukg.com": {
+    "class": "A",
+    "why": "HR and workforce software vendor"
+   },
+   "snapschedule.com": {
+    "class": "A",
+    "why": "scheduling software vendor"
+   },
+   "tcpsoftware.com": {
+    "class": "A",
+    "why": "time-tracking and scheduling software vendor"
+   },
+   "nowsta.com": {
+    "class": "A",
+    "why": "event-staffing workforce software: closest to the seller, a vendor"
+   },
+   "praetorianusa.com": {
+    "class": "W",
+    "why": "security services with event staff: hourly labour, but its own staff, not flexible shifts shown"
+   },
+   "icclos.com": {
+    "class": "B",
+    "why": "convention centre running events with hourly event staff"
+   },
+   "nashvillestadium.com": {
+    "class": "B",
+    "why": "stadium with event-day hourly staffing"
+   },
+   "statefarmstadium.com": {
+    "class": "B",
+    "why": "stadium with event-day hourly staffing"
+   },
+   "tampa.gov": {
+    "class": "W",
+    "why": "city government site; the venue isn't its own operator page"
+   },
+   "vikings.com": {
+    "class": "B",
+    "why": "team operating stadium events"
+   },
+   "legendsglobal.com": {
+    "class": "B",
+    "why": "venue operator and hospitality company staffing large events"
+   },
+   "sofistadium.com": {
+    "class": "B",
+    "why": "stadium venue"
+   },
+   "raymondjamesstadium.com": {
+    "class": "B",
+    "why": "stadium venue"
+   },
+   "iowaeventscenter.com": {
+    "class": "B",
+    "why": "events centre"
+   },
+   "sdmeetings.com": {
+    "class": "C",
+    "why": "event planning and staffing services: supplies staff"
+   },
+   "chipotle.com": {
+    "class": "B",
+    "why": "restaurant chain with large hourly workforce"
+   },
+   "primobrands.com": {
+    "class": "W",
+    "why": "bottled water maker; hourly ops plausible, not shown"
+   },
+   "santabarbaracatering.com": {
+    "class": "B",
+    "why": "caterer running events (caterers are confirmed customers)"
+   },
+   "snapchef.com": {
+    "class": "C",
+    "why": "culinary staffing agency: supplies hourly kitchen staff"
+   }
+  }
+ }
+}
