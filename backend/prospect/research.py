@@ -16,7 +16,7 @@ from pathlib import Path
 
 from openai import OpenAI
 
-from prospect import config
+from prospect import config, technology
 from prospect.enrichment import enrich_company
 from prospect.enrichment import follow_up as follow_up_answers
 from prospect.evidence import SPARES, Fetchers, collect, fetch_pages, follow_up_links, remember
@@ -175,9 +175,11 @@ class Researcher:
                     stage("refining")
                 answers, pages, looked = self._follow_up(run_id, domain, site, pages, answers, icp, client,
                                                          follow_up, fetchers, preliminary)
+            # Technology observed on the pages read (code, no model): company facts, whatever the seller.
             research = {"name": name, "favicon": site["favicon"],
                         "profile": profile, "answers": answers, "pages": _sources(pages), "follow_up": looked,
-                        "membership": profile.pop("membership", None)}
+                        "membership": profile.pop("membership", None),
+                        "technology": technology.observe(pages), "technology_checked": technology.checked(pages)}
             self.store.put_research(domain, key, research)
             update(**research, status="done", refining=False)
         except Exception as exc:

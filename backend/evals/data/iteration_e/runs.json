@@ -1,5 +1,5 @@
 {
- "about": "Live runs of iteration E (2026-12-27) and the #26 baseline, compacted. Costs are each turn's measured usage.",
+ "about": "Live runs of iteration E (2026-12-27) and the #26 baseline, and the Q2 live check, compacted. Costs are each turn's measured usage.",
  "runs": [
   {
    "exp": "#26",
@@ -4411,6 +4411,465 @@
      "sells": "Technology and consulting services",
      "overlap": "none",
      "workflow_quote": false
+    }
+   ]
+  },
+  {
+   "exp": "Q2",
+   "label": "Q2:gpt-5.4-mini/gpt-4.1-mini",
+   "code": "0acd976",
+   "agent_model": "gpt-5.4-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.0867,
+   "seconds": 58.2,
+   "error": null,
+   "searches": 1,
+   "turn_cap_usd": 0.2,
+   "segment_searched": "B2B software companies with an in-house demand-generation team",
+   "verification": {
+    "answers_verified": 1,
+    "answers_discarded": 2
+   },
+   "offering_terms": [
+    "ai marketing system",
+    "demand generation platform",
+    "campaign orchestration",
+    "marketing system",
+    "abm platform"
+   ],
+   "workflow_technologies": [
+    "marketing_automation",
+    "account_based_marketing",
+    "advertising_tracking",
+    "experimentation_personalization",
+    "customer_data_platform"
+   ],
+   "companies": [
+    {
+     "domain": "ringcentral.com",
+     "name": "RingCentral",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "outside",
+     "other_kind": "B2B software vendor",
+     "sells": "AI-powered unified communications and contact center solutions",
+     "overlap": "adjacent",
+     "workflow_quote": false,
+     "role": "adjacent_vendor"
+    },
+    {
+     "domain": "jaggaer.com",
+     "name": "Jaggaer",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "other_kind": "procurement software vendor",
+     "sells": "AI procurement software and AI Workers",
+     "overlap": "none",
+     "workflow_quote": false,
+     "role": "other_kind"
+    },
+    {
+     "domain": "e2open.com",
+     "name": "e2open",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "other_kind": null,
+     "sells": "Supply chain and channel management software",
+     "overlap": "none",
+     "workflow_quote": false,
+     "role": "unclear"
+    },
+    {
+     "domain": "salesforce.com",
+     "name": "Salesforce",
+     "fit": "Needs review",
+     "score": 5,
+     "membership": "in_segment",
+     "other_kind": null,
+     "sells": "CRM and marketing automation software",
+     "overlap": "unclear",
+     "workflow_quote": false,
+     "role": "buyer"
+    }
+   ]
+  },
+  {
+   "exp": "Q2",
+   "label": "Q2:gpt-5.4-mini/gpt-4.1-mini",
+   "code": "0acd976",
+   "agent_model": "gpt-5.4-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Artly AI",
+   "cost_usd": 0.0652,
+   "seconds": 49.1,
+   "error": null,
+   "searches": 1,
+   "turn_cap_usd": 0.2,
+   "segment_searched": "Hospitality and entertainment venues with in-house beverage service",
+   "verification": {
+    "answers_verified": 17,
+    "answers_discarded": 5
+   },
+   "offering_terms": [
+    "robotic barista",
+    "robotic bartender",
+    "robotic cocktail system",
+    "ai-powered robotic coffee system"
+   ],
+   "workflow_technologies": [
+    "reservations",
+    "loyalty"
+   ],
+   "companies": [
+    {
+     "domain": "cellarandstembarcollective.com",
+     "name": "Cellar & Stem Bar Collective",
+     "fit": "Needs review",
+     "score": 15,
+     "membership": "outside",
+     "other_kind": "mobile bartending service provider",
+     "sells": "Mobile bartending services and bar experience",
+     "overlap": "adjacent",
+     "workflow_quote": false,
+     "role": "adjacent_vendor"
+    },
+    {
+     "domain": "tinkerhouseevents.com",
+     "name": "Tinker House Events",
+     "fit": "Needs review",
+     "score": 100,
+     "membership": "in_segment",
+     "other_kind": null,
+     "sells": "Event venue rental and bar services",
+     "overlap": "same",
+     "workflow_quote": true,
+     "role": "possible_competitor"
+    },
+    {
+     "domain": "ritzcharles.com",
+     "name": "Ritz Charles",
+     "fit": "High",
+     "score": 92,
+     "membership": "in_segment",
+     "other_kind": null,
+     "sells": "Event venues, catering, bar services, event planning",
+     "overlap": "adjacent",
+     "workflow_quote": true,
+     "role": "adjacent_vendor_doing_work"
+    },
+    {
+     "domain": "cherrystreetbrewing.com",
+     "name": "Cherry Street Brewing",
+     "fit": "Needs review",
+     "score": 75,
+     "membership": "in_segment",
+     "other_kind": null,
+     "sells": "Craft beer, food, bar services, event hosting",
+     "overlap": "same",
+     "workflow_quote": false,
+     "role": "possible_competitor"
+    },
+    {
+     "domain": "trilliumbrewing.com",
+     "name": "Trillium Brewing",
+     "fit": "Needs review",
+     "score": 25,
+     "membership": "in_segment",
+     "other_kind": null,
+     "sells": "Craft cocktails, beer, and private event services",
+     "overlap": "unclear",
+     "workflow_quote": false,
+     "role": "buyer"
+    }
+   ]
+  },
+  {
+   "exp": "Q2",
+   "label": "Q2:gpt-5.4-mini/gpt-4.1-mini",
+   "code": "0acd976",
+   "agent_model": "gpt-5.4-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Instawork",
+   "cost_usd": 0.0899,
+   "seconds": 118.2,
+   "error": null,
+   "searches": 2,
+   "turn_cap_usd": 0.2,
+   "segment_searched": "Hospitality and events operators with recurring hourly staffing gaps",
+   "verification": {
+    "answers_verified": 16,
+    "answers_discarded": 4
+   },
+   "offering_terms": [
+    "temp workers",
+    "temporary workers",
+    "hourly staffing",
+    "flex staffing",
+    "event staffing"
+   ],
+   "workflow_technologies": [
+    "online_ordering",
+    "reservations",
+    "event_ticketing"
+   ],
+   "companies": [
+    {
+     "domain": "theatterburyhotel.com",
+     "name": "The Atterbury Hotel",
+     "fit": "Needs review",
+     "score": 55,
+     "membership": "in_segment",
+     "other_kind": null,
+     "sells": "Hotel rooms, event venue services, dining",
+     "overlap": "same",
+     "workflow_quote": false,
+     "role": "possible_competitor"
+    },
+    {
+     "domain": "waltersweddingestates.com",
+     "name": "Walters Wedding Estates",
+     "fit": "Needs review",
+     "score": 55,
+     "membership": "in_segment",
+     "other_kind": null,
+     "sells": "Venue rental and event services",
+     "overlap": "same",
+     "workflow_quote": true,
+     "role": "possible_competitor"
+    },
+    {
+     "domain": "visitpasadena.com",
+     "name": "Pasadena Convention Center",
+     "fit": "Needs review",
+     "score": 30,
+     "membership": "in_segment",
+     "other_kind": null,
+     "sells": "Event venue and related services",
+     "overlap": "adjacent",
+     "workflow_quote": false,
+     "role": "adjacent_vendor"
+    },
+    {
+     "domain": "greenvillecounty.org",
+     "name": "County of Greenville, SC",
+     "fit": "Low",
+     "score": 20,
+     "membership": "outside",
+     "other_kind": "government entity providing public services",
+     "sells": null,
+     "overlap": "none",
+     "workflow_quote": false,
+     "role": "other_kind"
+    },
+    {
+     "domain": "compass-usa.com",
+     "name": "Compass Group USA",
+     "fit": "Needs review",
+     "score": 27,
+     "membership": "in_segment",
+     "other_kind": null,
+     "sells": "Foodservice and facilities management services",
+     "overlap": "adjacent",
+     "workflow_quote": false,
+     "role": "adjacent_vendor"
+    }
+   ]
+  },
+  {
+   "exp": "Q2",
+   "label": "Q2:gpt-5.4-mini/gpt-4.1-mini",
+   "code": "0acd976",
+   "agent_model": "gpt-5.4-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Different",
+   "cost_usd": 0.0758,
+   "seconds": 73.6,
+   "error": null,
+   "searches": 1,
+   "turn_cap_usd": 0.2,
+   "segment_searched": "B2B marketing teams at software companies with active demand generation",
+   "verification": {
+    "answers_verified": 2,
+    "answers_discarded": 4
+   },
+   "offering_terms": [
+    "ai marketing system",
+    "demand generation platform",
+    "campaign orchestration",
+    "multichannel campaigns",
+    "abm platform"
+   ],
+   "workflow_technologies": [
+    "marketing_automation",
+    "account_based_marketing",
+    "advertising_tracking",
+    "customer_data_platform"
+   ],
+   "companies": [
+    {
+     "domain": "genesys.com",
+     "name": "Genesys",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside",
+     "other_kind": "enterprise software vendor for customer experience",
+     "sells": "customer experience software platform",
+     "overlap": "none",
+     "workflow_quote": false,
+     "role": "other_kind"
+    },
+    {
+     "domain": "ringcentral.com",
+     "name": "RingCentral",
+     "fit": "Low",
+     "score": 30,
+     "membership": "outside",
+     "other_kind": "business communications software vendor",
+     "sells": "AI-powered unified communications and contact center software",
+     "overlap": "none",
+     "workflow_quote": false,
+     "role": "other_kind"
+    },
+    {
+     "domain": "expireddomains.com",
+     "name": "aimers.capital",
+     "fit": "Low",
+     "score": 0,
+     "membership": "outside",
+     "other_kind": "domain name reseller",
+     "sells": "Premium domain name",
+     "overlap": "none",
+     "workflow_quote": false,
+     "role": "other_kind"
+    },
+    {
+     "domain": "usergems.com",
+     "name": "UserGems",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "outside",
+     "other_kind": "a software vendor serving B2B marketing teams",
+     "sells": "AI marketing software platform",
+     "overlap": "adjacent",
+     "workflow_quote": false,
+     "role": "adjacent_vendor"
+    }
+   ]
+  },
+  {
+   "exp": "Q2",
+   "label": "Q2:gpt-5.4-mini/gpt-4.1-mini",
+   "code": "0acd976",
+   "agent_model": "gpt-5.4-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Artly AI",
+   "cost_usd": 0.0733,
+   "seconds": 83.2,
+   "error": null,
+   "searches": 1,
+   "turn_cap_usd": 0.2,
+   "segment_searched": "Coffee operators with high-traffic environments",
+   "verification": {
+    "answers_verified": 2,
+    "answers_discarded": 3
+   },
+   "offering_terms": [
+    "robotic coffee system",
+    "robot school",
+    "physical ai training",
+    "barista bot"
+   ],
+   "workflow_technologies": [
+    "online_ordering",
+    "loyalty"
+   ],
+   "companies": [
+    {
+     "domain": "mannacoffee.com",
+     "name": "Manna Coffee",
+     "fit": "Needs review",
+     "score": 35,
+     "membership": "in_segment",
+     "other_kind": null,
+     "sells": "Smart coffee kiosks and related services",
+     "overlap": "same",
+     "workflow_quote": true,
+     "role": "possible_competitor"
+    }
+   ]
+  },
+  {
+   "exp": "Q2",
+   "label": "Q2:gpt-5.4-mini/gpt-4.1-mini",
+   "code": "0acd976",
+   "agent_model": "gpt-5.4-mini",
+   "tool_model": "gpt-4.1-mini",
+   "strategy": "S0",
+   "seller": "Instawork",
+   "cost_usd": 0.0721,
+   "seconds": 111.9,
+   "error": null,
+   "searches": 1,
+   "turn_cap_usd": 0.2,
+   "segment_searched": "Hospitality, catering, and event operators with hourly staffing spikes",
+   "verification": {
+    "answers_verified": 8,
+    "answers_discarded": 0
+   },
+   "offering_terms": [
+    "temporary workers",
+    "hourly workers",
+    "staffing platform",
+    "shift staffing"
+   ],
+   "workflow_technologies": [
+    "online_ordering",
+    "reservations"
+   ],
+   "companies": [
+    {
+     "domain": "aramark.com",
+     "name": "Aramark",
+     "fit": "Needs review",
+     "score": 0,
+     "membership": "unclear",
+     "other_kind": null,
+     "sells": null,
+     "overlap": "unclear",
+     "workflow_quote": false,
+     "role": "unclear"
+    },
+    {
+     "domain": "clintreilly.com",
+     "name": "Clint Reilly Organization",
+     "fit": "Needs review",
+     "score": 80,
+     "membership": "in_segment",
+     "other_kind": null,
+     "sells": "Hospitality and event services",
+     "overlap": "same",
+     "workflow_quote": true,
+     "role": "possible_competitor"
+    },
+    {
+     "domain": "blackstarfarms.com",
+     "name": "Black Star Farms",
+     "fit": "Needs review",
+     "score": 35,
+     "membership": "in_segment",
+     "other_kind": null,
+     "sells": "Wine, lodging, event hosting",
+     "overlap": "unclear",
+     "workflow_quote": false,
+     "role": "buyer"
     }
    ]
   }

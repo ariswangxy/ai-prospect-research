@@ -29,5 +29,5 @@ def test_no_qualified_buyer_means_no_cost_figure_and_unclassified_is_reported():
 
 def test_the_saved_iteration_e_data_is_fully_classified():
     runs, classes = lm.load()
-    assert len(runs) == 34
+    assert len(runs) == 40  # iteration E and #26 (34), the Q2 live check (6)
     assert lm.metrics(runs, classes)["unclassified"] == []

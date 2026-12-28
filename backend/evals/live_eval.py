@@ -61,14 +61,29 @@ from evals.seller_fixtures import SELLERS  # noqa: E402
 
 
 
+def _qualification(q):
+    """The qualification answers, without their evidence lists (kept short)."""
+    if not q:
+        return None
+    return {"identity": q["identity"]["answer"], "sells": q["sells"]["answer"], "workflow": q["workflow"]["level"],
+            "workflow_technology": q["workflow"]["technology"], "need": q["need"]["level"],
+            "criteria": q["criteria"]["answer"], "role": q["role"]["answer"], "terms_matched": q["role"]["terms_matched"],
+            "unknowns": q["unknowns"]}
+
+
 def company_detail(c):
     mem = c.get("membership") or {}
     return {"name": c.get("name") or c["domain"], "domain": c["domain"], "fit": c.get("fit"), "score": c.get("score"),
             "status": c.get("status"), "explanation": c.get("explanation"), "summary": c.get("summary"),
             "membership": {k: mem.get(k) for k in ("status", "quote", "source_url", "note", "sells", "overlap",
-                                                    "overlap_quote", "workflow_quote", "workflow_source", "benefit")},
+                                                    "overlap_quote", "workflow_quote", "workflow_source", "benefit",
+                                                    "other_kind")},
+            "qualification": _qualification(c.get("qualification")),
+            "technology": [t.get("value") for t in c.get("technology") or []],
+            "technology_checked": c.get("technology_checked"),
             "seller_relation": c.get("seller_relation"), "buyer_check": c.get("buyer_check"),
-            "breakdown": [{k: b.get(k) for k in ("label", "status", "quote", "source_url", "note", "points")}
+            "breakdown": [{k: b.get(k) for k in ("label", "status", "quote", "source_url", "note", "points", "weight",
+                                                 "required", "basis", "strength", "level", "set_aside")}
                           for b in c.get("breakdown") or []],
             "missing": c.get("missing")}
 
@@ -155,7 +170,13 @@ def turn(seller, message, tmp):
                                       for c in profile.get("customers") or []]}
         r["segments"] = [{"segment": g["target"]["segment"], "need": g["target"].get("need"),
                           "workflow": g["target"].get("workflow"), "buyer_roles": g.get("buyer_roles"),
-                          "evidence": g["target"].get("evidence"), "searched": bool(g.get("run_id"))}
+                          "evidence": g["target"].get("evidence"), "searched": bool(g.get("run_id")),
+                          "summary": (g.get("icp") or {}).get("summary"),
+                          "criteria": [{k: c.get(k) for k in ("label", "weight", "required", "basis")}
+                                       for c in (g.get("icp") or {}).get("criteria") or []],
+                          "offering_terms": (g.get("icp") or {}).get("offering_terms"),
+                          "offering_terms_dropped": g["target"].get("offering_terms_dropped"),
+                          "workflow_technologies": (g.get("icp") or {}).get("workflow_technologies")}
                          for g in session.get("segments") or []]
         r["companies"] = [{"name": d["name"], "domain": d["domain"], "fit": d["fit"], "score": d["score"],
                            "membership": d["membership"]["status"]} for d in r.get("detail") or []]

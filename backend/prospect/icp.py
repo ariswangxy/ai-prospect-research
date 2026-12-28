@@ -41,6 +41,12 @@ class ICP(BaseModel):
     # the offering supports (its own operations, not a product it sells to others).
     seller_offering: Optional[str] = None
     workflow: Optional[str] = None
+    # Seller-derived, set with the segment (prospect/toolkit.py): phrases naming the seller's own kind
+    # of offering, each supported by the seller's saved profile, so a company whose own text names
+    # one is a competitor (prospect/qualification.py); and the technology categories
+    # (prospect/data/technology_signatures.json) a company doing the workflow would load on its site.
+    offering_terms: list[str] = []
+    workflow_technologies: list[str] = []
 
 
 DEFAULT_ICP = ICP(

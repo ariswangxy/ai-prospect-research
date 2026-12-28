@@ -125,6 +125,8 @@ class PerfectReader:
                             "workflow_evidence": Evidence(quote=pr["works"], source_url=on_page(pr["works"]))
                             if pr.get("works") and on_page(pr["works"]) else None,
                             "benefit": "It would run more of that work with the same team." if pr.get("works") else None}
+                if not pr["member"] and "other_kind" in SegmentAnswer.model_fields:  # outside names the other kind
+                    more["other_kind"] = pr["kind"][:60]
                 extra["segment"] = SegmentAnswer(evidence=Evidence(quote=pr["kind"], source_url=url),
                                                  reading=pr["kind"], status="in_segment" if pr["member"] else "outside",
                                                  **more)

@@ -100,6 +100,7 @@ OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
 # no price, live research is off (prospect/pricing.py). Reasoning tokens are part of the output
 # tokens and priced as output. Responses report the model they used; each call is priced by it.
 MODEL_PRICES = {
+    "gpt-5.4-mini": (0.75, 0.075, 4.50),  # checked 2026-12-27
     "gpt-6.2-sol": (2.00, 0.10, 10.00),
     "gpt-4.1": (2.00, 2.00, 8.00),  # cached rate not checked: counted as full input, never less
     "gpt-4.1-mini": (0.40, 0.10, 1.60),
@@ -119,8 +120,11 @@ MODEL_PRICES.update({name: tuple(float(x) for x in prices)
 
 # --- Research agent (prospect/research_agent.py) -----------------------------
 # The model that plans and calls tools (orchestration, seller research, choosing segments and
-# criteria, the reply). Tools keep using OPENAI_MODEL for extraction and enrichment.
-AGENT_MODEL = os.getenv("AGENT_MODEL", OPENAI_MODEL)
+# criteria, the reply). Tools keep using OPENAI_MODEL for extraction and enrichment. Default
+# gpt-5.4-mini (D-014: iteration E found more buyers per prospect for about $0.02 more a turn);
+# AGENT_MODEL switches it without a code change (any model with a price, see MODEL_PRICES_JSON).
+DEFAULT_AGENT_MODEL = "gpt-5.4-mini"
+AGENT_MODEL = os.getenv("AGENT_MODEL") or DEFAULT_AGENT_MODEL
 # Reasoning effort for a reasoning agent model (gpt-5 and later): "low" keeps billed reasoning
 # tokens down for what is mostly tool orchestration; "" sends none (the model's own default).
 # Verified seller profiles are reused across sessions for this many days (0: never).

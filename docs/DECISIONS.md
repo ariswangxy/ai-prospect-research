@@ -117,7 +117,9 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
   - every observation carries its source, evidence, observation date, last checked date, verification status and refresh policy, from 1a on.
 
 ## D-014
-**2026-12-27, proposed (pending the owner's approval): the agent model becomes gpt-5.4-mini; the tool model stays gpt-4.1-mini.**
+**2026-12-27, approved by the owner the same day: the agent model becomes gpt-5.4-mini; the tool model stays gpt-4.1-mini.**
+- **Refinement (the owner):** gpt-5.4-mini is the configurable default. `AGENT_MODEL` switches it without a code change (any model with a price; `MODEL_PRICES_JSON` adds prices). Implemented in the Q2 fix.
+- **Production:** the default applies only where `AGENT_MODEL` isn't set. If the deployment sets it, changing it is a production setting for the owner.
 - **Measured:**
   - **gpt-5.4-mini as agent:** buyers among returned prospects were 3/9 for Different.ai, 8/8 for Artly and 10/15 for Instawork, against 5/31, 2/10 and 0/14 with gpt-4.1-mini.
   - **Cost per qualified buyer** for Artly fell from $0.15 to $0.06. The cost is about +$0.02 a turn.
@@ -130,7 +132,14 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
   - no further model experiments until the Q2 fix is measured.
 
 ## D-015
-**2026-12-27, proposed (pending the owner's approval): negative verdicts need a contradiction; the competitor check and technology evidence are code-checked.**
+**2026-12-27, approved by the owner the same day, with refinements: negative verdicts need a contradiction; the competitor check and technology evidence are code-checked.**
+- **Refinements (the owner):**
+  - five evidence levels: direct, strong supporting, weak supporting, contradictory, unknown ([D-019](#d-019));
+  - missing or irrelevant evidence never produces a negative verdict;
+  - technology detection is supporting evidence of adoption or activity. It never proves an internal workflow, purchasing authority or buying intent on its own;
+  - the competitor check uses seller-derived terms, with no seller-specific rules;
+  - adjacent vendors that do the buyer's work themselves aren't excluded automatically;
+  - false positives and false negatives are measured separately.
 - **Rules:** see [ARCHITECTURE.md](ARCHITECTURE.md#facts-as-qualification-evidence).
   - "outside" needs the other kind plus a quote about what the company is or sells;
   - "rejected" needs a direct statement;
@@ -146,7 +155,7 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
 - **Constrains:** a model's negative answer never makes a company Low on its own, without code-checked support.
 
 ## D-016
-**2026-12-27, proposed (pending the owner's approval): outreach means drafts. The product never sends.**
+**2026-12-27, approved by the owner the same day: outreach means drafts. The product never sends.**
 - This resolves Phase 5 ("outreach") against the blueprint's non-goal "Sending outreach".
 - Drafts cite only verified facts and events. A person edits and sends, from their own tools or an authorized integration (Phase 6).
 - **Constrains:** no email sending, sequencing or automation in the product without a new decision.
@@ -167,3 +176,40 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
   - **Yield** is qualified buyers per web search.
   - **Cost** is per genuinely qualified buyer (a High/Medium company classified B).
 - **Constrains:** each phase reports these against the previous phase, with sample sizes.
+
+## D-019
+**2026-12-27: Qualification answers seven separate questions, each with an evidence level.**
+- **The questions** (`prospect/qualification.py`):
+  1. Is this the correct company?
+  2. What does it sell?
+  3. Does it do the relevant work itself?
+  4. Is there evidence of the operational need?
+  5. Does it meet the required criteria?
+  6. Is it a competitor, an adjacent vendor or a potential buyer?
+  7. What is still unknown?
+- **The levels:**
+  - **direct:** states it about this company in plain words;
+  - **strong supporting:** implies it, or two independent supports agree (technology for the work plus a need confirmed directly);
+  - **weak supporting:** related but not enough alone (a passage set aside, technology alone);
+  - **contradictory:** states the opposite in plain words;
+  - **unknown.**
+
+  Only a contradictory answer counts against a company.
+- **The workflow and High:** High needs the workflow shown directly. Strong support allows Medium at most. Weak support or nothing means Needs review.
+- **Evidence references** have the Phase 1a observation shape: kind, category, attribute, value, quote, source URL, verification, observed_at, level. Phase 1a stores them as company facts without a new format.
+- **The scorer** (`prospect/scoring.py`) stays the one place that turns answers into a fit. It returns the answers with every result (`qualification`).
+
+## D-020
+**2026-12-27: The contradiction rules are enforced where new research is verified; research from before scores as it did.**
+- **Where:** `enrichment.verify_research` keeps a rejection only when graded direct, otherwise its passage is set aside. `enrichment.verify_segment` keeps "outside" only with the other kind named, otherwise "unclear".
+- **Why there:** an older answer can't be told apart from an ungraded new one, and the scoring invariant "research from before scores exactly as it did" stays. Cached research expires within `CACHE_TTL_DAYS` (7).
+- **Constrains:** offline replays of recorded answers report two bounds (the model grades every recorded negative direct, or none), not one number.
+
+## D-021
+**2026-12-27: Two limits on Q2's evidence rules, found in the Q2 live check and replay.**
+- **An "outside" verdict that names the segment's own kind is set aside.** If the named kind's head noun matches the segment's, the verdict becomes "unclear" (`qualification.shared_kind`, applied in `enrichment.verify_segment`). Example: a "B2B software vendor" said to be outside "B2B software companies". It contradicts nothing. Whether the company runs the work is a criterion question, not a segment one. A different head ("B2B marketing agency") stands.
+- **Technology can lift only a company judged a buyer.** An adjacent vendor's marketing tags show its own marketing, not the work the seller supports. Technology plus a need confirmed directly allows Medium only when the role is buyer. Otherwise the result is Needs review.
+- **Constrains:**
+  - Segment summaries should name the kind of organisation as their head noun.
+  - Technology stays supporting evidence (D-015) until Phase 1a makes it criterion evidence with its own level.
+- **Open:** the agent's offering terms are its own product phrasing and catch 1 of 28 known competitors offline ([evals/Q2_REPORT.md](evals/Q2_REPORT.md)). The `offering_terms` description should ask for the category words competitors use for themselves. Proposed; not changed yet.

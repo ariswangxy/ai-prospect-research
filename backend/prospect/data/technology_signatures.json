@@ -1,0 +1,134 @@
+{
+  "about": "Reference data for technology detection (prospect/technology.py): script, iframe, form and link signatures of widely used tools, by category. Vendor names here identify tools on a company's own pages; they are not seller logic or exceptions (D-015). A match is technology observed on site: supporting evidence of adoption or activity, never proof of a workflow, purchasing authority or intent. Patterns are matched, case-insensitive, against the URLs of a page's scripts, frames, forms, links and the URLs inside its inline scripts.",
+  "categories": {
+    "marketing_automation": {
+      "label": "Marketing automation",
+      "tools": {
+        "HubSpot": "js\\.hs-scripts\\.com|js\\.hsforms\\.net|js\\.hs-analytics\\.net|js\\.hs-banner\\.com|js\\.hubspot\\.com|forms\\.hubspot\\.com",
+        "Marketo": "munchkin\\.marketo\\.net|mktoforms|marketo\\.com/js|\\.mktoweb\\.com",
+        "Pardot / Account Engagement": "pi\\.pardot\\.com|go\\.pardot\\.com",
+        "Eloqua": "eloqua\\.com|en25\\.com",
+        "ActiveCampaign": "activehosted\\.com|trackcmp\\.net",
+        "Mailchimp": "chimpstatic\\.com|list-manage\\.com",
+        "Klaviyo": "static\\.klaviyo\\.com|klaviyo\\.com/onsite"
+      }
+    },
+    "account_based_marketing": {
+      "label": "Account-based marketing and intent",
+      "tools": {
+        "6sense": "j\\.6sc\\.co|6sense\\.com",
+        "Demandbase": "tag\\.demandbase\\.com|scripts\\.demandbase\\.com",
+        "ZoomInfo": "ws\\.zoominfo\\.com|zi-scripts\\.com|js\\.zi-scripts\\.com",
+        "Clearbit": "tag\\.clearbitscripts\\.com|x\\.clearbitjs\\.com|reveal\\.clearbit\\.com",
+        "RollWorks": "rollworks\\.com|adroll\\.com"
+      }
+    },
+    "conversational_marketing": {
+      "label": "Conversational marketing and chat",
+      "tools": {
+        "Drift / Salesloft": "js\\.driftt\\.com|drift\\.com/",
+        "Qualified": "js\\.qualified\\.com",
+        "Intercom": "widget\\.intercom\\.io|js\\.intercomcdn\\.com",
+        "Chili Piper": "js\\.chilipiper\\.com"
+      }
+    },
+    "experimentation_personalization": {
+      "label": "Website testing and personalization",
+      "tools": {
+        "Optimizely": "cdn\\.optimizely\\.com",
+        "VWO": "dev\\.visualwebsiteoptimizer\\.com",
+        "Mutiny": "mutinycdn\\.com|mutinyhq\\.com"
+      }
+    },
+    "advertising_tracking": {
+      "label": "Advertising conversion tracking",
+      "tools": {
+        "LinkedIn Insight": "snap\\.licdn\\.com",
+        "Google Ads": "googleadservices\\.com|googleads\\.g\\.doubleclick\\.net",
+        "Meta Pixel": "connect\\.facebook\\.net/[^\"' ]*fbevents"
+      }
+    },
+    "customer_data_platform": {
+      "label": "Customer data platform",
+      "tools": {
+        "Segment": "cdn\\.segment\\.com"
+      }
+    },
+    "online_ordering": {
+      "label": "Online ordering",
+      "tools": {
+        "Toast": "toasttab\\.com",
+        "Olo": "\\.olo\\.com",
+        "ChowNow": "chownow\\.com",
+        "Square Online": "square\\.site|squareup\\.com/online"
+      }
+    },
+    "reservations": {
+      "label": "Reservations and booking",
+      "tools": {
+        "OpenTable": "opentable\\.com/widget|opentable\\.com/restref",
+        "Resy": "widgets\\.resy\\.com|resy\\.com",
+        "SevenRooms": "sevenrooms\\.com",
+        "Tock": "exploretock\\.com"
+      }
+    },
+    "loyalty": {
+      "label": "Loyalty programs",
+      "tools": {
+        "Thanx": "thanx\\.com",
+        "Punchh": "punchh\\.com",
+        "Paytronix": "paytronix\\.com"
+      }
+    },
+    "ecommerce": {
+      "label": "Ecommerce platform",
+      "tools": {
+        "Shopify": "cdn\\.shopify\\.com|myshopify\\.com",
+        "BigCommerce": "bigcommerce\\.com",
+        "WooCommerce": "woocommerce"
+      }
+    },
+    "event_ticketing": {
+      "label": "Event ticketing",
+      "tools": {
+        "Ticketmaster": "ticketmaster\\.com",
+        "AXS": "axs\\.com",
+        "Eventbrite": "eventbrite\\.com"
+      }
+    },
+    "applicant_tracking": {
+      "label": "Applicant tracking and job boards",
+      "tools": {
+        "Greenhouse": "boards\\.greenhouse\\.io|job-boards\\.greenhouse\\.io|boards-api\\.greenhouse\\.io",
+        "Lever": "jobs\\.lever\\.co",
+        "Ashby": "jobs\\.ashbyhq\\.com",
+        "Workday": "myworkdayjobs\\.com",
+        "iCIMS": "icims\\.com",
+        "SmartRecruiters": "smartrecruiters\\.com",
+        "Jobvite": "jobvite\\.com",
+        "Workable": "apply\\.workable\\.com",
+        "Harri": "harri\\.com",
+        "Fountain": "fountain\\.com/apply|onboard\\.fountain"
+      }
+    },
+    "workforce_scheduling": {
+      "label": "Workforce scheduling",
+      "tools": {
+        "7shifts": "7shifts\\.com",
+        "Deputy": "deputy\\.com",
+        "When I Work": "wheniwork\\.com",
+        "HotSchedules": "hotschedules\\.com"
+      }
+    },
+    "hr_payroll": {
+      "label": "HR and payroll",
+      "tools": {
+        "UKG": "ultipro\\.com|ukg\\.net|ukg\\.com",
+        "ADP": "workforcenow\\.adp\\.com",
+        "Paylocity": "paylocity\\.com",
+        "Paycom": "paycomonline\\.net",
+        "Dayforce": "dayforcehcm\\.com"
+      }
+    }
+  }
+}

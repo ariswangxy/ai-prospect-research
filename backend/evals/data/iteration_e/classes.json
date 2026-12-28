@@ -434,6 +434,22 @@
    "trackstreet.com": {
     "class": "B",
     "why": "small B2B SaaS (brand protection) that markets to brands"
+   },
+   "ringcentral.com": {
+    "class": "B",
+    "why": "large B2B communications SaaS with its own marketing and demand-gen programs (webinars, campaigns on its site) (Q2 live check, 2026-12-27)"
+   },
+   "jaggaer.com": {
+    "class": "B",
+    "why": "B2B procurement SaaS selling to enterprises; runs its own campaigns and events (Q2 live check, 2026-12-27)"
+   },
+   "expireddomains.com": {
+    "class": "U",
+    "why": "a domain-for-sale listing page, not a company (Q2 live check, 2026-12-27)"
+   },
+   "usergems.com": {
+    "class": "A",
+    "why": "sells buying-signal software to B2B marketing and sales teams: a vendor to the people who do the work (Q2 live check, 2026-12-27)"
    }
   },
   "Artly AI": {
@@ -692,6 +708,30 @@
    "taogroup.com": {
     "class": "B",
     "why": "hospitality group operating restaurants, nightclubs and lounges"
+   },
+   "cellarandstembarcollective.com": {
+    "class": "W",
+    "why": "mobile bartending service: does bar service, but for others and at small scale (Q2 live check, 2026-12-27)"
+   },
+   "tinkerhouseevents.com": {
+    "class": "W",
+    "why": "single event venue with an in-house bar program; small, volume not shown (Q2 live check, 2026-12-27)"
+   },
+   "ritzcharles.com": {
+    "class": "B",
+    "why": "multi-venue events and catering operator serving 500-1,000 guests with its own bar service (Q2 live check, 2026-12-27)"
+   },
+   "cherrystreetbrewing.com": {
+    "class": "W",
+    "why": "two brewpubs with a full bar; plausible, scale and need not shown (Q2 live check, 2026-12-27)"
+   },
+   "trilliumbrewing.com": {
+    "class": "W",
+    "why": "brewery with taprooms and private events; plausible, need not shown (Q2 live check, 2026-12-27)"
+   },
+   "mannacoffee.com": {
+    "class": "C",
+    "why": "sells automated bean-to-cup coffee kiosks: the seller's kind of offering (Q2 live check, 2026-12-27)"
    }
   },
   "Instawork": {
@@ -866,6 +906,38 @@
    "snapchef.com": {
     "class": "C",
     "why": "culinary staffing agency: supplies hourly kitchen staff"
+   },
+   "theatterburyhotel.com": {
+    "class": "W",
+    "why": "single boutique hotel and event venue; hourly staffing need not shown (Q2 live check, 2026-12-27)"
+   },
+   "waltersweddingestates.com": {
+    "class": "B",
+    "why": "operator of 40+ event venues: recurring hourly event staffing (Q2 live check, 2026-12-27)"
+   },
+   "visitpasadena.com": {
+    "class": "A",
+    "why": "convention and visitors bureau site; the convention center is run by another body (Q2 live check, 2026-12-27)"
+   },
+   "greenvillecounty.org": {
+    "class": "U",
+    "why": "county government (Q2 live check, 2026-12-27)"
+   },
+   "compass-usa.com": {
+    "class": "B",
+    "why": "largest US foodservice company: heavy hourly staffing (Q2 live check, 2026-12-27)"
+   },
+   "aramark.com": {
+    "class": "B",
+    "why": "large food and facilities services company: heavy hourly staffing (Q2 live check, 2026-12-27)"
+   },
+   "clintreilly.com": {
+    "class": "W",
+    "why": "hospitality group recruiting event staff; hires directly, gaps not shown (Q2 live check, 2026-12-27)"
+   },
+   "blackstarfarms.com": {
+    "class": "W",
+    "why": "winery with an inn and events; plausible, staffing need not shown (Q2 live check, 2026-12-27)"
    }
   }
  }

@@ -64,12 +64,18 @@ def test_a_classified_answer_keeps_its_strength_unflagged():
     assert "strength_note" not in answers["a"] and "strength_note" not in answers["b"]
 
 
-def test_rejected_and_unknown_have_no_strength():
+def test_a_rejection_stands_only_when_graded_direct_and_unknown_has_no_strength():
     answers = verify_research(research_of(
         CriterionAnswer(criterion_id="a", status="rejected", strength="direct",
                         evidence=Evidence(quote="twelve branches", source_url=PAGE.url)),
         CriterionAnswer(criterion_id="b", status="unknown", strength="indirect")), [PAGE], ICP_)
-    assert answers["a"]["strength"] is None and answers["b"]["strength"] is None
+    assert (answers["a"]["status"], answers["a"]["strength"]) == ("rejected", "direct")
+    assert answers["b"]["strength"] is None
+    # A rejection that isn't a plain statement against the criterion: its passage is set aside.
+    weak = verify_research(research_of(
+        CriterionAnswer(criterion_id="a", status="rejected", strength="none",
+                        evidence=Evidence(quote="twelve branches", source_url=PAGE.url))), [PAGE], ICP_)
+    assert weak["a"]["status"] == "unknown" and weak["a"]["set_aside"]["reason"] == "doesn't contradict it"
 
 
 # ---------------------------------------------------------------------------
