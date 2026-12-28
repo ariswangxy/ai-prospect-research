@@ -213,3 +213,13 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
   - Segment summaries should name the kind of organisation as their head noun.
   - Technology stays supporting evidence (D-015) until Phase 1a makes it criterion evidence with its own level.
 - **Open:** the agent's offering terms are its own product phrasing and catch 1 of 28 known competitors offline ([evals/Q2_REPORT.md](evals/Q2_REPORT.md)). The `offering_terms` description should ask for the category words competitors use for themselves. Proposed; not changed yet.
+- **Offering-term wording, measured (2026-12-27, `exp/offering-terms`, $0.0141):**
+  - **Test:** gpt-5.4-mini wrote terms from each seller's saved profile, 2 samples per wording, with the agent's context left out. The proposed wording asks for the category's usual names, never the seller's product phrasing.
+  - **Results** (replay competitor check over all 212 records):
+    - the old wording caught 0 of 28 known competitors, both samples;
+    - the proposed wording caught 2 of 28, both held-out;
+    - buyers flagged: 0;
+    - non-buyers flagged: 1 or 2 (salesforce W, demanddrive A);
+    - precision at High/Medium: unchanged at 5/8.
+  - **Adopted on that branch:** a small, consistent gain, and no buyer harmed.
+  - **What it doesn't fix:** competitors are still missed mostly because the model's one-line "sells" rarely uses category words. Phase 1a's "what it sells" observation from the company's own pages is the lasting fix.

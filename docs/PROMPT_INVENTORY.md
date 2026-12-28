@@ -659,7 +659,7 @@ def seller_only_note(session, message):
      "items": {
       "type": "string"
      },
-     "description": "2-8 phrases of 1-4 words naming the seller's own kind of offering the way a company selling it would describe its product or service on its own site, in the words of the seller's saved profile and their usual forms. A company whose own text names one is a competitor. Never brand names, the buyers' own work, or words as general as 'software'"
+     "description": "2-8 phrases of 1-4 words naming the category of offering the seller sells, in the generic words any company selling that kind of product or service uses for it on its own site: the category's usual names and their common forms, built from words in the seller's saved profile. Never the seller's own product name, tagline or feature words, brand names, the buyers' own work, or words as general as 'software'. A company whose own text names one is a competitor"
     },
     "workflow_technologies": {
      "type": "array",
@@ -804,7 +804,7 @@ def seller_only_note(session, message):
         "items": {
          "type": "string"
         },
-        "description": "2-8 phrases of 1-4 words naming the seller's own kind of offering the way a company selling it would describe its product or service on its own site, in the words of the seller's saved profile and their usual forms. A company whose own text names one is a competitor. Never brand names, the buyers' own work, or words as general as 'software'"
+        "description": "2-8 phrases of 1-4 words naming the category of offering the seller sells, in the generic words any company selling that kind of product or service uses for it on its own site: the category's usual names and their common forms, built from words in the seller's saved profile. Never the seller's own product name, tagline or feature words, brand names, the buyers' own work, or words as general as 'software'. A company whose own text names one is a competitor"
        },
        "workflow_technologies": {
         "type": "array",
