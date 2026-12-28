@@ -23,7 +23,7 @@ Restructured 2026-12-27 to the owner's roadmap ([D-013](DECISIONS.md#d-013)). Th
 | Earlier work | Q1, Q5 | Conversation-first agent (#24), proactive assistant (#25), customer evidence and segments (#26), buyer accuracy (#28), citations (#27) | Merged; in production |
 | Phase 0 | — | Blueprint, architecture, prompt inventory, tracker fit gate, coverage by source method | **Done 2026-12-26**: [phase0/PHASE0_REPORT.md](phase0/PHASE0_REPORT.md), [phase0/COVERAGE_METHODS.md](phase0/COVERAGE_METHODS.md) |
 | Iteration E (paid, $2.73 of $5) | Q1, Q2 | Live buyer accuracy of #28; models; discovery strategies; cost per qualified buyer | **Done 2026-12-27**: [evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md). E4 (paid providers) waits for keys |
-| **Q2 fix: qualification accuracy** | Q2 | Negative verdicts need a contradiction; code-checked competitor terms; technology observed as workflow evidence; identity checks in discovery; gpt-5.4-mini agent | **Next PR** |
+| **Q2 fix: qualification accuracy** | Q2 | Negative verdicts need a contradiction; evidence levels and seven separate questions; code-checked competitor terms; technology observed as supporting evidence; identity checks; gpt-5.4-mini agent default | **Implemented, targets not met** on `fix/q2-qualification` (2026-12-27; $0.46 live). No research fact counts against a company without a contradiction. Different.ai still had 0 qualified buyers; 18 of 22 lost buyers need company data. Next: Phase 1a. [evals/Q2_REPORT.md](evals/Q2_REPORT.md) |
 | Phase 1a | Q2, Q3 | Company Intelligence Database: tables, identity resolution, provider contract, website facts (firmographics, technology), fit criteria citing observations | Planned |
 | Phase 1b | Q3 | "Why this company?" from stored facts and quotes | Planned |
 | Phase 1c | Q2, Q4 | Data connectors and coverage expansion: tracker job boards, careers pages, newsrooms, paid providers behind the contract, headcount history | Planned |
@@ -96,7 +96,7 @@ $2.7331 of the $5 iteration budget; $5.4963 of $20 in total. Full results: [eval
 - **E5:** $0.55 per genuinely qualified buyer across iteration E; 0.11 qualified buyers per search.
 - **Root cause:** negative verdicts from irrelevant quotes, and facts homepages don't state. Hence the Q2 fix, then Phase 1a.
 
-## Q2 fix: qualification accuracy (the next PR)
+## Q2 fix: qualification accuracy
 Findings: [evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md).
 
 **Acceptance criteria:**
@@ -131,6 +131,27 @@ Findings: [evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md).
     - median turn under 75 s.
 - **Cost impact:** about +$0.02 a turn (the agent model). The checks are code, and no call is added.
 - **Prompt inventory** regenerated.
+
+**Result (2026-12-27):**
+- **Targets not met:**
+  - precision at High/Medium was 5/8 offline, the same as main;
+  - competitors 2/8;
+  - Different.ai 0 qualified;
+  - $0.463 per qualified buyer;
+  - median 78 s.
+- **What held:**
+  - no research fact counts against a company without a contradiction;
+  - Zoho no longer reaches High with category terms;
+  - the seven answers are in the Phase 1a shape.
+- **Known limitations:**
+  - **The agent's offering terms are product phrasing.** They catch 1 of 28 competitors offline (D-021, open).
+  - **Needs review is 73% live.**
+  - **18 of 22 lost buyers need facts homepages don't state:**
+    - hiring (7);
+    - size and marketing activity (7);
+    - deeper pages (4).
+
+  These go to Phase 1a and 1c. Don't add prompt iterations for them. See [evals/Q2_REPORT.md](evals/Q2_REPORT.md).
 
 ## Phase 1a: Company Intelligence Database
 **Acceptance criteria:**

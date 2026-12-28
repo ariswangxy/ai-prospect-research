@@ -24,7 +24,7 @@ from typing import Literal, Optional
 from openai import OpenAI
 from pydantic import BaseModel, Field, model_validator
 
-from prospect import config
+from prospect import config, qualification
 from prospect.pricing import usage_of
 
 
@@ -257,9 +257,10 @@ def verify_research(research, pages, icp):
     return answers
 
 
-def verify_segment(answer, pages):
+def verify_segment(answer, pages, segment=None):
     """The segment answer as stored: in_segment or outside only with a quote found on the page
-    it cites, and outside only with the other kind named, else unclear (its passage kept for a
+    it cites, and outside only with the other kind named and not the segment's own kind (a
+    "software vendor" isn't outside "software companies"), else unclear (its passage kept for a
     reviewer). None when the model gave none."""
     if answer is None:
         return None
@@ -267,8 +268,12 @@ def verify_segment(answer, pages):
     if answer.evidence is not None and quote_is_supported(answer.evidence, pages):
         entry.update(quote=answer.evidence.quote, source_url=answer.evidence.source_url)
         other = (answer.other_kind or "").strip()
+        same = qualification.shared_kind(other, segment) if answer.status == "outside" and other and segment else []
         if answer.status == "outside" and not other:
             entry["note"] = "Outside answer set aside: it didn't name what kind of organisation it is instead"
+        elif same:
+            entry["note"] = (f"Outside answer set aside: the kind it named ({other[:80]}) is the segment's own kind "
+                             f"({', '.join(same)})")
         elif answer.status != "unclear":
             entry["status"] = answer.status
             if answer.status == "outside":
@@ -308,7 +313,7 @@ def enrich_company(pages, icp, client=None, model=None):
         raise ValueError("The model did not return a valid result")
 
     answers = verify_research(research, pages, icp)
-    membership = verify_segment(research.segment, pages)
+    membership = verify_segment(research.segment, pages, getattr(icp, "summary", None))
     profile = research.model_dump(exclude={"answers", "segment"})
     if membership is not None:
         profile["membership"] = membership

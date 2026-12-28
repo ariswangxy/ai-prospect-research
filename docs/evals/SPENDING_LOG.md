@@ -21,7 +21,8 @@ No subscriptions. Production usage is not counted here.
 | 13 | 2026-12-27 | **E3** S3 (recent events) | 29c5134 | gpt-4.1-mini | 2 | $0.1935 | $5.1077 | $0.60 (E3) | |
 | 14 | 2026-12-27 | **E2v** validation of the agent gpt-5.4-mini: Artly ×2, Instawork ×2 | 29c5134 | gpt-5.4-mini + gpt-4.1-mini | 4 | $0.3886 | $5.4963 | $0.50 | overfitting check |
 | 15 | 2026-12-27 | E4 paid data sources (TheirStack, PredictLeads, Tavily) | — | — | — | $0.0000 | $5.4963 | — | **not run: no keys in `backend/.env`** |
+| 16 | 2026-12-27 | **Q2 live check**: Different.ai ×2, Artly ×2, Instawork ×2 | 0acd976 (`fix/q2-qualification`) | gpt-5.4-mini + gpt-4.1-mini | 6 | $0.4630 | $5.9593 | $1.00 (Q2) | results in [Q2_REPORT.md](Q2_REPORT.md) |
 
-Remaining: **$14.50** of the $20 total. Iteration E: **$2.7331 of $5** spent (E1 $0.65, E2 $1.19, E3 $0.50, E2v $0.39).
+Remaining: **$14.04** of the $20 total. Iteration E: **$2.7331 of $5** spent (E1 $0.65, E2 $1.19, E3 $0.50, E2v $0.39). Q2 live check: **$0.4630 of its $1 cap**.
 - Compact runs and manual classes: `backend/evals/data/iteration_e/`; metrics: `backend/evals/live_metrics.py`; report: [ITERATION_E_REPORT.md](ITERATION_E_REPORT.md).
 - Costs are each turn's own measured usage (the policy's count, which includes the tools' model calls).

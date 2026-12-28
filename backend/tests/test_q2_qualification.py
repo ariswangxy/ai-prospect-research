@@ -116,6 +116,11 @@ def test_technology_and_a_direct_need_allow_medium_never_high():
     shown = fit(icp(), [HUBSPOT], workflow_quote="We run webinars every month")
     assert shown["fit"] == "High"  # a passage showing the work: direct
 
+    # An adjacent vendor's tags show its own marketing, not this work (the replay's sales-enablement case).
+    vendor = fit(icp(), [HUBSPOT], overlap="adjacent", overlap_quote="We sell to marketing teams")
+    assert vendor["qualification"]["workflow"]["level"] == "strong"
+    assert vendor["fit"] == "Needs review"
+
 
 def test_technology_outside_the_segments_categories_is_ignored():
     out = fit(icp(tech=("online_ordering",)), [HUBSPOT])
@@ -248,3 +253,16 @@ def test_no_tool_name_from_the_catalogue_or_seller_term_is_written_into_the_code
             assert not re.search(r"\b" + re.escape(name) + r"\b", source, re.I), name
     for term in ("demand generation", "marketing automation", "staffing", "barista", "robotic"):
         assert term not in source.lower(), term
+
+
+def test_outside_naming_the_segments_own_kind_is_set_aside():
+    # Live Q2 check: "B2B software vendor" said not to be one of "B2B software companies ...".
+    page = Page("https://ringline.example", "homepage", "Ringline", "Join 600,000 businesses using Ringline's voice platform.")
+    answer = SegmentAnswer(evidence=Evidence(quote="Join 600,000 businesses using Ringline's voice platform",
+                                             source_url=page.url), reading="vendor", status="outside",
+                           other_kind="B2B software vendor")
+    same = verify_segment(answer, [page], "B2B software companies with an in-house demand-generation team")
+    assert same["status"] == "unclear" and "the segment's own kind" in same["note"]
+    other = verify_segment(answer.model_copy(update={"other_kind": "an estate planning law firm"}), [page],
+                           "independent wealth management firms")
+    assert other["status"] == "outside"

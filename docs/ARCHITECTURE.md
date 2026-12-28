@@ -264,33 +264,60 @@ snapshot(company, signal_types, window_days=90)          # company-level, cached
 
 ## Facts as qualification evidence
 
-Iteration E lost 38 of 43 returned buyers at the fit gate ([evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md)). Two rules
-follow, both in the fit engine (engine 7) and both deterministic.
+Iteration E lost 38 of 43 returned buyers at the fit gate ([evals/ITERATION_E_REPORT.md](evals/ITERATION_E_REPORT.md)).
+The Q2 fix (D-015, D-019, D-020) answers the qualification questions separately, each with an evidence level,
+in `prospect/qualification.py`; `prospect/scoring.py` turns them into the fit.
 
-**1. Negative verdicts need a contradiction. Missing evidence never makes a company Low.**
+| # | Question | Answered from | Levels |
+|---|---|---|---|
+| 1 | Is this the correct company? | Discovery's name vs the name its site gives; placeholder names rejected in discovery | confirmed, mismatch, placeholder (Low) |
+| 2 | What does it sell? | The model's reading of its own text, with the passage | direct with a quote, weak without |
+| 3 | Does it do the work itself? | A verified workflow passage; technology for that work observed on its pages | direct (passage), strong (technology + a need confirmed directly), weak (technology alone), unknown |
+| 4 | Evidence of the need? | The need criteria | the best of their levels |
+| 5 | Required criteria met? | The required criteria | met, open, failed (a contradiction) |
+| 6 | Competitor, adjacent vendor or buyer? | Its own text against the seller's offering terms; the model's quoted overlap and kind | competitor, possible competitor, adjacent vendor (doing the work itself or not), other kind (doing the work or not), buyer, unclear |
+| 7 | What is unknown? | All of the above | a list |
+
+**Evidence levels:**
+- **direct:** states it in plain words;
+- **strong supporting:** implies it, or two independent supports agree;
+- **weak supporting:** related, not enough alone;
+- **contradictory:** states the opposite in plain words;
+- **unknown.**
+
+Only contradictory evidence counts against a company. Every answer cites references in the Phase 1a observation shape (kind, category, attribute, value, quote, source URL, verification, observed_at, level).
+
+**Negative verdicts need a contradiction** (enforced in `enrichment.verify_research` and `verify_segment`, D-020):
 
 | Verdict | Stands only when | Otherwise |
 |---|---|---|
-| Segment "outside" | The model names the kind of organisation it is instead, and a verified quote says what it is or sells | "unclear" (Needs review at most) |
-| Criterion "rejected" | The quote states the opposite in plain words (strength direct) | unknown, with the passage kept as set aside |
-| Overlap "same" (competitor) | A verified quote, and the company's own "sells" or overlap text matches the seller's offering terms, or the model said "same" | Needs review if a workflow quote exists |
-| Offering terms match, model said "adjacent" | — | competitor (Low unless a workflow quote: then Needs review) |
+| Criterion "rejected" | Graded direct: the quote states the opposite in plain words | unknown, its passage set aside ("doesn't contradict it") |
+| Segment "outside" | The model names the kind of organisation it is instead, with a verified quote, and that kind's head noun differs from the segment's (D-021) | "unclear" (Needs review at most) |
 
-**2. Criteria can be answered by company facts, not only by quotes from the pages read in that call.**
-- A criterion answer cites either a verified quote or an observation id.
-- **Technology observed on site:**
-  - code matches script and form signatures from a reference catalogue (`prospect/data/technology_signatures.json`) against the technology categories the ICP step names for the workflow;
-  - it counts as workflow evidence (the company does this work);
-  - it is never evidence that the company is not a competitor;
-  - its level is "observed", never "used".
-- **A stated headcount or locations** come from firmographic observations.
-- **Open roles** come from hiring observations (Phase 1c).
-- **A structured record** (a provider field) counts at most as indirect evidence. A quote verified on the page can be direct.
+**Fit rules from the answers:**
+
+| Answer | Fit |
+|---|---|
+| Competitor: its own "sells" or overlap text names one of the seller's offering terms, with a quoted passage (without terms: the model's quoted "same", as before) | Low; Needs review if a passage shows it does the work itself |
+| Possible competitor: the model said "same", but no offering term appears | High and Medium become Needs review |
+| Adjacent vendor (sells to the people who do the work) | Scored as usual and labelled: "a buyer only for its own use" |
+| Other kind (named and quoted) | Low; Needs review if a passage shows it does the work itself (not excluded automatically) |
+| Workflow direct / strong / weak or unknown | High allowed / Medium at most, and only for a company judged a buyer (an adjacent vendor's tags show its own marketing) / Needs review |
+| Placeholder name | Low |
 
 **Seller-specific inputs come from the ICP step and are stored as seller data, never written in code:**
-- offering terms;
-- workflow technology categories;
-- the workflow's job titles.
+- **Offering terms:** written by the agent in `set_target` and grounded in code: at least half of each term's words must be in the seller's saved profile. Ungrounded terms are dropped and reported.
+- **Workflow technology categories:** from the catalogue `prospect/data/technology_signatures.json`.
+
+**Technology observed on site** (`prospect/technology.py`):
+- signatures are matched on the URLs of a page's scripts, frames, forms, links and inline scripts (`Page.assets`);
+- each match is a company fact with `verification: observed_on_site`, level "observed", and a monthly refresh;
+- it is supporting evidence only: never proof of a workflow, purchasing authority or intent;
+- pages read before assets were kept give "not checked", never "absent".
+
+**Still to come (Phase 1a):** criteria answered by stored company facts.
+- A criterion answer will cite an observation id: technology adoption, a stated headcount, open roles.
+- A structured provider record counts at most as strong supporting evidence. A quote verified on the page can be direct.
 
 ## Data providers: one contract, replaceable
 

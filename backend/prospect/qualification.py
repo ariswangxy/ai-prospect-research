@@ -105,6 +105,37 @@ def matches(text, terms):
     return [t for t in terms or [] if _content(t) and _pattern(t).search(text)]
 
 
+# Head nouns that name no kind on their own: "a software vendor" is the kind "software".
+_KIND_GENERIC = {"company", "companies", "vendor", "vendors", "provider", "providers", "business", "businesses",
+                 "organisation", "organisations", "organization", "organizations", "firm", "firms",
+                 "group", "groups", "brand", "brands", "operator", "operators", "player", "players",
+                 "kind", "type", "one", "ones", "enterprise", "enterprises"}
+# Words that end the noun phrase naming the kind ("software companies with a lean team").
+_PHRASE_END = re.compile(r"\b(?:with|that|who|which|whose|for|serving|in|of|on|at|from|where|selling|running|"
+                         r"offering|using|whom|via|by|to)\b|[,;:(]")
+
+
+def _heads(phrase):
+    """The kind words of a description: the head noun of each conjunct of its first noun phrase,
+    the word before a generic head ("software" in "B2B software companies")."""
+    first = _PHRASE_END.split((phrase or "").lower(), 1)[0]
+    heads = set()
+    for part in re.split(r"\band\b|\bor\b|/|&", first):
+        words = [w for w in _words(part) if w not in _FILLER]
+        while words and words[-1] in _KIND_GENERIC and len(words) > 1:
+            words.pop()
+        if words and words[-1] not in _KIND_GENERIC:
+            heads.add(_root(words[-1]))
+    return heads
+
+
+def shared_kind(other_kind, segment):
+    """The kind words an "outside" verdict's other kind shares with the segment it is said to be
+    outside of: a "B2B software vendor" said not to be one of "B2B software companies" contradicts
+    nothing, while a "B2B marketing agency" is another kind. Empty when the heads differ."""
+    return sorted(_heads(other_kind) & _heads(segment))
+
+
 # --- evidence references -----------------------------------------------------------------------
 
 def quote_ref(attribute, quote, source_url, level, value=None, category="business_activity"):

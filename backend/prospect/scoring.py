@@ -206,7 +206,9 @@ def _buyer_check(fit, needs_review, explanation, membership, icp, answers_q):
       Needs review.
     - High and Medium need the workflow shown: a quoted passage (direct). Technology for that work
       observed on its site plus a need criterion confirmed directly (strong) allows Medium, never
-      High. Technology alone, or nothing, is Needs review: missing evidence, not evidence against."""
+      High, and only for a company judged a buyer: an adjacent vendor's tags show its own marketing,
+      not this work. Technology alone, or nothing, is Needs review: missing evidence, not evidence
+      against."""
     works = membership.get("workflow_quote")
     role, level = answers_q["role"], answers_q["workflow"]["level"]
     sells = (f" (“{membership.get('overlap_quote') or membership.get('quote')}”)"
@@ -226,7 +228,7 @@ def _buyer_check(fit, needs_review, explanation, membership, icp, answers_q):
                                       f"offering{sells}, though none of the seller's offering terms appears in what it "
                                       "sells. Check it isn't a competitor before contacting it." + _after_head(explanation))
     elif fit in ("High", "Medium") and icp.workflow and not works:
-        if level == "strong":
+        if level == "strong" and role["answer"] == "buyer":
             note = (f" No passage shows it does this work itself, but its site loads {tech} and a need criterion "
                     "is confirmed directly: supporting evidence, not proof, so it can't be High.")
             if fit == "High":
