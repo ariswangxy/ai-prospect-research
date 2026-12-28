@@ -182,3 +182,14 @@ Its events become Phase 2 `events` with a provider-record verification. Measure 
   - settling uses the header;
   - the cache means a second seller costs 0.
 - **Mapping tests:** deduplication across sources, supersede on a changed headcount, a LinkedIn-only posting stays indirect, an ATS-verified one can be direct.
+
+## Configuration check (2026-12-28)
+- **Keys:** read from the environment by `sources.env_key`, with whitespace, newlines and wrapping quotes removed. A missing key makes the provider "not available": the plan and the company panel say so, and nothing fails.
+- **Who can check:** `GET /api/config` gives the owner (with the access code) `providers`:
+  - per provider: `configured`, `reason` and `ready`, plus credits left this month when the caps are usable;
+  - overall: `mode` and `caps_shared`.
+
+  Visitors get `null`. No value is ever returned or logged.
+- **Ready** needs the key, `PAID_LOOKUPS` other than `off`, and, on Vercel, Postgres (`DATABASE_URL`), so the caps hold across instances. A preview without Postgres shows `caps_shared: false` and never spends.
+- **TheirStack technology slugs** come from `prospect/data/theirstack_slugs.json`, checked against TheirStack's free catalog. Never derive one from a name: an unknown slug makes the whole company lookup fail with HTTP 422.
+

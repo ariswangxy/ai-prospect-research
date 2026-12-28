@@ -27,6 +27,7 @@ from prospect.strategist import next_turn
 from prospect.personas import default_persona, suggest_persona
 from prospect.icp import ICP, criteria_hash, generate_icp, validate_icp
 from prospect.research import Researcher, TooManyCompanies, load_demo, new_company, prepare_companies, run_view
+from prospect import sources
 from prospect.sources import budget
 from prospect.store import Store
 from prospect.tools import export_csv
@@ -217,6 +218,8 @@ def get_config(request: Request):
         "max_researched_per_message": config.AGENT_MAX_RESEARCHED,
         "demo": {"prompt": demo["prompt"], "researched_on": demo["researched_on"],
                  "domains": [c["domain"] for c in demo["companies"]]},
+        # The owner's check that a deployment has its provider keys: set or not, never a value. Visitors get null.
+        "providers": sources.status(store) if access.has_access(request) else None,
     }
 
 

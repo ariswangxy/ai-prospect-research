@@ -15,16 +15,17 @@ D-023); a posting whose URL is the company's own site or first-party board can b
 there by the caller, which is what makes it first-party (D-024).
 """
 
+import functools
 import json
-import os
 import re
 import time
 import urllib.error
 import urllib.request
 from datetime import date
+from pathlib import Path
 from urllib.parse import urlparse
 
-from prospect.sources import Lookup, budget
+from prospect.sources import Lookup, budget, env_key
 
 BASE = "https://api.theirstack.com"
 COST = {"/v1/jobs/search": 1, "/v1/jobs/search/count": 1, "/v1/companies/search": 3,
@@ -44,7 +45,7 @@ class TheirStack:
     refresh_policy = "monthly"
 
     def __init__(self, ceiling, api_key=None, opener=None, store=None):
-        self.api_key = (os.environ.get("THEIRSTACK_API_KEY", "") if api_key is None else api_key).strip()
+        self.api_key = env_key("THEIRSTACK_API_KEY") if api_key is None else api_key.strip()
         self.ceiling, self.spent, self.calls = ceiling, 0, []
         self.opener = opener or _urlopen
         self.store = store  # with a store, every call is also held to the database caps (sources/budget.py)
@@ -197,15 +198,22 @@ def _function_titles(function):
     return [rf"\b(?:{pattern})\b"] if pattern else []
 
 
-def _slug(name):
-    return re.sub(r"[^a-z0-9]+", "-", (name or "").lower()).strip("-")
+_SLUGS = Path(__file__).resolve().parent.parent / "data" / "theirstack_slugs.json"
+
+
+@functools.lru_cache(maxsize=1)
+def slug_map():
+    """{catalogue tool: [TheirStack slugs]}, each checked in TheirStack's catalog. Never derived from a name:
+    one slug TheirStack doesn't know makes it refuse the whole company lookup (HTTP 422)."""
+    return {k: v for k, v in json.loads(_SLUGS.read_text()).items() if not k.startswith("_")}
 
 
 def tool_slugs(categories):
-    """TheirStack technology slugs for our catalogue's tools in these categories (prospect/technology.py)."""
+    """TheirStack technology slugs for our catalogue's tools in these categories (prospect/technology.py).
+    A tool TheirStack doesn't track has none and isn't asked for."""
     from prospect.technology import categories_full
-    full = categories_full()
-    return sorted({_slug(t) for c in categories for t in (full.get(c) or {}).get("tools", {})})[:25]
+    full, known = categories_full(), slug_map()
+    return sorted({s for c in categories for t in (full.get(c) or {}).get("tools", {}) for s in known.get(t, ())})[:25]
 
 
 def _provider_obs(category, attribute, value, key, field, provider_id, method, source_url=URL_COMPANY):
@@ -258,7 +266,9 @@ def observe_company(company_id, c, tech_categories=None):
                                  "theirstack", "is_recruiting_agency", pid, "companies_search"))
     from prospect.technology import categories_full
     full = categories_full()
-    slug_cat = {_slug(t): (cat, t) for cat in (tech_categories or ()) for t in (full.get(cat) or {}).get("tools", {})}
+    known = slug_map()
+    slug_cat = {s: (cat, t) for cat in (tech_categories or ()) for t in (full.get(cat) or {}).get("tools", {})
+                for s in known.get(t, ())}
     for row in c.get("technologies_found") or []:
         t = row.get("technology") or {}
         cat, tool = slug_cat.get(t.get("slug"), (None, None))

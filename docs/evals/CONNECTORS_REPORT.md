@@ -120,7 +120,10 @@ Branch `phase-1c/connectors` (from `phase-1a/company-intelligence`), 2026-12-28.
    - This is the D-024 distinction again, now on web pages instead of postings.
    - **Next step:** apply `job_text`'s statement classes to quotes from second-look pages before they can count as direct. That is a code check, no new prompt.
    - Until then, the controls' zero false positives should not be read as a precision guarantee.
-2. **TheirStack technographics are unproven.** Every company lookup that named tools was refused (`HTTP 422`). The retry without tools works, but this run produced no technology rows. The likely cause is a slug name the API doesn't know. It should be checked against TheirStack's technology catalog, which is free, before tools are asked for again.
+2. **TheirStack technographics are unproven.** Every company lookup that named tools was refused (`HTTP 422`). The retry without tools works, but this run produced no technology rows.
+   - **Diagnosed afterwards (free):** I checked TheirStack's free catalog (`GET /v0/catalog/keywords`, 0 credits; the balance read 57 used before and after). 16 of the 59 slugs derived from our tool names don't exist there (e.g. `chili-piper` is `chilipiper-com`, `toast` is `toast-pos`, `meta-pixel` is `facebook-pixel`), and one unknown slug fails the whole request.
+   - **Fixed on this branch:** slugs now come from a checked map, `prospect/data/theirstack_slugs.json`: 55 slugs for 59 tools, with an empty list for the tools TheirStack doesn't track.
+   - Technographics are still unmeasured live; that needs a paid run.
 3. **Coverage gaps are real gaps.**
    - Carnival and NCL: no page states a bar program in words the reading accepts.
    - Stadiums: hourly hiring is posted on third-party systems that the boards don't reach.
@@ -132,7 +135,7 @@ Branch `phase-1c/connectors` (from `phase-1a/company-intelligence`), 2026-12-28.
 - **Keep `PAID_LOOKUPS=on_demand` in production.** Research deeper is useful on its own (Nooks, Disney World, Tao Group).
 - **Next work, in order:**
   1. The page-quote statement check (limitation 1). It is offline and free, and must come before any `auto` default.
-  2. Validate the TheirStack technology slugs (free endpoint).
+  2. ~~Validate the TheirStack technology slugs~~ (done, free).
   3. Phase 1b, which can now cite these facts.
 - **Data:**
   - compact run: `backend/evals/data/phase_1c/connectors_eval.json`;

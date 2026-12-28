@@ -450,3 +450,64 @@ def test_research_deeper_reads_what_search_found_even_without_a_cached_site(tmp_
     assert info["search_pages"] == [url] and answers["bar"]["status"] == "confirmed"
     assert answers["bar"]["strength"] == strength  # another site's page supports, never states
     assert "other" not in answers  # only the criterion asked about
+
+
+def test_technology_slugs_come_only_from_the_checked_catalog_map():
+    from prospect.technology import categories_full
+    tools = {t for c in categories_full().values() for t in c["tools"]}
+    known = theirstack.slug_map()
+    assert set(known) == tools  # every catalogue tool is decided: slugs, or [] when TheirStack doesn't track it
+    asked = theirstack.tool_slugs(list(categories_full()))
+    assert asked and set(asked) <= {s for v in known.values() for s in v}
+    assert all(s == s.lower() and " " not in s and "/" not in s for s in asked)
+
+
+def test_a_technology_theirstack_returns_maps_back_to_the_catalogue_tool():
+    tool, slugs = next((t, v) for t, v in theirstack.slug_map().items() if v)
+    from prospect.technology import categories_full
+    cat = next(k for k, c in categories_full().items() if tool in c["tools"])
+    row = {**COMPANY, "technologies_found": [{"technology": {"slug": slugs[0], "name": tool}, "confidence": "high",
+                                              "jobs": 4}]}
+    tech = [o for o in theirstack.observe_company("acme.com", row, [cat]) if o["category"] == "technology"]
+    assert [(o["attribute"], o["value"]["tool"]) for o in tech] == [(cat, tool)]
+
+
+@pytest.mark.parametrize("raw,expected", [("  abc123\n", "abc123"), ('"abc123"', "abc123"), ("'abc123' ", "abc123"),
+                                          ("", ""), (None, "")])
+def test_provider_keys_are_tidied_of_what_pasting_adds(monkeypatch, raw, expected):
+    if raw is None:
+        monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    else:
+        monkeypatch.setenv("TAVILY_API_KEY", raw)
+    assert sources.env_key("TAVILY_API_KEY") == expected
+    assert tavily.Tavily().available()[0] is bool(expected)
+
+
+def test_the_owner_sees_which_provider_keys_are_set_never_their_values(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from api import app
+    secret_t, secret_s = "tvly-secret-value-123", "ts-secret-value-456"
+    monkeypatch.setenv("TAVILY_API_KEY", secret_t)
+    monkeypatch.setenv("THEIRSTACK_API_KEY", "")
+    monkeypatch.setattr(sources, "_REGISTRY", [p for p in sources._REGISTRY if p.key not in ("tavily", "theirstack")])
+    sources.register(tavily.TavilyProvider())
+    sources.register(theirstack.TheirStackProvider())
+    monkeypatch.setenv("LIVE_ACCESS_CODE", "owner-code")
+    client = TestClient(app)
+    owner = client.get("/api/config", headers={"x-access-code": "owner-code"})
+    body = owner.text
+    assert secret_t not in body and secret_s not in body
+    got = owner.json()["providers"]
+    assert got["tavily"]["configured"] is True and got["theirstack"] == {
+        **got["theirstack"], "configured": False, "reason": "no THEIRSTACK_API_KEY", "ready": False}
+    assert got["mode"] == config.PAID_LOOKUPS
+    assert client.get("/api/config").json()["providers"] is None  # a visitor learns nothing about them
+
+
+def test_on_a_host_without_the_shared_database_paid_lookups_say_why_not(monkeypatch, tmp_path):
+    from prospect.store import Store
+    monkeypatch.setenv("VERCEL", "1")
+    got = sources.status(Store(tmp_path / "x.db"))
+    assert got["caps_shared"] is False and "Postgres" in got["why_not"]
+    assert got["tavily"]["ready"] is False and got["theirstack"]["ready"] is False

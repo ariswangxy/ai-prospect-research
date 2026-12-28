@@ -11,6 +11,7 @@ company APIs, news search) are added as adapters plus a registry entry, and only
 framework measures them (D-010).
 """
 
+import os
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -47,6 +48,34 @@ class Provider(Protocol):
 
 
 _REGISTRY = []
+
+
+def env_key(name):
+    """A provider key from the environment, tidied of what pasting into a host's settings adds: whitespace,
+    a trailing newline, or quotes around it. "" when unset. Never logged."""
+    value = (os.environ.get(name) or "").strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+        value = value[1:-1].strip()
+    return value
+
+
+def status(store=None):
+    """What an owner may check about the paid providers on this server, with no secret in it: whether each key
+    is set, whether paid lookups can run here, the mode, and this month's credits left."""
+    from prospect import config
+    from prospect.sources import budget
+    usable = budget.usable(store)
+    out = {"mode": config.PAID_LOOKUPS, "caps_shared": usable,
+           "why_not": None if usable else "paid lookups need the shared Postgres database on this host"}
+    for key, env in (("theirstack", "THEIRSTACK_API_KEY"), ("tavily", "TAVILY_API_KEY")):
+        provider = get(key)
+        ok, why = provider.available() if provider else (False, "not registered")
+        row = {"configured": bool(ok), "reason": None if ok else why,
+               "ready": bool(ok and usable and config.PAID_LOOKUPS != "off")}
+        if usable:
+            row["credits_left_this_month"] = budget.left(store, key)
+        out[key] = row
+    return out
 
 
 def register(provider):

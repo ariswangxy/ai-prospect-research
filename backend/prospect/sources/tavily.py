@@ -21,14 +21,13 @@ the company's name and the criterion's words only, no personal data.
 
 import hashlib
 import json
-import os
 import re
 import time
 import urllib.error
 import urllib.request
 
 from prospect import observations
-from prospect.sources import Lookup, budget
+from prospect.sources import Lookup, budget, env_key
 
 URL = "https://api.tavily.com/search"
 TIMEOUT = 20
@@ -96,7 +95,7 @@ class Tavily:
     """The client: one search, held to the caps, answered from the stored result when fresh."""
 
     def __init__(self, store=None, api_key=None, post=None):
-        self.api_key = (os.environ.get("TAVILY_API_KEY", "") if api_key is None else api_key).strip()
+        self.api_key = env_key("TAVILY_API_KEY") if api_key is None else api_key.strip()
         self.store, self.post = store, post or http_post
         self.calls = []
 
