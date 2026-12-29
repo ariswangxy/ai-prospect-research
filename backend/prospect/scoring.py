@@ -29,13 +29,18 @@ other; its explanation says so.
 """
 
 
-from prospect import qualification
+from prospect import fact_checks, qualification
 
 # How missing signals affect the fit once every required criterion is confirmed. "settle": the
 # fit is the score's tier, and missing evidence only means Needs review when it would otherwise be
 # Low. "review" (the rule before, kept for criteria with no required ones): Needs review whenever
 # missing evidence could change the tier. evals/scoring_eval.py measures both.
 MISSING_SIGNALS = "settle"
+# What a required criterion needs. "direct" (the rule): a statement in plain words; anything less is
+# Needs review. "strong" (measured in evals/company_facts_eval.py, not adopted, D-023): supporting
+# evidence that implies it (indirect) also passes the gate, for half its points, and caps the fit at
+# Medium, never High.
+REQUIRED_EVIDENCE = "direct"
 
 
 def fit_tier(score, icp):
@@ -73,6 +78,8 @@ def _points(criterion, evidence):
     """Points and the reason for them, for one criterion."""
     w = criterion.weight
     if evidence == "indirect":
+        if criterion.required and REQUIRED_EVIDENCE == "strong":
+            return w // 2, "required, implied only: half points, Medium at most"
         if criterion.required:
             return 0, "required, but the evidence only implies it: needs a direct statement"
         return w // 2, "indirect evidence: half points"
@@ -110,7 +117,8 @@ def score_company(company, icp):
         return {"score": None, "coverage": None, "ceiling": None, "fit": None, "review_status": "pending",
                 "breakdown": [], "missing": [], "explanation": ""}
 
-    answers = company.get("answers") or {}
+    facts = company.get("observations") or []  # company facts the assessment cites (Phase 1a)
+    answers, from_facts = fact_checks.support(icp.criteria, company.get("answers") or {}, facts, icp)
     breakdown = []
     for c in icp.criteria:
         a = answers.get(c.id) or {"status": "unknown", "quote": None, "source_url": None, "note": None}
@@ -129,6 +137,8 @@ def score_company(company, icp):
             "required": c.required, "basis": c.basis, "strength": strength, "evidence": evidence, "reason": reason,
             "unclassified": unclassified,
             "reading": a.get("reading"), "context": a.get("context"), "set_aside": a.get("set_aside"),
+            "from_facts": a.get("basis") == "observation", "observation_ids": a.get("observation_ids"),
+            "fact_check": a.get("check"),
         })
 
     score = sum(b["points"] for b in breakdown)
@@ -138,7 +148,8 @@ def score_company(company, icp):
     ceiling = score + missing_weight
     required = [b for b in breakdown if b["required"]]
     failed_gate = [b for b in required if b["evidence"] == "contradicts"]
-    open_gate = [b for b in required if b["evidence"] in ("missing", "indirect")]
+    open_gate = [b for b in required if b["evidence"] == "missing"
+                 or (b["evidence"] == "indirect" and REQUIRED_EVIDENCE == "direct")]
     need = [b for b in breakdown if b["basis"] == "need"]
     need_shown = any(b["evidence"] == "direct" for b in need)
     need_possible = need_shown or any(b["evidence"] == "missing" for b in need)
@@ -157,10 +168,19 @@ def score_company(company, icp):
         needs_review = best != settled
         fit = "Needs review" if needs_review else settled
 
+    if fit == "High" and REQUIRED_EVIDENCE == "strong" and any(b["evidence"] == "indirect" for b in required):
+        fit = "Medium"  # a required criterion only implied: never High
     explanation = _explain(breakdown, fit, settled, best, score, coverage, ceiling, failed_gate, open_gate,
                            need, need_shown, icp)
     membership = company.get("membership") or {}
-    answers_q = qualification.assess(company, icp, breakdown)
+    workflow_facts = fact_checks.workflow_support(icp, facts) if facts and not membership.get("workflow_quote") \
+        else (None, None)
+    answers_q = qualification.assess(company, icp, breakdown, workflow_facts)
+    if from_facts:
+        explanation += " Company facts used: " + "; ".join(
+            f"{c.label}: {from_facts[c.id]['note'].removeprefix('From company facts: ')}"
+            f"{' (“' + from_facts[c.id]['quote'][:140] + '”)' if from_facts[c.id]['quote'] else ''}"
+            for c in icp.criteria if c.id in from_facts) + "."
     role = answers_q["role"]["answer"]
     if answers_q["identity"]["answer"] == "placeholder":
         explanation = (f"Low fit: {answers_q['identity']['note']}, so its website can't be checked against the "
@@ -177,7 +197,7 @@ def score_company(company, icp):
             kind = (membership.get("other_kind") or f"not one of {icp.summary}").rstrip(".")
             explanation = (f"Needs review: its website shows it is {kind} "
                            f"(“{membership.get('quote')}”), though it also does this work itself "
-                           f"(“{membership['workflow_quote']}”). Check it would buy for its own use."
+                           f"(“{_work_shown(membership, answers_q)}”). Check it would buy for its own use."
                            + _after_head(explanation))
             fit, needs_review = "Needs review", True
     elif membership.get("status") == "unclear" and fit == "High":
@@ -209,8 +229,11 @@ def _buyer_check(fit, needs_review, explanation, membership, icp, answers_q):
       High, and only for a company judged a buyer: an adjacent vendor's tags show its own marketing,
       not this work. Technology alone, or nothing, is Needs review: missing evidence, not evidence
       against."""
-    works = membership.get("workflow_quote")
     role, level = answers_q["role"], answers_q["workflow"]["level"]
+    # The work shown: a verified passage, or, for a company judged a buyer, a stored fact stating it
+    # (prospect/fact_checks.py). A fact never rescues a competitor: it may describe the work it sells.
+    works = membership.get("workflow_quote") or (_work_shown(membership, answers_q) or None
+                                                 if role["answer"] == "buyer" else None)
     sells = (f" (“{membership.get('overlap_quote') or membership.get('quote')}”)"
              if membership.get("overlap_quote") or membership.get("quote") else "")
     named = f", and it names “{role['terms_matched'][0]}”" if role["terms_matched"] else ""
@@ -229,8 +252,14 @@ def _buyer_check(fit, needs_review, explanation, membership, icp, answers_q):
                                       "sells. Check it isn't a competitor before contacting it." + _after_head(explanation))
     elif fit in ("High", "Medium") and icp.workflow and not works:
         if level == "strong" and role["answer"] == "buyer":
-            note = (f" No passage shows it does this work itself, but its site loads {tech} and a need criterion "
-                    "is confirmed directly: supporting evidence, not proof, so it can't be High.")
+            fact = next((e for e in answers_q["workflow"]["evidence"] if e.get("observation_ids")), None)
+            if fact:
+                note = (f" No passage shows it does this work itself, but its company facts imply it "
+                        f"({fact['note'].removeprefix('From company facts: ')}): supporting evidence, not proof, so "
+                        "it can't be High.")
+            else:
+                note = (f" No passage shows it does this work itself, but its site loads {tech} and a need "
+                        "criterion is confirmed directly: supporting evidence, not proof, so it can't be High.")
             if fit == "High":
                 return "Medium", False, ("Medium fit." + note + _after_head(explanation))
             explanation += note
@@ -246,6 +275,14 @@ def _buyer_check(fit, needs_review, explanation, membership, icp, answers_q):
     if works and membership.get("benefit") and fit in ("High", "Medium", "Needs review"):
         explanation += f" How it could benefit: {membership['benefit'].rstrip('.')}."
     return fit, needs_review, explanation
+
+
+def _work_shown(membership, answers_q):
+    """The passage showing the company does the work: the research's quote, or a stored fact's."""
+    if membership.get("workflow_quote"):
+        return membership["workflow_quote"]
+    ev = answers_q["workflow"]["evidence"]
+    return ev[0]["quote"] if answers_q["workflow"]["level"] == "direct" and ev else ""
 
 
 def _after_head(explanation):

@@ -321,6 +321,25 @@ class PoliteFetcher:
         return decode_html(response, content_type), response.url.rstrip("/")
 
 
+    def post_json(self, url, body):
+        """A JSON POST to a public job-search API (one board's listing), under the same rules as get():
+        public host, robots.txt, one request at a time and the delay apart. Returns the response text."""
+        self.url_check(url)
+        if not self.allowed(url):
+            raise PermissionError(f"Blocked by robots.txt: {url}")
+        with self.host.pacing:
+            wait = self.delay - (time.time() - self.host.last)
+            if wait > 0:
+                time.sleep(wait)
+            self.host.last = time.time()
+        response = self.session.post(url, json=body, timeout=config.REQUEST_TIMEOUT, allow_redirects=False,
+                                     headers={"Accept": "application/json"})
+        response.raise_for_status()
+        if "json" not in response.headers.get("Content-Type", ""):
+            raise ValueError(f"Not JSON: {url}")
+        return response.text
+
+
 # ---------------------------------------------------------------------------
 # Main entry point
 # ---------------------------------------------------------------------------

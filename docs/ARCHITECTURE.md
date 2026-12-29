@@ -95,13 +95,24 @@ Background jobs adopt the tracker's reserve-then-settle cap (`usage.py`, `openai
 
 Assessments cite fact ids; facts never point to a seller. A company researched for one seller gives a second seller its facts at no cost. Only the assessment is new.
 
-### Tables (designed, not yet created)
+### Tables
 
-All tables live in the same `store.py` `TABLES` map, with both dialects.
+All tables live in the same `store.py` `TABLES` map, with both dialects. `store.migrate()` applies numbered migrations once, and the version is kept in `meta`.
+
+**Built in Phase 1a** ([D-022](DECISIONS.md#d-022), [D-023](DECISIONS.md#d-023)):
+- `companies` (with `parent_id` and `domain_verified`);
+- `company_aliases` (kind domain or name);
+- `identity_matches` (pending, confirmed or rejected);
+- `sources`;
+- `observations`;
+- `coverage_checks` (one row per company and category).
+
+**Still a design:** `items`, `events` and `event_evidence` (Phase 2), `people` (Phase 5), `fit_assessments` and `signal_assessments`. Below is the full design. Where 1a built something different, it says so.
 
 **`companies`**: the company identity.
-- `id`: the registrable domain, canonical.
-- `name`, `aliases` (JSON), `other_domains` (JSON).
+- `id`: canonical. As built: the host without "www." (D-022).
+- `name`. Aliases and other domains live in `company_aliases` (kind, value, company_id, source); uncertain matches live in `identity_matches`.
+- `parent_id`: set only when the page links the parent's site. `domain_verified`: the site names the company.
 - `status`: active / merged / gone.
 - `merged_into`, `first_seen_at`, `updated_at`.
 
@@ -136,10 +147,12 @@ All tables live in the same `store.py` `TABLES` map, with both dialects.
 - `verification`: one of
   - `verified_quote`: the quote was found on the fetched page;
   - `structured_record`: an API or registry field such as a job board API or SEC;
+  - `observed_on_site`: technology seen in a page's assets, with the asset URL as evidence (built in 1a);
   - `unverified`: a search snippet whose page wasn't read;
   - `refuted`.
 - `method`: `rule:<name>` or `model:<model>:<prompt_version>`.
 - `refresh_policy`, `fingerprint` (unique, for dedupe).
+- As built: the `id` is the fingerprint (company, category, slot, value). `slot` names what a new value replaces: the attribute for a single-valued fact, otherwise the attribute and its key. A value missing from a page that was re-read is closed, never deleted (`valid_until`), and can reappear.
 
 **`events`**: dated changes clustered from observations: posting opened, leadership hire, funding announced, Form D filed, launch, expansion, technology adopted.
 - `id`, `company_id`, `type`, `subtype`.
@@ -315,11 +328,32 @@ Only contradictory evidence counts against a company. Every answer cites referen
 - it is supporting evidence only: never proof of a workflow, purchasing authority or intent;
 - pages read before assets were kept give "not checked", never "absent".
 
-**Still to come (Phase 1a):** criteria answered by stored company facts.
-- A criterion answer will cite an observation id: technology adoption, a stated headcount, open roles.
-- A structured provider record counts at most as strong supporting evidence. A quote verified on the page can be direct.
+**Criteria answered by stored company facts (Phase 1a, [D-023](DECISIONS.md#d-023)):**
+
+`prospect/fact_checks.py` maps each criterion to the fact kinds that can answer it, at a fixed level.
+
+| Check | Fact used | Level |
+|---|---|---|
+| size | the stated employee count: its own statement, or a number on its about, careers or home page | direct; contradicts only with its own statement and an exact number |
+| hourly_work | hourly, part-time, seasonal, shift or temporary work on its own careers pages | direct |
+| function | its postings for a function (marketing, sales, operations...) | direct |
+| activity | webinars, events, podcasts or newsletters it states | direct |
+| locations, region | its location counts, addresses, headquarters | direct |
+| campaign_channels | at least 2 channels, at least one of them a stated activity. Account targeting needs an account-based tool | indirect |
+| volume | a stated volume ("120 events per year") | indirect |
+| staffing | its own job posts | indirect |
+| technology | a tool observed on its pages | indirect, never direct; never a workflow alone |
+
+**How facts are used:**
+- **Fill, never override:** facts fill unknown answers, or upgrade an indirect one to a direct fact. They never override a reading or a contradiction.
+- **Freshness:** a stale or closed fact is ignored.
+- **Workflow:** a direct activity or hourly-work fact can establish the workflow. Other facts make it strong at most, and only for a company judged a buyer.
+- **Citations:** answers cite `observation_ids`, and the explanation quotes the fact.
+- **Providers:** a structured provider record will count at most as indirect.
 
 ## Data providers: one contract, replaceable
+
+**Built in 1a:** `prospect/sources/__init__.py` (`Lookup`, `Provider`, `register`, `gather`) with `WebsiteProvider` and `JobBoardProvider` (first-party boards, D-025). `prospect/sources/theirstack.py` holds the TheirStack client, not yet registered. See [PROVIDERS.md](PROVIDERS.md). The shape below is the design. As built, `available()` returns `(ok, why)`, `lookup(company_id, categories, context)` returns a `Lookup` (observations, pages read, requests, cost), and cost and terms are added with the first paid adapter.
 
 Every outside data source sits behind the same interface in engine 5 (`prospect/sources/`). The rest of the product never imports a provider:
 - the company's own website and careers pages;
@@ -356,7 +390,7 @@ class Provider(Protocol):
 ## Company identity resolution
 
 Discovery and providers name companies in many ways. Iteration E showed two failures: placeholder names ("Company C") accepted because `companyc.com` exists, and names resolved to the wrong site. Engine 4 owns one resolver:
-- **Canonical id:** the registrable domain. Aliases and other domains are kept per company; mergers are recorded.
+- **Canonical id:** the host without "www." (D-022, `prospect/companies.py`). Aliases and other domains are kept per company; mergers are recorded. A name, a subdomain or a parent named in text is never enough to merge: it is kept as a pending identity match.
 - **A candidate is accepted only if** the site's own title, header or about text names the company, and the name isn't a placeholder or generic phrase.
 - **Provider records match on domain first, then on name plus location, and are never matched on name alone.**
 

@@ -44,7 +44,37 @@ TABLES = {
     "hunter_auto": ("job TEXT, claimed_at BIGINT", "job"),  # one automatic pass per contact search
     # One piece of work per conversation at a time (a turn, a criteria change), across servers.
     "turn_locks": ("session TEXT, held_until {real}, token TEXT", "session"),
+    # --- Company intelligence (engine 4, Phase 1a; prospect/companies.py, prospect/observations.py) ---
+    # Company facts only: nothing here names a seller. Seller assessments cite observation ids.
+    # One company per canonical domain; merged ones stay, pointing at the company they became.
+    "companies": ("id TEXT, name TEXT, website TEXT, status TEXT, merged_into TEXT, parent_id TEXT, "
+                  "domain_verified INTEGER, first_seen_at {real}, updated_at {real}, data TEXT", "id"),
+    # Other names and domains of a company (kind "name" or "domain"); a value belongs to one company.
+    "company_aliases": ("kind TEXT, value TEXT, company_id TEXT, source TEXT, first_seen_at {real}", "kind, value"),
+    # Identity matches not certain enough to merge or link: kept apart until confirmed or rejected.
+    "identity_matches": ("id TEXT, company_id TEXT, kind TEXT, candidate TEXT, status TEXT, evidence TEXT, "
+                         "created_at {real}, resolved_at {real}", "id"),
+    # Where a company's facts come from (its website, later job boards and providers), and when checked.
+    "sources": ("id TEXT, company_id TEXT, kind TEXT, locator TEXT, status TEXT, refresh_policy TEXT, "
+                "last_checked_at {real}, last_changed_at {real}, meta TEXT", "id"),
+    # One fact about one company. History: a changed value supersedes the row (valid_until, superseded_by).
+    "observations": ("id TEXT, company_id TEXT, category TEXT, attribute TEXT, slot TEXT, value TEXT, "
+                     "observed_at {real}, first_seen_at {real}, last_checked_at {real}, last_confirmed_at {real}, "
+                     "valid_until {real}, superseded_by TEXT, source_id TEXT, source_url TEXT, evidence TEXT, "
+                     "verification TEXT, method TEXT, refresh_policy TEXT", "id"),
+    # What was checked for a company, per category: the honest "not found" versus "not checked".
+    "coverage_checks": ("company_id TEXT, category TEXT, checked_at {real}, state TEXT, sources_used TEXT, "
+                        "reason TEXT", "company_id, category"),
 }
+# Versioned changes to tables that already exist, applied once, in order (meta "schema_version").
+# New tables need none: CREATE TABLE IF NOT EXISTS adds them to a database made before them.
+MIGRATIONS = [
+    (1, ["CREATE INDEX IF NOT EXISTS observations_company ON observations (company_id, category)",
+         "CREATE INDEX IF NOT EXISTS aliases_company ON company_aliases (company_id)",
+         "CREATE INDEX IF NOT EXISTS identity_company ON identity_matches (company_id)",
+         "CREATE INDEX IF NOT EXISTS sources_company ON sources (company_id)"]),
+]
+SCHEMA_VERSION = MIGRATIONS[-1][0]
 DIALECT = {
     "sqlite": {"real": "REAL", "serial": "INTEGER PRIMARY KEY AUTOINCREMENT", "seq": "INTEGER"},
     "postgres": {"real": "DOUBLE PRECISION", "serial": "BIGSERIAL PRIMARY KEY", "seq": "BIGSERIAL"},
@@ -73,6 +103,20 @@ class Store:
         with self._db() as db:
             for statement in schema(self.dialect):
                 db.execute(statement)
+        self.migrate()
+
+    def migrate(self):
+        """Apply the migrations newer than the database's schema_version, each once, in order."""
+        with self._db() as db:
+            row = db.execute("SELECT data FROM meta WHERE key = ?", ("schema_version",)).fetchone()
+            version = json.loads(row["data"]) if row else 0
+            for number, statements in MIGRATIONS:
+                if number > version:
+                    for statement in statements:
+                        db.execute(statement)
+                    db.execute(self._upsert("meta", ("key", "data"), "key"), ("schema_version", json.dumps(number)))
+                    version = number
+        return version
 
     # --- connections ----------------------------------------------------------
     def _connect(self):
@@ -338,6 +382,67 @@ class Store:
         with self._db() as db:
             rows = db.execute(f"SELECT data FROM run_contacts WHERE run_id = ? ORDER BY {order}", (run_id,)).fetchall()
         return [json.loads(r["data"]) for r in rows]
+
+    # --- company intelligence (engine 4): plain rows; prospect/companies.py and
+    # prospect/observations.py own their meaning. JSON columns are given and returned decoded. ---
+    _JSON = {"companies": ("data",), "identity_matches": ("evidence",), "sources": ("meta",),
+             "observations": ("value", "evidence"), "coverage_checks": ("sources_used",)}
+
+    def _encode(self, table, row):
+        return {k: (json.dumps(v) if k in self._JSON.get(table, ()) and v is not None else v) for k, v in row.items()}
+
+    def _decode(self, table, row):
+        row = dict(row)
+        for k in self._JSON.get(table, ()):
+            if row.get(k) is not None:
+                row[k] = json.loads(row[k])
+        return row
+
+    def put_row(self, table, row):
+        """Insert or replace one row of a company-intelligence table (every column given)."""
+        key = TABLES[table][1]
+        row = self._encode(table, row)
+        with self._db() as db:
+            db.execute(self._upsert(table, tuple(row), key), tuple(row.values()))
+
+    def add_row(self, table, row):
+        """Insert one row unless its key is taken. True if it was inserted."""
+        row = self._encode(table, row)
+        with self._db() as db:
+            cur = db.execute(self._insert_ignore(table, tuple(row)), tuple(row.values()))
+            return (cur.rowcount or 0) > 0
+
+    def update_rows(self, table, where, **fields):
+        """Set fields on the rows matching where ({column: value})."""
+        if not fields:
+            return
+        fields = self._encode(table, fields)
+        sets = ", ".join(f"{k} = ?" for k in fields)
+        cond = " AND ".join(f"{k} = ?" for k in where)
+        with self._db() as db:
+            db.execute(f"UPDATE {table} SET {sets} WHERE {cond}", (*fields.values(), *where.values()))
+
+    def rows(self, table, where=None, order=None, **match):
+        """Rows of a table: match ({column: value}, None matches NULL), plus where: (SQL with ?, params),
+        e.g. ("id IN (?, ?)", ["a", "b"])."""
+        conds, params = [], []
+        for k, v in match.items():
+            if v is None:
+                conds.append(f"{k} IS NULL")
+            else:
+                conds.append(f"{k} = ?")
+                params.append(v)
+        if where:
+            conds.append(where[0])
+            params.extend(where[1])
+        sql = f"SELECT * FROM {table}" + (f" WHERE {' AND '.join(conds)}" if conds else "") + (
+            f" ORDER BY {order}" if order else "")
+        with self._db() as db:
+            return [self._decode(table, r) for r in db.execute(sql, tuple(params)).fetchall()]
+
+    def row(self, table, **match):
+        found = self.rows(table, **match)
+        return found[0] if found else None
 
 
 class _Cursor:

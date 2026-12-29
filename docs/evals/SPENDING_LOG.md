@@ -22,7 +22,13 @@ No subscriptions. Production usage is not counted here.
 | 14 | 2026-12-27 | **E2v** validation of the agent gpt-5.4-mini: Artly ×2, Instawork ×2 | 29c5134 | gpt-5.4-mini + gpt-4.1-mini | 4 | $0.3886 | $5.4963 | $0.50 | overfitting check |
 | 15 | 2026-12-27 | E4 paid data sources (TheirStack, PredictLeads, Tavily) | — | — | — | $0.0000 | $5.4963 | — | **not run: no keys in `backend/.env`** |
 | 16 | 2026-12-27 | **Q2 live check**: Different.ai ×2, Artly ×2, Instawork ×2 | 0acd976 (`fix/q2-qualification`) | gpt-5.4-mini + gpt-4.1-mini | 6 | $0.4630 | $5.9593 | $1.00 (Q2) | results in [Q2_REPORT.md](Q2_REPORT.md) |
+| 17 | 2026-12-27 | Offering-term wording experiment (D-021): 3 sellers × 2 wordings × 2 samples, one small call each | `exp/offering-terms` | gpt-5.4-mini | 12 calls | $0.0141 | $5.9734 | $0.05 | `evals/data/iteration_e/offering_terms_experiment.json` |
+| 18 | 2026-12-28 | Phase 1a company facts: collection and offline replay (no model call) | `phase-1a/company-intelligence` | — (site fetches only) | — | $0.0000 | $5.9734 | — | [PHASE_1A_REPORT.md](PHASE_1A_REPORT.md) |
+| 19 | 2026-12-28 | TheirStack first test: nooks.ai (balance, company, technographics, insights, 2 job searches) | no code (probe script) | TheirStack free plan | 6 calls | **17 credits** ($0: free monthly credits) | $5.9734 | 20 credits | [THEIRSTACK_NOOKS.md](THEIRSTACK_NOOKS.md); 333 of 350 free credits left; no purchase, no auto-recharge |
+| 20 | 2026-12-28 | TheirStack six-venue experiment: 6 job counts, 2 hourly searches, 3 open-hourly counts, 2 balance reads | `phase-1a/company-intelligence` | TheirStack free plan | 13 calls | **10 credits** ($0: free monthly credits) | $5.9734 | 45 credits | [D024_JOB_BOARDS_REPORT.md](D024_JOB_BOARDS_REPORT.md); 323 of 350 free credits left; no purchase |
 
-Remaining: **$14.04** of the $20 total. Iteration E: **$2.7331 of $5** spent (E1 $0.65, E2 $1.19, E3 $0.50, E2v $0.39). Q2 live check: **$0.4630 of its $1 cap**.
+Remaining: **$14.03** of the $20 total. Iteration E: **$2.7331 of $5** spent (E1 $0.65, E2 $1.19, E3 $0.50, E2v $0.39). Q2 live check: **$0.4630 of its $1 cap**. Offering-term experiment: **$0.0141 of $0.05**.
+- Phase 1a cost nothing: its facts come from rules, and its evaluation is an offline replay.
+- Provider credits are logged in their own unit. TheirStack: **17 of the approved 20 credits** (Nooks test), then **10 of the approved 45** (six venues), free plan, 2026-12-28. 27 of 350 monthly credits used.
 - Compact runs and manual classes: `backend/evals/data/iteration_e/`; metrics: `backend/evals/live_metrics.py`; report: [ITERATION_E_REPORT.md](ITERATION_E_REPORT.md).
 - Costs are each turn's own measured usage (the policy's count, which includes the tools' model calls).
