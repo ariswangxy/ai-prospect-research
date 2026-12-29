@@ -7,7 +7,7 @@ Each record in evals/data/iteration_e/records.json holds one labelled company's 
 showed. The replay rebuilds the segment's criteria (exact for #26-era runs, which saved them;
 reconstructed from the breakdown and explanation for iteration E runs), then scores each company:
 
-  main            the rules on main (prospect/scoring.py at origin/main, read with git), on the answers as
+  main            the rules before Q2 (prospect/scoring.py at BASELINE, main before #33, read with git), on the answers as
                   recorded: checks the reconstruction (fidelity: replayed fit = recorded fit);
   q2 upper        the Q2 rules, the recorded negative verdicts kept (as if the model named the other kind
                   and graded every rejection direct): the most the new verification could keep;
@@ -51,10 +51,14 @@ def load():
     return records, inputs
 
 
+# main as it was before Q2 (#33) merged: the merge of #32. A fixed commit, not origin/main, which moves on.
+BASELINE = "a5d9f76b30bf3074daf0e459087c7bcb3123650a"
+
+
 def main_scorer():
-    """prospect/scoring.py as on origin/main (the rules before Q2), or None without git."""
+    """prospect/scoring.py before Q2 (at BASELINE), or None without git."""
     try:
-        src = subprocess.run(["git", "show", "origin/main:backend/prospect/scoring.py"], capture_output=True,
+        src = subprocess.run(["git", "show", f"{BASELINE}:backend/prospect/scoring.py"], capture_output=True,
                              text=True, check=True, cwd=Path(__file__).parent).stdout
     except Exception:
         return None

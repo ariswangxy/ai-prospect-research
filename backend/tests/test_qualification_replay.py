@@ -24,7 +24,7 @@ def test_one_record_per_company_and_no_domain_in_both_splits():
 
 def test_the_reconstruction_reproduces_mains_recorded_fits(rows):
     if rp.main_scorer() is None:
-        pytest.skip("origin/main isn't available to read the rules before Q2")
+        pytest.skip("the commit before Q2 (evals.qualification_replay.BASELINE) isn't available")
     e = [r for r in rows if r["source"] == "E" and r["recorded_fit"] not in (None, "Failed")]
     assert sum(r["main"] == r["recorded_fit"] for r in e) >= 0.95 * len(e)
 
