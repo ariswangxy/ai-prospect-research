@@ -66,6 +66,13 @@ config.DELAY_BETWEEN_REQUESTS = 0
 SLOW = float(os.getenv("MOCK_DELAY", "0.6"))  # seconds per fake model call
 
 
+def _sentence(body):
+    """The quote a fake model gives: the page's first real sentence (a title alone is no statement, D-027)."""
+    own = body.split("### SOURCE:")[0]  # the cited page's own text, so the quote verifies there
+    parts = [x.strip() for x in re.split(r"(?<=\.)\s+|\n", own.strip()) if x.strip()]
+    return next((x for x in parts if x.endswith(".") or len(x.split()) >= 6), parts[0] if parts else "")[:120]
+
+
 def site(name, text, extra=""):
     filler = " ".join([text] * 6)
     return f"<title>{name}</title><h1>{name}</h1><p>{filler}</p>{extra}"
@@ -334,7 +341,7 @@ class FakeTools:
             ids = re.findall(r"^- (\w+):", kw["input"], re.M)
             source = re.search(r"### SOURCE: (\S+)", kw["input"]).group(1)
             body = kw["input"].split("### SOURCE:", 1)[1].split("\n", 1)[1]
-            sentence = body.strip().split(". ")[0].split("\n")[0][:120]
+            sentence = _sentence(body)
             words = set(re.findall(r"[a-z]+", body.lower()))
             answers = []
             for cid in ids:
@@ -356,7 +363,7 @@ class FakeTools:
             ids = re.findall(r"^- (\w+):", kw["input"], re.M)
             source = re.search(r"### SOURCE: (\S+)", kw["input"]).group(1)
             body = kw["input"].split("### SOURCE:", 1)[1].split("\n", 1)[1]
-            sentence = body.strip().split(". ")[0].split("\n")[0][:120]
+            sentence = _sentence(body)
             return SimpleNamespace(output=[], usage=usage(1200, 120), model="gpt-4.1-mini", output_parsed=FollowUpResearch(
                 answers=[CriterionAnswer(criterion_id=cid, status="confirmed", strength="direct",
                                          evidence=Evidence(quote=sentence, source_url=source)) for cid in ids]))

@@ -352,6 +352,8 @@ def the_company_panel_explains_the_evidence_and_researches_deeper(page):
     # nothing is missing any more and the page is listed with its sources.
     expect(missing).to_have_count(0, timeout=30_000)
     expect(panel).to_contain_text("3 of 3 stated")
+    # When the website behind those quotes was last read.
+    expect(panel).to_contain_text(re.compile(r"stated on the site · read \w{3} \d{1,2}, \d{4}"))
     expect(rows(page).filter(has_text="zen-spa.com")).not_to_contain_text("Preliminary")
     intel = panel.locator("details").filter(has=page.locator("summary", has_text="Company intelligence"))
     intel.locator("summary").click()

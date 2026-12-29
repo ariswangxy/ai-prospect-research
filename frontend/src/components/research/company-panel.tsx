@@ -133,7 +133,7 @@ export function CompanyPanel(props: {
             )}
 
             <h3 className="mt-7 text-[13px] font-normal text-app-ink3 max-md:text-[14px]">
-              Why it fits · {stated} of {c.breakdown.length} stated on the site
+              Why it fits · {stated} of {c.breakdown.length} stated on the site{c.read_at ? ` · read ${day(c.read_at)}` : ""}
             </h3>
             <ul className="mt-1">
               {c.breakdown.map((b) => (
@@ -278,6 +278,17 @@ function Fact({ fact: f }: { fact: IntelligenceItem }) {
   );
 }
 
+/** What a verified quote is about, as attribution classified it (prospect/attribution.py). */
+const STATEMENT: Record<string, string> = {
+  operation: "its own operations",
+  technology: "technology it uses",
+  firmographic: "the company’s own figures",
+  identity: "what kind of organisation it is",
+  offering: "what it offers",
+  product: "what it sells",
+  customer: "its customers",
+};
+
 function Criterion({ item: b, facts, open, onToggle }: { item: BreakdownItem; facts: IntelligenceItem[]; open: boolean; onToggle: () => void }) {
   return (
     <li className="border-b border-app-line2 last:border-b-0">
@@ -303,7 +314,7 @@ function Criterion({ item: b, facts, open, onToggle }: { item: BreakdownItem; fa
         <div className="pb-3 pl-6">
           {b.strength === "indirect" && (
             <p className="mb-1.5 text-[12px] text-app-ink3">
-              {b.unclassified ? "Not classified as stated or implied, so counted as implied" : "Implied, not stated"}:{" "}
+              {b.attribution_note ?? (b.unclassified ? "Not classified as stated or implied, so counted as implied" : "Implied, not stated")}:{" "}
               {b.required ? "a required criterion needs a direct statement" : "half points"}.
             </p>
           )}
@@ -314,6 +325,9 @@ function Criterion({ item: b, facts, open, onToggle }: { item: BreakdownItem; fa
             <>
               <blockquote className="border-l-2 border-app-line pl-2.5 text-app-ink2">“{b.quote}”</blockquote>
               {b.reading && <p className="mt-1.5 text-[12px] text-app-ink3">Read as: {b.reading}</p>}
+              {b.attribution && STATEMENT[b.attribution] && (
+                <p className="mt-1.5 text-[12px] text-app-ink3">About {STATEMENT[b.attribution]}</p>
+              )}
               {b.source_url && (
                 <a
                   href={b.source_url}
@@ -329,8 +343,14 @@ function Criterion({ item: b, facts, open, onToggle }: { item: BreakdownItem; fa
           ) : b.set_aside ? (
             <>
               <p className="mb-1.5 text-[12px] text-app-ink3">
-                No evidence. Set aside{b.set_aside.by === "agent" ? " on review" : ""}, as it doesn’t show this
-                criterion{b.set_aside.reason && b.set_aside.by === "agent" ? `: ${b.set_aside.reason}` : ""}.
+                {b.set_aside.by === "attribution" && b.set_aside.reason ? (
+                  <>No evidence. {b.set_aside.reason}.</>
+                ) : (
+                  <>
+                    No evidence. Set aside{b.set_aside.by === "agent" ? " on review" : ""}, as it doesn’t show this
+                    criterion{b.set_aside.reason && b.set_aside.by === "agent" ? `: ${b.set_aside.reason}` : ""}.
+                  </>
+                )}
               </p>
               <blockquote className="border-l-2 border-app-line pl-2.5 text-app-ink3 line-through decoration-app-ink3/40">“{b.set_aside.quote}”</blockquote>
               {b.set_aside.reading && <p className="mt-1.5 text-[12px] text-app-ink3">Read as: {b.set_aside.reading}</p>}

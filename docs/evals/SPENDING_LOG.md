@@ -32,6 +32,7 @@ No subscriptions. Production usage is not counted here.
 Remaining: **$13.94** of the $20 total. Iteration E: **$2.7331 of $5** spent (E1 $0.65, E2 $1.19, E3 $0.50, E2v $0.39). Q2 live check: **$0.4630 of its $1 cap**. Offering-term experiment: **$0.0141 of $0.05**.
 - Phase 1a cost nothing: its facts come from rules, and its evaluation is an offline replay.
 - Connectors iteration (2026-12-28): **$0.0899 of its $1 OpenAI cap**, **30 of 50 TheirStack credits**, **42 of 50 Tavily credits**. All provider credits are free-plan; no cash beyond OpenAI.
+- Evidence quality (D-027, 2026-12-28): **$0**, an offline replay of recorded answers. The TheirStack catalogue lookups for the tool slugs cost 0 credits (`/v0/catalog/keywords` is free; the balance read the same before and after).
 - Provider credits are logged in their own unit. TheirStack: **17 of the approved 20 credits** (Nooks test), then **10 of the approved 45** (six venues), free plan, 2026-12-28. 27 of 350 monthly credits used.
 - Compact runs and manual classes: `backend/evals/data/iteration_e/`; metrics: `backend/evals/live_metrics.py`; report: [ITERATION_E_REPORT.md](ITERATION_E_REPORT.md).
 - Costs are each turn's own measured usage (the policy's count, which includes the tools' model calls).

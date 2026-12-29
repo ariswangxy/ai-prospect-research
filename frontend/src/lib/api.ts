@@ -48,6 +48,10 @@ export interface BreakdownItem {
   context?: string | null;
   /** A passage found but judged not to show the criterion (by the extractor, or the agent on review): never scored. */
   set_aside?: { quote: string; source_url: string | null; reading?: string | null; reason?: string; by?: string } | null;
+  /** What kind of statement the quote is (D-027): its own operations, what it sells, its customers… */
+  attribution?: string | null;
+  /** Why attribution counted the quote as implied only, if it did. */
+  attribution_note?: string | null;
   /** Company facts the answer came from (Company.intelligence ids). */
   observation_ids?: string[] | null;
   from_facts?: boolean;
@@ -97,6 +101,8 @@ export interface Company {
   /** Criteria still open, what was checked for each and what could still answer it. */
   missing_info?: MissingInfo;
   deeper_at?: number | null;
+  /** When the website was last read for this assessment (its quotes' last check). */
+  read_at?: number | null;
   deeper_error?: string | null;
 }
 

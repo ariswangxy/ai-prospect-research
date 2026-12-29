@@ -337,3 +337,36 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
   - Nooks had 4 of 4 criteria direct; 2 of 22 lost buyers were recovered; 0 false positives.
   - Spend: 30 TheirStack credits, 42 Tavily credits, $0.09 OpenAI.
   - 6 of the 18 new direct answers are product-capability misreads, so `auto` stays off by default until page quotes get D-024's statement check.
+
+## D-027
+**2026-12-28: A verified quote must also establish its criterion: attribution in code, which only lowers.**
+- **Why:** In the connectors run, 6 of 18 new direct answers quoted real text that didn't show the criterion:
+  - a product's capability;
+  - a vendor's placements;
+  - client work;
+  - a glossary;
+  - Japanese placements.
+
+  Quote verification proves the words exist, not who does the activity or whether it is current.
+- **Rule** (`prospect/attribution.py`, called from `enrichment.verify_research` for every verified confirmed answer):
+  - Code classifies the statement:
+    - own operations, technology it uses, its own figures, identity or what it offers;
+    - what it sells, its customers, a testimonial, general content, a plan or a hiring requirement;
+    - unclear.
+
+    It also classifies what the criterion is about: what it sells or to whom, technology, size, location, type, hiring or operations.
+  - A passage that can't show the criterion becomes **unknown**, kept as `set_aside` with the reason (`by: "attribution"`): never negative evidence.
+  - One that only suggests it becomes **implied** (`attribution_note`).
+  - Attribution never raises an answer. Qualification standards are unchanged.
+- **The model's part:**
+  - `CriterionAnswer.passage_is`, asked before the verdict.
+  - It is used only to lower, and only when the rules found no clearer kind: operations, offering, identity or unclear. "The model reads; code decides."
+- **Generic:** rules use who speaks and to whom ("our platform… your team", "trusted by", "refers to", "we will"), never company or industry words. A test enforces it.
+- **Measured** ([evals/EVIDENCE_QUALITY_REPORT.md](evals/EVIDENCE_QUALITY_REPORT.md), 224 labelled answers):
+  - direct accuracy 35.6% → 69.5% (dev) and 35.3% → 61.1% (heldout), keeping 96% of the valid direct answers;
+  - competitors and adjacent companies at High/Medium on the recorded sellers 3 → 0, with buyer recall unchanged.
+  - **The ≥90% target is not met by rules.** The model's field is unmeasured until a paid check (≤$0.10) is approved.
+- **Rejected:**
+  - a lexical overlap check (it lost 31 of 41 valid direct answers);
+  - company-specific exceptions;
+  - more open-ended prompt iteration.

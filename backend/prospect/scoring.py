@@ -139,6 +139,7 @@ def score_company(company, icp):
             "reading": a.get("reading"), "context": a.get("context"), "set_aside": a.get("set_aside"),
             "from_facts": a.get("basis") == "observation", "observation_ids": a.get("observation_ids"),
             "fact_check": a.get("check"),
+            "attribution": (a.get("attribution") or {}).get("statement"), "attribution_note": a.get("attribution_note"),
         })
 
     score = sum(b["points"] for b in breakdown)
