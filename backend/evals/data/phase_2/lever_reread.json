@@ -1,0 +1,17 @@
+[
+ {
+  "domain": "palantir.com",
+  "snapshot_postings": 80,
+  "snapshot_dated": 0,
+  "reread_postings": 315,
+  "reread_dated": 315,
+  "reread_in_90_days": 46,
+  "recorded_postings": 80,
+  "state_before": "insufficient_coverage",
+  "reason_before": "lever: the newest 80 of more than 80 postings read: older or undated postings not read could be in the window",
+  "state_after": "signals_found",
+  "events_after": 46,
+  "requests": 1,
+  "read_at": "2026-12-29T21:27:39Z"
+ }
+]

@@ -24,6 +24,8 @@ from prospect.icp import ICP, criteria_hash
 from prospect.safety import UnsafeURLError, check_public_url, domain_of, normalize_url
 from prospect.scoring import score_company
 from prospect.scraper import Page, PoliteFetcher, scrape_company
+from prospect.signals import lookback as signal_lookback
+from prospect.signals import view as signal_view
 
 # Part of the research cache key: research cached by an earlier extraction (which matched words
 # rather than judging meaning) isn't reused for new runs. Runs that already hold it keep it.
@@ -154,6 +156,7 @@ class Researcher:
                 facts = self._facts(company, site, [_page(p) for p in (site or {}).get("pages") or []])()
                 if facts:
                     update(facts=facts)
+                self._signals(facts, cached.get("answers"), icp)
                 return
 
             update(status="scraping")
@@ -196,10 +199,28 @@ class Researcher:
                         "technology": technology.observe(pages), "technology_checked": technology.checked(pages)}
             self.store.put_research(domain, key, research)  # seller-specific; company facts are stored apart
             update(**research, **({"facts": facts} if facts else {}), status="done", refining=False)
+            self._signals(facts, answers, icp)  # after the fit is shown: the look-back never delays it
         except Exception as exc:
             from prospect.access import describe_error
             update(status="failed", error=f"Research failed: {describe_error(exc)}", refining=False)
             stage("final")
+
+    def _signals(self, facts, answers, icp):
+        """The 90-day look-back for a company whose fit isn't Low (prospect/signals): store-only, a few
+        milliseconds, no requests. A failure is logged and never fails the research."""
+        company_id = (facts or {}).get("company_id")
+        if not self.store or not company_id:
+            return None
+        try:
+            cited = observations.by_ids(self.store, facts.get("observation_ids") or [])
+            fit = score_company({"status": "done", "answers": answers or {}, "observations": cited}, icp).get("fit")
+            if not signal_lookback.eligible(fit):
+                return None
+            return signal_lookback.snapshot(self.store, company_id)
+        except Exception as exc:  # noqa: BLE001 - signals are additive; research stands without them
+            import logging
+            logging.getLogger(__name__).warning("signal look-back failed for %s: %s", company_id, type(exc).__name__)
+            return None
 
     def _facts(self, company, site, pages, fresh=False):
         """Refresh the company's facts in the background (prospect/intelligence.py): a function that
@@ -496,12 +517,19 @@ def run_view(run, store=None):
         found[c["domain"]] = found.get(c["domain"], 0) + 1
     cited = company_facts(store, run["companies"])
     coverage = company_view.coverage_for(store, run["companies"])
-    companies = []
+    companies, fits = [], {}
     for c in run["companies"]:
         scored = score_company({**c, "observations": cited.get(c["domain"], [])}, icp)
+        fits[c["domain"]] = scored.get("fit") if c.get("status") == "done" else None
         companies.append({**c, **scored, "contacts_found": found.get(c["domain"]),
                           **company_view.panel(c, scored, cited.get(c["domain"], []),
                                                coverage.get((c.get("facts") or {}).get("company_id")))})
+    # Buying signals (PR 2.1): company events and what was checked, for High, Medium and Needs review only.
+    signals = signal_view.for_companies(store, run["companies"], fits)
+    for c in companies:
+        sig = signals.get((c.get("facts") or {}).get("company_id"))
+        if sig:
+            c["signals"] = sig
     done = run["state"] == "done"
     return {
         "id": run["id"], "prompt": run["prompt"], "icp": icp.model_dump(), "source": run["source"],

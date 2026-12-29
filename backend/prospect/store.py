@@ -71,6 +71,18 @@ TABLES = {
                        "provider, period"),
     "provider_calls": ("id {serial}, provider TEXT, endpoint TEXT, company_id TEXT, purpose TEXT, period TEXT, "
                        "reserved {real}, charged {real}, outcome TEXT, seconds {real}, at {real}", None),
+    # --- Buying signals (engine 8, Phase 2; prospect/signals/) ---
+    # Company events: dated, seller-independent, reused by every seller; never deleted. id: the fingerprint.
+    # is_baseline: present at the source's first read (a look-back), so later monitoring doesn't alert on it.
+    "events": ("id TEXT, company_id TEXT, type TEXT, subtype TEXT, title TEXT, occurred_at {real}, "
+               "date_meaning TEXT, first_observed_at {real}, last_checked_at {real}, observed_via TEXT, "
+               "is_baseline INTEGER, strength INTEGER, credibility TEXT, facts TEXT, method TEXT", "id"),
+    # The observations behind an event: primary first, then corroborating (the same role on another board).
+    "event_evidence": ("event_id TEXT, observation_id TEXT, role TEXT, source_url TEXT, quote TEXT",
+                       "event_id, observation_id"),
+    # What the look-back checked, per company, signal type and window: the four signal states.
+    "signal_coverage": ("company_id TEXT, signal_type TEXT, window_days INTEGER, checked_at {real}, state TEXT, "
+                        "reason TEXT, sources_used TEXT, counts TEXT", "company_id, signal_type, window_days"),
 }
 # Versioned changes to tables that already exist, applied once, in order (meta "schema_version").
 # New tables need none: CREATE TABLE IF NOT EXISTS adds them to a database made before them.
@@ -79,6 +91,8 @@ MIGRATIONS = [
          "CREATE INDEX IF NOT EXISTS aliases_company ON company_aliases (company_id)",
          "CREATE INDEX IF NOT EXISTS identity_company ON identity_matches (company_id)",
          "CREATE INDEX IF NOT EXISTS sources_company ON sources (company_id)"]),
+    (2, ["CREATE INDEX IF NOT EXISTS events_company ON events (company_id, type)",
+         "CREATE INDEX IF NOT EXISTS observations_slot ON observations (company_id, category, slot)"]),
 ]
 SCHEMA_VERSION = MIGRATIONS[-1][0]
 DIALECT = {
@@ -392,7 +406,8 @@ class Store:
     # --- company intelligence (engine 4): plain rows; prospect/companies.py and
     # prospect/observations.py own their meaning. JSON columns are given and returned decoded. ---
     _JSON = {"companies": ("data",), "identity_matches": ("evidence",), "sources": ("meta",),
-             "observations": ("value", "evidence"), "coverage_checks": ("sources_used",)}
+             "observations": ("value", "evidence"), "coverage_checks": ("sources_used",),
+             "events": ("facts",), "signal_coverage": ("sources_used", "counts")}
 
     def _encode(self, table, row):
         return {k: (json.dumps(v) if k in self._JSON.get(table, ()) and v is not None else v) for k, v in row.items()}

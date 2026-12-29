@@ -48,7 +48,8 @@ def refresh(store, url, name=None, site=None, pages=(), fetchers=None, force=Fal
     for provider, got in results:
         sid = observations.touch_source(store, company_id, provider.key, got.locator if provider.key != WEBSITE else "",
                                         provider.refresh_policy, now=now,
-                                        meta={"pages_read": got.pages_read[:20], "requests": got.requests})
+                                        meta={"pages_read": got.pages_read[:20], "requests": got.requests,
+                                              **(got.meta or {})})
         out = observations.record(store, company_id, got.observations, source_id=sid, pages_read=got.pages_read,
                                   categories_checked=[c for c in provider.categories], now=now)
         requests += got.requests

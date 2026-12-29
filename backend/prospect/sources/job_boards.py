@@ -16,6 +16,7 @@ import hashlib
 import html as _html
 import json
 import re
+from datetime import datetime, timezone
 from urllib.parse import quote, unquote, urlparse
 
 from bs4 import BeautifulSoup
@@ -28,6 +29,14 @@ from prospect.sources import Lookup
 KEPT = ("existing_practice", "planned_capability", "product_capability")
 DETAILS = 8          # description requests per board, when the list has no text
 MAX_POSTINGS = 80    # postings kept per board
+
+
+def _epoch_day(ms):
+    """A board's millisecond timestamp as its UTC day (YYYY-MM-DD), or "" when there is none."""
+    try:
+        return datetime.fromtimestamp(int(ms) / 1000, timezone.utc).strftime("%Y-%m-%d") if ms else ""
+    except (TypeError, ValueError, OverflowError, OSError):
+        return ""
 
 
 def _text(html):
@@ -66,7 +75,8 @@ class Greenhouse(Board):
         out = []
         for j in jobs:
             out.append({"id": str(j.get("id")), "title": j.get("title") or "", "url": j.get("absolute_url"),
-                        "posted": (j.get("first_published") or j.get("updated_at") or "")[:10],
+                        # The first-published date only: updated_at is an edit, not when the role was posted.
+                        "posted": (j.get("first_published") or "")[:10], "date_field": "first_published",
                         "location": (j.get("location") or {}).get("name"),
                         "department": ", ".join(d.get("name") for d in j.get("departments") or [] if d.get("name")),
                         "employment": None,
@@ -93,7 +103,7 @@ class Lever(Board):
             parts.append(j.get("additionalPlain") or "")
             cats = j.get("categories") or {}
             out.append({"id": j.get("id"), "title": j.get("text") or "", "url": j.get("hostedUrl"),
-                        "posted": "", "location": cats.get("location"), "department": cats.get("team") or cats.get("department"),
+                        "posted": _epoch_day(j.get("createdAt")), "date_field": "createdAt", "location": cats.get("location"), "department": cats.get("team") or cats.get("department"),
                         "employment": cats.get("commitment"), "text": "\n".join(p for p in parts if p)})
         return out, 1
 
@@ -114,7 +124,7 @@ class Ashby(Board):
         if not isinstance(jobs, list):
             raise ValueError("not an Ashby board")
         return [{"id": j.get("id"), "title": j.get("title") or "", "url": j.get("jobUrl"),
-                 "posted": (j.get("publishedAt") or "")[:10], "location": j.get("location"),
+                 "posted": (j.get("publishedAt") or "")[:10], "date_field": "publishedAt", "location": j.get("location"),
                  "department": j.get("department"), "employment": j.get("employmentType"),
                  "text": j.get("descriptionPlain") or ""}
                 for j in jobs if j.get("isListed") is not False], 1
@@ -164,6 +174,7 @@ class Workday(Board):
             p["text"] = _text(info.get("jobDescription") or "")
             p["employment"] = info.get("timeType") or p["employment"]
             p["posted"] = (info.get("startDate") or "")[:10]
+            p["date_field"] = "startDate"
         return out, requests
 
 
@@ -256,8 +267,10 @@ def _work_types(post):
 
 
 def observe(board, locator, found_on, posts):
-    """Observations from one board's postings (rules, no model)."""
+    """Observations from one board's postings (rules, no model). The newest MAX_POSTINGS are kept: dated
+    postings newest first, undated last, so a cut never drops a recent posting for an older one."""
     board_url = board.public_url(locator)
+    posts = newest_first(posts)
     obs, tech, classes = [], {}, {}
     for p in posts[:MAX_POSTINGS]:
         title = " ".join(p["title"].split())
@@ -270,7 +283,8 @@ def observe(board, locator, found_on, posts):
         obs.append({**base, "category": "hiring", "attribute": "job_posting", "key": f"{board.kind}:{p['id']}",
                     "value": {"title": title, "function": function, "work_types": kinds, "board": board.kind,
                               "department": p.get("department"), "location": p.get("location"),
-                              "posted": p.get("posted") or None, "url": p.get("url"), "open": True,
+                              "posted": p.get("posted") or None, "date_field": p.get("date_field") if p.get("posted") else None,
+                              "url": p.get("url"), "open": True,
                               "first_party": True, "found_on": found_on},
                     "evidence": {"quote": title, "posting_url": p.get("url")}})
         for k in kinds:
@@ -313,6 +327,18 @@ def observe(board, locator, found_on, posts):
     return obs
 
 
+def newest_first(posts):
+    return sorted(posts, key=lambda p: p.get("posted") or "", reverse=True)
+
+
+def read_counts(posts):
+    """What a read of one board saw, beside what was kept: the look-back's coverage needs to know when
+    postings were cut (prospect/signals/lookback.py)."""
+    kept = newest_first(posts)[:MAX_POSTINGS]
+    return {"postings": len(posts), "recorded": len(kept), "undated": sum(1 for p in posts if not p.get("posted")),
+            "undated_recorded": sum(1 for p in kept if not p.get("posted"))}
+
+
 def json_fetch(fetchers):
     """(get_json, post_json) through the polite fetchers (robots.txt, delay, public hosts), or (None, None)."""
     if fetchers is None:
@@ -353,7 +379,7 @@ class JobBoardProvider:
             if context.get("json_fetch") else json_fetch(context.get("fetchers"))
         pages = list(context.get("pages") or []) + list(context.get("more_pages") or [])
         boards = find_boards(pages, (context.get("site") or {}).get("link_texts") or [])
-        found, requests, notes, read = [], 0, [], []
+        found, requests, notes, read, counts = [], 0, [], [], {}
         if get_json is None:
             return Lookup(locator=company_id, notes=["no fetcher"])
         guessed = not boards
@@ -389,6 +415,8 @@ class JobBoardProvider:
         # A company can keep an old board beside its live one: the busiest boards first, two at most.
         for board, loc, found_on, posts in sorted(fetched, key=lambda f: -len(f[3]))[:2]:
             read.append(board.public_url(loc))
+            counts[board.public_url(loc)] = {"board": board.kind, **read_counts(posts)}
             notes.append(f"{board.kind}:{loc}: {len(posts)} postings ({found_on})")
             found += [o for o in observe(board, loc, found_on, posts) if o["category"] in categories]
-        return Lookup(observations=found, pages_read=read, requests=requests, locator=company_id, notes=notes)
+        return Lookup(observations=found, pages_read=read, requests=requests, locator=company_id, notes=notes,
+                      meta={"boards": counts} if counts else {})

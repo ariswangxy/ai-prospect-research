@@ -407,3 +407,20 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
   - The 2.6 live budget: $1 OpenAI, 30 Tavily and 30 TheirStack free credits.
   - Different.ai, Instawork and Artly AI are the evaluation cases.
 - **Plan:** [phase2/PHASE2_PLAN.md](phase2/PHASE2_PLAN.md) §3a.
+
+## D-029
+**2026-12-29 (PR 2.1, proposed for the owner's review): A hiring event is a posting dated by the board itself, and a board read that could hide a recent posting is never "no signals".**
+- **Dates:**
+  - Each board's own posting field is used: Greenhouse `first_published`, Lever `createdAt`, Ashby `publishedAt`, Workday `startDate`. The field is stored with the date.
+  - Greenhouse no longer falls back to `updated_at`, which is an edit date.
+  - An undated posting is counted in coverage and never becomes an event.
+  - The event's date is labelled "posted on the company's job board (a posting date, not a hiring date)".
+- **Cut reads:**
+  - A board keeps its newest 80 postings (dated newest first, undated last). Its full and kept counts go on the source row.
+  - The look-back reports insufficient coverage when the cut dropped an undated posting, or when the oldest kept posting is still inside the window.
+  - Found by the free Lever re-read: before the fix, a cut read of 80 old postings showed "no signals found" while 46 roles were posted in the window.
+- **Signal coverage** is a new `signal_coverage` table, keyed by company, signal type and window, instead of a `coverage_checks` migration. "Not researched" is the absence of a row.
+- **Deduplication:** an event's key is the normalized title, location and posting date. The same role on a second board is corroborating evidence, not a second event.
+- **Baseline:** postings present at a board's first read are `is_baseline` (`observed_via` lookback), so later monitoring (Phase 4) won't alert on them.
+- **One posting, many versions:** a posting is its board slot (board and posting id). When its value changes, the observation is superseded, and the posting keeps the slot's earliest first-seen time. This release adds a field to every posting, so without this rule every posting in production would look new on its next read.
+- **Hiring surge:** only from repeated reads of the same board over at least 28 days. A provider's counts from other boards aren't comparable and aren't used.
