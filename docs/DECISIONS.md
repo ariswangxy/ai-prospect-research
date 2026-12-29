@@ -301,3 +301,72 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
 - **Provider postings are deduplicated** across sources and reposts: one role per normalized title and location within 45 days. A role is open only when unclosed and posted within 200 days; otherwise historical.
 - **TheirStack client:** a hard credit ceiling, the worst case reserved before each call, settled from `X-Credits-Charged`. There is no billing call beyond the free balance read.
 - **Constrains:** a new provider adapter follows the same order and caps.
+
+## D-026
+**2026-12-28: Paid providers in the workflow: routed per open criterion, owner-only, capped; a search result is a lead, never evidence.**
+- **Routing** (`prospect/retrieval.py`):
+  - For each criterion still open (no evidence, or a required one only implied), the fact checks name the kinds of fact that could answer it (`fact_checks.kinds`).
+  - Each kind goes to the sources that can supply it, first-party and free first: the website, its job boards, unread pages of its site, then search restricted to its own domain, then provider records and other sites.
+  - A source is asked only when it could improve the criterion. Provider records and third-party pages are supporting only, so research's own pass doesn't ask them for a required criterion that needs a direct statement.
+  - "Research deeper" (the owner's request) gathers supporting evidence too, labelled.
+- **Who may spend:**
+  - Paid lookups run only for the owner (`LIVE_ACCESS_CODE`, or this machine with no code), and on Vercel only with Postgres, where the caps hold.
+  - `PAID_LOOKUPS`: `on_demand` (the default: only "Research deeper"), `auto` (also during the owner's research), `off`.
+  - Public visitors never trigger a paid call.
+- **Caps** (`prospect/sources/budget.py`):
+  - **Limits:** per provider per UTC month (`THEIRSTACK_MONTHLY_CREDITS`, `TAVILY_MONTHLY_CREDITS`, default 50 each) and per company per month (6 and 3).
+  - **Reserve, then settle:** the worst case is reserved atomically before each call, then settled from the provider's own count.
+  - **Ledger:** every call is a `provider_calls` row, with no payloads and no keys.
+  - **No purchases:** no code path buys or recharges.
+- **Tavily** (copied from the tracker's client, with its rules: basic depth, no generated answer, no raw content):
+  - A result is a lead. Its page is read with the polite fetcher.
+  - **Its own domain:** a page there is read by the website's rules and is first-party.
+  - **Elsewhere:** only sentences that name the company and appear on the page as read are kept, marked `third_party`: supporting only (`fact_checks.supporting_only`), never a contradiction.
+  - **Unverified snippets:** a snippet not found on the page is dropped, and `unverified` observations never reach a fact check.
+  - **The model's reading:** answers read from third-party pages count at most as implied, and never against the company.
+- **TheirStack** (one company call gives firmographics, size, funding, hiring volume and the tools the criteria ask about):
+  - All records are `structured_record`, at most indirect, never a contradiction (D-023, D-025).
+  - **Tools:** technographics count only at high confidence, labelled "an adoption indicator, not proof" (D-024's distinction: a mention is not adoption).
+  - **Hiring:** a count of postings describing hourly work supports an hourly criterion.
+- **Reuse:**
+  - provider facts are observations with history (an estimate superseded by a new one stays as history);
+  - a TheirStack purpose looked up this month isn't asked again;
+  - a Tavily request is answered from what was stored for 7 days.
+- **Constrains:** a new paid provider is an adapter with `paid = True`, called only through `retrieval.run`, with its own caps in `budget.caps`.
+- **Evaluated (2026-12-28):** [evals/CONNECTORS_REPORT.md](evals/CONNECTORS_REPORT.md).
+  - Nooks had 4 of 4 criteria direct; 2 of 22 lost buyers were recovered; 0 false positives.
+  - Spend: 30 TheirStack credits, 42 Tavily credits, $0.09 OpenAI.
+  - 6 of the 18 new direct answers are product-capability misreads, so `auto` stays off by default until page quotes get D-024's statement check.
+
+## D-027
+**2026-12-28: A verified quote must also establish its criterion: attribution in code, which only lowers.**
+- **Why:** In the connectors run, 6 of 18 new direct answers quoted real text that didn't show the criterion:
+  - a product's capability;
+  - a vendor's placements;
+  - client work;
+  - a glossary;
+  - Japanese placements.
+
+  Quote verification proves the words exist, not who does the activity or whether it is current.
+- **Rule** (`prospect/attribution.py`, called from `enrichment.verify_research` for every verified confirmed answer):
+  - Code classifies the statement:
+    - own operations, technology it uses, its own figures, identity or what it offers;
+    - what it sells, its customers, a testimonial, general content, a plan or a hiring requirement;
+    - unclear.
+
+    It also classifies what the criterion is about: what it sells or to whom, technology, size, location, type, hiring or operations.
+  - A passage that can't show the criterion becomes **unknown**, kept as `set_aside` with the reason (`by: "attribution"`): never negative evidence.
+  - One that only suggests it becomes **implied** (`attribution_note`).
+  - Attribution never raises an answer. Qualification standards are unchanged.
+- **The model's part:**
+  - `CriterionAnswer.passage_is`, asked before the verdict.
+  - It is used only to lower, and only when the rules found no clearer kind: operations, offering, identity or unclear. "The model reads; code decides."
+- **Generic:** rules use who speaks and to whom ("our platform… your team", "trusted by", "refers to", "we will"), never company or industry words. A test enforces it.
+- **Measured** ([evals/EVIDENCE_QUALITY_REPORT.md](evals/EVIDENCE_QUALITY_REPORT.md), 224 labelled answers):
+  - direct accuracy 35.6% → 69.5% (dev) and 35.3% → 61.1% (heldout), keeping 96% of the valid direct answers;
+  - competitors and adjacent companies at High/Medium on the recorded sellers 3 → 0, with buyer recall unchanged.
+  - **The ≥90% target is not met by rules.** The model's field is unmeasured until a paid check (≤$0.10) is approved.
+- **Rejected:**
+  - a lexical overlap check (it lost 31 of 41 valid direct answers);
+  - company-specific exceptions;
+  - more open-ended prompt iteration.

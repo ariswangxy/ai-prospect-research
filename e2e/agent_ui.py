@@ -334,6 +334,37 @@ def websites_the_user_adds_are_researched(page):
 
 
 @scenario
+def the_company_panel_explains_the_evidence_and_researches_deeper(page):
+    """Why this company, what is missing, and "Research deeper": web search (faked in the mock, with
+    its real client and credit caps) finds a page of its site that research never read."""
+    page.get_by_role("button", name="Add companies").click()
+    page.get_by_role("button", name="Paste websites").click()
+    page.get_by_label("Company websites").fill("zen-spa.com")
+    page.get_by_role("button", name="Add", exact=True).click()
+    research(page, "Score these for my scheduling tool")
+    rows(page).filter(has_text="zen-spa.com").click()
+    panel = page.locator("aside[aria-label='Zen Spa'], aside[aria-label='zen-spa.com']")
+    missing = panel.locator("section[aria-label='Missing information']")
+    expect(missing).to_be_visible(timeout=10_000)
+    expect(missing).to_contain_text("No evidence yet")
+    missing.get_by_role("button", name="Research deeper").click()
+    # The search found its careers page; the mock's model reads it and answers every open criterion, so
+    # nothing is missing any more and the page is listed with its sources.
+    expect(missing).to_have_count(0, timeout=30_000)
+    expect(panel).to_contain_text("3 of 3 stated")
+    # When the website behind those quotes was last read.
+    expect(panel).to_contain_text(re.compile(r"stated on the site · read \w{3} \d{1,2}, \d{4}"))
+    expect(rows(page).filter(has_text="zen-spa.com")).not_to_contain_text("Preliminary")
+    intel = panel.locator("details").filter(has=page.locator("summary", has_text="Company intelligence"))
+    intel.locator("summary").click()
+    # A page of its own site the search found, read and verified like its website: a first-party fact.
+    expect(intel).to_contain_text("Web search, its own site")
+    expect(intel).to_contain_text("Quote verified on the page")
+    expect(intel).to_contain_text(re.compile(r"checked \w{3} \d{1,2}, \d{4}"))
+    shot(page, "company-panel-deeper")
+
+
+@scenario
 def out_of_credits_keeps_the_partial_results(page):
     # The research ran; the account runs dry before the reply. The reply comes from the table
     # (no model call), saying why, instead of an error that would send the user to start over.

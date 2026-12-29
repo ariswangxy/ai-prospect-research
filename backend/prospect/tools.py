@@ -100,7 +100,9 @@ def explain_score(companies, company):
         "criteria": [{"label": b["label"], "status": b["status"], "evidence": b.get("evidence"), "points": b["points"],
                       "weight": b["weight"], "required": b.get("required"), "basis": b.get("basis"),
                       "quote": b["quote"], "reading": b.get("reading"), "source_url": b["source_url"],
-                      **({"set_aside": b["set_aside"]} if b.get("set_aside") else {})} for b in c["breakdown"]],
+                      **({"set_aside": b["set_aside"]} if b.get("set_aside") else {}),
+                      **({"attribution_note": b["attribution_note"]} if b.get("attribution_note") else {})}
+                     for b in c["breakdown"]],
     }
 
 

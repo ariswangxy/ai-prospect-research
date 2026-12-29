@@ -48,6 +48,13 @@ export interface BreakdownItem {
   context?: string | null;
   /** A passage found but judged not to show the criterion (by the extractor, or the agent on review): never scored. */
   set_aside?: { quote: string; source_url: string | null; reading?: string | null; reason?: string; by?: string } | null;
+  /** What kind of statement the quote is (D-027): its own operations, what it sells, its customers… */
+  attribution?: string | null;
+  /** Why attribution counted the quote as implied only, if it did. */
+  attribution_note?: string | null;
+  /** Company facts the answer came from (Company.intelligence ids). */
+  observation_ids?: string[] | null;
+  from_facts?: boolean;
 }
 
 export interface Profile {
@@ -87,6 +94,50 @@ export interface Company {
   contacts_found: number | null;
   /** How the company was found, when it came from web search. */
   discovery?: { name: string; why: string | null; found_on: string | null; city: string | null; via: string };
+  /** "Why this company": assembled from verified quotes, and what is still open. */
+  why?: WhyThisCompany | null;
+  /** Company facts the assessment cites, by category, each with its source and dates. */
+  intelligence?: IntelligenceBlock[];
+  /** Criteria still open, what was checked for each and what could still answer it. */
+  missing_info?: MissingInfo;
+  deeper_at?: number | null;
+  /** When the website was last read for this assessment (its quotes' last check). */
+  read_at?: number | null;
+  deeper_error?: string | null;
+}
+
+export interface WhyThisCompany {
+  points: { text: string; quote: string | null; source_url: string | null }[];
+  open: string | null;
+  assembled: boolean;
+}
+
+export interface IntelligenceItem {
+  id: string;
+  text: string;
+  quote: string | null;
+  source_url: string | null;
+  source: string;
+  source_kind: "first_party" | "provider" | "third_party";
+  verification: string;
+  supporting_only: boolean;
+  observed_at: number | null;
+  last_checked_at: number | null;
+  stale: boolean;
+  refresh_days: number;
+}
+
+export interface IntelligenceBlock {
+  category: string;
+  label: string;
+  items: IntelligenceItem[];
+  more: number;
+}
+
+export interface MissingInfo {
+  criteria: { criterion_id: string; label: string; required: boolean; state: "missing" | "needs_direct";
+    tried: string[]; available: string[]; researched_deeper: boolean }[];
+  coverage: { category: string; state: string }[];
 }
 
 export interface SearchPlan {
@@ -611,6 +662,9 @@ export const api = {
     }),
   retry: (id: string, domain: string, onView: (view: RunView) => void) =>
     streamRun(`/api/runs/${id}/companies/${domain}/retry`, {}, onView),
+  /** Research deeper on a company's open criteria (all of them, or those given). */
+  deeper: (id: string, domain: string, criteria: string[] | null, onView: (view: RunView) => void) =>
+    streamRun(`/api/runs/${id}/companies/${domain}/deeper`, { criteria }, onView),
   persona: (id: string) => request<{ persona: string; source: "ai" | "default" }>(`/api/runs/${id}/persona`),
   findContacts: (id: string, persona: string, scope: "all" | "high" | "selected", domains: string[],
     onView: (view: RunView) => void, options: { perCompany?: number | null; searchWeb?: boolean; sessionId?: string | null } = {}) =>

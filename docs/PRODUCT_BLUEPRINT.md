@@ -14,7 +14,7 @@ until then.
 |---|---|---|---|
 | 1 | **Who should I target?** | ICP generation: seller research → evidence-backed segments, each with its workflow and buyer roles | Built (PR #26 and #28) |
 | 2 | **Can they be my customer?** | Company qualification: ICP fit from verified website evidence, with competitors and vendors kept out | Built (PR #28), **not yet accurate**: iteration E qualified 5 of 43 returned buyers. The Q2 fix is next ([ROADMAP](ROADMAP.md)) |
-| 3 | **Why this company?** | Evidence-backed reasoning: what the company does, how the seller's offering fits that work, with quotes | Partly built: evidence is shown; the reasoning is Phase 1b, on the facts from Phase 1a |
+| 3 | **Why this company?** | Evidence-backed reasoning: what the company does, how the seller's offering fits that work, with quotes | Partly built: the company panel shows a "Why this company" assembled from verified quotes, the company's facts with their sources and dates, and what is missing, with "Research deeper" (2026-12-28). The written reasoning is Phase 1b |
 | 4 | **Why now?** | Buying signals: recent, dated, verified events, graded for relevance as inferences | Monitoring exists in the tracker; the look-back for new prospects is Phase 2, on the connectors of Phase 1c |
 | 5 | **Who should I contact?** | Buyer identification: the role that owns the workflow, then verified people and published emails | Built (contacts, Hunter for the owner); advanced contact intelligence and drafts are Phase 5 |
 
@@ -59,7 +59,7 @@ page and news.
 | Relevance and recency | Derived; relevance is inferred | Relevance grade (labelled inferred) and age in days |
 | Recommended buyer | Inferred, then verified | The segment's buyer role that owns the workflow; a named person only when a page shows them |
 | Suggested outreach angle | Inferred, labelled | The verified event plus the company's own workflow quote. Never claims budget, intent or pain that isn't quoted |
-| Missing information | Derived | Criteria with no evidence, sources not covered, assumptions still unverified |
+| Missing information | Derived | Criteria with no evidence, what was checked for each, sources not covered, assumptions still unverified. "Research deeper" asks the sources that could still answer them (paid ones for the owner, within caps) |
 
 ## Principles (non-negotiable)
 
@@ -105,6 +105,7 @@ page and news.
     - A provider record (a paid job or company database) supports a criterion but never settles a required one, and never counts against a company.
     - A job posting is the company's own statement only about its existing practice or the technology its team runs. A skill a candidate needs, a plan, or a product claim is not.
     - A shared buyer persona is not proof of competition.
+    - A search result is a lead, never evidence: its page is read and the passage verified there. A passage on another site supports, never settles or contradicts ([D-026](DECISIONS.md#d-026)).
 11. **Bounded cost, visible cost.**
     - Every paid call reserves its worst case against a cap first.
     - Costs and latency are reported per run and per phase.

@@ -1450,6 +1450,10 @@ Rules:
     aside. Prefer unknown over guessing.
 - Confirmed and rejected answers MUST include a short quote (under 25 words) copied
   word-for-word from the text, and the URL of the page it came from.
+- Say what the passage is (passage_is) before the verdict. A passage about what the company sells,
+  about its customers, general content, a hiring requirement or a plan never shows that the company
+  itself does something: only its own operations, technology it uses or what kind of organisation it
+  is can, and its product only for a criterion about what it sells or to whom.
 - For confirmed, give the strength of the quote:
   - "direct": it states the criterion about this company in plain words ("We have 12 branches").
   - "indirect": it only implies it: a related fact, a plural without a count, a hint
@@ -1522,6 +1526,29 @@ def build_prompt(pages, icp):
      "default": null,
      "description": "What the passage says, about whom, in your own words (under 20 words). Null when there is no passage",
      "title": "Reading"
+    },
+    "passage_is": {
+     "anyOf": [
+      {
+       "enum": [
+        "own_operations",
+        "product_or_service",
+        "customers",
+        "general_content",
+        "hiring",
+        "planned",
+        "technology_in_use",
+        "identity"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "What the passage is: this company's own operations (what it does or has itself), its product or service as offered to buyers, its customers (who they are, their practice, a testimonial), general content (a definition or guide), a hiring notice or requirement, a plan, technology its own team uses, or what kind of organisation it is. Null when there is no passage",
+     "title": "Passage Is"
     },
     "status": {
      "enum": [
@@ -1900,6 +1927,29 @@ def follow_up(pages, icp, criteria, answers, client, model=None):
      "default": null,
      "description": "What the passage says, about whom, in your own words (under 20 words). Null when there is no passage",
      "title": "Reading"
+    },
+    "passage_is": {
+     "anyOf": [
+      {
+       "enum": [
+        "own_operations",
+        "product_or_service",
+        "customers",
+        "general_content",
+        "hiring",
+        "planned",
+        "technology_in_use",
+        "identity"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "What the passage is: this company's own operations (what it does or has itself), its product or service as offered to buyers, its customers (who they are, their practice, a testimonial), general content (a definition or guide), a hiring notice or requirement, a plan, technology its own team uses, or what kind of organisation it is. Null when there is no passage",
+     "title": "Passage Is"
     },
     "status": {
      "enum": [

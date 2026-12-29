@@ -47,6 +47,9 @@ os.environ["DATABASE_URL"] = ""
 os.environ["POSTGRES_URL"] = ""
 os.environ["OPENAI_API_KEY"] = "offline-mock-not-a-key"  # live mode on; nothing is ever sent to OpenAI
 os.environ.pop("LIVE_ACCESS_CODE", None)
+# Paid data providers: never a real key here (config loads backend/.env). Fakes stand in for them below.
+os.environ["THEIRSTACK_API_KEY"] = ""
+os.environ["TAVILY_API_KEY"] = ""
 
 import uvicorn  # noqa: E402
 
@@ -61,6 +64,13 @@ from tests.fakes import FakeSession  # noqa: E402
 
 config.DELAY_BETWEEN_REQUESTS = 0
 SLOW = float(os.getenv("MOCK_DELAY", "0.6"))  # seconds per fake model call
+
+
+def _sentence(body):
+    """The quote a fake model gives: the page's first real sentence (a title alone is no statement, D-027)."""
+    own = body.split("### SOURCE:")[0]  # the cited page's own text, so the quote verifies there
+    parts = [x.strip() for x in re.split(r"(?<=\.)\s+|\n", own.strip()) if x.strip()]
+    return next((x for x in parts if x.endswith(".") or len(x.split()) >= 6), parts[0] if parts else "")[:120]
 
 
 def site(name, text, extra=""):
@@ -105,6 +115,8 @@ SITES = {
     "https://oak-health.com": site("Oak Health", "Oak Health runs three outpatient clinics."),
     "https://acme.com": site("Acme Dental", "Acme Dental is a dental clinic that books appointments by phone."),
     "https://zen-spa.com": site("Zen Spa", "Zen Spa offers massages."),
+    # Not linked from its homepage: only "Research deeper" finds it, through the (fake) web search.
+    "https://zen-spa.com/careers": "<h1>Careers</h1><p>Front desk associate, part-time: $18 per hour plus tips.</p>",
 }
 
 
@@ -329,7 +341,7 @@ class FakeTools:
             ids = re.findall(r"^- (\w+):", kw["input"], re.M)
             source = re.search(r"### SOURCE: (\S+)", kw["input"]).group(1)
             body = kw["input"].split("### SOURCE:", 1)[1].split("\n", 1)[1]
-            sentence = body.strip().split(". ")[0].split("\n")[0][:120]
+            sentence = _sentence(body)
             words = set(re.findall(r"[a-z]+", body.lower()))
             answers = []
             for cid in ids:
@@ -351,7 +363,7 @@ class FakeTools:
             ids = re.findall(r"^- (\w+):", kw["input"], re.M)
             source = re.search(r"### SOURCE: (\S+)", kw["input"]).group(1)
             body = kw["input"].split("### SOURCE:", 1)[1].split("\n", 1)[1]
-            sentence = body.strip().split(". ")[0].split("\n")[0][:120]
+            sentence = _sentence(body)
             return SimpleNamespace(output=[], usage=usage(1200, 120), model="gpt-4.1-mini", output_parsed=FollowUpResearch(
                 answers=[CriterionAnswer(criterion_id=cid, status="confirmed", strength="direct",
                                          evidence=Evidence(quote=sentence, source_url=source)) for cid in ids]))
@@ -366,8 +378,10 @@ api.OpenAI = fake_openai
 research_agent.OpenAI = fake_openai
 api.researcher.client_factory = fake_openai
 _cached_research = api.store.get_research
-# Gamma is researched afresh every time, so each test run sees its follow-up (and preliminary score).
-api.store.get_research = lambda domain, key: None if domain == "gamma-capital.com" else _cached_research(domain, key)
+# Gamma is researched afresh every time, so each test run sees its follow-up (and preliminary score);
+# Zen Spa too, so each run starts with its criteria open and can research deeper.
+api.store.get_research = lambda domain, key: (None if domain in ("gamma-capital.com", "zen-spa.com")
+                                              else _cached_research(domain, key))
 api.researcher.scrape = scrape
 api.researcher.fetcher_factory = fetchers  # pages a cached site still needs, and follow-ups
 api.contact_researcher.client_factory = fake_openai
@@ -375,6 +389,37 @@ api.contact_researcher.fetcher_factory = fetchers
 api.ToolContext = partial(ToolContext, fetcher_factory=fetchers, url_check=lambda u: None, scrape=scrape,
                           resolve=lambda host: False)  # a thin fake site never looks up real hosts
 api.casual_reply = lambda message, after, **k: ("Hi! (mock) Tell me what you sell.", {"cost_usd": 0.0})
+
+
+# "Research deeper" (the owner: this machine) asks TheirStack and Tavily, both faked: their real clients
+# and the credit caps run, against canned answers. Nothing is sent anywhere.
+from prospect import sources  # noqa: E402
+from prospect.sources import tavily as tavily_source, theirstack as theirstack_source  # noqa: E402
+
+
+def theirstack_opener(method, url, body, key):
+    path = url.split("theirstack.com", 1)[1]
+    if path == "/v1/companies/search":
+        domain = body["company_domain_or"][0]
+        return 200, {"X-Credits-Charged": "3"}, {"data": [{
+            "id": f"mock-{domain}", "domain": domain, "industry": "Professional Services", "country": "United States",
+            "country_code": "US", "city": "Austin", "employee_count": 240, "employee_count_range": "201-500",
+            "num_jobs": 18, "num_jobs_last_30_days": 2, "total_funding_usd": None, "funding_stage": None}]}
+    if path == "/v1/jobs/search/count":
+        return 200, {"X-Credits-Charged": "1"}, {"total_jobs": 0}
+    return 200, {"X-Credits-Charged": "0"}, {"data": []}
+
+
+def tavily_post(url, payload, key, timeout=None):
+    domains = payload.get("include_domains") or []
+    found = [{"url": u, "title": "Page", "content": ""} for u in SITES
+             if domains and any(d in u for d in domains) and u.rstrip("/").count("/") > 2][:2]
+    return 200, {"results": found, "usage": {"credits": 1}}
+
+
+sources.register(theirstack_source.TheirStackProvider(
+    theirstack_source.TheirStack(ceiling=float("inf"), api_key="mock", opener=theirstack_opener)))
+sources.register(tavily_source.TavilyProvider(tavily_source.Tavily(api_key="mock", post=tavily_post)))
 
 # MOCK_HUNTER=1: the owner-only Hunter lookup on, with Hunter itself faked (e2e/hunter_ui.py).
 # Owners send HUNTER_OWNER_CODE; anyone else is a visitor. Nothing is sent to Hunter.

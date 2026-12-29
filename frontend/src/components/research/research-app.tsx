@@ -63,6 +63,7 @@ export function ResearchApp() {
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<"research" | "prospects">("research");
   const [retrying, setRetrying] = useState<string | null>(null);
+  const [deepening, setDeepening] = useState<string | null>(null);
   const [retryError, setRetryError] = useState<{ domain: string; text: string } | null>(null);
   const [view, setView] = useState<"companies" | "people">("companies");
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -331,7 +332,7 @@ export function ResearchApp() {
   };
 
   // Keep the free allowance shown under the input current once each piece of work ends.
-  const idle = !busy && !chatBusy && !retrying && phase !== "running" && run?.contacts_job?.state !== "running";
+  const idle = !busy && !chatBusy && !retrying && !deepening && phase !== "running" && run?.contacts_job?.state !== "running";
   const limited = !!config?.limits;
   useEffect(() => {
     if (idle && limited) api.config().then(setConfig).catch(() => {});
@@ -465,6 +466,21 @@ export function ResearchApp() {
       setRetryError({ domain, text: humanize((e as Error).message) });
     } finally {
       setRetrying(null);
+    }
+  };
+
+  const deeperCompany = async (domain: string, criteria: string[] | null) => {
+    if (!run) return;
+    setDeepening(domain);
+    setRetryError(null);
+    try {
+      const stream = api.deeper(run.id, domain, criteria, onView);
+      follow(stream);
+      await stream.done;  // the button shows progress until the whole pass is done, not the first update
+    } catch (e) {
+      setRetryError({ domain, text: humanize((e as Error).message) });
+    } finally {
+      setDeepening(null);
     }
   };
 
@@ -1065,6 +1081,8 @@ export function ResearchApp() {
             onRetry={() => retryCompany(selectedCompany.domain)}
             retrying={retrying === selectedCompany.domain}
             retryError={retryError?.domain === selectedCompany.domain ? retryError.text : null}
+            onDeeper={run?.source === "cached_demo" ? undefined : (criteria) => deeperCompany(selectedCompany.domain, criteria)}
+            deepening={deepening === selectedCompany.domain}
           />
         </div>
       )}

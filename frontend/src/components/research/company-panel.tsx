@@ -1,8 +1,8 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Loader2, RotateCcw, X } from "lucide-react";
-import type { BreakdownItem, Company } from "@/lib/api";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Loader2, RotateCcw, Search, X } from "lucide-react";
+import type { BreakdownItem, Company, IntelligenceItem } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { CompanyLogo, CriterionIcon, FitText, failureReason, hostPath, iconBtn } from "./parts";
 
@@ -22,9 +22,12 @@ export function CompanyPanel(props: {
   onRetry: () => void;
   retrying: boolean;
   retryError: string | null;
+  /** Research deeper on the open criteria (all, or those given). Absent for the sample. */
+  onDeeper?: (criteria: string[] | null) => void;
+  deepening?: boolean;
 }) {
   const { company: c, onClose } = props;
-  const [open, setOpen] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -32,7 +35,11 @@ export function CompanyPanel(props: {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const busy = props.retrying || c.status === "queued" || c.status === "scraping" || c.status === "extracting";
+  const busy = props.retrying || !!props.deepening || c.status === "queued" || c.status === "scraping" || c.status === "extracting";
+  const factById = new Map<string, IntelligenceItem>();
+  for (const block of c.intelligence ?? []) for (const item of block.items) factById.set(item.id, item);
+  const factCount = (c.intelligence ?? []).reduce((n, b) => n + b.items.length + b.more, 0);
+  const open = c.missing_info?.criteria ?? [];
   const overview = firstSentence(c.profile?.overview);
   const stated = c.breakdown.filter((b) => b.status === "confirmed" && b.evidence !== "indirect").length;
   const facts = ([
@@ -105,14 +112,92 @@ export function CompanyPanel(props: {
               </dl>
             )}
 
+            {c.why && (c.why.points.length > 0 || c.why.open) && (
+              <section aria-label="Why this company" className="mt-7">
+                <h3 className="text-[13px] font-normal text-app-ink3 max-md:text-[14px]">Why this company</h3>
+                <ul className="mt-1.5 flex flex-col gap-2.5">
+                  {c.why.points.map((pt, i) => (
+                    <li key={i} className="min-w-0">
+                      <p className="text-app-ink">{pt.text}</p>
+                      {pt.quote && (
+                        <blockquote className="mt-1 border-l-2 border-app-line pl-2.5 text-[13px] leading-5 text-app-ink2">
+                          “{pt.quote}”
+                          {pt.source_url && <SourceLink url={pt.source_url} />}
+                        </blockquote>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {c.why.open && <p className="mt-2 text-[13px] leading-5 text-app-ink3">{c.why.open}</p>}
+              </section>
+            )}
+
             <h3 className="mt-7 text-[13px] font-normal text-app-ink3 max-md:text-[14px]">
-              Why it fits · {stated} of {c.breakdown.length} stated on the site
+              Why it fits · {stated} of {c.breakdown.length} stated on the site{c.read_at ? ` · read ${day(c.read_at)}` : ""}
             </h3>
             <ul className="mt-1">
               {c.breakdown.map((b) => (
-                <Criterion key={b.criterion_id} item={b} open={open === b.criterion_id} onToggle={() => setOpen(open === b.criterion_id ? null : b.criterion_id)} />
+                <Criterion key={b.criterion_id} item={b} facts={(b.observation_ids ?? []).map((id) => factById.get(id)).filter((f): f is IntelligenceItem => !!f)}
+                  open={openId === b.criterion_id} onToggle={() => setOpenId(openId === b.criterion_id ? null : b.criterion_id)} />
               ))}
             </ul>
+
+            {open.length > 0 && (
+              <section aria-label="Missing information" className="mt-7">
+                <div className="flex items-center gap-2">
+                  <h3 className="flex-1 text-[13px] font-normal text-app-ink3 max-md:text-[14px]">Missing information</h3>
+                  {props.onDeeper && (
+                    <button type="button" onClick={() => props.onDeeper?.(null)} disabled={busy}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-app-accent hover:bg-app-accent/5 disabled:text-app-ink3 disabled:hover:bg-transparent">
+                      {props.deepening ? <Loader2 className="size-3.5 motion-safe:animate-spin" /> : <Search className="size-3.5" />}
+                      {props.deepening ? "Researching" : "Research deeper"}
+                    </button>
+                  )}
+                </div>
+                <ul className="mt-1">
+                  {open.map((m) => (
+                    <li key={m.criterion_id} className="border-b border-app-line2 py-2 last:border-b-0">
+                      <p className="flex items-baseline gap-1.5">
+                        <span className="min-w-0 flex-1">{m.label}</span>
+                        {m.required && <span className="text-[11px] text-app-ink3">required</span>}
+                      </p>
+                      <p className="mt-0.5 text-[12px] leading-[18px] text-app-ink3">
+                        {m.state === "missing" ? "No evidence yet." : "Implied only; a required criterion needs a direct statement."}
+                        {m.tried.length > 0 && <> Checked: {m.tried.join("; ")}.</>}
+                        {m.available.length > 0 && <> Could still check: {m.available.join(", ")}.</>}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+                {(c.missing_info?.coverage.length ?? 0) > 0 && (
+                  <p className="mt-1.5 text-[12px] leading-[18px] text-app-ink3">
+                    No source covered yet: {c.missing_info!.coverage.map((g) => g.category.replace(/_/g, " ")).join(", ")}.
+                  </p>
+                )}
+                {c.deeper_error && <p className="mt-1.5 text-[12px] text-app-bad" role="alert">{c.deeper_error}</p>}
+              </section>
+            )}
+
+            {factCount > 0 && (
+              <details className="group/i mt-6">
+                <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 text-[13px] text-app-ink3 hover:text-app-ink max-md:text-[14px] [&::-webkit-details-marker]:hidden">
+                  <ChevronRight aria-hidden className="size-3.5 transition-transform duration-150 group-open/i:rotate-90" />
+                  Company intelligence
+                  <span>· {factCount} {factCount === 1 ? "fact" : "facts"}</span>
+                </summary>
+                <div className="pl-5">
+                  {(c.intelligence ?? []).map((block) => (
+                    <div key={block.category} className="mt-2 first:mt-1">
+                      <h4 className="text-[12px] text-app-ink3">{block.label}</h4>
+                      <ul className="mt-0.5 flex flex-col gap-1.5">
+                        {block.items.map((f) => <Fact key={f.id} fact={f} />)}
+                      </ul>
+                      {block.more > 0 && <p className="mt-1 text-[12px] text-app-ink3">and {block.more} more</p>}
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
           </>
         )}
 
@@ -155,7 +240,56 @@ export function CompanyPanel(props: {
   );
 }
 
-function Criterion({ item: b, open, onToggle }: { item: BreakdownItem; open: boolean; onToggle: () => void }) {
+function day(ts: number | null | undefined) {
+  if (!ts) return null;
+  return new Date(ts * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function SourceLink({ url }: { url: string }) {
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer"
+      className="mt-1 flex max-w-full items-center gap-0.5 text-[12px] text-app-ink3 hover:text-app-accent hover:underline">
+      <span className="truncate">{hostPath(url)}</span>
+      <ArrowUpRight className="size-3 shrink-0" />
+    </a>
+  );
+}
+
+/** Where a fact came from, how it was verified and when it was last checked. */
+function FactMeta({ fact: f }: { fact: IntelligenceItem }) {
+  return (
+    <p className="text-[12px] leading-[18px] text-app-ink3">
+      {f.source} · {f.verification}
+      {f.last_checked_at ? ` · checked ${day(f.last_checked_at)}` : ""}
+      {f.stale ? " (due for a refresh)" : ""}
+    </p>
+  );
+}
+
+function Fact({ fact: f }: { fact: IntelligenceItem }) {
+  const link = f.source_kind !== "provider" && f.source_url ? f.source_url : null;
+  return (
+    <li className="min-w-0 text-[13px] leading-5">
+      <p className="text-app-ink2">{f.text}</p>
+      {f.quote && f.quote !== f.text && <p className="truncate text-[12px] text-app-ink3">“{f.quote}”</p>}
+      <FactMeta fact={f} />
+      {link && <SourceLink url={link} />}
+    </li>
+  );
+}
+
+/** What a verified quote is about, as attribution classified it (prospect/attribution.py). */
+const STATEMENT: Record<string, string> = {
+  operation: "its own operations",
+  technology: "technology it uses",
+  firmographic: "the company’s own figures",
+  identity: "what kind of organisation it is",
+  offering: "what it offers",
+  product: "what it sells",
+  customer: "its customers",
+};
+
+function Criterion({ item: b, facts, open, onToggle }: { item: BreakdownItem; facts: IntelligenceItem[]; open: boolean; onToggle: () => void }) {
   return (
     <li className="border-b border-app-line2 last:border-b-0">
       <button
@@ -180,7 +314,7 @@ function Criterion({ item: b, open, onToggle }: { item: BreakdownItem; open: boo
         <div className="pb-3 pl-6">
           {b.strength === "indirect" && (
             <p className="mb-1.5 text-[12px] text-app-ink3">
-              {b.unclassified ? "Not classified as stated or implied, so counted as implied" : "Implied, not stated"}:{" "}
+              {b.attribution_note ?? (b.unclassified ? "Not classified as stated or implied, so counted as implied" : "Implied, not stated")}:{" "}
               {b.required ? "a required criterion needs a direct statement" : "half points"}.
             </p>
           )}
@@ -191,6 +325,9 @@ function Criterion({ item: b, open, onToggle }: { item: BreakdownItem; open: boo
             <>
               <blockquote className="border-l-2 border-app-line pl-2.5 text-app-ink2">“{b.quote}”</blockquote>
               {b.reading && <p className="mt-1.5 text-[12px] text-app-ink3">Read as: {b.reading}</p>}
+              {b.attribution && STATEMENT[b.attribution] && (
+                <p className="mt-1.5 text-[12px] text-app-ink3">About {STATEMENT[b.attribution]}</p>
+              )}
               {b.source_url && (
                 <a
                   href={b.source_url}
@@ -206,14 +343,26 @@ function Criterion({ item: b, open, onToggle }: { item: BreakdownItem; open: boo
           ) : b.set_aside ? (
             <>
               <p className="mb-1.5 text-[12px] text-app-ink3">
-                No evidence. Set aside{b.set_aside.by === "agent" ? " on review" : ""}, as it doesn’t show this
-                criterion{b.set_aside.reason && b.set_aside.by === "agent" ? `: ${b.set_aside.reason}` : ""}.
+                {b.set_aside.by === "attribution" && b.set_aside.reason ? (
+                  <>No evidence. {b.set_aside.reason}.</>
+                ) : (
+                  <>
+                    No evidence. Set aside{b.set_aside.by === "agent" ? " on review" : ""}, as it doesn’t show this
+                    criterion{b.set_aside.reason && b.set_aside.by === "agent" ? `: ${b.set_aside.reason}` : ""}.
+                  </>
+                )}
               </p>
               <blockquote className="border-l-2 border-app-line pl-2.5 text-app-ink3 line-through decoration-app-ink3/40">“{b.set_aside.quote}”</blockquote>
               {b.set_aside.reading && <p className="mt-1.5 text-[12px] text-app-ink3">Read as: {b.set_aside.reading}</p>}
             </>
           ) : (
             <p className="text-[12px] text-app-ink3">{b.note ?? "Not found on the pages read."}</p>
+          )}
+          {facts.length > 0 && (
+            <div className="mt-1.5">
+              {b.quote && b.note && <p className="text-[12px] text-app-ink3">{b.note}</p>}
+              <FactMeta fact={facts[0]} />
+            </div>
           )}
         </div>
       )}

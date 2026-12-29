@@ -218,7 +218,11 @@ def test_a_provider_without_a_key_is_reported_not_available_never_an_error(store
     sources.register(KeyedProvider())
     try:
         results, states = sources.gather("acme.com", ["funding", "hiring"], {"pages": [], "site": {}})
-        assert states["funding"] == [("keyed_test", "not available: no KEYED_TEST_KEY")]
+        assert ("keyed_test", "not available: no KEYED_TEST_KEY") in states["funding"]
+        # Paid providers are never run by research's own pass: they say so (prospect/retrieval.py asks them).
+        assert {k: v for k, v in states["funding"] if k != "keyed_test"} == {
+            "theirstack": "not requested: paid, used only for open criteria",
+            "tavily": "not requested: paid, used only for open criteria"}
         assert ("website", "checked") in states["hiring"]
         intelligence.refresh(store, "https://acme.com", pages=[Page("https://acme.com", "homepage", "Acme", "Acme.")],
                              now=T0)

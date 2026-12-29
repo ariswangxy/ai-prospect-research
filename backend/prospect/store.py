@@ -65,6 +65,12 @@ TABLES = {
     # What was checked for a company, per category: the honest "not found" versus "not checked".
     "coverage_checks": ("company_id TEXT, category TEXT, checked_at {real}, state TEXT, sources_used TEXT, "
                         "reason TEXT", "company_id, category"),
+    # Paid data providers (prospect/sources/budget.py): credits reserved and used per provider and UTC
+    # month against a hard cap, and one row per call (no payloads, no keys).
+    "provider_usage": ("provider TEXT, period TEXT, cap {real}, reserved {real}, used {real}, updated_at {real}",
+                       "provider, period"),
+    "provider_calls": ("id {serial}, provider TEXT, endpoint TEXT, company_id TEXT, purpose TEXT, period TEXT, "
+                       "reserved {real}, charged {real}, outcome TEXT, seconds {real}, at {real}", None),
 }
 # Versioned changes to tables that already exist, applied once, in order (meta "schema_version").
 # New tables need none: CREATE TABLE IF NOT EXISTS adds them to a database made before them.

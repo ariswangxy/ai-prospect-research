@@ -1,0 +1,4930 @@
+{
+ "run": {
+  "caps": {
+   "theirstack": 50,
+   "tavily": 50,
+   "openai_usd": 1.0
+  },
+  "per_company": {
+   "theirstack": 3,
+   "tavily": 2
+  },
+  "reused": {
+   "nooks.ai": 10,
+   "iowaeventscenter.com": 2,
+   "nashvillestadium.com": 1,
+   "raymondjamesstadium.com": 1,
+   "sofistadium.com": 6,
+   "statefarmstadium.com": 1,
+   "vikings.com": 1
+  },
+  "balances_before": {
+   "theirstack": {
+    "credits": 350,
+    "credits_left": 323,
+    "used_credits": 27
+   },
+   "tavily": {
+    "plan": "Researcher",
+    "plan_usage": 0,
+    "plan_limit": 1500,
+    "paygo_limit": null
+   }
+  },
+  "balances_after": {
+   "theirstack": {
+    "credits": 350,
+    "credits_left": 293,
+    "used_credits": 57
+   },
+   "tavily": {
+    "plan": "Researcher",
+    "plan_usage": 42,
+    "plan_limit": 1500,
+    "paygo_limit": null
+   }
+  },
+  "theirstack_spent": 21,
+  "openai": {
+   "usd": 0.08992299999999999,
+   "calls": 46,
+   "seconds": 233.03929567337036
+  }
+ },
+ "ledger": {
+  "theirstack": {
+   "period": "2026-12",
+   "cap": 50,
+   "per_company": 3,
+   "used": 30.0,
+   "reserved": 0.0
+  },
+  "tavily": {
+   "period": "2026-12",
+   "cap": 50,
+   "per_company": 2,
+   "used": 42.0,
+   "reserved": 0.0
+  }
+ },
+ "lost_buyers": {
+  "q2_upper": {
+   "website": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 16,
+     "Low": 6
+    },
+    "criteria_with_evidence": 57,
+    "required_direct": 8
+   },
+   "boards": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 16,
+     "Low": 6
+    },
+    "criteria_with_evidence": 58,
+    "required_direct": 9,
+    "criteria_gained": 1,
+    "required_gained": 1,
+    "to_direct": 1,
+    "companies_with_gain": 1,
+    "buyers_recovered": [],
+    "false_positives": []
+   },
+   "theirstack": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 16,
+     "Low": 6
+    },
+    "criteria_with_evidence": 63,
+    "required_direct": 8,
+    "criteria_gained": 6,
+    "required_gained": 3,
+    "to_direct": 0,
+    "companies_with_gain": 6,
+    "buyers_recovered": [],
+    "false_positives": []
+   },
+   "tavily": {
+    "qualified": 2,
+    "fits": {
+     "Needs review": 14,
+     "Medium": 2,
+     "Low": 6
+    },
+    "criteria_with_evidence": 74,
+    "required_direct": 16,
+    "criteria_gained": 22,
+    "required_gained": 12,
+    "to_direct": 12,
+    "companies_with_gain": 12,
+    "buyers_recovered": [
+     "disneyworld.disney.go.com",
+     "taogroup.com"
+    ],
+    "false_positives": []
+   },
+   "all": {
+    "qualified": 2,
+    "fits": {
+     "Needs review": 14,
+     "Medium": 2,
+     "Low": 6
+    },
+    "criteria_with_evidence": 80,
+    "required_direct": 17,
+    "criteria_gained": 28,
+    "required_gained": 15,
+    "to_direct": 13,
+    "companies_with_gain": 15,
+    "buyers_recovered": [
+     "disneyworld.disney.go.com",
+     "taogroup.com"
+    ],
+    "false_positives": []
+   }
+  },
+  "q2_lower": {
+   "website": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 21,
+     "Low": 1
+    },
+    "criteria_with_evidence": 52,
+    "required_direct": 8
+   },
+   "boards": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 21,
+     "Low": 1
+    },
+    "criteria_with_evidence": 53,
+    "required_direct": 9,
+    "criteria_gained": 1,
+    "required_gained": 1,
+    "to_direct": 1,
+    "companies_with_gain": 1,
+    "buyers_recovered": [],
+    "false_positives": []
+   },
+   "theirstack": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 21,
+     "Low": 1
+    },
+    "criteria_with_evidence": 58,
+    "required_direct": 8,
+    "criteria_gained": 6,
+    "required_gained": 3,
+    "to_direct": 0,
+    "companies_with_gain": 6,
+    "buyers_recovered": [],
+    "false_positives": []
+   },
+   "tavily": {
+    "qualified": 2,
+    "fits": {
+     "Needs review": 19,
+     "Medium": 2,
+     "Low": 1
+    },
+    "criteria_with_evidence": 72,
+    "required_direct": 16,
+    "criteria_gained": 22,
+    "required_gained": 12,
+    "to_direct": 12,
+    "companies_with_gain": 12,
+    "buyers_recovered": [
+     "disneyworld.disney.go.com",
+     "taogroup.com"
+    ],
+    "false_positives": []
+   },
+   "all": {
+    "qualified": 2,
+    "fits": {
+     "Needs review": 19,
+     "Medium": 2,
+     "Low": 1
+    },
+    "criteria_with_evidence": 78,
+    "required_direct": 17,
+    "criteria_gained": 28,
+    "required_gained": 15,
+    "to_direct": 13,
+    "companies_with_gain": 15,
+    "buyers_recovered": [
+     "disneyworld.disney.go.com",
+     "taogroup.com"
+    ],
+    "false_positives": []
+   }
+  },
+  "credits": {
+   "theirstack": 24,
+   "tavily": 1.0
+  },
+  "model_usd": 0.0298,
+  "seconds": [
+   0,
+   0,
+   0,
+   1.3,
+   1.4,
+   1.5,
+   2.2,
+   3.5,
+   3.6,
+   3.9,
+   4.4,
+   4.8,
+   4.9,
+   5.2,
+   5.3,
+   5.5,
+   5.7,
+   7.5,
+   8.0,
+   8.5,
+   9.6,
+   22.6
+  ],
+  "provider_seconds": {
+   "theirstack": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.79,
+    0.88,
+    0.88,
+    0.92,
+    1.09,
+    1.11,
+    1.11,
+    1.23,
+    1.31
+   ],
+   "tavily": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.58
+   ]
+  }
+ },
+ "controls": {
+  "q2_upper": {
+   "website": {
+    "qualified": 0,
+    "fits": {
+     "Low": 3,
+     "Needs review": 7
+    },
+    "criteria_with_evidence": 33,
+    "required_direct": 3
+   },
+   "boards": {
+    "qualified": 0,
+    "fits": {
+     "Low": 3,
+     "Needs review": 7
+    },
+    "criteria_with_evidence": 33,
+    "required_direct": 3,
+    "criteria_gained": 0,
+    "required_gained": 0,
+    "to_direct": 0,
+    "companies_with_gain": 0,
+    "buyers_recovered": [],
+    "false_positives": []
+   },
+   "theirstack": {
+    "qualified": 0,
+    "fits": {
+     "Low": 3,
+     "Needs review": 7
+    },
+    "criteria_with_evidence": 33,
+    "required_direct": 3,
+    "criteria_gained": 0,
+    "required_gained": 0,
+    "to_direct": 0,
+    "companies_with_gain": 0,
+    "buyers_recovered": [],
+    "false_positives": []
+   },
+   "tavily": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 8,
+     "Low": 2
+    },
+    "criteria_with_evidence": 36,
+    "required_direct": 8,
+    "criteria_gained": 5,
+    "required_gained": 5,
+    "to_direct": 5,
+    "companies_with_gain": 4,
+    "buyers_recovered": [],
+    "false_positives": []
+   },
+   "all": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 8,
+     "Low": 2
+    },
+    "criteria_with_evidence": 36,
+    "required_direct": 8,
+    "criteria_gained": 5,
+    "required_gained": 5,
+    "to_direct": 5,
+    "companies_with_gain": 4,
+    "buyers_recovered": [],
+    "false_positives": []
+   }
+  },
+  "q2_lower": {
+   "website": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 10
+    },
+    "criteria_with_evidence": 28,
+    "required_direct": 3
+   },
+   "boards": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 10
+    },
+    "criteria_with_evidence": 28,
+    "required_direct": 3,
+    "criteria_gained": 0,
+    "required_gained": 0,
+    "to_direct": 0,
+    "companies_with_gain": 0,
+    "buyers_recovered": [],
+    "false_positives": []
+   },
+   "theirstack": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 10
+    },
+    "criteria_with_evidence": 28,
+    "required_direct": 3,
+    "criteria_gained": 0,
+    "required_gained": 0,
+    "to_direct": 0,
+    "companies_with_gain": 0,
+    "buyers_recovered": [],
+    "false_positives": []
+   },
+   "tavily": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 10
+    },
+    "criteria_with_evidence": 32,
+    "required_direct": 8,
+    "criteria_gained": 5,
+    "required_gained": 5,
+    "to_direct": 5,
+    "companies_with_gain": 4,
+    "buyers_recovered": [],
+    "false_positives": []
+   },
+   "all": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 10
+    },
+    "criteria_with_evidence": 32,
+    "required_direct": 8,
+    "criteria_gained": 5,
+    "required_gained": 5,
+    "to_direct": 5,
+    "companies_with_gain": 4,
+    "buyers_recovered": [],
+    "false_positives": []
+   }
+  },
+  "credits": {
+   "theirstack": 3,
+   "tavily": 2.0
+  },
+  "model_usd": 0.0121,
+  "seconds": [
+   0,
+   0.1,
+   0.1,
+   1.6,
+   3.0,
+   4.2,
+   4.4,
+   4.5,
+   6.6,
+   23.3
+  ],
+  "provider_seconds": {
+   "theirstack": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.95
+   ],
+   "tavily": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.83
+   ]
+  }
+ },
+ "all": {
+  "q2_upper": {
+   "website": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 23,
+     "Low": 9
+    },
+    "criteria_with_evidence": 90,
+    "required_direct": 11
+   },
+   "boards": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 23,
+     "Low": 9
+    },
+    "criteria_with_evidence": 91,
+    "required_direct": 12,
+    "criteria_gained": 1,
+    "required_gained": 1,
+    "to_direct": 1,
+    "companies_with_gain": 1,
+    "buyers_recovered": [],
+    "false_positives": []
+   },
+   "theirstack": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 23,
+     "Low": 9
+    },
+    "criteria_with_evidence": 96,
+    "required_direct": 11,
+    "criteria_gained": 6,
+    "required_gained": 3,
+    "to_direct": 0,
+    "companies_with_gain": 6,
+    "buyers_recovered": [],
+    "false_positives": []
+   },
+   "tavily": {
+    "qualified": 2,
+    "fits": {
+     "Needs review": 22,
+     "Medium": 2,
+     "Low": 8
+    },
+    "criteria_with_evidence": 110,
+    "required_direct": 24,
+    "criteria_gained": 27,
+    "required_gained": 17,
+    "to_direct": 17,
+    "companies_with_gain": 16,
+    "buyers_recovered": [
+     "disneyworld.disney.go.com",
+     "taogroup.com"
+    ],
+    "false_positives": []
+   },
+   "all": {
+    "qualified": 2,
+    "fits": {
+     "Needs review": 22,
+     "Medium": 2,
+     "Low": 8
+    },
+    "criteria_with_evidence": 116,
+    "required_direct": 25,
+    "criteria_gained": 33,
+    "required_gained": 20,
+    "to_direct": 18,
+    "companies_with_gain": 19,
+    "buyers_recovered": [
+     "disneyworld.disney.go.com",
+     "taogroup.com"
+    ],
+    "false_positives": []
+   }
+  },
+  "q2_lower": {
+   "website": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 31,
+     "Low": 1
+    },
+    "criteria_with_evidence": 80,
+    "required_direct": 11
+   },
+   "boards": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 31,
+     "Low": 1
+    },
+    "criteria_with_evidence": 81,
+    "required_direct": 12,
+    "criteria_gained": 1,
+    "required_gained": 1,
+    "to_direct": 1,
+    "companies_with_gain": 1,
+    "buyers_recovered": [],
+    "false_positives": []
+   },
+   "theirstack": {
+    "qualified": 0,
+    "fits": {
+     "Needs review": 31,
+     "Low": 1
+    },
+    "criteria_with_evidence": 86,
+    "required_direct": 11,
+    "criteria_gained": 6,
+    "required_gained": 3,
+    "to_direct": 0,
+    "companies_with_gain": 6,
+    "buyers_recovered": [],
+    "false_positives": []
+   },
+   "tavily": {
+    "qualified": 2,
+    "fits": {
+     "Needs review": 29,
+     "Medium": 2,
+     "Low": 1
+    },
+    "criteria_with_evidence": 104,
+    "required_direct": 24,
+    "criteria_gained": 27,
+    "required_gained": 17,
+    "to_direct": 17,
+    "companies_with_gain": 16,
+    "buyers_recovered": [
+     "disneyworld.disney.go.com",
+     "taogroup.com"
+    ],
+    "false_positives": []
+   },
+   "all": {
+    "qualified": 2,
+    "fits": {
+     "Needs review": 29,
+     "Medium": 2,
+     "Low": 1
+    },
+    "criteria_with_evidence": 110,
+    "required_direct": 25,
+    "criteria_gained": 33,
+    "required_gained": 20,
+    "to_direct": 18,
+    "companies_with_gain": 19,
+    "buyers_recovered": [
+     "disneyworld.disney.go.com",
+     "taogroup.com"
+    ],
+    "false_positives": []
+   }
+  },
+  "credits": {
+   "theirstack": 27,
+   "tavily": 3.0
+  },
+  "model_usd": 0.0418,
+  "seconds": [
+   0,
+   0,
+   0,
+   0,
+   0.1,
+   0.1,
+   1.3,
+   1.4,
+   1.5,
+   1.6,
+   2.2,
+   3.0,
+   3.5,
+   3.6,
+   3.9,
+   4.2,
+   4.4,
+   4.4,
+   4.5,
+   4.8,
+   4.9,
+   5.2,
+   5.3,
+   5.5,
+   5.7,
+   6.6,
+   7.5,
+   8.0,
+   8.5,
+   9.6,
+   22.6,
+   23.3
+  ],
+  "provider_seconds": {
+   "theirstack": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.79,
+    0.88,
+    0.88,
+    0.92,
+    0.95,
+    1.09,
+    1.11,
+    1.11,
+    1.23,
+    1.31
+   ],
+   "tavily": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.58,
+    0.83
+   ]
+  }
+ },
+ "cost": {
+  "credits_used": {
+   "theirstack": 30.0,
+   "tavily": 42.0
+  },
+  "credit_usd_equivalent": {
+   "theirstack": 0.38,
+   "tavily": 0.336
+  },
+  "openai_usd": 0.0899,
+  "total_usd_equivalent": 0.806,
+  "buyers_recovered": 2,
+  "per_recovered_buyer": 0.403
+ },
+ "rows": [
+  {
+   "seller": "Artly AI",
+   "domain": "carnival.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_upper_open_required": [
+    "On-site bar program (missing)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_lower_open_required": [
+    "On-site bar program (missing)"
+   ],
+   "seconds": 9.6,
+   "model_usd": 0.0023,
+   "credits": {
+    "theirstack": 3,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0.92,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "cityexperiences.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 2,
+    "required_direct": 2
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 2,
+    "required_direct": 2
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 2,
+    "required_direct": 2
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 2
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 2
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "High guest traffic",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Hornblower Group includes a portfolio of brands spanning a rich 100-year history of creating extraordinary and memorable guest experiences. Today, the company\u2019s footprint spans 111 countries and terri",
+      "source_url": "https://www.cityexperiences.com/ru/blog/hornblower-group-announces-rebranded-portfolio-of-offerings-to-city-experiences",
+      "note": "From company facts: its site states 17,000,000 guests a annually"
+     },
+     {
+      "label": "Multiple outlets",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "City Experiences delivers a vast array of water and land-based experience offerings in top cities around the world including Barcelona, Boston, Chicago, London, New York City, Paris, Rome and San Fran",
+      "source_url": "https://www.cityexperiences.com/blog/city-experiences-redefines-how-guests-see-the-world",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "High guest traffic",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Hornblower Group includes a portfolio of brands spanning a rich 100-year history of creating extraordinary and memorable guest experiences. Today, the company\u2019s footprint spans 111 countries and terri",
+      "source_url": "https://www.cityexperiences.com/ru/blog/hornblower-group-announces-rebranded-portfolio-of-offerings-to-city-experiences",
+      "note": "From company facts: its site states 17,000,000 guests a annually"
+     },
+     {
+      "label": "Multiple outlets",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "City Experiences delivers a vast array of water and land-based experience offerings in top cities around the world including Barcelona, Boston, Chicago, London, New York City, Paris, Rome and San Fran",
+      "source_url": "https://www.cityexperiences.com/blog/city-experiences-redefines-how-guests-see-the-world",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_upper_open_required": [],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 2,
+    "required_direct": 2
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 2,
+    "required_direct": 2
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 2,
+    "required_direct": 2
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 4,
+    "required_direct": 2
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 4,
+    "required_direct": 2
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "High guest traffic",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Hornblower Group includes a portfolio of brands spanning a rich 100-year history of creating extraordinary and memorable guest experiences. Today, the company\u2019s footprint spans 111 countries and terri",
+      "source_url": "https://www.cityexperiences.com/ru/blog/hornblower-group-announces-rebranded-portfolio-of-offerings-to-city-experiences",
+      "note": "From company facts: its site states 17,000,000 guests a annually"
+     },
+     {
+      "label": "Multiple outlets",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "City Experiences delivers a vast array of water and land-based experience offerings in top cities around the world including Barcelona, Boston, Chicago, London, New York City, Paris, Rome and San Fran",
+      "source_url": "https://www.cityexperiences.com/blog/city-experiences-redefines-how-guests-see-the-world",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "High guest traffic",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Hornblower Group includes a portfolio of brands spanning a rich 100-year history of creating extraordinary and memorable guest experiences. Today, the company\u2019s footprint spans 111 countries and terri",
+      "source_url": "https://www.cityexperiences.com/ru/blog/hornblower-group-announces-rebranded-portfolio-of-offerings-to-city-experiences",
+      "note": "From company facts: its site states 17,000,000 guests a annually"
+     },
+     {
+      "label": "Multiple outlets",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "City Experiences delivers a vast array of water and land-based experience offerings in top cities around the world including Barcelona, Boston, Chicago, London, New York City, Paris, Rome and San Fran",
+      "source_url": "https://www.cityexperiences.com/blog/city-experiences-redefines-how-guests-see-the-world",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_lower_open_required": [],
+   "seconds": 3.9,
+   "model_usd": 0.00165,
+   "credits": {
+    "theirstack": 3,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 1.11,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "disneyworld.disney.go.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Medium",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_upper_all": "Medium",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "On-site bar program",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Tropical cocktails, draft beer, sangria and wine make it even more fun! Or cool off with a full bar menu and some AC inside the enclosed bar.",
+      "source_url": "https://disneyworld.disney.go.com/dining/contemporary-resort/sand-bar",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "On-site bar program",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Tropical cocktails, draft beer, sangria and wine make it even more fun! Or cool off with a full bar menu and some AC inside the enclosed bar.",
+      "source_url": "https://disneyworld.disney.go.com/dining/contemporary-resort/sand-bar",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_upper_open_required": [],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Medium",
+   "q2_lower_tavily_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_lower_all": "Medium",
+   "q2_lower_all_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "On-site bar program",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Tropical cocktails, draft beer, sangria and wine make it even more fun! Or cool off with a full bar menu and some AC inside the enclosed bar.",
+      "source_url": "https://disneyworld.disney.go.com/dining/contemporary-resort/sand-bar",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "On-site bar program",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Tropical cocktails, draft beer, sangria and wine make it even more fun! Or cool off with a full bar menu and some AC inside the enclosed bar.",
+      "source_url": "https://disneyworld.disney.go.com/dining/contemporary-resort/sand-bar",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_lower_open_required": [],
+   "seconds": 3.5,
+   "model_usd": 0.00071,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0.88,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "ncl.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 5,
+    "required_direct": 2
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 5,
+    "required_direct": 2
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "High guest traffic",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "NCL demonstrates formidable strength in brand loyalty and demand generation, evidenced by record bookings and industry-leading occupancy.",
+      "source_url": "https://www.swotanalysis.com/norwegian-cruise-line/product",
+      "note": "Found on another site, not the company's own: supporting evidence."
+     },
+     {
+      "label": "Automation or innovation team",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "AUTOMATION: Use automation to improve crew efficiency and guest service.",
+      "source_url": "https://www.swotanalysis.com/norwegian-cruise-line/product",
+      "note": "Found on another site, not the company's own: supporting evidence."
+     }
+    ],
+    "all": [
+     {
+      "label": "High guest traffic",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "NCL demonstrates formidable strength in brand loyalty and demand generation, evidenced by record bookings and industry-leading occupancy.",
+      "source_url": "https://www.swotanalysis.com/norwegian-cruise-line/product",
+      "note": "Found on another site, not the company's own: supporting evidence."
+     },
+     {
+      "label": "Automation or innovation team",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "AUTOMATION: Use automation to improve crew efficiency and guest service.",
+      "source_url": "https://www.swotanalysis.com/norwegian-cruise-line/product",
+      "note": "Found on another site, not the company's own: supporting evidence."
+     }
+    ]
+   },
+   "q2_upper_open_required": [],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 5,
+    "required_direct": 2
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 5,
+    "required_direct": 2
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "High guest traffic",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "NCL demonstrates formidable strength in brand loyalty and demand generation, evidenced by record bookings and industry-leading occupancy.",
+      "source_url": "https://www.swotanalysis.com/norwegian-cruise-line/product",
+      "note": "Found on another site, not the company's own: supporting evidence."
+     },
+     {
+      "label": "Automation or innovation team",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "AUTOMATION: Use automation to improve crew efficiency and guest service.",
+      "source_url": "https://www.swotanalysis.com/norwegian-cruise-line/product",
+      "note": "Found on another site, not the company's own: supporting evidence."
+     }
+    ],
+    "all": [
+     {
+      "label": "High guest traffic",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "NCL demonstrates formidable strength in brand loyalty and demand generation, evidenced by record bookings and industry-leading occupancy.",
+      "source_url": "https://www.swotanalysis.com/norwegian-cruise-line/product",
+      "note": "Found on another site, not the company's own: supporting evidence."
+     },
+     {
+      "label": "Automation or innovation team",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "AUTOMATION: Use automation to improve crew efficiency and guest service.",
+      "source_url": "https://www.swotanalysis.com/norwegian-cruise-line/product",
+      "note": "Found on another site, not the company's own: supporting evidence."
+     }
+    ]
+   },
+   "q2_lower_open_required": [],
+   "seconds": 7.5,
+   "model_usd": 0.00214,
+   "credits": {
+    "theirstack": 3,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0.88,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "noir.coffee",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_upper_open_required": [],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_lower_open_required": [],
+   "seconds": 0.0,
+   "model_usd": 0.0,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "taogroup.com",
+   "class": "B",
+   "split": "heldout",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Medium",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_upper_all": "Medium",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "On-site bar program",
+      "required": true,
+      "before": "indirect",
+      "after": "direct",
+      "quote": "The Fleur Room\u2019s bar program centers around handcrafted cocktails alongside an extensive Champagne and curated spirits list",
+      "source_url": "https://taogroup.com/the-fleur-room-opens-in-los-angeles",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "High guest traffic",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Tao Group Hospitality has secured its position as the number one restaurant group in America",
+      "source_url": "https://taogroup.com/tao-group-hospitality-named-1-restaurant-group-in-america",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "On-site bar program",
+      "required": true,
+      "before": "indirect",
+      "after": "direct",
+      "quote": "The Fleur Room\u2019s bar program centers around handcrafted cocktails alongside an extensive Champagne and curated spirits list",
+      "source_url": "https://taogroup.com/the-fleur-room-opens-in-los-angeles",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "High guest traffic",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Tao Group Hospitality has secured its position as the number one restaurant group in America",
+      "source_url": "https://taogroup.com/tao-group-hospitality-named-1-restaurant-group-in-america",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_upper_open_required": [],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Medium",
+   "q2_lower_tavily_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_lower_all": "Medium",
+   "q2_lower_all_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "On-site bar program",
+      "required": true,
+      "before": "indirect",
+      "after": "direct",
+      "quote": "The Fleur Room\u2019s bar program centers around handcrafted cocktails alongside an extensive Champagne and curated spirits list",
+      "source_url": "https://taogroup.com/the-fleur-room-opens-in-los-angeles",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "High guest traffic",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Tao Group Hospitality has secured its position as the number one restaurant group in America",
+      "source_url": "https://taogroup.com/tao-group-hospitality-named-1-restaurant-group-in-america",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "On-site bar program",
+      "required": true,
+      "before": "indirect",
+      "after": "direct",
+      "quote": "The Fleur Room\u2019s bar program centers around handcrafted cocktails alongside an extensive Champagne and curated spirits list",
+      "source_url": "https://taogroup.com/the-fleur-room-opens-in-los-angeles",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "High guest traffic",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Tao Group Hospitality has secured its position as the number one restaurant group in America",
+      "source_url": "https://taogroup.com/tao-group-hospitality-named-1-restaurant-group-in-america",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_lower_open_required": [],
+   "seconds": 8.5,
+   "model_usd": 0.00192,
+   "credits": {
+    "theirstack": 3,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0.79,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Different",
+   "domain": "arcticwolf.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Low",
+   "q2_upper_website_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Low",
+   "q2_upper_boards_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Low",
+   "q2_upper_theirstack_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Low",
+   "q2_upper_tavily_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Low",
+   "q2_upper_all_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "Use of AI or automation in marketing",
+      "required": true,
+      "before": "contradicts",
+      "after": "indirect",
+      "quote": "Aurora AI Leverage the power of scale and AI expertise.",
+      "source_url": "https://arcticwolf.com/resources/press-releases/arctic-wolf-evolves-channel-partner-program-to-support-explosive-growth",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "Use of AI or automation in marketing",
+      "required": true,
+      "before": "contradicts",
+      "after": "indirect",
+      "quote": "Aurora AI Leverage the power of scale and AI expertise.",
+      "source_url": "https://arcticwolf.com/resources/press-releases/arctic-wolf-evolves-channel-partner-program-to-support-explosive-growth",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_upper_open_required": [
+    "B2B marketing focus (missing)",
+    "Mid-market or enterprise size (missing)",
+    "Multi-channel campaign management (missing)",
+    "Use of AI or automation in marketing (indirect)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 0,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 0,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 0,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "Use of AI or automation in marketing",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Aurora AI Leverage the power of scale and AI expertise.",
+      "source_url": "https://arcticwolf.com/resources/press-releases/arctic-wolf-evolves-channel-partner-program-to-support-explosive-growth",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "Use of AI or automation in marketing",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Aurora AI Leverage the power of scale and AI expertise.",
+      "source_url": "https://arcticwolf.com/resources/press-releases/arctic-wolf-evolves-channel-partner-program-to-support-explosive-growth",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_lower_open_required": [
+    "B2B marketing focus (missing)",
+    "Mid-market or enterprise size (missing)",
+    "Multi-channel campaign management (missing)",
+    "Use of AI or automation in marketing (indirect)"
+   ],
+   "seconds": 3.6,
+   "model_usd": 0.0026,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Different",
+   "domain": "beamery.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Low",
+   "q2_upper_website_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Low",
+   "q2_upper_boards_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Low",
+   "q2_upper_theirstack_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Low",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 2
+   },
+   "q2_upper_all": "Low",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 2
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "contradicts",
+      "after": "direct",
+      "quote": "An experienced B2B technology marketing executive, Tarpey comes to Beamery with expertise driving growth in the HR software space",
+      "source_url": "https://beamery.com/resources/beamery-appoints-erinn-tarpey-as-chief-marketing-officer",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Multi-channel campaign management",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Beamery\u2019s Chris Illingworth joins the From Scratch podcast to talk about why tasks tell you more than skills, and what that means when a large part of your workforce is about to retire.",
+      "source_url": "https://beamery.com/resources",
+      "note": "From company facts: its site shows 3 channels (podcast, gated content, webinars)"
+     },
+     {
+      "label": "Use of AI in marketing",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Beamery, the AI-powered platform helping organizations to make better talent decisions, by putting skills data and intelligence at the core of their people strategy",
+      "source_url": "https://beamery.com/resources/beamery-appoints-erinn-tarpey-as-chief-marketing-officer",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "contradicts",
+      "after": "direct",
+      "quote": "An experienced B2B technology marketing executive, Tarpey comes to Beamery with expertise driving growth in the HR software space",
+      "source_url": "https://beamery.com/resources/beamery-appoints-erinn-tarpey-as-chief-marketing-officer",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Multi-channel campaign management",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Beamery\u2019s Chris Illingworth joins the From Scratch podcast to talk about why tasks tell you more than skills, and what that means when a large part of your workforce is about to retire.",
+      "source_url": "https://beamery.com/resources",
+      "note": "From company facts: its site shows 3 channels (podcast, gated content, webinars)"
+     },
+     {
+      "label": "Use of AI in marketing",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Beamery, the AI-powered platform helping organizations to make better talent decisions, by putting skills data and intelligence at the core of their people strategy",
+      "source_url": "https://beamery.com/resources/beamery-appoints-erinn-tarpey-as-chief-marketing-officer",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_upper_open_required": [
+    "Multi-channel campaign management (indirect)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 4,
+    "required_direct": 2
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 4,
+    "required_direct": 2
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "An experienced B2B technology marketing executive, Tarpey comes to Beamery with expertise driving growth in the HR software space",
+      "source_url": "https://beamery.com/resources/beamery-appoints-erinn-tarpey-as-chief-marketing-officer",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Multi-channel campaign management",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Beamery\u2019s Chris Illingworth joins the From Scratch podcast to talk about why tasks tell you more than skills, and what that means when a large part of your workforce is about to retire.",
+      "source_url": "https://beamery.com/resources",
+      "note": "From company facts: its site shows 3 channels (podcast, gated content, webinars)"
+     },
+     {
+      "label": "Use of AI in marketing",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Beamery, the AI-powered platform helping organizations to make better talent decisions, by putting skills data and intelligence at the core of their people strategy",
+      "source_url": "https://beamery.com/resources/beamery-appoints-erinn-tarpey-as-chief-marketing-officer",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "An experienced B2B technology marketing executive, Tarpey comes to Beamery with expertise driving growth in the HR software space",
+      "source_url": "https://beamery.com/resources/beamery-appoints-erinn-tarpey-as-chief-marketing-officer",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Multi-channel campaign management",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Beamery\u2019s Chris Illingworth joins the From Scratch podcast to talk about why tasks tell you more than skills, and what that means when a large part of your workforce is about to retire.",
+      "source_url": "https://beamery.com/resources",
+      "note": "From company facts: its site shows 3 channels (podcast, gated content, webinars)"
+     },
+     {
+      "label": "Use of AI in marketing",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Beamery, the AI-powered platform helping organizations to make better talent decisions, by putting skills data and intelligence at the core of their people strategy",
+      "source_url": "https://beamery.com/resources/beamery-appoints-erinn-tarpey-as-chief-marketing-officer",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_lower_open_required": [
+    "Multi-channel campaign management (indirect)"
+   ],
+   "seconds": 22.6,
+   "model_usd": 0.00207,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Different",
+   "domain": "e2open.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [
+     {
+      "label": "Marketing team size",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/jobs/search#e2open.com",
+      "note": "From company facts: it posts marketing roles on its own careers pages (Enterprise Growth & Partnerships Manager (B2B / GovTech / IAM); Content Marketer intern)"
+     }
+    ],
+    "tavily": [],
+    "all": [
+     {
+      "label": "Marketing team size",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/jobs/search#e2open.com",
+      "note": "From company facts: it posts marketing roles on its own careers pages (Enterprise Growth & Partnerships Manager (B2B / GovTech / IAM); Content Marketer intern)"
+     }
+    ]
+   },
+   "q2_upper_open_required": [
+    "B2B marketing software user (indirect)",
+    "Mid-market or enterprise size (missing)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [
+     {
+      "label": "Marketing team size",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/jobs/search#e2open.com",
+      "note": "From company facts: it posts marketing roles on its own careers pages (Enterprise Growth & Partnerships Manager (B2B / GovTech / IAM); Content Marketer intern)"
+     }
+    ],
+    "tavily": [],
+    "all": [
+     {
+      "label": "Marketing team size",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/jobs/search#e2open.com",
+      "note": "From company facts: it posts marketing roles on its own careers pages (Enterprise Growth & Partnerships Manager (B2B / GovTech / IAM); Content Marketer intern)"
+     }
+    ]
+   },
+   "q2_lower_open_required": [
+    "B2B marketing software user (indirect)",
+    "Mid-market or enterprise size (missing)"
+   ],
+   "seconds": 1.3,
+   "model_usd": 0.0,
+   "credits": {
+    "theirstack": 3,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 1.23,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Different",
+   "domain": "keepit.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [
+     {
+      "label": "Mid-market or enterprise size",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/companies/search#employee_count_estimate",
+      "note": "From company facts: its site states 640 employees (TheirStack estimate), from a provider record: supporting evidence"
+     }
+    ],
+    "tavily": [],
+    "all": [
+     {
+      "label": "Mid-market or enterprise size",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/companies/search#employee_count_estimate",
+      "note": "From company facts: its site states 640 employees (TheirStack estimate), from a provider record: supporting evidence"
+     }
+    ]
+   },
+   "q2_upper_open_required": [
+    "B2B marketing focus (missing)",
+    "Mid-market or enterprise size (indirect)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [
+     {
+      "label": "Mid-market or enterprise size",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/companies/search#employee_count_estimate",
+      "note": "From company facts: its site states 640 employees (TheirStack estimate), from a provider record: supporting evidence"
+     }
+    ],
+    "tavily": [],
+    "all": [
+     {
+      "label": "Mid-market or enterprise size",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/companies/search#employee_count_estimate",
+      "note": "From company facts: its site states 640 employees (TheirStack estimate), from a provider record: supporting evidence"
+     }
+    ]
+   },
+   "q2_lower_open_required": [
+    "B2B marketing focus (missing)",
+    "Mid-market or enterprise size (indirect)"
+   ],
+   "seconds": 4.4,
+   "model_usd": 0.00116,
+   "credits": {
+    "theirstack": 3,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 1.09,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Different",
+   "domain": "nasuni.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Low",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Low",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Low",
+   "q2_upper_theirstack_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Low",
+   "q2_upper_tavily_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Low",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [
+     {
+      "label": "Marketing team size",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/jobs/search#nasuni.com",
+      "note": "From company facts: it posts marketing roles on its own careers pages (Senior Event Marketing Specialist; Senior Marketing Operations Manager)"
+     }
+    ],
+    "tavily": [],
+    "all": [
+     {
+      "label": "Marketing team size",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/jobs/search#nasuni.com",
+      "note": "From company facts: it posts marketing roles on its own careers pages (Senior Event Marketing Specialist; Senior Marketing Operations Manager)"
+     }
+    ]
+   },
+   "q2_upper_open_required": [
+    "B2B marketing software user (contradicts)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [
+     {
+      "label": "Marketing team size",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/jobs/search#nasuni.com",
+      "note": "From company facts: it posts marketing roles on its own careers pages (Senior Event Marketing Specialist; Senior Marketing Operations Manager)"
+     }
+    ],
+    "tavily": [],
+    "all": [
+     {
+      "label": "Marketing team size",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/jobs/search#nasuni.com",
+      "note": "From company facts: it posts marketing roles on its own careers pages (Senior Event Marketing Specialist; Senior Marketing Operations Manager)"
+     }
+    ]
+   },
+   "q2_lower_open_required": [
+    "B2B marketing software user (indirect)"
+   ],
+   "seconds": 1.4,
+   "model_usd": 0.0,
+   "credits": {
+    "theirstack": 3,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 1.31,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Different",
+   "domain": "signifyd.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Low",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Low",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Low",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Low",
+   "q2_upper_tavily_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Low",
+   "q2_upper_all_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_upper_open_required": [
+    "multi-channel campaigns (contradicts)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_lower_open_required": [
+    "multi-channel campaigns (indirect)"
+   ],
+   "seconds": 5.3,
+   "model_usd": 0.00213,
+   "credits": {
+    "theirstack": 3,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 1.11,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Different",
+   "domain": "trackstreet.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Low",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Low",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Low",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Low",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_upper_all": "Low",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "contradicts",
+      "after": "indirect",
+      "quote": "TrackStreet Acquires Candid Wholesale, Expanding Into B2B Commerce",
+      "source_url": "https://www.trackstreet.com/resources#webinars",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Mid-market or enterprise size",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Trusted by 1,000+ of the World\u2019s Best Brands",
+      "source_url": "https://www.trackstreet.com/brand-protection-services",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Use of AI or automation in marketing",
+      "required": true,
+      "before": "contradicts",
+      "after": "direct",
+      "quote": "Customizable automation \u2014 fully automated, hybrid, or manual workflows. Built-in templates.",
+      "source_url": "https://www.trackstreet.com/comparison/trackstreet-vs-wiser",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "contradicts",
+      "after": "indirect",
+      "quote": "TrackStreet Acquires Candid Wholesale, Expanding Into B2B Commerce",
+      "source_url": "https://www.trackstreet.com/resources#webinars",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Mid-market or enterprise size",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Trusted by 1,000+ of the World\u2019s Best Brands",
+      "source_url": "https://www.trackstreet.com/brand-protection-services",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Use of AI or automation in marketing",
+      "required": true,
+      "before": "contradicts",
+      "after": "direct",
+      "quote": "Customizable automation \u2014 fully automated, hybrid, or manual workflows. Built-in templates.",
+      "source_url": "https://www.trackstreet.com/comparison/trackstreet-vs-wiser",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_upper_open_required": [
+    "B2B marketing focus (indirect)",
+    "Mid-market or enterprise size (indirect)",
+    "Multi-channel campaign management (indirect)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "TrackStreet Acquires Candid Wholesale, Expanding Into B2B Commerce",
+      "source_url": "https://www.trackstreet.com/resources#webinars",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Mid-market or enterprise size",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Trusted by 1,000+ of the World\u2019s Best Brands",
+      "source_url": "https://www.trackstreet.com/brand-protection-services",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Use of AI or automation in marketing",
+      "required": true,
+      "before": "indirect",
+      "after": "direct",
+      "quote": "Customizable automation \u2014 fully automated, hybrid, or manual workflows. Built-in templates.",
+      "source_url": "https://www.trackstreet.com/comparison/trackstreet-vs-wiser",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "TrackStreet Acquires Candid Wholesale, Expanding Into B2B Commerce",
+      "source_url": "https://www.trackstreet.com/resources#webinars",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Mid-market or enterprise size",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "Trusted by 1,000+ of the World\u2019s Best Brands",
+      "source_url": "https://www.trackstreet.com/brand-protection-services",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Use of AI or automation in marketing",
+      "required": true,
+      "before": "indirect",
+      "after": "direct",
+      "quote": "Customizable automation \u2014 fully automated, hybrid, or manual workflows. Built-in templates.",
+      "source_url": "https://www.trackstreet.com/comparison/trackstreet-vs-wiser",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_lower_open_required": [
+    "B2B marketing focus (indirect)",
+    "Mid-market or enterprise size (indirect)",
+    "Multi-channel campaign management (indirect)"
+   ],
+   "seconds": 8.0,
+   "model_usd": 0.0022,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Instawork",
+   "domain": "chipotle.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_upper_open_required": [],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_lower_open_required": [],
+   "seconds": 0.0,
+   "model_usd": 0.0,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Instawork",
+   "domain": "iowaeventscenter.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Low",
+   "q2_upper_website_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Low",
+   "q2_upper_boards_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Low",
+   "q2_upper_theirstack_evidence": {
+    "any": 5,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Low",
+   "q2_upper_tavily_evidence": {
+    "any": 5,
+    "required_direct": 1
+   },
+   "q2_upper_all": "Low",
+   "q2_upper_all_evidence": {
+    "any": 5,
+    "required_direct": 1
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/jobs/search#iowaeventscenter.com",
+      "note": "From company facts: its job postings state hourly, part-time work, from a provider record: supporting evidence"
+     }
+    ],
+    "tavily": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Part-Time Catering Server",
+      "source_url": "https://www.iowaeventscenter.com/about/now-hiring",
+      "note": "From company facts: its job postings state part-time work"
+     }
+    ],
+    "all": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Part-Time Catering Server",
+      "source_url": "https://www.iowaeventscenter.com/about/now-hiring",
+      "note": "From company facts: its job postings state part-time work"
+     }
+    ]
+   },
+   "q2_upper_open_required": [],
+   "q2_lower_website": "Low",
+   "q2_lower_website_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Low",
+   "q2_lower_boards_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Low",
+   "q2_lower_theirstack_evidence": {
+    "any": 5,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Low",
+   "q2_lower_tavily_evidence": {
+    "any": 5,
+    "required_direct": 1
+   },
+   "q2_lower_all": "Low",
+   "q2_lower_all_evidence": {
+    "any": 5,
+    "required_direct": 1
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/jobs/search#iowaeventscenter.com",
+      "note": "From company facts: its job postings state hourly, part-time work, from a provider record: supporting evidence"
+     }
+    ],
+    "tavily": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Part-Time Catering Server",
+      "source_url": "https://www.iowaeventscenter.com/about/now-hiring",
+      "note": "From company facts: its job postings state part-time work"
+     }
+    ],
+    "all": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Part-Time Catering Server",
+      "source_url": "https://www.iowaeventscenter.com/about/now-hiring",
+      "note": "From company facts: its job postings state part-time work"
+     }
+    ]
+   },
+   "q2_lower_open_required": [],
+   "seconds": 2.2,
+   "model_usd": 0.0,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 1.0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0.58
+   },
+   "error": null
+  },
+  {
+   "seller": "Instawork",
+   "domain": "legendsglobal.com",
+   "class": "B",
+   "split": "heldout",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 0,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 1,
+    "required_direct": 1
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 5,
+    "required_direct": 2
+   },
+   "q2_upper_gains": {
+    "boards": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Traffic Controller - Onsite- Moscone Center",
+      "source_url": "https://asmglobal.wd1.myworkdayjobs.com/careers",
+      "note": "From company facts: its job postings state hourly, part-time work"
+     }
+    ],
+    "theirstack": [
+     {
+      "label": "North America",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/companies/search#theirstack:hq",
+      "note": "From company facts: its site gives an address in New York, United States, from a provider record: supporting evidence"
+     }
+    ],
+    "tavily": [
+     {
+      "label": "Event operations",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Legends Global will oversee day-to-day stadium operations, including event booking and programming, facility operations and maintenance, vendor and service management, and key administrative functions",
+      "source_url": "https://legendsglobal.com/press-release-haslam-sports-group-selects-legends-global-to-lead-venue-management-at-huntington-bank-field",
+      "note": "From company facts: its site lists hosts events"
+     },
+     {
+      "label": "Peak demand",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "By integrating their industry-leading hygiene solutions and smart technology, we are ensuring that our venues are operating at peak performance every day.",
+      "source_url": "https://legendsglobal.com/press-release-kimberly-clark-professionaltm-named-premier-professional-care-products-partner-for-legends-global",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Hospitality or venue",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Legends Global\u2019s network of North American venues which includes more than 250 arenas, stadiums, theaters, and convention centers.",
+      "source_url": "https://legendsglobal.com/press-release-kimberly-clark-professionaltm-named-premier-professional-care-products-partner-for-legends-global",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "Event operations",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Legends Global will oversee day-to-day stadium operations, including event booking and programming, facility operations and maintenance, vendor and service management, and key administrative functions",
+      "source_url": "https://legendsglobal.com/press-release-haslam-sports-group-selects-legends-global-to-lead-venue-management-at-huntington-bank-field",
+      "note": "From company facts: its site lists hosts events"
+     },
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Traffic Controller - Onsite- Moscone Center",
+      "source_url": "https://asmglobal.wd1.myworkdayjobs.com/careers",
+      "note": "From company facts: its job postings state hourly, part-time work"
+     },
+     {
+      "label": "Peak demand",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "By integrating their industry-leading hygiene solutions and smart technology, we are ensuring that our venues are operating at peak performance every day.",
+      "source_url": "https://legendsglobal.com/press-release-kimberly-clark-professionaltm-named-premier-professional-care-products-partner-for-legends-global",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "North America",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/companies/search#theirstack:hq",
+      "note": "From company facts: its site gives an address in New York, United States, from a provider record: supporting evidence"
+     },
+     {
+      "label": "Hospitality or venue",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Legends Global\u2019s network of North American venues which includes more than 250 arenas, stadiums, theaters, and convention centers.",
+      "source_url": "https://legendsglobal.com/press-release-kimberly-clark-professionaltm-named-premier-professional-care-products-partner-for-legends-global",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_upper_open_required": [],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 0,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 1,
+    "required_direct": 1
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 5,
+    "required_direct": 2
+   },
+   "q2_lower_gains": {
+    "boards": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Traffic Controller - Onsite- Moscone Center",
+      "source_url": "https://asmglobal.wd1.myworkdayjobs.com/careers",
+      "note": "From company facts: its job postings state hourly, part-time work"
+     }
+    ],
+    "theirstack": [
+     {
+      "label": "North America",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/companies/search#theirstack:hq",
+      "note": "From company facts: its site gives an address in New York, United States, from a provider record: supporting evidence"
+     }
+    ],
+    "tavily": [
+     {
+      "label": "Event operations",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Legends Global will oversee day-to-day stadium operations, including event booking and programming, facility operations and maintenance, vendor and service management, and key administrative functions",
+      "source_url": "https://legendsglobal.com/press-release-haslam-sports-group-selects-legends-global-to-lead-venue-management-at-huntington-bank-field",
+      "note": "From company facts: its site lists hosts events"
+     },
+     {
+      "label": "Peak demand",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "By integrating their industry-leading hygiene solutions and smart technology, we are ensuring that our venues are operating at peak performance every day.",
+      "source_url": "https://legendsglobal.com/press-release-kimberly-clark-professionaltm-named-premier-professional-care-products-partner-for-legends-global",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Hospitality or venue",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Legends Global\u2019s network of North American venues which includes more than 250 arenas, stadiums, theaters, and convention centers.",
+      "source_url": "https://legendsglobal.com/press-release-kimberly-clark-professionaltm-named-premier-professional-care-products-partner-for-legends-global",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "Event operations",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Legends Global will oversee day-to-day stadium operations, including event booking and programming, facility operations and maintenance, vendor and service management, and key administrative functions",
+      "source_url": "https://legendsglobal.com/press-release-haslam-sports-group-selects-legends-global-to-lead-venue-management-at-huntington-bank-field",
+      "note": "From company facts: its site lists hosts events"
+     },
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Traffic Controller - Onsite- Moscone Center",
+      "source_url": "https://asmglobal.wd1.myworkdayjobs.com/careers",
+      "note": "From company facts: its job postings state hourly, part-time work"
+     },
+     {
+      "label": "Peak demand",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "By integrating their industry-leading hygiene solutions and smart technology, we are ensuring that our venues are operating at peak performance every day.",
+      "source_url": "https://legendsglobal.com/press-release-kimberly-clark-professionaltm-named-premier-professional-care-products-partner-for-legends-global",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "North America",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/companies/search#theirstack:hq",
+      "note": "From company facts: its site gives an address in New York, United States, from a provider record: supporting evidence"
+     },
+     {
+      "label": "Hospitality or venue",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Legends Global\u2019s network of North American venues which includes more than 250 arenas, stadiums, theaters, and convention centers.",
+      "source_url": "https://legendsglobal.com/press-release-kimberly-clark-professionaltm-named-premier-professional-care-products-partner-for-legends-global",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_lower_open_required": [],
+   "seconds": 4.9,
+   "model_usd": 0.00129,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Instawork",
+   "domain": "nashvillestadium.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "Peak demand",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "The stadium hosts major concerts from the world\u2019s top performing artists, including the CMA Music Festival nightly concert festival held every June. The stadium also contains the facilities to host me",
+      "source_url": "https://www.nashvillestadium.com/information",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "Peak demand",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "The stadium hosts major concerts from the world\u2019s top performing artists, including the CMA Music Festival nightly concert festival held every June. The stadium also contains the facilities to host me",
+      "source_url": "https://www.nashvillestadium.com/information",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_upper_open_required": [
+    "Hourly workforce (missing)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "Peak demand",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "The stadium hosts major concerts from the world\u2019s top performing artists, including the CMA Music Festival nightly concert festival held every June. The stadium also contains the facilities to host me",
+      "source_url": "https://www.nashvillestadium.com/information",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "Peak demand",
+      "required": false,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "The stadium hosts major concerts from the world\u2019s top performing artists, including the CMA Music Festival nightly concert festival held every June. The stadium also contains the facilities to host me",
+      "source_url": "https://www.nashvillestadium.com/information",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_lower_open_required": [
+    "Hourly workforce (missing)"
+   ],
+   "seconds": 4.8,
+   "model_usd": 0.00234,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Instawork",
+   "domain": "raymondjamesstadium.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_upper_open_required": [
+    "Hourly workforce (missing)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_lower_open_required": [
+    "Hourly workforce (missing)"
+   ],
+   "seconds": 1.5,
+   "model_usd": 0.00152,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Instawork",
+   "domain": "santabarbaracatering.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 5,
+    "required_direct": 1
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 5,
+    "required_direct": 1
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 5,
+    "required_direct": 1
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 5,
+    "required_direct": 1
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 5,
+    "required_direct": 1
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_upper_open_required": [],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 5,
+    "required_direct": 1
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 5,
+    "required_direct": 1
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 5,
+    "required_direct": 1
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 5,
+    "required_direct": 1
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 5,
+    "required_direct": 1
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_lower_open_required": [],
+   "seconds": 0.0,
+   "model_usd": 0.0,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Instawork",
+   "domain": "sofistadium.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 5,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/jobs/search#sofistadium.com",
+      "note": "From company facts: its job postings state hourly, part-time, temporary work, from a provider record: supporting evidence"
+     }
+    ],
+    "tavily": [
+     {
+      "label": "Peak demand",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "SoFi Stadium is the largest stadium in the NFL, as well as the first indoor-outdoor stadium. It seats approximately 70,000, expandable up to 100,000",
+      "source_url": "https://www.sofistadium.com/news/detail/sofi-stadium-welcomes-ten-millionth-guest-during-shakiras-las-mujeres-ya-no-lloran-world-tour-on-august-4-2025",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/jobs/search#sofistadium.com",
+      "note": "From company facts: its job postings state hourly, part-time, temporary work, from a provider record: supporting evidence"
+     },
+     {
+      "label": "Peak demand",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "SoFi Stadium is the largest stadium in the NFL, as well as the first indoor-outdoor stadium. It seats approximately 70,000, expandable up to 100,000",
+      "source_url": "https://www.sofistadium.com/news/detail/sofi-stadium-welcomes-ten-millionth-guest-during-shakiras-las-mujeres-ya-no-lloran-world-tour-on-august-4-2025",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_upper_open_required": [
+    "Hourly workforce (indirect)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 5,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/jobs/search#sofistadium.com",
+      "note": "From company facts: its job postings state hourly, part-time, temporary work, from a provider record: supporting evidence"
+     }
+    ],
+    "tavily": [
+     {
+      "label": "Peak demand",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "SoFi Stadium is the largest stadium in the NFL, as well as the first indoor-outdoor stadium. It seats approximately 70,000, expandable up to 100,000",
+      "source_url": "https://www.sofistadium.com/news/detail/sofi-stadium-welcomes-ten-millionth-guest-during-shakiras-las-mujeres-ya-no-lloran-world-tour-on-august-4-2025",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "indirect",
+      "quote": "",
+      "source_url": "https://api.theirstack.com/v1/jobs/search#sofistadium.com",
+      "note": "From company facts: its job postings state hourly, part-time, temporary work, from a provider record: supporting evidence"
+     },
+     {
+      "label": "Peak demand",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "SoFi Stadium is the largest stadium in the NFL, as well as the first indoor-outdoor stadium. It seats approximately 70,000, expandable up to 100,000",
+      "source_url": "https://www.sofistadium.com/news/detail/sofi-stadium-welcomes-ten-millionth-guest-during-shakiras-las-mujeres-ya-no-lloran-world-tour-on-august-4-2025",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_lower_open_required": [
+    "Hourly workforce (indirect)"
+   ],
+   "seconds": 5.5,
+   "model_usd": 0.00179,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Instawork",
+   "domain": "statefarmstadium.com",
+   "class": "B",
+   "split": "heldout",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "From cashier to grill cook, stand worker to loft attendant, and beyond, we offer positions that cater to various skills and interests.",
+      "source_url": "https://www.statefarmstadium.com/stadium-info/employment",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Hospitality or venue",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Experience the thrill of working at Arizona Cardinals game days and sold-out concerts by joining our dynamic team.",
+      "source_url": "https://www.statefarmstadium.com/stadium-info/employment",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "From cashier to grill cook, stand worker to loft attendant, and beyond, we offer positions that cater to various skills and interests.",
+      "source_url": "https://www.statefarmstadium.com/stadium-info/employment",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Hospitality or venue",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Experience the thrill of working at Arizona Cardinals game days and sold-out concerts by joining our dynamic team.",
+      "source_url": "https://www.statefarmstadium.com/stadium-info/employment",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_upper_open_required": [],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "From cashier to grill cook, stand worker to loft attendant, and beyond, we offer positions that cater to various skills and interests.",
+      "source_url": "https://www.statefarmstadium.com/stadium-info/employment",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Hospitality or venue",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Experience the thrill of working at Arizona Cardinals game days and sold-out concerts by joining our dynamic team.",
+      "source_url": "https://www.statefarmstadium.com/stadium-info/employment",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "Hourly workforce",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "From cashier to grill cook, stand worker to loft attendant, and beyond, we offer positions that cater to various skills and interests.",
+      "source_url": "https://www.statefarmstadium.com/stadium-info/employment",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Hospitality or venue",
+      "required": false,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Experience the thrill of working at Arizona Cardinals game days and sold-out concerts by joining our dynamic team.",
+      "source_url": "https://www.statefarmstadium.com/stadium-info/employment",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_lower_open_required": [],
+   "seconds": 5.7,
+   "model_usd": 0.0015,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Instawork",
+   "domain": "vikings.com",
+   "class": "B",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_upper_open_required": [
+    "Hourly workforce (missing)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_lower_open_required": [
+    "Hourly workforce (missing)"
+   ],
+   "seconds": 5.2,
+   "model_usd": 0.00244,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Different",
+   "domain": "coframe.com",
+   "class": "C",
+   "split": "dev",
+   "q2_upper_website": "Low",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_upper_boards": "Low",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_upper_theirstack": "Low",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 1
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 3
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 3
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "contradicts",
+      "after": "direct",
+      "quote": "Coframe for B2B SaaS teams More demo bookings from the traffic you already have.",
+      "source_url": "https://www.coframe.com/for/b2b-saas-demo-bookings",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Multi-channel campaign management",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Coframe develops the research, targeting context, ad and matching landing page as parts of one acquisition journey.",
+      "source_url": "https://ads.coframe.com",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "contradicts",
+      "after": "direct",
+      "quote": "Coframe for B2B SaaS teams More demo bookings from the traffic you already have.",
+      "source_url": "https://www.coframe.com/for/b2b-saas-demo-bookings",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Multi-channel campaign management",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Coframe develops the research, targeting context, ad and matching landing page as parts of one acquisition journey.",
+      "source_url": "https://ads.coframe.com",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_upper_open_required": [],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 2,
+    "required_direct": 1
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 2,
+    "required_direct": 1
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 2,
+    "required_direct": 1
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 4,
+    "required_direct": 3
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 4,
+    "required_direct": 3
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Coframe for B2B SaaS teams More demo bookings from the traffic you already have.",
+      "source_url": "https://www.coframe.com/for/b2b-saas-demo-bookings",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Multi-channel campaign management",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Coframe develops the research, targeting context, ad and matching landing page as parts of one acquisition journey.",
+      "source_url": "https://ads.coframe.com",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Coframe for B2B SaaS teams More demo bookings from the traffic you already have.",
+      "source_url": "https://www.coframe.com/for/b2b-saas-demo-bookings",
+      "note": "Found on a page read in a follow-up for this criterion"
+     },
+     {
+      "label": "Multi-channel campaign management",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Coframe develops the research, targeting context, ad and matching landing page as parts of one acquisition journey.",
+      "source_url": "https://ads.coframe.com",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_lower_open_required": [],
+   "seconds": 4.2,
+   "model_usd": 0.00186,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Different",
+   "domain": "gradial.com",
+   "class": "C",
+   "split": "heldout",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_upper_open_required": [
+    "Mid-market or enterprise size (indirect)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_lower_open_required": [
+    "Mid-market or enterprise size (indirect)"
+   ],
+   "seconds": 0.1,
+   "model_usd": 0.0,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Different",
+   "domain": "hubspot.com",
+   "class": "C",
+   "split": "heldout",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "indirect",
+      "after": "direct",
+      "quote": "Business-to-business marketing focuses on selling products and services to other companies rather than individual consumers.",
+      "source_url": "https://www.hubspot.com/glossary/b2b#:~:text=B2B%20(business-to-business,professional%20services%20and%20wholesale%20distribution.",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "indirect",
+      "after": "direct",
+      "quote": "Business-to-business marketing focuses on selling products and services to other companies rather than individual consumers.",
+      "source_url": "https://www.hubspot.com/glossary/b2b#:~:text=B2B%20(business-to-business,professional%20services%20and%20wholesale%20distribution.",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_upper_open_required": [],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "indirect",
+      "after": "direct",
+      "quote": "Business-to-business marketing focuses on selling products and services to other companies rather than individual consumers.",
+      "source_url": "https://www.hubspot.com/glossary/b2b#:~:text=B2B%20(business-to-business,professional%20services%20and%20wholesale%20distribution.",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "B2B marketing focus",
+      "required": true,
+      "before": "indirect",
+      "after": "direct",
+      "quote": "Business-to-business marketing focuses on selling products and services to other companies rather than individual consumers.",
+      "source_url": "https://www.hubspot.com/glossary/b2b#:~:text=B2B%20(business-to-business,professional%20services%20and%20wholesale%20distribution.",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_lower_open_required": [],
+   "seconds": 4.5,
+   "model_usd": 0.00155,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Different",
+   "domain": "monaco.com",
+   "class": "C",
+   "split": "heldout",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_upper_open_required": [
+    "Mid-market or enterprise size (indirect)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_lower_open_required": [
+    "Mid-market or enterprise size (indirect)"
+   ],
+   "seconds": 0.1,
+   "model_usd": 0.0,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Instawork",
+   "domain": "jobble.com",
+   "class": "C",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_upper_open_required": [
+    "Hourly production (missing)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_lower_open_required": [
+    "Hourly production (missing)"
+   ],
+   "seconds": 1.6,
+   "model_usd": 0.00108,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Instawork",
+   "domain": "sdmeetings.com",
+   "class": "C",
+   "split": "dev",
+   "q2_upper_website": "Low",
+   "q2_upper_website_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Low",
+   "q2_upper_boards_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Low",
+   "q2_upper_theirstack_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Low",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Low",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_upper_open_required": [
+    "Event operations (contradicts)",
+    "Hourly workforce (missing)",
+    "Peak demand (contradicts)",
+    "Hospitality or venue (contradicts)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_lower_open_required": [
+    "Event operations (missing)",
+    "Hourly workforce (missing)",
+    "Peak demand (missing)",
+    "Hospitality or venue (missing)"
+   ],
+   "seconds": 4.4,
+   "model_usd": 0.0,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 2.0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0.83
+   },
+   "error": null
+  },
+  {
+   "seller": "Instawork",
+   "domain": "dyflexis.com",
+   "class": "A",
+   "split": "dev",
+   "q2_upper_website": "Low",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Low",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Low",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Low",
+   "q2_upper_tavily_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_all": "Low",
+   "q2_upper_all_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_upper_open_required": [
+    "Uses hourly workers (missing)",
+    "Operates in North America (contradicts)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 2,
+    "required_direct": 0
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_lower_open_required": [
+    "Uses hourly workers (missing)",
+    "Operates in North America (missing)"
+   ],
+   "seconds": 3.0,
+   "model_usd": 0.00161,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "botbarcoffee.com",
+   "class": "C",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_upper_open_required": [],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 3,
+    "required_direct": 2
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [],
+    "all": []
+   },
+   "q2_lower_open_required": [],
+   "seconds": 0.0,
+   "model_usd": 0.0,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "tendedbar.com",
+   "class": "C",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "High-traffic venue",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "The 4-Screen unit is built for front-of-house environments where speed at peak is everything: stadium and arena concourses, convention center concession stands, high-traffic QSR counters, and any venu",
+      "source_url": "https://tendedbar.com/high-volume-4-screen-unit",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "High-traffic venue",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "The 4-Screen unit is built for front-of-house environments where speed at peak is everything: stadium and arena concourses, convention center concession stands, high-traffic QSR counters, and any venu",
+      "source_url": "https://tendedbar.com/high-volume-4-screen-unit",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_upper_open_required": [],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 3,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 4,
+    "required_direct": 1
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "High-traffic venue",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "The 4-Screen unit is built for front-of-house environments where speed at peak is everything: stadium and arena concourses, convention center concession stands, high-traffic QSR counters, and any venu",
+      "source_url": "https://tendedbar.com/high-volume-4-screen-unit",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "High-traffic venue",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "The 4-Screen unit is built for front-of-house environments where speed at peak is everything: stadium and arena concourses, convention center concession stands, high-traffic QSR counters, and any venu",
+      "source_url": "https://tendedbar.com/high-volume-4-screen-unit",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_lower_open_required": [],
+   "seconds": 6.6,
+   "model_usd": 0.00122,
+   "credits": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0,
+    "tavily": 0
+   },
+   "error": null
+  },
+  {
+   "seller": "Artly AI",
+   "domain": "yokaiexpress.com",
+   "class": "C",
+   "split": "dev",
+   "q2_upper_website": "Needs review",
+   "q2_upper_website_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_upper_boards": "Needs review",
+   "q2_upper_boards_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_upper_theirstack": "Needs review",
+   "q2_upper_theirstack_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_upper_tavily": "Needs review",
+   "q2_upper_tavily_evidence": {
+    "any": 2,
+    "required_direct": 1
+   },
+   "q2_upper_all": "Needs review",
+   "q2_upper_all_evidence": {
+    "any": 2,
+    "required_direct": 1
+   },
+   "q2_upper_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "Hospitality or venue operation",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Yo-Kai Express \u306f\u3001\u7a7a\u6e2f\u3001\u30db\u30c6\u30eb\u3001\u75c5\u9662\u3001\u4f01\u696d\u3001\u5927\u5b66\u3001\u4f1a\u8b70\u5834\u3001\u8907\u5408\u5c45\u4f4f\u65bd\u8a2d\u306a\u3069\u3001\u5168\u7c73\u3067\u7d0450\u30ab\u6240\u306b\u8a2d\u7f6e\u3057\u3066\u304a\u308a",
+      "source_url": "https://www.yokaiexpress.com/ja/post/%E8%87%AA%E5%8B%95%E8%AA%BF%E7%90%86%E8%87%AA%E8%B2%A9%E6%A9%9F%E3%81%AB%E3%82%88%E3%82%8B%E3%82%A2%E3%83%84%E3%82%A2%E3%83%84%E3%81%AE%E6%9C%AC%E6%A0%BC%E6%B4%BE%E3%83%A9%E3%83%BC%E3%83%A1%E3%83%B3%E3%82%92%E3%80%81%E7%A9%BA%E6%B8%AF%E3%80%81%E9%AB%98%E9%80%9F%E9%81%93%E8%B7%AF%E3%83%91%E3%83%BC%E3%82%AD%E3%83%B3%E3%82%B0%E3%82%A8%E3%83%AA%E3%82%A2%E3%80%81%E9%89%84%E9%81%93%E9%A7%85%E3%81%A7%E6%8F%90%E4%BE%9B%E9%96%8B%E5%A7%8B",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "Hospitality or venue operation",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Yo-Kai Express \u306f\u3001\u7a7a\u6e2f\u3001\u30db\u30c6\u30eb\u3001\u75c5\u9662\u3001\u4f01\u696d\u3001\u5927\u5b66\u3001\u4f1a\u8b70\u5834\u3001\u8907\u5408\u5c45\u4f4f\u65bd\u8a2d\u306a\u3069\u3001\u5168\u7c73\u3067\u7d0450\u30ab\u6240\u306b\u8a2d\u7f6e\u3057\u3066\u304a\u308a",
+      "source_url": "https://www.yokaiexpress.com/ja/post/%E8%87%AA%E5%8B%95%E8%AA%BF%E7%90%86%E8%87%AA%E8%B2%A9%E6%A9%9F%E3%81%AB%E3%82%88%E3%82%8B%E3%82%A2%E3%83%84%E3%82%A2%E3%83%84%E3%81%AE%E6%9C%AC%E6%A0%BC%E6%B4%BE%E3%83%A9%E3%83%BC%E3%83%A1%E3%83%B3%E3%82%92%E3%80%81%E7%A9%BA%E6%B8%AF%E3%80%81%E9%AB%98%E9%80%9F%E9%81%93%E8%B7%AF%E3%83%91%E3%83%BC%E3%82%AD%E3%83%B3%E3%82%B0%E3%82%A8%E3%83%AA%E3%82%A2%E3%80%81%E9%89%84%E9%81%93%E9%A7%85%E3%81%A7%E6%8F%90%E4%BE%9B%E9%96%8B%E5%A7%8B",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_upper_open_required": [
+    "Beverage service workflow (missing)"
+   ],
+   "q2_lower_website": "Needs review",
+   "q2_lower_website_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_boards": "Needs review",
+   "q2_lower_boards_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_theirstack": "Needs review",
+   "q2_lower_theirstack_evidence": {
+    "any": 1,
+    "required_direct": 0
+   },
+   "q2_lower_tavily": "Needs review",
+   "q2_lower_tavily_evidence": {
+    "any": 2,
+    "required_direct": 1
+   },
+   "q2_lower_all": "Needs review",
+   "q2_lower_all_evidence": {
+    "any": 2,
+    "required_direct": 1
+   },
+   "q2_lower_gains": {
+    "boards": [],
+    "theirstack": [],
+    "tavily": [
+     {
+      "label": "Hospitality or venue operation",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Yo-Kai Express \u306f\u3001\u7a7a\u6e2f\u3001\u30db\u30c6\u30eb\u3001\u75c5\u9662\u3001\u4f01\u696d\u3001\u5927\u5b66\u3001\u4f1a\u8b70\u5834\u3001\u8907\u5408\u5c45\u4f4f\u65bd\u8a2d\u306a\u3069\u3001\u5168\u7c73\u3067\u7d0450\u30ab\u6240\u306b\u8a2d\u7f6e\u3057\u3066\u304a\u308a",
+      "source_url": "https://www.yokaiexpress.com/ja/post/%E8%87%AA%E5%8B%95%E8%AA%BF%E7%90%86%E8%87%AA%E8%B2%A9%E6%A9%9F%E3%81%AB%E3%82%88%E3%82%8B%E3%82%A2%E3%83%84%E3%82%A2%E3%83%84%E3%81%AE%E6%9C%AC%E6%A0%BC%E6%B4%BE%E3%83%A9%E3%83%BC%E3%83%A1%E3%83%B3%E3%82%92%E3%80%81%E7%A9%BA%E6%B8%AF%E3%80%81%E9%AB%98%E9%80%9F%E9%81%93%E8%B7%AF%E3%83%91%E3%83%BC%E3%82%AD%E3%83%B3%E3%82%B0%E3%82%A8%E3%83%AA%E3%82%A2%E3%80%81%E9%89%84%E9%81%93%E9%A7%85%E3%81%A7%E6%8F%90%E4%BE%9B%E9%96%8B%E5%A7%8B",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ],
+    "all": [
+     {
+      "label": "Hospitality or venue operation",
+      "required": true,
+      "before": "missing",
+      "after": "direct",
+      "quote": "Yo-Kai Express \u306f\u3001\u7a7a\u6e2f\u3001\u30db\u30c6\u30eb\u3001\u75c5\u9662\u3001\u4f01\u696d\u3001\u5927\u5b66\u3001\u4f1a\u8b70\u5834\u3001\u8907\u5408\u5c45\u4f4f\u65bd\u8a2d\u306a\u3069\u3001\u5168\u7c73\u3067\u7d0450\u30ab\u6240\u306b\u8a2d\u7f6e\u3057\u3066\u304a\u308a",
+      "source_url": "https://www.yokaiexpress.com/ja/post/%E8%87%AA%E5%8B%95%E8%AA%BF%E7%90%86%E8%87%AA%E8%B2%A9%E6%A9%9F%E3%81%AB%E3%82%88%E3%82%8B%E3%82%A2%E3%83%84%E3%82%A2%E3%83%84%E3%81%AE%E6%9C%AC%E6%A0%BC%E6%B4%BE%E3%83%A9%E3%83%BC%E3%83%A1%E3%83%B3%E3%82%92%E3%80%81%E7%A9%BA%E6%B8%AF%E3%80%81%E9%AB%98%E9%80%9F%E9%81%93%E8%B7%AF%E3%83%91%E3%83%BC%E3%82%AD%E3%83%B3%E3%82%B0%E3%82%A8%E3%83%AA%E3%82%A2%E3%80%81%E9%89%84%E9%81%93%E9%A7%85%E3%81%A7%E6%8F%90%E4%BE%9B%E9%96%8B%E5%A7%8B",
+      "note": "Found on a page read in a follow-up for this criterion"
+     }
+    ]
+   },
+   "q2_lower_open_required": [
+    "Beverage service workflow (missing)"
+   ],
+   "seconds": 23.3,
+   "model_usd": 0.00476,
+   "credits": {
+    "theirstack": 3,
+    "tavily": 0
+   },
+   "provider_seconds": {
+    "theirstack": 0.95,
+    "tavily": 0
+   },
+   "error": null
+  }
+ ],
+ "nooks": {
+  "status": "done",
+  "error": null,
+  "seconds": 22.3,
+  "follow_up": {
+   "criteria": [
+    "c2"
+   ],
+   "pages": [
+    "https://www.nooks.ai/ai-sequencing",
+    "https://www.nooks.ai/ai-sequencing",
+    "https://www.nooks.ai/blog-posts/the-role-of-ai-in-sales-development-how-ai-sdr-tools-support-human-reps"
+   ],
+   "resolved": [
+    "c2"
+   ],
+   "retrieval": {
+    "credits": {
+     "tavily": 1.0
+    },
+    "notes": [
+     "tavily: own_site:c2: 5 results"
+    ],
+    "seconds": 1.98,
+    "calls": 1
+   },
+   "search_pages": [
+    "https://www.nooks.ai/ai-sequencing",
+    "https://www.nooks.ai/blog-posts/the-role-of-ai-in-sales-development-how-ai-sdr-tools-support-human-reps"
+   ],
+   "plan": [
+    {
+     "criterion_id": "c2",
+     "label": "Multi-channel campaign management",
+     "required": true,
+     "state": "needs_direct",
+     "kinds": [
+      "campaigns"
+     ],
+     "steps": [
+      {
+       "source": "website",
+       "label": "Company website",
+       "purpose": null,
+       "kind": "campaigns",
+       "level": "direct",
+       "settles": true,
+       "status": "checked",
+       "why": "read with the company's facts"
+      },
+      {
+       "source": "job_boards",
+       "label": "Its job boards",
+       "purpose": null,
+       "kind": "campaigns",
+       "level": "direct",
+       "settles": true,
+       "status": "checked",
+       "why": "read with the company's facts"
+      },
+      {
+       "source": "site_pages",
+       "label": "More pages of its site",
+       "purpose": null,
+       "kind": "campaigns",
+       "level": "direct",
+       "settles": true,
+       "status": "done",
+       "why": "unread pages of its site chosen for this criterion",
+       "result": "3 pages read"
+      },
+      {
+       "source": "tavily_own_site",
+       "label": "Web search, its own site",
+       "purpose": null,
+       "kind": "campaigns",
+       "level": "direct",
+       "settles": true,
+       "status": "done",
+       "why": "",
+       "result": "5 results"
+      },
+      {
+       "source": "theirstack",
+       "label": "TheirStack",
+       "purpose": "company",
+       "kind": "campaigns",
+       "level": "indirect",
+       "settles": false,
+       "status": "skipped",
+       "why": "it can only give supporting evidence, and this required criterion needs a direct statement"
+      }
+     ],
+     "outcome": {
+      "before": "needs_direct",
+      "after": null
+     }
+    }
+   ]
+  },
+  "evidence_plan": [
+   {
+    "criterion_id": "c2",
+    "label": "Multi-channel campaign management",
+    "required": true,
+    "state": "needs_direct",
+    "kinds": [
+     "campaigns"
+    ],
+    "steps": [
+     {
+      "source": "website",
+      "label": "Company website",
+      "purpose": null,
+      "kind": "campaigns",
+      "level": "direct",
+      "settles": true,
+      "status": "checked",
+      "why": "read with the company's facts"
+     },
+     {
+      "source": "job_boards",
+      "label": "Its job boards",
+      "purpose": null,
+      "kind": "campaigns",
+      "level": "direct",
+      "settles": true,
+      "status": "checked",
+      "why": "read with the company's facts"
+     },
+     {
+      "source": "site_pages",
+      "label": "More pages of its site",
+      "purpose": null,
+      "kind": "campaigns",
+      "level": "direct",
+      "settles": true,
+      "status": "done",
+      "why": "unread pages of its site chosen for this criterion",
+      "result": "3 pages read"
+     },
+     {
+      "source": "tavily_own_site",
+      "label": "Web search, its own site",
+      "purpose": null,
+      "kind": "campaigns",
+      "level": "direct",
+      "settles": true,
+      "status": "done",
+      "why": "",
+      "result": "5 results"
+     },
+     {
+      "source": "theirstack",
+      "label": "TheirStack",
+      "purpose": "company",
+      "kind": "campaigns",
+      "level": "indirect",
+      "settles": false,
+      "status": "skipped",
+      "why": "it can only give supporting evidence, and this required criterion needs a direct statement"
+     }
+    ],
+    "outcome": {
+     "before": "needs_direct",
+     "after": null
+    }
+   }
+  ],
+  "run_usage": {
+   "calls": 2,
+   "input_tokens": 11946,
+   "output_tokens": 750,
+   "cost_usd": 0.005978,
+   "cached_tokens": 0,
+   "reasoning_tokens": 0
+  }
+ }
+}
