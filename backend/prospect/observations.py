@@ -38,7 +38,8 @@ DEFAULT_POLICY = {"firmographic": "firmographic_90d", "headcount": "monthly", "h
                   "product_launch": "monthly", "business_activity": "monthly", "first_party_usage": "on_demand"}
 # Attributes holding one value at a time: a new value supersedes the old.
 SINGLE = {("headcount", "employee_count"), ("firmographic", "location_count"), ("firmographic", "offering"),
-          ("firmographic", "headquarters"), ("firmographic", "parent_company"), ("firmographic", "name")}
+          ("firmographic", "headquarters"), ("firmographic", "parent_company"), ("firmographic", "name"),
+          ("headcount", "employee_count_estimate"), ("funding", "summary")}
 # First-party usage (authorized connectors, later) is never mixed with public facts unless asked for.
 PRIVATE = ("first_party_usage",)
 

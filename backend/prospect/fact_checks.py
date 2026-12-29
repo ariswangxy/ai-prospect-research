@@ -115,11 +115,12 @@ def _check_size(text, obs, icp):
         return None
     lo, hi = asked
     for o in obs:
-        if o["category"] != "headcount" or o["attribute"] != "employee_count":
+        if o["category"] != "headcount" or o["attribute"] not in ("employee_count", "employee_count_estimate"):
             continue
         v = o["value"]
         omin, omax, approx = v.get("min"), v.get("max"), v.get("approximate")
-        own = v.get("self") or v.get("page_kind") in ("about", "careers", "homepage")
+        # A provider's estimate only supports (evaluate() caps it at indirect and drops its contradictions).
+        own = v.get("self") or v.get("page_kind") in ("about", "careers", "homepage") or v.get("provider")
         if not own:
             continue  # a number of employees the page doesn't say are the company's own
         if lo is not None and omin is not None and omin >= lo and (hi is None or (omax or omin) <= hi):
@@ -138,7 +139,13 @@ def _check_hourly(text, obs, icp):
         return None
     types = [o for o in obs if o["category"] == "hiring" and o["attribute"] == "work_type"]
     posts = [o for o in obs if o["category"] == "hiring" and o["attribute"] == "job_posting" and o["value"].get("work_types")]
+    counted = [o for o in obs if o["category"] == "hiring" and o["attribute"] == "posting_count"
+               and o["value"].get("filter") == "hourly" and o["value"].get("postings")]
     hits = posts[:2] + types[:2]
+    if not hits and counted:  # a provider's count of postings describing hourly or part-time work
+        v = counted[0]["value"]
+        return "confirmed", "direct", counted[:1], (f"{v['postings']} postings since {v['since']} describe hourly, "
+                                                    "part-time, seasonal or temporary work")
     if hits:
         kinds = sorted({t for o in posts for t in o["value"]["work_types"]} | {o["value"]["type"] for o in types})
         return "confirmed", "direct", hits, f"its job postings state {', '.join(k.replace('_', '-') for k in kinds)} work"
@@ -149,6 +156,11 @@ def _check_staffing(text, obs, icp):
     if not _STAFFING.search(text) or _HOURLY.search(text) or _TECH_WORDS.search(text):
         return None  # "uses technology for staffing" asks about tools, not its hiring
     posts = [o for o in obs if o["category"] == "hiring" and o["attribute"] in ("job_posting", "actively_hiring")]
+    volume = [o for o in obs if o["category"] == "hiring" and o["attribute"] == "posting_volume"
+              and (o["value"].get("last_30_days") or 0) > 0]
+    if not posts and volume:
+        v = volume[0]["value"]
+        return "confirmed", "indirect", volume[:1], f"{v['last_30_days']} job postings in the last 30 days (all sources)"
     if posts:
         n = sum(o["attribute"] == "job_posting" for o in posts)
         return "confirmed", "indirect", posts[:3], (f"its careers pages list {n} open roles" if n else
@@ -186,7 +198,9 @@ def _check_activity(text, obs, icp):
 def _tech(obs):
     """Technology the company uses as far as its facts show: seen on its pages, or stated as its own in a
     first-party posting. A tool a posting only names (a skill, a plan, a product integration) is left out."""
-    return [o for o in obs if o["category"] == "technology" and (o.get("value") or {}).get("level") != "mentioned_in_posting"]
+    return [o for o in obs if o["category"] == "technology" and (o.get("value") or {}).get("level") != "mentioned_in_posting"
+            and not ((o.get("value") or {}).get("level") == "posting_mentions"
+                     and (o.get("value") or {}).get("confidence") != "high")]
 
 
 def _stated(obs, channels=None):
@@ -294,6 +308,9 @@ def _check_technology(text, obs, icp):
     hits = [o for o in hits if o["value"].get("level") != "adopted_stated"] or hits
     if hits:
         tools = ", ".join(o["value"]["tool"] for o in hits[:3])
+        if all(o["value"].get("level") == "posting_mentions" for o in hits[:3]):
+            return "confirmed", "indirect", hits[:3], (f"TheirStack finds {tools} named across its job postings "
+                                                       "(high confidence): an adoption indicator, not proof")
         return "confirmed", "indirect", hits[:3], f"its site loads {tools}: supporting evidence, not proof"
     return None
 
@@ -305,16 +322,61 @@ CHECKS = [("size", _check_size), ("hourly_work", _check_hourly), ("function", _c
 _RANK = {("confirmed", "direct"): 3, ("rejected", "direct"): 2, ("confirmed", "indirect"): 1}
 
 
+def supporting_only(o):
+    """A fact that can support a criterion but never settle a required one or count against a company:
+    a provider's record, or a passage verified on a third party's page."""
+    return o.get("verification") == "structured_record" or bool((o.get("evidence") or {}).get("third_party"))
+
+
+# What kind of fact could answer a criterion: the checks whose words it uses (prospect/retrieval.py
+# routes each kind to the sources that can supply it). A criterion none of them reads is interpretive:
+# only a page that says it in words can answer it.
+_TRIGGERS = {
+    "size": lambda t, icp: size_asked(t) is not None,
+    "hourly_work": lambda t, icp: bool(_HOURLY.search(t)),
+    "function": lambda t, icp: bool([f for f, p in _FUNCTION_RE if p.search(t)] and _IN_HOUSE.search(t)),
+    "staffing": lambda t, icp: bool(_STAFFING.search(t) and not _HOURLY.search(t) and not _TECH_WORDS.search(t)),
+    "activity": lambda t, icp: not _NOT_ACTIVITY.search(t) and any(p.search(t) for _, p in _ACTIVITY_RE),
+    "campaigns": lambda t, icp: bool(_CAMPAIGNS.search(t)),
+    "volume": lambda t, icp: bool(_VOLUME.search(t)),
+    "locations": lambda t, icp: bool(_LOCATIONS.search(t)),
+    "region": lambda t, icp: bool(_REGION_RE.search(t) or _US.search(t)),
+    "technology": lambda t, icp: bool(tech_categories(t, icp)),
+}
+
+
+def tech_categories(text, icp=None):
+    """The technology categories (prospect/technology.py) a criterion names, or the segment's workflow
+    technologies when it asks about tools in general."""
+    cats = technology.categories()
+    named = [k for k, label in cats.items() if re.search(rf"\b{re.escape(label.split(' and ')[0].lower())}\b", text.lower())
+             or re.search(rf"\b{re.escape(k.replace('_', ' '))}\b", text.lower())]
+    if not named and _TECH_WORDS.search(text):
+        named = list(getattr(icp, "workflow_technologies", None) or [])
+    return named
+
+
+def kinds(criterion, icp=None):
+    text = _text(criterion)
+    return [k for k, trigger in _TRIGGERS.items() if trigger(text, icp)]
+
+
+def functions_asked(criterion):
+    return [f for f, p in _FUNCTION_RE if p.search(_text(criterion))]
+
+
 def evaluate(criterion, observations, icp=None):
     """The strongest fact answer for one criterion, or None:
     {status, strength, quote, source_url, observation_ids, check, note}."""
     text = _text(criterion)
-    usable = [o for o in observations or [] if not o.get("stale") and o.get("valid_until") is None]
+    usable = [o for o in observations or [] if not o.get("stale") and o.get("valid_until") is None
+              and o.get("verification") not in ("unverified", "refuted")]  # a search snippet is never evidence
     best = None
-    # Facts read on the company's own pages first; a provider's record (structured_record) counts at
-    # most as indirect, whatever the check (D-023), so it is judged on its own and capped.
-    own = [o for o in usable if o.get("verification") != "structured_record"]
-    provided = [o for o in usable if o.get("verification") == "structured_record"]
+    # Facts read on the company's own pages first; a provider's record (structured_record), or a quote
+    # verified on someone else's page (a search result, D-026), counts at most as indirect, whatever the
+    # check (D-023), so it is judged on its own and capped.
+    provided = [o for o in usable if supporting_only(o)]
+    own = [o for o in usable if not supporting_only(o)]
     for pool, capped in ((own, False), (provided, True)):
         if not pool:
             continue

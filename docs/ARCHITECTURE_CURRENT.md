@@ -104,6 +104,16 @@ Example: *"I work at Northwind. Find me potential customers."*
      - **D-024:** stated practices count as direct only with `JOB_TEXT_EVIDENCE` on (off).
    - **Recording:** `observations.record` writes, confirms, supersedes or closes facts, and `coverage_checks` notes what was checked.
    - **Time limit:** research waits for the thread at most `FACT_SECONDS` (25), then goes on without the facts.
+   - **The second look, with routing** (`retrieval.py`, D-026): when a company's open criteria could change its fit, `Researcher._follow_up` plans, per open criterion, the sources that could answer it.
+     - **Order:** unread pages of its site first (free). Then, for the owner with `PAID_LOOKUPS=auto`, search on its own domain (Tavily) and provider records (TheirStack), within the caps (`sources/budget.py`).
+     - **What it keeps:** facts found are stored as observations and added to the assessment's fact ids. Up to `FOLLOW_UP_PAGES` + `DEEPER_PAGES` pages are read in one small call.
+     - **Evidence levels:** answers from another site's page count at most as implied (`_cap_third_party`). A required criterion only implied can be upgraded only by a direct statement on its own pages.
+     - **The record:** the plan, with each step's outcome, is stored as `evidence_plan`.
+   - **Research deeper:** `POST /api/runs/{id}/companies/{domain}/deeper` runs the same second look for the open criteria the owner asks about (`Researcher.deeper`), with supporting evidence gathered too. Paid sources run only for the owner; others get the free sources.
+   - **The company panel** (`company_view.py`, in `run_view`) gets:
+     - **`why`:** assembled from verified quotes;
+     - **`intelligence`:** the facts cited, with source, verification, observed and checked dates, and refresh policy;
+     - **`missing_info`:** open criteria, what was checked, and what could still answer them.
    - **Scoring:** the facts are passed to scoring as `company["observations"]`. `fact_checks.support` fills unknown answers at the level of each fact kind (D-023), and answers cite `observation_ids`. The follow-up skips criteria that facts settle.
    - **Runs** keep the fact ids (`facts`). `run_view` loads them, marking the stale ones.
    - **Older research:** research cached before 1a scores exactly as before when it has no facts.

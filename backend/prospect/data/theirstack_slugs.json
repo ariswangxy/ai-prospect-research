@@ -1,0 +1,167 @@
+{
+ "_about": "TheirStack technology slugs for the catalogue's tools, each checked in TheirStack's free catalog (GET /v0/catalog/keywords, keyword_type=technology) on 2026-12-28. A tool TheirStack doesn't track maps to []. One unknown slug makes companies/search refuse the whole request (HTTP 422), so slugs are never derived from names.",
+ "HubSpot": [
+  "hubspot"
+ ],
+ "Marketo": [
+  "marketo"
+ ],
+ "Pardot / Account Engagement": [
+  "pardot",
+  "salesforce-marketing-cloud-account-engagement"
+ ],
+ "Eloqua": [
+  "eloqua"
+ ],
+ "ActiveCampaign": [
+  "activecampaign"
+ ],
+ "Mailchimp": [
+  "mailchimp"
+ ],
+ "Klaviyo": [
+  "klaviyo"
+ ],
+ "6sense": [
+  "6sense"
+ ],
+ "Demandbase": [
+  "demandbase"
+ ],
+ "ZoomInfo": [
+  "zoominfo"
+ ],
+ "Clearbit": [
+  "clearbit"
+ ],
+ "RollWorks": [
+  "rollworks"
+ ],
+ "Drift / Salesloft": [
+  "drift",
+  "salesloft"
+ ],
+ "Intercom": [
+  "intercom"
+ ],
+ "Qualified": [],
+ "Chili Piper": [
+  "chilipiper-com"
+ ],
+ "Optimizely": [
+  "optimizely"
+ ],
+ "VWO": [
+  "vwo"
+ ],
+ "Mutiny": [
+  "mutiny"
+ ],
+ "Google Ads": [
+  "google-ads"
+ ],
+ "LinkedIn Insight": [
+  "linkedin-ads"
+ ],
+ "Meta Pixel": [
+  "facebook-pixel"
+ ],
+ "Segment": [
+  "segment"
+ ],
+ "Toast": [
+  "toast-pos"
+ ],
+ "Olo": [
+  "olo"
+ ],
+ "ChowNow": [
+  "chownow"
+ ],
+ "Square Online": [],
+ "OpenTable": [
+  "opentable"
+ ],
+ "Resy": [
+  "resy"
+ ],
+ "SevenRooms": [
+  "sevenrooms"
+ ],
+ "Tock": [
+  "tock"
+ ],
+ "Paytronix": [
+  "paytronix"
+ ],
+ "Punchh": [
+  "punchh"
+ ],
+ "Thanx": [
+  "thanx"
+ ],
+ "Shopify": [
+  "shopify"
+ ],
+ "BigCommerce": [
+  "bigcommerce"
+ ],
+ "WooCommerce": [
+  "woocommerce"
+ ],
+ "AXS": [],
+ "Eventbrite": [],
+ "Ticketmaster": [],
+ "Ashby": [
+  "ashby"
+ ],
+ "Fountain": [],
+ "Greenhouse": [
+  "greenhouse"
+ ],
+ "Harri": [
+  "harri"
+ ],
+ "iCIMS": [
+  "icims"
+ ],
+ "Jobvite": [
+  "jobvite"
+ ],
+ "Lever": [
+  "lever"
+ ],
+ "SmartRecruiters": [
+  "smartrecruiters"
+ ],
+ "Workable": [
+  "workable"
+ ],
+ "Workday": [
+  "workday"
+ ],
+ "7shifts": [],
+ "Deputy": [],
+ "HotSchedules": [
+  "hotschedules"
+ ],
+ "When I Work": [],
+ "ADP": [
+  "adp"
+ ],
+ "Dayforce": [
+  "dayforce"
+ ],
+ "Paycom": [
+  "paycom"
+ ],
+ "Paylocity": [
+  "paylocity"
+ ],
+ "UKG": [
+  "ukg-pro",
+  "ukg-ready",
+  "ukg-dimensions",
+  "ukg-workforce-central"
+ ]
+}

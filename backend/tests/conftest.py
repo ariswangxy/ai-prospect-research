@@ -10,6 +10,9 @@ os.environ["POSTGRES_URL"] = ""
 os.environ["JOB_BOARDS"] = "0"
 # An empty value (not a missing one) so load_dotenv never fills in the real key from .env.
 os.environ["OPENAI_API_KEY"] = ""
+# Paid data providers: never a real key in tests (their tests use recorded or fake responses).
+os.environ["THEIRSTACK_API_KEY"] = ""
+os.environ["TAVILY_API_KEY"] = ""
 
 
 import pytest  # noqa: E402
