@@ -8,6 +8,9 @@ os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "")
 os.environ["POSTGRES_URL"] = ""
 # Job-board guessing would reach real ATS APIs: off in tests (tests/test_job_boards.py uses fixtures).
 os.environ["JOB_BOARDS"] = "0"
+# Newsroom reading would reach real company sites after fit: off in tests (tests/test_announcements.py
+# uses fixtures).
+os.environ["NEWSROOM"] = "0"
 # An empty value (not a missing one) so load_dotenv never fills in the real key from .env.
 os.environ["OPENAI_API_KEY"] = ""
 # Paid data providers: never a real key in tests (their tests use recorded or fake responses).

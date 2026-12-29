@@ -14,10 +14,10 @@ takes milliseconds. It runs after the qualification result is shown, and a failu
 
 import time
 
-from prospect.signals import WINDOW_DAYS, hiring
+from prospect.signals import WINDOW_DAYS, events, hiring, news
 
 ELIGIBLE = ("High", "Medium", "Needs review")
-SIGNAL_TYPES = ("hiring", "hiring_change")
+SIGNAL_TYPES = ("hiring", "hiring_change", *news.TYPES)
 STATES = ("signals_found", "no_signals_found", "insufficient_coverage", "not_researched")
 
 
@@ -81,12 +81,20 @@ def snapshot(store, company_id, now=None, window_days=WINDOW_DAYS):
         state, reason = "no_signals_found", (
             f"{counts['open']} open postings, none posted in the last {window_days} days" if counts["open"]
             else "the job board had no open postings")
+    announced = news.detect(store, company_id, now, window_days)
+    if announced["hiring"]["events"] and state != "signals_found":  # an announced hiring plan, from the newsroom
+        state, reason = "signals_found", f"an announced hiring plan; job boards: {reason or state}"
+    counts["announced_hiring_plans"] = announced["hiring"]["events"]
     rows = {"hiring": _note(store, company_id, "hiring", window_days, now, state, reason, sources_used, counts)}
+    for kind, (st, why, used) in news.states(store, company_id, announced, now, window_days).items():
+        c = announced[kind]
+        rows[kind] = _note(store, company_id, kind, window_days, now, st, why, used,
+                           {"events": c["events"], "unverified": len(c["unverified"]), "undated": c["undated"]})
 
     change, why, _ = hiring.detect_surges(store, company_id, now)
     if change == "checked":
         surges = [e for e in store.rows("events", company_id=company_id, type="hiring", subtype="hiring_surge")
-                  if (e["occurred_at"] or 0) >= now - window_days * hiring.DAY]
+                  if events.when(e) >= now - window_days * hiring.DAY]
         change, why = ("signals_found", why) if surges else ("no_signals_found", why)
     rows["hiring_change"] = _note(store, company_id, "hiring_change", window_days, now, change, why, sources_used,
                                   {"events": None})

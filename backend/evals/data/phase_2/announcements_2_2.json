@@ -1,0 +1,367 @@
+{
+ "about": "PR 2.2 evaluation: newsroom and feed announcements on the Phase 2.1 cohort (Different.ai, Instawork,",
+ "snapshot_collected_at": "2026-12-29T23:19:56Z",
+ "window_days": 90,
+ "companies": 117,
+ "read": 115,
+ "homepage_errors": 2,
+ "with_feed": 30,
+ "with_newsroom_listing": 59,
+ "with_items": 77,
+ "items": 1183,
+ "dated_items": 740,
+ "timed_out": 0,
+ "requests": 261,
+ "latency": {
+  "per_company_median_s": 1.46,
+  "per_company_max_s": 11.36,
+  "per_batch_of_10_max_s": 11.36,
+  "target_s_per_batch_of_10": 20
+ },
+ "cost_usd": 0.0,
+ "verified_events": 23,
+ "unverified_candidates_in_window": {
+  "not shown to be the company's own event: the subject names m": 7,
+  "not shown to be the company's own event: the subject is anot": 6,
+  "a job opening, not an appointment or a hiring plan": 1
+ },
+ "totals": {
+  "rows": 118,
+  "companies": 117,
+  "rows_insufficient_everywhere": {
+   "before": 96,
+   "after": 62
+  },
+  "companies_insufficient_everywhere": {
+   "before": 95,
+   "after": 62
+  },
+  "companies_newly_covered": 33,
+  "companies_with_a_verified_event": {
+   "before": 21,
+   "after": 32,
+   "from_the_newsroom": 16
+  },
+  "verified_events_by_type": {
+   "product_launch": 14,
+   "business_expansion": 3,
+   "leadership": 2,
+   "new_location": 2,
+   "geographic_expansion": 2
+  }
+ },
+ "sellers": {
+  "Different.ai": {
+   "rows": 72,
+   "coverage_before": {
+    "answered": 20,
+    "insufficient_everywhere": 52
+   },
+   "coverage_after": {
+    "answered": 37,
+    "insufficient_everywhere": 35
+   },
+   "rows_with_a_verified_event": {
+    "before": 19,
+    "after": 28,
+    "from_the_newsroom": 14
+   },
+   "verified_events_by_type": {
+    "business_expansion": 3,
+    "product_launch": 13,
+    "leadership": 1,
+    "geographic_expansion": 2
+   },
+   "states": {
+    "leadership": {
+     "insufficient_coverage": 53,
+     "no_signals_found": 16,
+     "not_researched": 2,
+     "signals_found": 1
+    },
+    "funding": {
+     "insufficient_coverage": 54,
+     "no_signals_found": 16,
+     "not_researched": 2
+    },
+    "geographic_expansion": {
+     "insufficient_coverage": 53,
+     "no_signals_found": 15,
+     "not_researched": 2,
+     "signals_found": 2
+    },
+    "new_location": {
+     "insufficient_coverage": 54,
+     "no_signals_found": 16,
+     "not_researched": 2
+    },
+    "product_launch": {
+     "insufficient_coverage": 47,
+     "not_researched": 2,
+     "signals_found": 12,
+     "no_signals_found": 11
+    },
+    "business_expansion": {
+     "insufficient_coverage": 51,
+     "no_signals_found": 16,
+     "signals_found": 3,
+     "not_researched": 2
+    }
+   },
+   "newsroom_found": 50
+  },
+  "Instawork": {
+   "rows": 28,
+   "coverage_before": {
+    "answered": 2,
+    "insufficient_everywhere": 26
+   },
+   "coverage_after": {
+    "answered": 13,
+    "insufficient_everywhere": 15
+   },
+   "rows_with_a_verified_event": {
+    "before": 2,
+    "after": 5,
+    "from_the_newsroom": 3
+   },
+   "verified_events_by_type": {
+    "leadership": 1,
+    "product_launch": 1,
+    "new_location": 2,
+    "business_expansion": 1,
+    "geographic_expansion": 1
+   },
+   "states": {
+    "leadership": {
+     "insufficient_coverage": 18,
+     "signals_found": 1,
+     "no_signals_found": 9
+    },
+    "funding": {
+     "insufficient_coverage": 18,
+     "no_signals_found": 10
+    },
+    "geographic_expansion": {
+     "insufficient_coverage": 17,
+     "no_signals_found": 10,
+     "signals_found": 1
+    },
+    "new_location": {
+     "insufficient_coverage": 18,
+     "no_signals_found": 9,
+     "signals_found": 1
+    },
+    "product_launch": {
+     "insufficient_coverage": 19,
+     "signals_found": 1,
+     "no_signals_found": 8
+    },
+    "business_expansion": {
+     "insufficient_coverage": 18,
+     "no_signals_found": 9,
+     "signals_found": 1
+    }
+   },
+   "newsroom_found": 20
+  },
+  "Artly AI": {
+   "rows": 18,
+   "coverage_before": {
+    "answered": 0,
+    "insufficient_everywhere": 18
+   },
+   "coverage_after": {
+    "answered": 6,
+    "insufficient_everywhere": 12
+   },
+   "rows_with_a_verified_event": {
+    "before": 0,
+    "after": 0,
+    "from_the_newsroom": 0
+   },
+   "verified_events_by_type": {},
+   "states": {
+    "leadership": {
+     "insufficient_coverage": 13,
+     "no_signals_found": 5
+    },
+    "funding": {
+     "insufficient_coverage": 12,
+     "no_signals_found": 6
+    },
+    "geographic_expansion": {
+     "insufficient_coverage": 12,
+     "no_signals_found": 6
+    },
+    "new_location": {
+     "insufficient_coverage": 12,
+     "no_signals_found": 6
+    },
+    "product_launch": {
+     "insufficient_coverage": 13,
+     "no_signals_found": 5
+    },
+    "business_expansion": {
+     "insufficient_coverage": 12,
+     "no_signals_found": 6
+    }
+   },
+   "newsroom_found": 6
+  }
+ },
+ "accuracy": {
+  "dev": {
+   "verified_events_labelled": 14,
+   "attribution_accuracy": 1.0,
+   "date_accuracy": 1.0,
+   "false_positive_rate": 0.0,
+   "wrong": [],
+   "unverified_labelled": 29,
+   "unverified_that_were_own_events": 8,
+   "own_events_missed_by_the_rules": 2,
+   "verified_unlabelled": []
+  },
+  "heldout": {
+   "verified_events_labelled": 9,
+   "attribution_accuracy": 1.0,
+   "date_accuracy": 1.0,
+   "false_positive_rate": 0.0,
+   "wrong": [],
+   "unverified_labelled": 8,
+   "unverified_that_were_own_events": 4,
+   "own_events_missed_by_the_rules": 2,
+   "verified_unlabelled": []
+  },
+  "all": {
+   "verified_events_labelled": 23,
+   "attribution_accuracy": 1.0,
+   "date_accuracy": 1.0,
+   "false_positive_rate": 0.0,
+   "wrong": [],
+   "unverified_labelled": 37,
+   "unverified_that_were_own_events": 12,
+   "own_events_missed_by_the_rules": 4,
+   "verified_unlabelled": []
+  }
+ },
+ "first_measurement": {
+  "about": "The first rules (v1), measured once on 2026-12-29 against announcement_labels.json before any fix. date_accuracy counts only events whose date can be judged (a roster move has none); date_accuracy_counting_non_events_as_wrong is the first, stricter count. Not reproducible from the current code: kept as the record.",
+  "verified_events": 22,
+  "sellers": {
+   "Different.ai": {
+    "rows": 72,
+    "coverage_before": {
+     "answered": 20,
+     "insufficient_everywhere": 52
+    },
+    "coverage_after": {
+     "answered": 38,
+     "insufficient_everywhere": 34
+    },
+    "rows_with_a_verified_event": {
+     "before": 19,
+     "after": 29,
+     "from_the_newsroom": 13
+    },
+    "verified_events_by_type": {
+     "business_expansion": 3,
+     "product_launch": 11,
+     "geographic_expansion": 2,
+     "leadership": 1
+    }
+   },
+   "Instawork": {
+    "rows": 28,
+    "coverage_before": {
+     "answered": 2,
+     "insufficient_everywhere": 26
+    },
+    "coverage_after": {
+     "answered": 14,
+     "insufficient_everywhere": 14
+    },
+    "rows_with_a_verified_event": {
+     "before": 2,
+     "after": 6,
+     "from_the_newsroom": 4
+    },
+    "verified_events_by_type": {
+     "leadership": 1,
+     "product_launch": 2,
+     "new_location": 2,
+     "business_expansion": 1
+    }
+   },
+   "Artly AI": {
+    "rows": 18,
+    "coverage_before": {
+     "answered": 0,
+     "insufficient_everywhere": 18
+    },
+    "coverage_after": {
+     "answered": 6,
+     "insufficient_everywhere": 12
+    },
+    "rows_with_a_verified_event": {
+     "before": 0,
+     "after": 0,
+     "from_the_newsroom": 0
+    },
+    "verified_events_by_type": {}
+   }
+  },
+  "accuracy": {
+   "dev": {
+    "verified_events_labelled": 14,
+    "attribution_accuracy": 1.0,
+    "date_accuracy": 0.846,
+    "false_positive_rate": 0.071,
+    "wrong": [
+     "digitaldynamics.com: Digital Dynamics Introduces Fusion.MBC Model-Based Control Embedded in Fusion.IO (product_launch; page metadata 2026-10-06, the release's dateline 2026-10-13)",
+     "primobrands.com: Primo Brands Celebrates Opening of New Stamford Headquarters (new_location; page metadata 2026-11-13, the release's dateline 2026-11-12)",
+     "vikings.com: Vikings Re-Sign Tristan Leigh to Practice Squad, Release Josh Ross (product_launch; a roster move, not a release)"
+    ],
+    "unverified_labelled": 30,
+    "unverified_that_were_own_events": 8,
+    "own_events_missed_by_the_rules": 3,
+    "date_accuracy_counting_non_events_as_wrong": 0.786
+   },
+   "heldout": {
+    "verified_events_labelled": 8,
+    "attribution_accuracy": 1.0,
+    "date_accuracy": 1.0,
+    "false_positive_rate": 0.125,
+    "wrong": [
+     "figma.com: The Figma agent is now available in FigJam and Slides (geographic_expansion; availability in its own products, not a place)"
+    ],
+    "unverified_labelled": 11,
+    "unverified_that_were_own_events": 5,
+    "own_events_missed_by_the_rules": 2,
+    "date_accuracy_counting_non_events_as_wrong": 1.0
+   },
+   "all": {
+    "verified_events_labelled": 22,
+    "attribution_accuracy": 1.0,
+    "date_accuracy": 0.905,
+    "false_positive_rate": 0.091,
+    "wrong": [
+     "digitaldynamics.com: Digital Dynamics Introduces Fusion.MBC Model-Based Control Embedded in Fusion.IO (product_launch; page metadata 2026-10-06, the release's dateline 2026-10-13)",
+     "figma.com: The Figma agent is now available in FigJam and Slides (geographic_expansion; availability in its own products, not a place)",
+     "primobrands.com: Primo Brands Celebrates Opening of New Stamford Headquarters (new_location; page metadata 2026-11-13, the release's dateline 2026-11-12)",
+     "vikings.com: Vikings Re-Sign Tristan Leigh to Practice Squad, Release Josh Ross (product_launch; a roster move, not a release)"
+    ],
+    "unverified_labelled": 41,
+    "unverified_that_were_own_events": 13,
+    "own_events_missed_by_the_rules": 5,
+    "date_accuracy_counting_non_events_as_wrong": 0.864
+   }
+  },
+  "latency": {
+   "per_company_median_s": 1.46,
+   "per_company_max_s": 11.36,
+   "per_batch_of_10_max_s": 11.36,
+   "target_s_per_batch_of_10": 20
+  }
+ }
+}

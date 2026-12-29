@@ -5,7 +5,9 @@
   never creates a duplicate: the event is confirmed (last_checked_at moves) and new evidence is added as
   corroborating.
 - An event is never deleted. is_baseline and observed_via are set when it is first recorded and kept.
-- date_meaning says what occurred_at is (a posting date is not a hire date): it is shown with the date.
+- Two dates, never mixed: published_at is when the company made it public (a posting, an announcement);
+  occurred_at is the event's own date, only when the source states it. date_meaning says what each is
+  (a posting date is not a hire date) and is shown with them.
 """
 
 import hashlib
@@ -19,7 +21,7 @@ def fingerprint(company_id, event_type, key):
 
 
 def record(store, *, company_id, type, subtype, title, key, occurred_at, date_meaning, strength, credibility,
-           facts, evidence, is_baseline, method, now=None):
+           facts, evidence, is_baseline, method, published_at=None, now=None):
     """Store or confirm one event. evidence: [{"observation_id", "source_url", "quote"}], primary first.
     Returns (event_id, created)."""
     if credibility not in CREDIBILITY:
@@ -30,7 +32,7 @@ def record(store, *, company_id, type, subtype, title, key, occurred_at, date_me
     eid = fingerprint(company_id, type, key)
     created = store.add_row("events", {
         "id": eid, "company_id": company_id, "type": type, "subtype": subtype, "title": title,
-        "occurred_at": occurred_at, "date_meaning": date_meaning, "first_observed_at": now, "last_checked_at": now,
+        "occurred_at": occurred_at, "published_at": published_at, "date_meaning": date_meaning, "first_observed_at": now, "last_checked_at": now,
         "observed_via": "lookback" if is_baseline else "monitor", "is_baseline": int(bool(is_baseline)),
         "strength": int(strength), "credibility": credibility, "facts": facts, "method": method})
     if not created:
@@ -46,11 +48,16 @@ def record(store, *, company_id, type, subtype, title, key, occurred_at, date_me
     return eid, created
 
 
+def when(e):
+    """The time an event is known by: made public (published_at), else its own date."""
+    return e.get("published_at") or e.get("occurred_at") or 0
+
+
 def for_company(store, company_id, since=None, types=None):
-    """The company's events, newest first (by occurred_at), optionally since a time and of some types."""
+    """The company's events, newest first (by when made public), optionally since a time and of some types."""
     rows = store.rows("events", company_id=company_id)
-    rows = [r for r in rows if (since is None or (r["occurred_at"] or 0) >= since) and (not types or r["type"] in types)]
-    return sorted(rows, key=lambda r: -(r["occurred_at"] or 0))
+    rows = [r for r in rows if (since is None or when(r) >= since) and (not types or r["type"] in types)]
+    return sorted(rows, key=lambda r: -when(r))
 
 
 def evidence_of(store, event_ids):

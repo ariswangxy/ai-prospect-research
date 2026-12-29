@@ -82,7 +82,7 @@ def run(lever_live=False):
     for seller, label in SELLERS.items():
         mine = [r for r in rows if r["seller"] == seller]
         ok = [r for r in mine if r["domain"] in done]
-        states = {t: Counter(done[r["domain"]][t]["state"] for r in ok) for t in lookback.SIGNAL_TYPES}
+        states = {t: Counter(done[r["domain"]][t]["state"] for r in ok) for t in ("hiring", "hiring_change")}
         evs = [e for r in ok for e in events.for_company(store, per[r["domain"]]["company_id"])]
         fits = {r["domain"]: r["after"] for r in mine}
         started = time.perf_counter()

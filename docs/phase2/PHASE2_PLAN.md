@@ -196,7 +196,7 @@ Each PR brings its acceptance tests, an offline before/after evaluation, its cos
 | PR | Scope | Main tests | Offline evaluation |
 |---|---|---|---|
 | **2.1 Events and hiring** (built, §9a) | `events`, `event_evidence`, `signal_coverage`; `prospect/signals/` (`events.py`, `hiring.py`, `lookback.py`, `view.py`); Lever and Greenhouse dates; the store-only look-back after fit; baseline rule | Fingerprints, reposts, baseline, undated postings, cut reads, states, Low excluded | The iteration E boards of the three sellers, replayed; one free Lever re-read |
-| **2.2 Newsroom and feeds; leadership, funding, expansion, launches** | Newsroom and feed reader (first-party); dated-sentence extraction by rules, the model only to read a dated item's sentence, with the quote verified; attribution of the event's subject | Customer's or partner's event set aside; undated items kept as observations | Labelled event set, §10: attribution and date accuracy |
+| **2.2 Newsroom and feeds; leadership, funding, expansion, launches** (built, §9b) | Newsroom and feed reader (first-party); dated-sentence extraction by rules, the model only to read a dated item's sentence, with the quote verified; attribution of the event's subject | Customer's or partner's event set aside; undated items kept as observations | Labelled event set, §10: attribution and date accuracy |
 | **2.3 Technology and provider events** | Technology change from history; TheirStack dates and hiring ratio as structured, supporting; on-demand Tavily news and TheirStack jobs behind D-026 caps | A single sighting is never a change; caps hold; public visitors never spend | Changes found on recorded snapshots |
 | **2.4 Grading and prioritization** | `signal_assessments`; relevance rules; timing score without fit; credibility gate; `prioritize.order` | Order unchanged without signals; Low never ranks; Needs review never above Watch | Relevance grades against labels |
 | **2.5 Why now, angle, UI** | Template, angle with citation checks, panel section, table column, "Check for news" | Every sentence cited; dropped sentences; browser states | 0 uncited sentences on the labelled set |
@@ -244,6 +244,49 @@ Each PR brings its acceptance tests, an offline before/after evaluation, its cos
   - Board reads aren't logged one by one, so the history is a floor.
   - Seniority comes from titles: "Strategic Account Director" counts as leadership.
   - Strengths are provisional until 2.4.
+
+## 9b. PR 2.2 result (2026-12-29)
+
+`backend/evals/newsroom_collect.py` read the cohort's newsrooms and feeds once (free, first-party, robots.txt respected, 261 requests, 36 s across 10 workers), stored in `evals/data/phase_2/newsroom_snapshot.json`. `backend/evals/announcement_eval.py` replays it on top of the §9a board replay. No model, no paid calls.
+
+- **Labels:** `evals/data/phase_2/announcement_labels.json`. 68 items: the 63 typed items in the window, plus 5 own events the first rules missed, found by reading the 364 untyped dated items. Each label has whether it is an event, whose it is, its type and its true publication date. **Written by Claude from the stored text, not reviewed by a person.** Dev and heldout are split by company as in D-027.
+- **Two measurements:** the first rules (v1) were measured once before any fix. The fixes were then made after reading every label, so the current numbers (v2) are tuned on the same data and optimistic. Both are kept (`announcements_2_2_v1.json`, `announcements_2_2.json`).
+
+| Coverage (rows: seller × company) | Before (2.1, boards) | After (2.2) |
+|---|---|---|
+| Different.ai: insufficient on every signal type | 52 of 72 | 35 |
+| Instawork | 26 of 28 | 15 |
+| Artly AI | 18 of 18 | 12 |
+| **All rows** | **96 of 118** | **62** |
+| Distinct companies insufficient everywhere | 95 of 117 | 62 (33 newly covered) |
+| Companies with a verified event | 21 | 32 (16 from the newsroom) |
+
+| Verified events by type (in the 90-day window) | Count |
+|---|---|
+| Product launch | 14 |
+| Business expansion (acquisitions) | 3 |
+| Leadership appointment | 2 |
+| New location | 2 |
+| Geographic expansion | 2 |
+| Funding | 0 |
+| **Total** | **23** |
+
+| Accuracy (all labels) | Target | v1 (first) | v2 (tuned) | v2 heldout |
+|---|---|---|---|---|
+| Verified events | | 22 | 23 | 9 |
+| Attribution | ≥ 90% | 100% | 100% | 100% |
+| Publication date | ≥ 95% | 90.5% (19/21) | 100% (23/23) | 100% |
+| False positives | ≤ 5% | 9.1% (2/22) | 0% | 0% |
+| Own events left unverified (kept as observations) | | 13 | 12 | 4 |
+| Own events not typed at all | | 5 | 4 | 2 |
+
+- **v1 errors and their fixes:** two dates came from page metadata a day off the release's dateline (the dateline now wins); "now available in FigJam" was taken as a market (a place is now required); "Release Josh Ross" (a roster move) was a product; a trailing "Press release" label matched "release"; "NVIDIA and AWS" was read as NVIDIA alone.
+- **Unverified own events (12):** 6 undated, 6 with a second organization or another brand in the subject (joint appointments, "NVIDIA and AWS", "Snapchat" for Snap, "Sodexo" for Sodexo Live). They stay observations and make their type insufficient.
+- **Not typed (4):** headlines with no event verb ("Nectar MCP: …", "… Brings … to ChatGPT"), "Announces Its Biggest … Leap", a service-capability expansion.
+- **Why rows stay insufficient (product launch, 62 companies):** no newsroom or feed found 40 (pages built in the browser, investor sites that refuse robots, or none); every item undated 14; dated items not reaching back 90 days 14; typed items undated 6.
+- **Latency:** per company 1.46 s median, 11.4 s at most (the 10 s cap; no request starts after it); slowest batch of 10 in parallel 11.4 s, against the 20 s target. It runs after the qualification result is shown.
+- **Cost:** $0.
+- **Limitations:** rules read headlines in English; recall is bounded by discovery and by undated newsrooms; brand names other than the company's name aren't known yet; labels are one reader's; v2 is tuned on its own labels, so a held-out cohort or the 2.6 live check is the honest test.
 
 ## 10. Evaluation
 

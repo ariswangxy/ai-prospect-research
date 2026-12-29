@@ -74,8 +74,10 @@ TABLES = {
     # --- Buying signals (engine 8, Phase 2; prospect/signals/) ---
     # Company events: dated, seller-independent, reused by every seller; never deleted. id: the fingerprint.
     # is_baseline: present at the source's first read (a look-back), so later monitoring doesn't alert on it.
+    # occurred_at: the event's own date when the source states one; published_at: when the company made
+    # it public (a posting or an announcement). They are never mixed (owner, 2026-12-29).
     "events": ("id TEXT, company_id TEXT, type TEXT, subtype TEXT, title TEXT, occurred_at {real}, "
-               "date_meaning TEXT, first_observed_at {real}, last_checked_at {real}, observed_via TEXT, "
+               "published_at {real}, date_meaning TEXT, first_observed_at {real}, last_checked_at {real}, observed_via TEXT, "
                "is_baseline INTEGER, strength INTEGER, credibility TEXT, facts TEXT, method TEXT", "id"),
     # The observations behind an event: primary first, then corroborating (the same role on another board).
     "event_evidence": ("event_id TEXT, observation_id TEXT, role TEXT, source_url TEXT, quote TEXT",
@@ -93,6 +95,9 @@ MIGRATIONS = [
          "CREATE INDEX IF NOT EXISTS sources_company ON sources (company_id)"]),
     (2, ["CREATE INDEX IF NOT EXISTS events_company ON events (company_id, type)",
          "CREATE INDEX IF NOT EXISTS observations_slot ON observations (company_id, category, slot)"]),
+    # PR 2.2: an events table made by PR 2.1 (its preview) lacks published_at. ("add column", ...) is skipped
+    # when the column is there, as in a table made from TABLES.
+    (3, [("add column", "events", "published_at", "{real}")]),
 ]
 SCHEMA_VERSION = MIGRATIONS[-1][0]
 DIALECT = {
@@ -133,10 +138,23 @@ class Store:
             for number, statements in MIGRATIONS:
                 if number > version:
                     for statement in statements:
-                        db.execute(statement)
+                        if isinstance(statement, tuple):
+                            self._add_column(db, *statement[1:])
+                        else:
+                            db.execute(statement)
                     db.execute(self._upsert("meta", ("key", "data"), "key"), ("schema_version", json.dumps(number)))
                     version = number
         return version
+
+    def _add_column(self, db, table, column, kind):
+        if self.dialect == "sqlite":
+            have = {r["name"] for r in db.execute(f"PRAGMA table_info({table})").fetchall()}
+        else:
+            have = {r["column_name"] for r in db.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() "
+                "AND table_name = ?", (table,)).fetchall()}
+        if column not in have:
+            db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind.format(**DIALECT[self.dialect])}")
 
     # --- connections ----------------------------------------------------------
     def _connect(self):

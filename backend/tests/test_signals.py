@@ -93,7 +93,7 @@ def test_postings_within_90_days_become_role_events_with_their_posting_date(stor
     found = events.for_company(store, CID)
     assert [(e["subtype"], e["facts"]["role_title"]) for e in found] == [
         ("leadership_role", "Head of Operations"), ("role_posted", "Account Coordinator")]
-    assert found[0]["occurred_at"] == pytest.approx(NOW - 10 * DAY)
+    assert found[0]["published_at"] == pytest.approx(NOW - 10 * DAY) and found[0]["occurred_at"] is None
     assert "not a hiring date" in found[0]["date_meaning"] and found[0]["credibility"] == "first_party"
     assert all("hired" not in e["title"].lower() and e["title"].startswith("Posted") for e in found)
     assert out["hiring"]["state"] == "signals_found" and out["hiring"]["counts"]["future"] == 1
@@ -236,10 +236,27 @@ def test_an_existing_database_gains_the_signal_tables_and_keeps_its_data(tmp_pat
     conn.commit()
     conn.close()
     s = Store(path)
-    assert s.get_meta("keep") == {"a": 1} and s.get_meta("schema_version") == SCHEMA_VERSION == 2
+    assert s.get_meta("keep") == {"a": 1} and s.get_meta("schema_version") == SCHEMA_VERSION == 3
     with s._db() as db:
         names = {r["name"] for r in db.execute("SELECT name FROM sqlite_master")}
     assert {"events", "event_evidence", "signal_coverage", "events_company", "observations_slot"} <= names
+
+
+def test_an_events_table_from_pr_2_1_gains_published_at_and_keeps_its_events(tmp_path):
+    path = tmp_path / "pr21.db"
+    Store(path)
+    conn = sqlite3.connect(path)
+    conn.execute("ALTER TABLE events DROP COLUMN published_at")  # as PR 2.1 made it
+    conn.execute("INSERT INTO events (id, company_id, type, occurred_at) VALUES ('e1', 'acme.com', 'hiring', 1.0)")
+    conn.execute("UPDATE meta SET data = '2' WHERE key = 'schema_version'")
+    conn.commit()
+    conn.close()
+    s = Store(path)
+    assert s.get_meta("schema_version") == SCHEMA_VERSION
+    (e,) = s.rows("events", company_id="acme.com")
+    assert e["occurred_at"] == 1.0 and e["published_at"] is None
+    s.put_meta("schema_version", 0)
+    assert s.migrate() == SCHEMA_VERSION  # safe to apply again
 
 
 def test_events_are_seller_independent():
@@ -249,11 +266,11 @@ def test_events_are_seller_independent():
 
 def test_signal_rules_name_no_company_industry_or_seller():
     folder = pathlib.Path(lookback.__file__).parent
-    for path in folder.glob("*.py"):
+    for path in [*folder.glob("*.py"), folder.parent / "sources" / "newsroom.py"]:
         text = path.read_text().lower()
         for term in ("nooks", "different.ai", "instawork", "artly", "barista", "stadium", "carnival", "venue",
                      "salesloft", "salesforce", "hubspot", "crm", "sales engagement"):
-            assert term not in text, (path.name, term)
+            assert not re.search(rf"\b{re.escape(term)}\b", text), (path.name, term)  # "revenue" is no venue
 
 
 def test_hiring_seniority_levels():

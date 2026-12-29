@@ -166,6 +166,12 @@ JOB_BOARDS = os.getenv("JOB_BOARDS", "1") != "0"
 # existing practice or adopted technology can be direct criterion evidence. Off until adopted.
 JOB_TEXT_EVIDENCE = os.getenv("JOB_TEXT_EVIDENCE", "0") == "1"
 FACT_PAGES = int(os.getenv("FACT_PAGES", "5"))
+# First-party newsrooms and news feeds (prospect/sources/newsroom.py, Phase 2.2): read after fit for High,
+# Medium and Needs review companies only, free and polite, at most NEWSROOM_REQUESTS requests and
+# NEWSROOM_SECONDS per company; reused for 7 days.
+NEWSROOM = os.getenv("NEWSROOM", "1") != "0"
+NEWSROOM_REQUESTS = int(os.getenv("NEWSROOM_REQUESTS", "6"))
+NEWSROOM_SECONDS = float(os.getenv("NEWSROOM_SECONDS", "10"))  # no request starts after it (each <= 10 s)
 # Paid data providers (prospect/sources/theirstack.py, prospect/sources/tavily.py; docs/PROVIDERS.md).
 # Each runs only when its key is set, only for criteria the free sources left open
 # (prospect/retrieval.py), and only within its credit caps (prospect/sources/budget.py), which hold in

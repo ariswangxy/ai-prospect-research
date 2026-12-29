@@ -44,7 +44,8 @@ def for_companies(store, companies, fits, now=None, window_days=WINDOW_DAYS):
 def _event(e, evidence):
     primary = evidence[0] if evidence else {}
     return {"id": e["id"], "type": e["type"], "subtype": e["subtype"], "title": e["title"],
-            "occurred_at": e["occurred_at"], "date_meaning": e["date_meaning"], "kind": "observed_fact",
+            "occurred_at": e["occurred_at"], "published_at": e.get("published_at"), "date_meaning": e["date_meaning"],
+            "kind": "observed_fact",
             "credibility": e["credibility"], "observed_via": e["observed_via"], "is_baseline": bool(e["is_baseline"]),
             "first_observed_at": e["first_observed_at"], "last_checked_at": e["last_checked_at"],
             "facts": e["facts"], "source_url": primary.get("source_url"), "quote": primary.get("quote"),

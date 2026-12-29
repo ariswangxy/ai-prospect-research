@@ -25,6 +25,7 @@ from prospect.safety import UnsafeURLError, check_public_url, domain_of, normali
 from prospect.scoring import score_company
 from prospect.scraper import Page, PoliteFetcher, scrape_company
 from prospect.signals import lookback as signal_lookback
+from prospect.signals import news as signal_news
 from prospect.signals import view as signal_view
 
 # Part of the research cache key: research cached by an earlier extraction (which matched words
@@ -156,7 +157,8 @@ class Researcher:
                 facts = self._facts(company, site, [_page(p) for p in (site or {}).get("pages") or []])()
                 if facts:
                     update(facts=facts)
-                self._signals(facts, cached.get("answers"), icp)
+                self._signals(facts, cached.get("answers"), icp, site=site, name=cached.get("name"),
+                              pages=[_page(p) for p in (site or {}).get("pages") or []])
                 return
 
             update(status="scraping")
@@ -199,15 +201,17 @@ class Researcher:
                         "technology": technology.observe(pages), "technology_checked": technology.checked(pages)}
             self.store.put_research(domain, key, research)  # seller-specific; company facts are stored apart
             update(**research, **({"facts": facts} if facts else {}), status="done", refining=False)
-            self._signals(facts, answers, icp)  # after the fit is shown: the look-back never delays it
+            # After the fit is shown: the look-back (and its newsroom read) never delays it.
+            self._signals(facts, answers, icp, site=site, pages=pages, name=name)
         except Exception as exc:
             from prospect.access import describe_error
             update(status="failed", error=f"Research failed: {describe_error(exc)}", refining=False)
             stage("final")
 
-    def _signals(self, facts, answers, icp):
-        """The 90-day look-back for a company whose fit isn't Low (prospect/signals): store-only, a few
-        milliseconds, no requests. A failure is logged and never fails the research."""
+    def _signals(self, facts, answers, icp, site=None, pages=(), name=None):
+        """The 90-day look-back for a company whose fit isn't Low (prospect/signals). First its newsroom
+        and feeds are read (free, polite, at most NEWSROOM_REQUESTS and NEWSROOM_SECONDS; reused for 7
+        days), then the rules run on what is stored. A failure is logged and never fails the research."""
         company_id = (facts or {}).get("company_id")
         if not self.store or not company_id:
             return None
@@ -216,6 +220,15 @@ class Researcher:
             fit = score_company({"status": "done", "answers": answers or {}, "observations": cited}, icp).get("fit")
             if not signal_lookback.eligible(fit):
                 return None
+            if signal_news.enabled() and site:
+                try:
+                    signal_news.read(self.store, company_id, (site.get("pages") or [{}])[0].get("url") or f"https://{company_id}",
+                                     site.get("link_texts") or [], pages or [], Fetchers(self.fetcher_factory),
+                                     extra_names=[name])
+                except Exception as exc:  # noqa: BLE001 - the look-back still runs on what is stored
+                    import logging
+                    logging.getLogger(__name__).warning("newsroom read failed for %s: %s", company_id,
+                                                        type(exc).__name__)
             return signal_lookback.snapshot(self.store, company_id)
         except Exception as exc:  # noqa: BLE001 - signals are additive; research stands without them
             import logging

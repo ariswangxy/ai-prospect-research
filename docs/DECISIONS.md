@@ -409,7 +409,7 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
 - **Plan:** [phase2/PHASE2_PLAN.md](phase2/PHASE2_PLAN.md) §3a.
 
 ## D-029
-**2026-12-29 (PR 2.1, proposed for the owner's review): A hiring event is a posting dated by the board itself, and a board read that could hide a recent posting is never "no signals".**
+**2026-12-29 (PR 2.1; approved by the owner 2026-12-29): A hiring event is a posting dated by the board itself, and a board read that could hide a recent posting is never "no signals".**
 - **Dates:**
   - Each board's own posting field is used: Greenhouse `first_published`, Lever `createdAt`, Ashby `publishedAt`, Workday `startDate`. The field is stored with the date.
   - Greenhouse no longer falls back to `updated_at`, which is an edit date.
@@ -424,3 +424,23 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
 - **Baseline:** postings present at a board's first read are `is_baseline` (`observed_via` lookback), so later monitoring (Phase 4) won't alert on them.
 - **One posting, many versions:** a posting is its board slot (board and posting id). When its value changes, the observation is superseded, and the posting keeps the slot's earliest first-seen time. This release adds a field to every posting, so without this rule every posting in production would look new on its next read.
 - **Hiring surge:** only from repeated reads of the same board over at least 28 days. A provider's counts from other boards aren't comparable and aren't used.
+
+## D-030
+**2026-12-29 (PR 2.2, proposed for the owner's review): Company announcements come from the company's own newsroom and feeds, are read by rules, and become events only when they are the company's own, dated and specific.**
+- **Reading:**
+  - After fit, for High, Medium and Needs review only (as D-028's look-back). The reader starts from the links fit research already read: a feed linked from the site or the newsroom, a newsroom or press page (also on a news or investor subdomain), a blog. Only when nothing is linked does it try `/feed`, `/news`, `/newsroom` and `/press`.
+  - It prefers the newsroom's own feed (publication dates in a fixed field), then the listing, then up to 3 item pages for items that could be events.
+  - Bounded: `NEWSROOM_REQUESTS` (6) requests and `NEWSROOM_SECONDS` (10): no request starts after it, and each is at most 10 s. A read is reused for 7 days. `PoliteFetcher` respects robots.txt. `NEWSROOM=0` turns it off.
+  - No model reads announcements in this PR: the plan allowed one to read a dated item's sentence, but the rules met the targets on the labelled cohort at $0, so the model is left out until a measured gap needs it.
+- **Two dates, never mixed:** `published_at` is when the company made it public (an announcement or a posting). `occurred_at` is the event's own date, set only when the text states it at day precision ("effective January 4, 2027"). `date_meaning` says which is which. A release's dateline wins over the page's metadata; the other date is kept.
+  - A listing dates an item only from the item's own block or its own URL path (a month alone never counts). An Atom `updated` is an edit time, not a publication date.
+  - The same release in a feed and on its own page is one event; the best-attested date leads (dateline, then the item's page, then the feed, then the listing), and the other copy corroborates.
+  - Hiring postings now keep the posting date in `published_at`, and `occurred_at` empty: a posting date is not a hiring date.
+- **Whose event:** the headline's subject must be the company (its name, an alias or the domain's name, a descriptor allowed after it) or empty on its own newsroom. A second organization in the subject ("and", "with", "helps") makes it unclear. A customer, client, partner, portfolio company or investee marker makes it another party's. The company investing in another, or being acquired, is not its funding or its expansion.
+- **What counts, by type:** leadership needs a named person and an executive, management or board role; geographic expansion needs a place; a hiring plan needs a number. A job opening is not an appointment or a hiring plan. Content (webinars, reports, programs), results notices, partnerships and roster moves are not product launches.
+- **Title levels** (`signals/titles.py`, shared by job postings and appointments): executive (chief, C-suite, president, founder, managing director, VP), management (head of, director, general manager), board, individual contributor. Account, client, partner, channel, territory and regional sales directors are individual contributors; "Director of …" is management.
+- **Uncertain stays an observation:** every typed item is stored as an `announcement` observation (`verified_quote` or `unverified`, with the reason). Only verified ones become events. An unverified candidate makes its type insufficient coverage, never "no signals found".
+- **States per type** (leadership, funding, geographic expansion, new location, product launch, business expansion): insufficient when no newsroom or feed was found, the read timed out, items are undated, or the dated items don't reach across the window. An announced hiring plan makes hiring "signals found".
+- **Storage:** `events.published_at` is new. Migration 3 adds it to an events table made by PR 2.1 (a #40 preview database); main has no events table, so it gets the column at creation.
+- **Business events stay seller-independent:** events are company facts; whether one is a buying opportunity for a seller is graded in 2.4.
+- **Evidence:** [phase2/PHASE2_PLAN.md](phase2/PHASE2_PLAN.md) §9b.

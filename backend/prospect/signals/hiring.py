@@ -2,13 +2,14 @@
 
 | Subtype           | Rule                                                                       | Strength |
 |-------------------|----------------------------------------------------------------------------|----------|
-| `leadership_role` | a posting dated within the window, seniority C-level, VP, Head or Director   | 30       |
+| `leadership_role` | a posting dated within the window for an executive or management role       | 30       |
+|                   | (titles.py: an Account Director is an individual contributor)               |          |
 | `role_posted`     | any other posting dated within the window                                    | 20       |
 | `hiring_surge`    | new postings in one function in 14 days >= max(3, 2 x the 14-day average      | 25       |
 |                   | over the previous 8 weeks), on one board read repeatedly for >= 28 days      |          |
 
 Strengths are provisional until signal grading (PR 2.4). Strict dates (owner, 2026-12-29):
-- occurred_at is the board's own posting date, labelled "posted": a posting date is not a hiring date,
+- published_at is the board's own posting date, labelled "posted": a posting date is not a hiring date,
   and nothing here says a role was filled. An undated posting is never an event: it is counted, so the
   coverage can say how many postings could not be dated.
 - A surge needs comparable history: the same board, read at least SURGE_MIN_HISTORY_DAYS apart. A
@@ -20,14 +21,8 @@ Seller relevance is not decided here: an event is a fact about the company, reus
 import re
 from datetime import datetime, timezone
 
-from prospect.signals import events
+from prospect.signals import events, titles
 
-SENIORITY = (
-    ("C-level", r"\bchief\b|\bc[efoirtm]o\b|\bciso\b|\bchro\b|\bclo\b"),
-    ("VP", r"\bvp\b|vice president|\bsvp\b|\bevp\b"),
-    ("Head or Director", r"\bhead of\b|\bhead,|\bdirector\b"),
-    ("Manager", r"\bmanager\b|\blead\b|\bsupervisor\b"),
-)
 LEADERSHIP = {"C-level", "VP", "Head or Director"}
 STRENGTH = {"leadership_role": 30, "role_posted": 20, "hiring_surge": 25}
 REPOST_DAYS = 30
@@ -43,8 +38,7 @@ POSTED_MEANING = "posted on the company's job board (a posting date, not a hirin
 
 
 def seniority(title):
-    text = (title or "").lower()
-    return next((name for name, pattern in SENIORITY if re.search(pattern, text)), "IC")
+    return titles.seniority(title)
 
 
 def normalized(text):
@@ -146,12 +140,13 @@ def detect(store, company_id, now, window_days):
         first = group[0]
         v = first["value"]
         level = seniority(v.get("title"))
-        subtype = "leadership_role" if level in LEADERSHIP else "role_posted"
+        subtype = "leadership_role" if titles.level(v.get("title")) in ("executive", "management") else "role_posted"
         _, created = events.record(
             store, company_id=company_id, type="hiring", subtype=subtype, title=f"Posted \u201c{v.get('title')}\u201d",
-            key=key, occurred_at=posted_at(v), date_meaning=POSTED_MEANING, strength=STRENGTH[subtype],
+            key=key, occurred_at=None, published_at=posted_at(v), date_meaning=POSTED_MEANING, strength=STRENGTH[subtype],
             credibility="first_party",
             facts={"role_title": v.get("title"), "function": v.get("function"), "seniority": level,
+                   "level": titles.level(v.get("title")),
                    "location": v.get("location"), "department": v.get("department"), "posted": v.get("posted"),
                    "date_field": v.get("date_field"), "boards": sorted({g["value"].get("board") for g in group}),
                    "openings": len(group), "open": any(g["valid_until"] is None for g in group)},
@@ -207,6 +202,7 @@ def detect_surges(store, company_id, now):
                 store, company_id=company_id, type="hiring", subtype="hiring_surge",
                 title=f"{len(recent)} new {function} postings in {SURGE_WINDOW_DAYS} days on {b}",
                 key=f"surge:{b}:{function}:{week[0]}-W{week[1]:02d}", occurred_at=recent[-1]["first_seen_at"],
+                published_at=recent[-1]["first_seen_at"],
                 date_meaning="the latest new posting was first seen on the board", strength=STRENGTH["hiring_surge"],
                 credibility="first_party",
                 facts={"function": function, "board": b, "count": len(recent), "window_days": SURGE_WINDOW_DAYS,
