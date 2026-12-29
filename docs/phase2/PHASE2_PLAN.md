@@ -4,7 +4,7 @@ Prepared 2026-12-29, after connectors (#38) and evidence quality (#37) shipped t
 
 - **Direction:** [PRODUCT_BLUEPRINT.md](../PRODUCT_BLUEPRINT.md) (question 4, principles 3–6 and 10–11, prioritization) and [ARCHITECTURE.md](../ARCHITECTURE.md) (engine 8, the look-back, the three scoring dimensions).
 - **What changes:** this plan replaces the step table in [ROADMAP.md](../ROADMAP.md#phase-2-buying-signals-and-why-now) with concrete modules, data and acceptance tests.
-- **Decisions it needs:** D-028 (proposed below).
+- **Decisions:** D-028, **approved by the owner 2026-12-29** with the refinements in §3a.
 
 ## 1. What Phase 2 delivers
 
@@ -34,7 +34,7 @@ Ranking may change only within High, then Medium. Missing signals change nothing
 |---|---|---|
 | Observations with category, source, evidence, `observed_at`, `last_checked_at`, history | `prospect/observations.py` (categories: hiring, leadership, funding, expansion, product_launch, technology…) | Events are clustered from these. No new fact store |
 | Coverage per company and category | `coverage_checks`, `observations.note_coverage` | Signal states per type (window added, §4) |
-| First-party job boards | `prospect/sources/job_boards.py`: Greenhouse (`first_published`), Ashby (`publishedAt`), Workday (`startDate`) | Dated `role_opened` events. **Gap: Lever postings have no date.** The tracker reads `createdAt` (`tracker/sources/lever.py`); copy it |
+| First-party job boards | `prospect/sources/job_boards.py`: Greenhouse (`first_published`), Ashby (`publishedAt`), Workday (`startDate`) | Dated `role_posted` events. **Gap: Lever postings have no date.** The tracker reads `createdAt` (`tracker/sources/lever.py`); copy it |
 | TheirStack company record | `prospect/sources/theirstack.py`: funding summary with `last_round_date`; postings in total and in the last 30 days; tools with `first_date_found` and `last_date_found` | Supporting, dated funding and technology events; hiring change (structured, never settles) |
 | Tavily search with verification on the page | `prospect/sources/tavily.py` (`observe_news`, `news_kind`) | Capped, on-demand news for leadership, funding, expansion and launches |
 | Statement attribution | `prospect/attribution.py` (D-027) | An event's quote must be about the company itself |
@@ -47,9 +47,9 @@ Ranking may change only within High, then Medium. Missing signals change nothing
 - No per-seller signal assessment.
 - No "Why now" section in the panel.
 
-## 3. Design decisions (proposed D-028)
+## 3. Design decisions (D-028, approved 2026-12-29)
 
-1. **Events are company-level and seller-independent.**
+1. **Events are company-level and seller-independent** (owner, 2026-12-29: reusable across sellers; relevance assessed apart).
    - An event is clustered from one or more observations. It holds:
      - its type, date and rule strength;
      - its evidence: a primary observation, plus any corroborating observations.
@@ -61,7 +61,8 @@ Ranking may change only within High, then Medium. Missing signals change nothing
 
    Recency points fall at 7, 14, 30 and 90 days, as in the tracker.
 3. **When it runs:**
-   - The free look-back runs right after fit, inside the same turn, time-boxed (target ≤ 20 s for a batch of 10, parallel per host). It runs for High, Medium and Needs review, never Low.
+   - The free look-back runs right after fit, inside the same turn, time-boxed (≤ 20 s of additional processing per batch of 10, parallel per host). It runs for High, Medium and Needs review, never Low.
+   - Fit results are shown first, and signals fill in after: the look-back never blocks the table or the reply.
    - Paid sources run only on demand:
      - a "Check for news" action;
      - Research deeper.
@@ -83,6 +84,28 @@ Ranking may change only within High, then Medium. Missing signals change nothing
 7. **Hiring change needs history.**
    - **A surge:** either a provider's 30-day count against its total, or two dated snapshots.
    - **A single snapshot** gives "open roles per function" as context, never a surge.
+
+## 3a. The owner's decisions (2026-12-29)
+
+1. **D-028 and this direction are approved.** The bounded attribution check ($0.10) runs before PR 2.2. It is done: heldout direct accuracy is 71%, so ≥ 90% is not met ([EVIDENCE_QUALITY_REPORT.md](../evals/EVIDENCE_QUALITY_REPORT.md#paid-check-2026-12-29)). Event attribution is measured on its own in 2.2.
+2. **The 90-day look-back runs for High, Medium and Needs review.**
+   - Needs review shows signals but never gets an outreach recommendation.
+   - Low is excluded.
+3. **Time-boxed and inline until background processing exists.**
+   - Qualification results show as soon as they're ready.
+   - Signals fill in after, without blocking the conversation or the table.
+   - Target: **≤ 20 s of additional processing per batch of 10 companies**.
+4. **Company events are independent of seller relevance and recommendations.** An event is stored once per company and reused by every seller. Its commercial relevance, why now and angle are assessed per seller, apart.
+5. **Strict evidence and date attribution:**
+   - **A posting date is not a hiring date.** The event is "role posted" with the posting date, never "hired".
+   - **A technology's first-seen date is not its adoption date.** It is shown as "first seen", the date we or a provider first observed it.
+   - **A last-seen date is not proof of removal.** There is no "technology dropped" event from a last-seen date, only an observation "not seen since".
+   - **A hiring surge needs comparable history:** the same source and scope, counted at two dated points.
+   - **A company's announcement about its customer** is the customer's event, not the company's.
+   - **Facts and inferences stay apart.** Events are observed facts. A buying opportunity (why now, the angle) is inferred and labelled so.
+6. **SEC Form D is deferred.** The order stays first-party sources, then Tavily and TheirStack.
+7. **The Phase 2.6 live budget is approved:** $1 OpenAI, 30 Tavily credits and 30 TheirStack free credits, within the cumulative $20. No subscriptions and no automatic recharge.
+8. **Evaluation cases throughout Phase 2:** the sellers Different.ai, Instawork and Artly AI. Their iteration E companies and verified buyers are measured after each milestone.
 
 ## 4. Data model (additive only)
 
@@ -115,12 +138,12 @@ Only steps 1–4's free sources run by default.
 
 | Type | Events | Free sources | On demand (owner, capped) | Detection (code) | Never counts |
 |---|---|---|---|---|---|
-| **Hiring activity** | `role_opened` (title, function, seniority, location, date) | Greenhouse, Ashby, Workday, **Lever (add `createdAt`)**, careers-page JSON-LD `datePosted` | TheirStack jobs for companies with no readable board | `hiring.classify` (function, seniority); `_is_repost` (a posting whose same title was removed within the repost window before it appeared is not new) | Undated postings; reposts; a posting on a recruiter's site |
-| **Hiring change** | `hiring_surge` (function, count now vs before) | Two dated snapshots of the same board | TheirStack `num_jobs_last_30_days` vs `num_jobs` | `hiring.detect_surges`, with the provider ratio as a structured record | A single snapshot; a count without a comparison |
+| **Hiring activity** | `role_posted` (title, function, seniority, location, posting date: never a hire date) | Greenhouse, Ashby, Workday, **Lever (add `createdAt`)**, careers-page JSON-LD `datePosted` | TheirStack jobs for companies with no readable board | `hiring.classify` (function, seniority); `_is_repost` (a posting whose same title was removed within the repost window before it appeared is not new) | Undated postings; reposts; a posting on a recruiter's site |
+| **Hiring change** | `hiring_surge` (function, count now vs before) | Two dated snapshots of the same board, same scope | TheirStack `num_jobs_last_30_days` vs `num_jobs` | `hiring.detect_surges`, with the provider ratio as a structured record | A single snapshot; a count without a comparison |
 | **Leadership** | `leadership_role` (a leader being hired: C-level, VP, Head or Director); `leadership_appointed` (a named person in a new role) | Job boards (seniority rule); the company's newsroom, press and team pages with a dated item | Tavily news, verified on the page | Name plus title plus a date in a verified sentence that is about the company (attribution: subject is the company or "we") | A customer's or partner's appointment; an undated team page; a third-party page alone at "Act now" |
 | **Funding** | `funding_announced` (round, amount if stated, investors, date) | Newsroom and press pages | TheirStack funding summary (`last_round_date`: structured, supporting); Tavily news | Amount and round words in a verified, dated sentence about the company | A customer's or investor-portfolio page about another company; a total without a date |
 | **Expansion** | `location_opened`, `market_entered` | Newsroom; location pages across snapshots (`location_count` history) | Tavily news | A new location in the history, or a dated sentence stating it. A new job location is a proxy, labelled, supporting only | "Serving customers in…" (customers, not its own presence) |
-| **Technology change** | `technology_adopted`, `technology_dropped` | Website technology across snapshots (`observed_on_site`, `first_seen_at` / `valid_until`); postings that require a tool in their duties | TheirStack `first_date_found` / `last_date_found` (indicator, labelled "not proof") | Two dated observations, a change between them; a duty-section requirement (`job_text`) | A mention, a skill a candidate needs, a single sighting (D-024) |
+| **Technology change** | `technology_first_seen` (never called adoption), and "not seen since" as an observation only (never a removal event) | Website technology across snapshots (`observed_on_site`, `first_seen_at` / `valid_until`); postings that require a tool in their duties | TheirStack `first_date_found` / `last_date_found` (indicator, labelled "not proof") | A first sighting after an earlier read of the same source that didn't show it; a duty-section requirement (`job_text`). The date shown is when it was first seen, labelled so | A mention, a skill a candidate needs, a single sighting (D-024) |
 | **Launches and news** | `launch`, `integration`, `partnership` | The site's RSS or Atom feeds and changelog (tracker `launch.py`) | Tavily news | A dated feed entry; the launch is the company's own | A blog post about a technology (a mention) |
 
 The newsroom and feed reader is the main new free source. It is built in PR 2 (§9) with the tracker's feed parsing and the site's links (newsroom, press, blog, changelog, RSS `link rel=alternate`).
@@ -196,7 +219,7 @@ Each PR brings its acceptance tests, an offline before/after evaluation, its cos
   | Uncited angle sentences | 0 |
   | Cost and latency per company | Reported |
 
-- **Live check** (2.6), proposed budget, to be approved: ≤ $1 OpenAI, ≤ 30 Tavily credits, ≤ 30 TheirStack credits; logged in SPENDING_LOG.
+- **Live check** (2.6), approved budget: ≤ $1 OpenAI, ≤ 30 Tavily credits, ≤ 30 TheirStack credits; logged in SPENDING_LOG.
 
 ## 11. Cost and latency (estimates, to be measured)
 
@@ -211,7 +234,7 @@ Each PR brings its acceptance tests, an offline before/after evaluation, its cos
 ## 12. Dependencies, risks, and decisions for the owner
 
 - **Dependencies:**
-  - **D-027's bounded paid check** (≤ $0.10, still awaiting approval) should run before 2.2, since signal quotes reuse attribution.
+  - **D-027's bounded paid check** ran on 2026-12-29: $0.0916, heldout 71%. 2.2 measures event attribution on its own.
   - **Lever dates** are a small fix in 2.1.
 - **Risks:**
   - **Undated pages:** many newsrooms and boards give no date. They will show as insufficient coverage, and that is honest.
@@ -219,8 +242,8 @@ Each PR brings its acceptance tests, an offline before/after evaluation, its cos
   - **Time limits on Vercel:** the look-back is time-boxed, and a cut-off company shows "not researched" for the types it didn't reach.
   - **Look-alike events:** a customer's funding or appointment on the company's own site. Handled by attribution, and measured.
 - **Decisions needed from you:**
-  1. Approve D-028 as proposed (§3), in particular:
+  1. ~~Approve D-028 as proposed (§3)~~ Approved 2026-12-29 (§3a), including:
      - the free look-back for Needs review companies too (signals shown, no angle);
      - the time-boxed inline look-back instead of a background queue until Phase 4.
-  2. Whether SEC Form D filings (free, US only) should be a funding source in 2.2, measured first. Otherwise left for later.
-  3. The live-check budget in §10.
+  2. ~~SEC Form D~~ Deferred (§3a.6).
+  3. ~~The live-check budget~~ Approved (§3a.7).

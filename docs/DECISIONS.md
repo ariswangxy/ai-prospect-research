@@ -365,14 +365,14 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
 - **Measured** ([evals/EVIDENCE_QUALITY_REPORT.md](evals/EVIDENCE_QUALITY_REPORT.md), 224 labelled answers):
   - direct accuracy 35.6% → 69.5% (dev) and 35.3% → 61.1% (heldout), keeping 96% of the valid direct answers;
   - competitors and adjacent companies at High/Medium on the recorded sellers 3 → 0, with buyer recall unchanged.
-  - **The ≥90% target is not met by rules.** The model's field is unmeasured until a paid check (≤$0.10) is approved.
+  - **The ≥90% target is not met by rules.** The paid check (2026-12-29, $0.0916, 208 cases): with the model's `passage_is`, heldout direct accuracy is 71% (rules alone 61%) and dev 78%, keeping 84–92% of valid direct answers. Still not 90%; no further prompt iteration.
 - **Rejected:**
   - a lexical overlap check (it lost 31 of 41 valid direct answers);
   - company-specific exceptions;
   - more open-ended prompt iteration.
 
 ## D-028
-**2026-12-29 (proposed): Buying signals are company-level events from first-party sources, graded per seller without fit points, and run free by default.**
+**2026-12-29 (approved by the owner the same day, with refinements): Buying signals are company-level events from first-party sources, graded per seller without fit points, and run free by default.**
 - **Events:**
   - Clustered from observations (`events`, `event_evidence`): seller-independent, dated by the source's own date, 90-day window.
   - An undated item stays an observation, never a signal.
@@ -394,4 +394,16 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
 - **Why now and the angle:**
   - "Why now" is a template from cited events.
   - The angle comes from one model call. Each sentence cites event or fact ids, and its dates, numbers and names are checked in code. A failing sentence is dropped.
-- **Plan:** [phase2/PHASE2_PLAN.md](phase2/PHASE2_PLAN.md). Status: proposed, awaiting the owner's approval of §3 and §12 there.
+- **The owner's refinements (2026-12-29):**
+  - The look-back covers High, Medium and Needs review. Needs review never gets an outreach recommendation. Low is excluded.
+  - Fit shows first; signals fill in without blocking, at ≤ 20 s of additional processing per batch of 10.
+  - Date semantics:
+    - a posting date is not a hire date;
+    - a first-seen date is not an adoption date;
+    - a last-seen date is not a removal;
+    - a surge needs comparable history;
+    - a company's announcement about its customer is the customer's event.
+  - SEC Form D is deferred.
+  - The 2.6 live budget: $1 OpenAI, 30 Tavily and 30 TheirStack free credits.
+  - Different.ai, Instawork and Artly AI are the evaluation cases.
+- **Plan:** [phase2/PHASE2_PLAN.md](phase2/PHASE2_PLAN.md) §3a.
