@@ -13,9 +13,9 @@ until then.
 | # | Question | Capability | Status |
 |---|---|---|---|
 | 1 | **Who should I target?** | ICP generation: seller research → evidence-backed segments, each with its workflow and buyer roles | Built (PR #26 and #28) |
-| 2 | **Can they be my customer?** | Company qualification: ICP fit from verified website evidence, with competitors and vendors kept out | Built (PR #28), **not yet accurate**: iteration E qualified 5 of 43 returned buyers. The Q2 fix is next ([ROADMAP](ROADMAP.md)) |
+| 2 | **Can they be my customer?** | Company qualification: ICP fit from verified website evidence, with competitors and vendors kept out | Built (PR #28), then the Q2 fix, company facts, connectors and evidence attribution (in production 2026-12-29). **Not yet accurate enough**: direct-evidence accuracy is 61–70% offline against a 90% target (D-027); iteration E qualified 5 of 43 returned buyers before these fixes ([ROADMAP](ROADMAP.md)) |
 | 3 | **Why this company?** | Evidence-backed reasoning: what the company does, how the seller's offering fits that work, with quotes | Partly built: the company panel shows a "Why this company" assembled from verified quotes, the company's facts with their sources and dates, and what is missing, with "Research deeper" (2026-12-28). The written reasoning is Phase 1b |
-| 4 | **Why now?** | Buying signals: recent, dated, verified events, graded for relevance as inferences | Monitoring exists in the tracker; the look-back for new prospects is Phase 2, on the connectors of Phase 1c |
+| 4 | **Why now?** | Buying signals: recent, dated, verified events, graded for relevance as inferences | Monitoring exists in the tracker; the look-back for new prospects is Phase 2, on the connectors of Phase 1c (now in production). Plan: [phase2/PHASE2_PLAN.md](phase2/PHASE2_PLAN.md) |
 | 5 | **Who should I contact?** | Buyer identification: the role that owns the workflow, then verified people and published emails | Built (contacts, Hunter for the owner); advanced contact intelligence and drafts are Phase 5 |
 
 ## The intelligence layer

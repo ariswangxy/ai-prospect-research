@@ -370,3 +370,28 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
   - a lexical overlap check (it lost 31 of 41 valid direct answers);
   - company-specific exceptions;
   - more open-ended prompt iteration.
+
+## D-028
+**2026-12-29 (proposed): Buying signals are company-level events from first-party sources, graded per seller without fit points, and run free by default.**
+- **Events:**
+  - Clustered from observations (`events`, `event_evidence`): seller-independent, dated by the source's own date, 90-day window.
+  - An undated item stays an observation, never a signal.
+  - An event must be the company's own (D-027 attribution).
+- **When it runs:**
+  - The free look-back runs right after fit, in the same turn, time-boxed, for High, Medium and Needs review (never Low).
+  - Paid sources (Tavily news, TheirStack jobs) run only on demand for the owner, within D-026's caps.
+  - Background queues and cron wait for Phase 4.
+- **Timing:**
+  - The tracker's score without its fit points: strength 35, relevance 30, recency 10, corroboration 5, for 0–80.
+  - Tiers: Act now 60+, This week 40+, Watch.
+  - The account takes its best event.
+  - Fit, timing and coverage are never summed.
+- **Credibility** is a gate:
+  - an event supported only by third-party pages reaches at most "This week";
+  - corroboration needs two registrable domains.
+- **Relevance:** rules first (the tracker's `relevance.grade`). A model grade only where the rules are ambiguous, labelled inferred, and only after the rules are measured.
+- **Hiring change** needs history: two snapshots, or a provider's 30-day count against its total. Otherwise there is no surge.
+- **Why now and the angle:**
+  - "Why now" is a template from cited events.
+  - The angle comes from one model call. Each sentence cites event or fact ids, and its dates, numbers and names are checked in code. A failing sentence is dropped.
+- **Plan:** [phase2/PHASE2_PLAN.md](phase2/PHASE2_PLAN.md). Status: proposed, awaiting the owner's approval of §3 and §12 there.
