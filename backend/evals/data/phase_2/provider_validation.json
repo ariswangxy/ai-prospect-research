@@ -1,0 +1,943 @@
+{
+ "about": "Provider validation before Phase 2.6 (owner-approved 2026-12-29): at most 5 Tavily and 5 TheirStack credits,",
+ "ran_at": "2026-12-30T02:46:46Z",
+ "caps": {
+  "theirstack_credits": 5,
+  "tavily_credits": 5
+ },
+ "theirstack": {
+  "company": "gradial.com",
+  "auth": true,
+  "balance_before": {
+   "credits": 350,
+   "used_credits": 57,
+   "credits_left": 293
+  },
+  "balance_after": {
+   "credits": 350,
+   "used_credits": 62,
+   "credits_left": 288
+  },
+  "calls": [
+   {
+    "path": "/v1/billing/credit-balance",
+    "status": 200,
+    "seconds": 0.39,
+    "credit_headers": {},
+    "body_keys": []
+   },
+   {
+    "path": "/v1/companies/search",
+    "status": 200,
+    "seconds": 0.29,
+    "credit_headers": {
+     "x-credits-charged": "3",
+     "x-credits-remaining": "290"
+    },
+    "body_keys": [
+     "company_domain_or",
+     "expand_technology_slugs",
+     "limit",
+     "page"
+    ]
+   },
+   {
+    "path": "/v1/jobs/search",
+    "status": 200,
+    "seconds": 0.51,
+    "credit_headers": {
+     "x-credits-charged": "2",
+     "x-credits-remaining": "288"
+    },
+    "body_keys": [
+     "company_domain_or",
+     "limit",
+     "page",
+     "posted_at_gte"
+    ]
+   },
+   {
+    "path": "/v1/billing/credit-balance",
+    "status": 200,
+    "seconds": 0.22,
+    "credit_headers": {},
+    "body_keys": []
+   }
+  ],
+  "ledger": [
+   {
+    "endpoint": "/v1/companies/search",
+    "reserved": 3.0,
+    "charged": 3.0,
+    "outcome": "ok"
+   },
+   {
+    "endpoint": "/v1/jobs/search",
+    "reserved": 2.0,
+    "charged": 2.0,
+    "outcome": "ok"
+   }
+  ],
+  "notes": [
+   "company: found",
+   "jobs_recent: 2 of ? postings since 2026-09-30"
+  ],
+  "observations": 14,
+  "credits_settled": 5,
+  "company_shape": {
+   "id": "str",
+   "name": "str",
+   "domain": "str",
+   "industry": "str",
+   "country": "str",
+   "country_code": "str",
+   "employee_count": "int",
+   "logo": "str",
+   "num_jobs": "int",
+   "num_technologies": "int",
+   "num_keywords": "int",
+   "num_buying_intent_topics": "int",
+   "possible_domains": [
+    "str"
+   ],
+   "url": "str",
+   "industry_id": "int",
+   "linkedin_url": "str",
+   "num_jobs_last_30_days": "int",
+   "num_jobs_found": "NoneType",
+   "yc_batch": "NoneType",
+   "apollo_id": "NoneType",
+   "linkedin_id": "str",
+   "url_source": "NoneType",
+   "is_recruiting_agency": "bool",
+   "founded_year": "int",
+   "annual_revenue_usd": "NoneType",
+   "annual_revenue_usd_readable": "NoneType",
+   "total_funding_usd": "NoneType",
+   "last_funding_round_date": "str",
+   "last_funding_round_amount_readable": "NoneType",
+   "employee_count_range": "str",
+   "long_description": "str",
+   "seo_description": "str",
+   "city": "str",
+   "postal_code": "str",
+   "company_keywords": [],
+   "company_tags": [],
+   "alexa_ranking": "NoneType",
+   "publicly_traded_symbol": "NoneType",
+   "publicly_traded_exchange": "NoneType",
+   "investors": [],
+   "funding_stage": "str",
+   "has_blurred_data": "bool",
+   "keyword_slugs": [
+    "str"
+   ],
+   "technology_slugs": [
+    "str"
+   ],
+   "technology_names": [
+    "str"
+   ],
+   "technologies_found": [
+    {
+     "technology": "dict",
+     "confidence": "str",
+     "jobs": "int",
+     "jobs_last_7_days": "int",
+     "jobs_last_30_days": "int",
+     "jobs_last_180_days": "int",
+     "first_date_found": "str",
+     "last_date_found": "str",
+     "rank_within_category": "int",
+     "relative_occurrence_within_category": "float",
+     "theirstack_score": "float",
+     "company_name": "str"
+    }
+   ],
+   "jobs_found": [],
+   "keywords_found": []
+  },
+  "jobs_shape": {
+   "id": "int",
+   "job_title": "str",
+   "url": "str",
+   "date_posted": "str",
+   "has_blurred_data": "bool",
+   "company": "str",
+   "final_url": "NoneType",
+   "source_url": "str",
+   "location": "str",
+   "short_location": "str",
+   "long_location": "str",
+   "state_code": "str",
+   "latitude": "float",
+   "longitude": "float",
+   "postal_code": "NoneType",
+   "remote": "bool",
+   "hybrid": "bool",
+   "salary_string": "NoneType",
+   "salary_string_raw": "NoneType",
+   "min_annual_salary": "NoneType",
+   "min_annual_salary_usd": "NoneType",
+   "max_annual_salary": "NoneType",
+   "max_annual_salary_usd": "NoneType",
+   "avg_annual_salary_usd": "NoneType",
+   "salary_currency": "NoneType",
+   "salary_period": "NoneType",
+   "min_salary": "NoneType",
+   "max_salary": "NoneType",
+   "countries": [],
+   "country": "str",
+   "country_codes": [
+    "str"
+   ],
+   "country_code": "str",
+   "cities": [],
+   "continents": [],
+   "seniority": "str",
+   "discovered_at": "str",
+   "closed_at": "NoneType",
+   "company_domain": "str",
+   "hiring_team": [],
+   "reposted": "bool",
+   "date_reposted": "NoneType",
+   "employment_statuses": [
+    "str"
+   ],
+   "easy_apply": "bool",
+   "technology_slugs": [
+    "str"
+   ],
+   "keyword_slugs": [
+    "str"
+   ],
+   "description": "str",
+   "company_object": {
+    "id": "str",
+    "name": "str",
+    "domain": "str",
+    "industry": "str",
+    "country": "str",
+    "country_code": "str",
+    "employee_count": "int",
+    "logo": "str",
+    "num_jobs": "int",
+    "num_technologies": "int",
+    "num_keywords": "int",
+    "num_buying_intent_topics": "int",
+    "possible_domains": [
+     "str"
+    ],
+    "url": "str",
+    "industry_id": "int",
+    "linkedin_url": "str",
+    "num_jobs_last_30_days": "int",
+    "num_jobs_found": "NoneType",
+    "yc_batch": "NoneType",
+    "apollo_id": "NoneType",
+    "linkedin_id": "str",
+    "url_source": "NoneType",
+    "is_recruiting_agency": "bool",
+    "founded_year": "int",
+    "annual_revenue_usd": "NoneType",
+    "annual_revenue_usd_readable": "NoneType",
+    "total_funding_usd": "NoneType",
+    "last_funding_round_date": "str",
+    "last_funding_round_amount_readable": "NoneType",
+    "employee_count_range": "str",
+    "long_description": "str",
+    "seo_description": "str",
+    "city": "str",
+    "postal_code": "str",
+    "company_keywords": [],
+    "company_tags": [],
+    "alexa_ranking": "NoneType",
+    "publicly_traded_symbol": "NoneType",
+    "publicly_traded_exchange": "NoneType",
+    "investors": [],
+    "funding_stage": "str",
+    "has_blurred_data": "bool",
+    "keyword_slugs": [],
+    "technology_slugs": [
+     "str"
+    ],
+    "technology_names": [
+     "str"
+    ]
+   },
+   "locations": [
+    {
+     "id": "int",
+     "name": "str",
+     "type": "str",
+     "feature_code": "str",
+     "country_code": "str",
+     "admin1_name": "str",
+     "admin1_code": "str",
+     "admin2_name": "str",
+     "admin2_code": "str",
+     "continent": "str",
+     "latitude": "float",
+     "longitude": "float",
+     "city": "str",
+     "address": "NoneType",
+     "postal_code": "NoneType",
+     "state": "str",
+     "state_code": "str",
+     "display_name": "str",
+     "country_name": "str"
+    }
+   ],
+   "normalized_title": "str",
+   "manager_roles": [],
+   "matching_phrases": [],
+   "matching_words": [],
+   "matching_phrase_segments": "NoneType"
+  },
+  "jobs_metadata": {
+   "total_results": null,
+   "truncated_results": 0
+  },
+  "funding": {
+   "funding_stage": "series_a",
+   "total_funding_usd": null,
+   "last_funding_round_date": "2025-03-17",
+   "last_funding_round_amount_readable": null,
+   "num_jobs": 249,
+   "num_jobs_last_30_days": 12
+  },
+  "technologies": [
+   {
+    "technology": {
+     "name": "Google Ads",
+     "category": "Mobile Retargeting",
+     "type": "technology",
+     "slug": "google-ads",
+     "category_slug": "mobile-retargeting",
+     "parent_category": "Marketing",
+     "parent_category_slug": "marketing",
+     "logo": "https://media.theirstack.com/technology/logo/google-ads/logo.jpeg",
+     "logo_thumbnail": "https://media.theirstack.com/technology/logo/google-ads/thumbnail.jpeg"
+    },
+    "first_date_found": "2025-05-15",
+    "last_date_found": "2026-12-24",
+    "confidence": "medium",
+    "jobs": 2,
+    "jobs_last_180_days": 1,
+    "name": "Google Ads"
+   },
+   {
+    "technology": {
+     "name": "Demandbase",
+     "category": "Marketing Automation Platforms",
+     "type": "technology",
+     "slug": "demandbase",
+     "category_slug": "marketing-automation",
+     "parent_category": "Marketing",
+     "parent_category_slug": "marketing",
+     "logo": "https://media.theirstack.com/technology/logo/demandbase/logo.jpeg",
+     "logo_thumbnail": "https://media.theirstack.com/technology/logo/demandbase/thumbnail.jpeg"
+    },
+    "first_date_found": "2026-08-10",
+    "last_date_found": "2026-11-08",
+    "confidence": "medium",
+    "jobs": 5,
+    "jobs_last_180_days": 5,
+    "name": "Demandbase"
+   },
+   {
+    "technology": {
+     "name": "LinkedIn Ads",
+     "category": "Social Advertising",
+     "type": "technology",
+     "slug": "linkedin-ads",
+     "category_slug": "social-advertising",
+     "parent_category": "Marketing",
+     "parent_category_slug": "marketing",
+     "logo": "https://media.theirstack.com/technology/logo/linkedin-ads/logo.octet-stream",
+     "logo_thumbnail": "https://media.theirstack.com/technology/logo/linkedin-ads/logo.octet-stream"
+    },
+    "first_date_found": "2025-05-15",
+    "last_date_found": "2025-05-15",
+    "confidence": "medium",
+    "jobs": 1,
+    "jobs_last_180_days": 0,
+    "name": "LinkedIn Ads"
+   },
+   {
+    "technology": {
+     "name": "Lever",
+     "category": "HRMS",
+     "type": "technology",
+     "slug": "lever",
+     "category_slug": "hrms",
+     "parent_category": "HR",
+     "parent_category_slug": "hr",
+     "logo": "https://media.theirstack.com/technology/logo/lever/logo.png",
+     "logo_thumbnail": "https://media.theirstack.com/technology/logo/lever/thumbnail.png"
+    },
+    "first_date_found": "2025-02-21",
+    "last_date_found": "2025-02-21",
+    "confidence": "low",
+    "jobs": 1,
+    "jobs_last_180_days": 0,
+    "name": "Lever"
+   },
+   {
+    "technology": {
+     "name": "6sense",
+     "category": "Account Based Marketing",
+     "type": "technology",
+     "slug": "6sense",
+     "category_slug": "account-based-marketing",
+     "parent_category": "Marketing",
+     "parent_category_slug": "marketing",
+     "logo": "https://media.theirstack.com/technology/logo/6sense/logo.jpeg",
+     "logo_thumbnail": "https://media.theirstack.com/technology/logo/6sense/logo.jpeg"
+    },
+    "first_date_found": "2026-05-21",
+    "last_date_found": "2026-11-08",
+    "confidence": "high",
+    "jobs": 7,
+    "jobs_last_180_days": 6,
+    "name": "6sense"
+   },
+   {
+    "technology": {
+     "name": "HubSpot",
+     "category": "Marketing Automation Platforms",
+     "type": "technology",
+     "slug": "hubspot",
+     "category_slug": "marketing-automation",
+     "parent_category": "Marketing",
+     "parent_category_slug": "marketing",
+     "logo": "https://media.theirstack.com/technology/logo/hubspot/logo.jpeg",
+     "logo_thumbnail": "https://media.theirstack.com/technology/logo/hubspot/thumbnail.jpeg"
+    },
+    "first_date_found": "2025-05-05",
+    "last_date_found": "2026-12-09",
+    "confidence": "high",
+    "jobs": 21,
+    "jobs_last_180_days": 9,
+    "name": "HubSpot"
+   },
+   {
+    "technology": {
+     "name": "Greenhouse",
+     "category": "HRMS",
+     "type": "technology",
+     "slug": "greenhouse",
+     "category_slug": "hrms",
+     "parent_category": "HR",
+     "parent_category_slug": "hr",
+     "logo": "https://media.theirstack.com/technology/logo/greenhouse/logo.png",
+     "logo_thumbnail": "https://media.theirstack.com/technology/logo/greenhouse/logo.png"
+    },
+    "first_date_found": "2025-02-21",
+    "last_date_found": "2026-12-08",
+    "confidence": "high",
+    "jobs": 110,
+    "jobs_last_180_days": 32,
+    "name": "Greenhouse"
+   }
+  ],
+  "jobs": [
+   {
+    "job_title": "Senior Manager, Paid Media & Growth Marketing",
+    "date_posted": "2026-12-24",
+    "discovered_at": "2026-12-24T00:37:05.540000Z",
+    "reposted": false,
+    "date_reposted": null,
+    "is_closed": null,
+    "remote": false,
+    "hybrid": true,
+    "url_host": [
+     "www.linkedin.com"
+    ],
+    "own_board_first_published": "2026-12-23",
+    "same_day_as_own_board": false
+   },
+   {
+    "job_title": "Agentic Transformation Manager",
+    "date_posted": "2026-12-20",
+    "discovered_at": "2026-12-20T11:48:44.533000Z",
+    "reposted": false,
+    "date_reposted": null,
+    "is_closed": null,
+    "remote": false,
+    "hybrid": true,
+    "url_host": [
+     "www.linkedin.com"
+    ],
+    "own_board_first_published": "2026-11-06",
+    "same_day_as_own_board": false
+   }
+  ],
+  "own_board_postings": 25
+ },
+ "tavily": [
+  {
+   "company": "okta.com",
+   "types": [
+    "leadership"
+   ],
+   "groups_searched": [
+    "leadership"
+   ],
+   "notes": [
+    "leadership: 5 results, 1 typed"
+   ],
+   "searches": [
+    {
+     "query": "\"Okta\" appoints OR names OR hires chief OR president OR \"vice president\" OR head",
+     "status": 200,
+     "seconds": 0.81,
+     "credits": 1,
+     "results": 5,
+     "response_keys": [
+      "answer",
+      "follow_up_questions",
+      "images",
+      "query",
+      "request_id",
+      "response_time",
+      "results",
+      "usage"
+     ],
+     "result_keys": [
+      "content",
+      "id",
+      "published_date",
+      "raw_content",
+      "score",
+      "title",
+      "url"
+     ],
+     "hints": [
+      {
+       "host": [
+        "www.crn.com.au"
+       ],
+       "published_date": "Tue, 06 Oct 2026 00:00:00 GMT"
+      },
+      {
+       "host": [
+        "wisevoter.com"
+       ],
+       "published_date": "Thu, 05 Nov 2026 15:54:58 GMT"
+      },
+      {
+       "host": [
+        "martechseries.com"
+       ],
+       "published_date": "Thu, 26 Feb 2026 07:00:55 GMT"
+      },
+      {
+       "host": [
+        "itwire.com"
+       ],
+       "published_date": "Mon, 23 Nov 2026 00:00:00 GMT"
+      },
+      {
+       "host": [
+        "wisevoter.com"
+       ],
+       "published_date": "Thu, 03 Dec 2026 15:08:22 GMT"
+      }
+     ]
+    }
+   ],
+   "items": [
+    {
+     "type": "leadership",
+     "status": "unverified",
+     "credibility": "third_party",
+     "host": [
+      "martechseries.com"
+     ],
+     "page_date": "2026-02-26",
+     "tavily_hint": "Thu, 26 Feb 2026 07:00:55 GMT",
+     "headline": "Knox Systems Appoints Former Okta President Charles Race as Strategic Advisor",
+     "reason": "not shown to be the company's own event: the subject is another organization or person: \u201cKnox Systems\u201d"
+    }
+   ],
+   "verified": 0,
+   "page_requests": 3
+  },
+  {
+   "company": "gradial.com",
+   "types": [
+    "funding"
+   ],
+   "groups_searched": [
+    "funding"
+   ],
+   "notes": [
+    "funding: 5 results, 2 typed"
+   ],
+   "searches": [
+    {
+     "query": "\"Gradial\" raises OR funding OR \"series\" OR investment round",
+     "status": 200,
+     "seconds": 0.66,
+     "credits": 1,
+     "results": 5,
+     "response_keys": [
+      "answer",
+      "follow_up_questions",
+      "images",
+      "query",
+      "request_id",
+      "response_time",
+      "results",
+      "usage"
+     ],
+     "result_keys": [
+      "content",
+      "id",
+      "published_date",
+      "raw_content",
+      "score",
+      "title",
+      "url"
+     ],
+     "hints": [
+      {
+       "host": [
+        "aibusinessweekly.net"
+       ],
+       "published_date": "Sun, 21 Jun 2026 15:39:44 GMT"
+      },
+      {
+       "host": [
+        "fundingdata.com"
+       ],
+       "published_date": "Tue, 08 Dec 2026 00:00:00 GMT"
+      },
+      {
+       "host": [
+        "www.ft.lk"
+       ],
+       "published_date": "Fri, 19 Jun 2026 07:42:42 GMT"
+      },
+      {
+       "host": [
+        "thetimesmag.com"
+       ],
+       "published_date": "Wed, 11 Feb 2026 07:40:53 GMT"
+      },
+      {
+       "host": [
+        "www.finsmes.com"
+       ],
+       "published_date": "Thu, 18 Jun 2026 14:34:01 GMT"
+      }
+     ]
+    }
+   ],
+   "items": [
+    {
+     "type": "funding",
+     "status": "unverified",
+     "credibility": "third_party",
+     "host": [
+      "aibusinessweekly.net"
+     ],
+     "page_date": "2026-06-21",
+     "tavily_hint": "Sun, 21 Jun 2026 15:39:44 GMT",
+     "headline": "Gradial Raises $65 Million at $675 Million Valuation to Build the AI Agent Layer That Runs Across Every Marketing Tool",
+     "reason": "one third-party report; the original source wasn't found"
+    },
+    {
+     "type": "funding",
+     "status": "unverified",
+     "credibility": "third_party",
+     "host": [
+      "www.ft.lk"
+     ],
+     "page_date": "2026-06-19",
+     "tavily_hint": "Fri, 19 Jun 2026 07:42:42 GMT",
+     "headline": "AI marketing startup Gradial raises $ 65 m in Series C funding",
+     "reason": "one third-party report; the original source wasn't found"
+    }
+   ],
+   "verified": 0,
+   "page_requests": 3
+  },
+  {
+   "company": "zenity.com",
+   "types": [
+    "funding",
+    "product_launch",
+    "leadership"
+   ],
+   "groups_searched": [
+    "leadership",
+    "funding",
+    "product_launch"
+   ],
+   "notes": [
+    "leadership: 5 results, 1 typed",
+    "funding: 5 results, 3 typed",
+    "product_launch: 5 results, 0 typed"
+   ],
+   "searches": [
+    {
+     "query": "\"Zenity\" appoints OR names OR hires chief OR president OR \"vice president\" OR head",
+     "status": 200,
+     "seconds": 1.15,
+     "credits": 1,
+     "results": 5,
+     "response_keys": [
+      "answer",
+      "follow_up_questions",
+      "images",
+      "query",
+      "request_id",
+      "response_time",
+      "results",
+      "usage"
+     ],
+     "result_keys": [
+      "content",
+      "id",
+      "published_date",
+      "raw_content",
+      "score",
+      "title",
+      "url"
+     ],
+     "hints": [
+      {
+       "host": [
+        "cn.teldevice.co.jp"
+       ],
+       "published_date": "Tue, 06 Oct 2026 00:00:00 GMT"
+      },
+      {
+       "host": [
+        "finance.yahoo.com"
+       ],
+       "published_date": "Fri, 29 May 2026 16:51:00 GMT"
+      },
+      {
+       "host": [
+        "www.usatoday.com"
+       ],
+       "published_date": "Fri, 29 May 2026 22:59:04 GMT"
+      },
+      {
+       "host": [
+        "tavily.com"
+       ],
+       "published_date": null
+      },
+      {
+       "host": [
+        "enterprisetimes.in"
+       ],
+       "published_date": "Tue, 08 Dec 2026 09:12:57 GMT"
+      }
+     ]
+    },
+    {
+     "query": "\"Zenity\" raises OR funding OR \"series\" OR investment round",
+     "status": 200,
+     "seconds": 0.59,
+     "credits": 1,
+     "results": 5,
+     "response_keys": [
+      "answer",
+      "follow_up_questions",
+      "images",
+      "query",
+      "request_id",
+      "response_time",
+      "results",
+      "usage"
+     ],
+     "result_keys": [
+      "content",
+      "id",
+      "published_date",
+      "raw_content",
+      "score",
+      "title",
+      "url"
+     ],
+     "hints": [
+      {
+       "host": [
+        "www.securityweek.com"
+       ],
+       "published_date": "Tue, 04 Aug 2026 13:40:42 GMT"
+      },
+      {
+       "host": [
+        "app.fundz.net"
+       ],
+       "published_date": "Mon, 03 Aug 2026 00:00:00 GMT"
+      },
+      {
+       "host": [
+        "news.lavx.hu"
+       ],
+       "published_date": "Mon, 03 Aug 2026 16:14:15 GMT"
+      },
+      {
+       "host": [
+        "recodex.pro"
+       ],
+       "published_date": "Mon, 03 Aug 2026 21:13:35 GMT"
+      },
+      {
+       "host": [
+        "fundingdata.com"
+       ],
+       "published_date": "Mon, 03 Aug 2026 00:00:00 GMT"
+      }
+     ]
+    },
+    {
+     "query": "\"Zenity\" launches OR introduces OR unveils",
+     "status": 200,
+     "seconds": 0.73,
+     "credits": 1,
+     "results": 5,
+     "response_keys": [
+      "answer",
+      "follow_up_questions",
+      "images",
+      "query",
+      "request_id",
+      "response_time",
+      "results",
+      "usage"
+     ],
+     "result_keys": [
+      "content",
+      "id",
+      "published_date",
+      "raw_content",
+      "score",
+      "title",
+      "url"
+     ],
+     "hints": [
+      {
+       "host": [
+        "mandos.io"
+       ],
+       "published_date": "Wed, 18 Nov 2026 00:00:00 GMT"
+      },
+      {
+       "host": [
+        "mandos.io"
+       ],
+       "published_date": "Mon, 02 Nov 2026 00:00:00 GMT"
+      },
+      {
+       "host": [
+        "getaigovernance.net"
+       ],
+       "published_date": "Mon, 27 Jul 2026 13:14:43 GMT"
+      },
+      {
+       "host": [
+        "itdigest.com"
+       ],
+       "published_date": "Wed, 07 Jan 2026 09:55:55 GMT"
+      },
+      {
+       "host": [
+        "ittech-pulse.com"
+       ],
+       "published_date": "Mon, 27 Jul 2026 16:33:22 GMT"
+      }
+     ]
+    }
+   ],
+   "items": [
+    {
+     "type": "funding",
+     "status": "verified",
+     "credibility": "third_party",
+     "host": [
+      "www.securityweek.com"
+     ],
+     "page_date": "2026-08-04",
+     "tavily_hint": "Tue, 04 Aug 2026 13:40:42 GMT",
+     "headline": "Zenity Raises $125 Million in Series C Funding",
+     "reason": null
+    },
+    {
+     "type": "funding",
+     "status": "verified",
+     "credibility": "third_party",
+     "host": [
+      "news.lavx.hu"
+     ],
+     "page_date": "2026-08-03",
+     "tavily_hint": "Mon, 03 Aug 2026 16:14:15 GMT",
+     "headline": "Zenity raises $125 million Series C to secure AI agents as enterprise adoption grows",
+     "reason": null
+    },
+    {
+     "type": "funding",
+     "status": "verified",
+     "credibility": "third_party",
+     "host": [
+      "app.fundz.net"
+     ],
+     "page_date": "2026-08-03",
+     "tavily_hint": "Mon, 03 Aug 2026 00:00:00 GMT",
+     "headline": "Zenity raises $125 million in a Series C funding round led by Norwest",
+     "reason": null
+    }
+   ],
+   "verified": 3,
+   "page_requests": 9
+  }
+ ],
+ "tavily_ledger": [
+  {
+   "company": "okta.com",
+   "reserved": 1.0,
+   "charged": 1.0,
+   "outcome": "ok",
+   "seconds": 0.807
+  },
+  {
+   "company": "gradial.com",
+   "reserved": 1.0,
+   "charged": 1.0,
+   "outcome": "ok",
+   "seconds": 0.663
+  },
+  {
+   "company": "zenity.com",
+   "reserved": 1.0,
+   "charged": 1.0,
+   "outcome": "ok",
+   "seconds": 1.152
+  },
+  {
+   "company": "zenity.com",
+   "reserved": 1.0,
+   "charged": 1.0,
+   "outcome": "ok",
+   "seconds": 0.593
+  },
+  {
+   "company": "zenity.com",
+   "reserved": 1.0,
+   "charged": 1.0,
+   "outcome": "ok",
+   "seconds": 0.73
+  }
+ ],
+ "credits": {
+  "theirstack": 5.0,
+  "tavily": 5.0
+ }
+}

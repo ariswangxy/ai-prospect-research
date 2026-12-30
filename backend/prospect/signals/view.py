@@ -2,12 +2,13 @@
 
 Only for companies whose fit is High, Medium or Needs review: Low fit is excluded. A Needs review
 company shows its events but never an outreach recommendation (owner, 2026-12-29). Events are observed
-facts and say what their date means; nothing here is a seller's relevance, why now or angle.
+facts and say what their date means. A seller's relevance and timing (PR 2.4) sit beside them, under
+"assessment" and "timing", labelled inferred; why now and the angle come in PR 2.5.
 """
 
 import time
 
-from prospect.signals import WINDOW_DAYS, events, lookback, tech
+from prospect.signals import WINDOW_DAYS, assess, events, lookback, tech
 
 OUTREACH_FITS = ("High", "Medium")
 LABELS = {"signals_found": "Signals found", "no_signals_found": "No signals found",
@@ -15,13 +16,16 @@ LABELS = {"signals_found": "Signals found", "no_signals_found": "No signals foun
 SHOWN = 10
 
 
-def for_companies(store, companies, fits, now=None, window_days=WINDOW_DAYS):
-    """{company_id: view} for the eligible companies: companies are run rows, fits {domain: fit}."""
+def for_companies(store, companies, fits, now=None, window_days=WINDOW_DAYS, lens=None, segment_key=None):
+    """{company_id: view} for the eligible companies: companies are run rows, fits {domain: fit}. With a seller
+    lens (relevance.lens) and its segment key (the run), each event also carries this seller's assessment,
+    and each company its timing (PR 2.4): seller-specific, inferred, kept apart from the event's facts."""
     ids = {(c.get("facts") or {}).get("company_id"): fits.get(c["domain"]) for c in companies}
     ids = {cid: fit for cid, fit in ids.items() if cid and lookback.eligible(fit)}
     if not store or not ids:
         return {}
     checked = lookback.coverage(store, ids, window_days)
+    now = time.time() if now is None else now
     out = {}
     for cid, fit in ids.items():
         states = checked.get(cid) or {}
@@ -41,8 +45,14 @@ def for_companies(store, companies, fits, now=None, window_days=WINDOW_DAYS):
             "more_events": max(0, len(found) - SHOWN),
             # Phase 2.3: what its site showed over time, and indicators (no longer detected, a possible
             # replacement): never shown as adoption, removal or a signal.
-            "technology_history": tech.timeline(store, cid, time.time() if now is None else now),
+            "technology_history": tech.timeline(store, cid, now),
         }
+        if lens is not None and states:
+            judged = assess.company(store, cid, lens, segment_key or lens["lens_key"], fit, now=now,
+                                    window_days=window_days)
+            for e in out[cid]["events"]:
+                e["assessment"] = judged["events"].get(e["id"])
+            out[cid]["timing"] = judged["account"]
     return out
 
 

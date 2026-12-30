@@ -1,0 +1,1529 @@
+{
+ "about": "Phase 2.4 evaluation: event relevance and account prioritization for the three sellers, offline.",
+ "events": 498,
+ "companies": 117,
+ "grades_by_seller": {
+  "Different": {
+   "irrelevant": 311,
+   "indirect": 153,
+   "direct": 34
+  },
+  "Instawork": {
+   "irrelevant": 483,
+   "direct": 14,
+   "indirect": 1
+  },
+  "Artly AI": {
+   "irrelevant": 487,
+   "indirect": 10,
+   "direct": 1
+  }
+ },
+ "temporal": {
+  "current": 489,
+  "planned": 1,
+  "technology_indicator": 3,
+  "historical": 5
+ },
+ "first_sample": {
+  "labels": 171,
+  "accuracy": 0.947,
+  "per_grade": {
+   "direct": {
+    "precision": 0.9,
+    "recall": 0.818,
+    "labelled": 11,
+    "graded": 10
+   },
+   "indirect": {
+    "precision": 0.885,
+    "recall": 0.852,
+    "labelled": 27,
+    "graded": 26
+   },
+   "irrelevant": {
+    "precision": 0.963,
+    "recall": 0.977,
+    "labelled": 133,
+    "graded": 135
+   }
+  },
+  "confusion": {
+   "direct->direct": 9,
+   "direct->irrelevant": 2,
+   "indirect->direct": 1,
+   "indirect->indirect": 23,
+   "indirect->irrelevant": 3,
+   "irrelevant->indirect": 3,
+   "irrelevant->irrelevant": 130
+  },
+  "false_direct": 1,
+  "missed_direct": 2,
+  "false_signal": 3,
+  "disagreements": [
+   {
+    "seller": "Different",
+    "event": "Posted \u201cCategory Manager, Marketing\u201d",
+    "type": "hiring",
+    "label": "indirect",
+    "rules": "direct",
+    "reasoning": "Posted \u201cCategory Manager, Marketing\u201d. Directly relevant: marketing does the work (planning, creating, orchestrating, and optimizing demand generation campaigns across email, ads, and landing pages). What the seller offers: Different offers an AI marketing system that enables B2B marketing teams to c"
+   },
+   {
+    "seller": "Different",
+    "event": "Posted \u201cCustomer Advocacy Manager\u201d",
+    "type": "hiring",
+    "label": "indirect",
+    "rules": "irrelevant",
+    "reasoning": "Posted \u201cCustomer Advocacy Manager\u201d. Not a signal for this seller: more capacity in a function (a posting for \u201cCustomer Advocacy Manager\u201d) \u2014 the workflow doesn't depend on it."
+   },
+   {
+    "seller": "Instawork",
+    "event": "Posted \u201cTraffic Controller - Onsite- Moscone Center\u201d",
+    "type": "hiring",
+    "label": "direct",
+    "rules": "irrelevant",
+    "reasoning": "Posted \u201cTraffic Controller - Onsite- Moscone Center\u201d. Not a signal for this seller: more capacity in finance (a posting for \u201cTraffic Controller - Onsite- Moscone Center\u201d) \u2014 the workflow doesn't depend on it."
+   },
+   {
+    "seller": "Different",
+    "event": "Posted \u201cDirector, Strategic Industry Lead - Enterprise Technology\u201d",
+    "type": "hiring",
+    "label": "indirect",
+    "rules": "irrelevant",
+    "reasoning": "Posted \u201cDirector, Strategic Industry Lead - Enterprise Technology\u201d. Not a signal for this seller: a new leader in a function (a posting for \u201cDirector, Strategic Industry Lead - Enterprise Technology\u201d): new leaders often set the team's tools \u2014 the workflow doesn't depend on it."
+   },
+   {
+    "seller": "Artly AI",
+    "event": "Primo Brands Opens New Mountain Valley Factory As Demand Grows",
+    "type": "new_location",
+    "label": "irrelevant",
+    "rules": "indirect",
+    "reasoning": "Primo Brands Opens New Mountain Valley Factory As Demand Grows. Indirectly relevant: a new site: a new site has to be staffed and run. What the seller offers: Artly AI offers an AI platform that trains robots to learn real-world physical skills from human demonstrations, enabling precise, repeatable"
+   },
+   {
+    "seller": "Artly AI",
+    "event": "Posted \u201cEvent Operations Crew Member (Part-Time) - SoFi Stadium\u201d",
+    "type": "hiring",
+    "label": "irrelevant",
+    "rules": "indirect",
+    "reasoning": "Posted \u201cEvent Operations Crew Member (Part-Time) - SoFi Stadium\u201d (history: no longer current). Indirectly relevant: more capacity in operations (a posting for \u201cEvent Operations Crew Member (Part-Time) - SoFi Stadium\u201d) \u2014 the workflow scales with it. What the seller offers: Artly AI offers an AI platf"
+   },
+   {
+    "seller": "Artly AI",
+    "event": "Posted \u201cSpecialist, Ticket Operations YouTube Theater\u201d",
+    "type": "hiring",
+    "label": "irrelevant",
+    "rules": "indirect",
+    "reasoning": "Posted \u201cSpecialist, Ticket Operations YouTube Theater\u201d. Indirectly relevant: more capacity in operations (a posting for \u201cSpecialist, Ticket Operations YouTube Theater\u201d) \u2014 the workflow scales with it. What the seller offers: Artly AI offers an AI platform that trains robots to learn real-world physic"
+   },
+   {
+    "seller": "Artly AI",
+    "event": "CHIPOTLE INTRODUCES AI-POWERED PREP TECHNOLOGY AND NAMES FIRST VP OF AI",
+    "type": "leadership",
+    "label": "indirect",
+    "rules": "irrelevant",
+    "reasoning": "CHIPOTLE INTRODUCES AI-POWERED PREP TECHNOLOGY AND NAMES FIRST VP OF AI. Not a signal for this seller: Graham Ganssle named AI-POWERED PREP TECHNOLOGY AND NAMES FIRST VP OF AI: not a role that buys for the workflow."
+   },
+   {
+    "seller": "Instawork",
+    "event": "Posted \u201cDirector of Guest Experience & Security, YouTube Theater\u201d",
+    "type": "hiring",
+    "label": "direct",
+    "rules": "irrelevant",
+    "reasoning": "Posted \u201cDirector of Guest Experience & Security, YouTube Theater\u201d (history: no longer current). Not a signal for this seller: a new leader in a function (a posting for \u201cDirector of Guest Experience & Security, YouTube Theater\u201d): new leaders often set the team's tools \u2014 the workflow doesn't depend on"
+   }
+  ]
+ },
+ "second_sample": {
+  "labels": 102,
+  "accuracy": 0.961,
+  "per_grade": {
+   "direct": {
+    "precision": 0.8,
+    "recall": 0.8,
+    "labelled": 5,
+    "graded": 5
+   },
+   "indirect": {
+    "precision": 0.875,
+    "recall": 0.875,
+    "labelled": 8,
+    "graded": 8
+   },
+   "irrelevant": {
+    "precision": 0.978,
+    "recall": 0.978,
+    "labelled": 89,
+    "graded": 89
+   }
+  },
+  "confusion": {
+   "direct->direct": 4,
+   "direct->irrelevant": 1,
+   "indirect->indirect": 7,
+   "indirect->irrelevant": 1,
+   "irrelevant->direct": 1,
+   "irrelevant->indirect": 1,
+   "irrelevant->irrelevant": 87
+  },
+  "false_direct": 1,
+  "missed_direct": 1,
+  "false_signal": 2,
+  "disagreements": [
+   {
+    "seller": "Instawork",
+    "event": "Posted \u201cDelivery Solutions Architect Manager - Public Sector, Healthcare, Financials, Science & Logistics\u201d",
+    "type": "hiring",
+    "label": "irrelevant",
+    "rules": "direct",
+    "reasoning": "Posted \u201cDelivery Solutions Architect Manager - Public Sector, Healthcare, Financials, Science & Logistics\u201d. Directly relevant: operations does the work (they run events, conferences, games, and venue operations that require shifting hourly labor across dates and peaks). What the seller offers: Insta"
+   },
+   {
+    "seller": "Artly AI",
+    "event": "Posted \u201cDelivery Solutions Architect Manager - Public Sector, Healthcare, Financials, Science & Logistics\u201d",
+    "type": "hiring",
+    "label": "irrelevant",
+    "rules": "indirect",
+    "reasoning": "Posted \u201cDelivery Solutions Architect Manager - Public Sector, Healthcare, Financials, Science & Logistics\u201d. Indirectly relevant: more capacity in operations (a posting for \u201cDelivery Solutions Architect Manager - Public Sector, Healthcare, Financials, Science & Logistics\u201d) \u2014 the workflow scales with "
+   },
+   {
+    "seller": "Different",
+    "event": "Posted \u201cArea Vice President, Key Accounts\u201d",
+    "type": "hiring",
+    "label": "indirect",
+    "rules": "irrelevant",
+    "reasoning": "Posted \u201cArea Vice President, Key Accounts\u201d. Not a signal for this seller: a new leader in a function (a posting for \u201cArea Vice President, Key Accounts\u201d): new leaders often set the team's tools \u2014 the workflow doesn't depend on it."
+   },
+   {
+    "seller": "Different",
+    "event": "Posted \u201cHead of Narrative\u201d",
+    "type": "hiring",
+    "label": "direct",
+    "rules": "irrelevant",
+    "reasoning": "Posted \u201cHead of Narrative\u201d. Not a signal for this seller: a new leader in a function (a posting for \u201cHead of Narrative\u201d): new leaders often set the team's tools \u2014 the workflow doesn't depend on it."
+   }
+  ]
+ },
+ "first_measurements": {
+  "first_sample": {
+   "labels": 171,
+   "accuracy": 0.772,
+   "direct": {
+    "precision": 0.421,
+    "recall": 0.727
+   },
+   "indirect": {
+    "precision": 0.511,
+    "recall": 0.852
+   },
+   "irrelevant": {
+    "precision": 0.944,
+    "recall": 0.759
+   },
+   "false_direct": 11,
+   "missed_direct": 3,
+   "causes": [
+    "'associate' read as a frontline title",
+    "a board's department taken as the role's function ('Business Operations' for a deal desk)",
+    "any frontline role counted for work that is one service, not labor",
+    "a new headquarters and a software market entry read as new sites",
+    "acquisitions with no sites read as on-site growth",
+    "'Marketing Operations Manager' read as both marketing and operations"
+   ]
+  },
+  "second_sample": {
+   "labels": 102,
+   "accuracy": 0.912,
+   "direct": {
+    "precision": 0.444,
+    "recall": 0.8
+   },
+   "indirect": {
+    "precision": 0.714,
+    "recall": 0.625
+   },
+   "irrelevant": {
+    "precision": 0.977,
+    "recall": 0.944
+   },
+   "false_direct": 5,
+   "missed_direct": 1,
+   "causes": [
+    "'Growth' in a sales or engineering title read as marketing",
+    "'People Operations' read as operations",
+    "a title's trailing list of sectors read as a function"
+   ]
+  }
+ },
+ "cross_seller": {
+  "events_graded_differently": 202,
+  "of": 498,
+  "patterns": {
+   "(('Artly AI', 'irrelevant'), ('Different', 'irrelevant'), ('Instawork', 'irrelevant'))": 296,
+   "(('Artly AI', 'irrelevant'), ('Different', 'indirect'), ('Instawork', 'irrelevant'))": 153,
+   "(('Artly AI', 'irrelevant'), ('Different', 'direct'), ('Instawork', 'irrelevant'))": 34,
+   "(('Artly AI', 'indirect'), ('Different', 'irrelevant'), ('Instawork', 'direct'))": 9,
+   "(('Artly AI', 'irrelevant'), ('Different', 'irrelevant'), ('Instawork', 'direct'))": 4,
+   "(('Artly AI', 'direct'), ('Different', 'irrelevant'), ('Instawork', 'direct'))": 1,
+   "(('Artly AI', 'indirect'), ('Different', 'irrelevant'), ('Instawork', 'indirect'))": 1
+  }
+ },
+ "prioritization": {
+  "Different": {
+   "rows": 75,
+   "fit": {
+    "Needs review": 72,
+    "Low": 3
+   },
+   "with_relevant_signal": 26,
+   "tiers": {
+    "watch": 26
+   },
+   "ranked": [],
+   "needs_review_top": [
+    {
+     "domain": "okta.com",
+     "class": "W",
+     "fit": "Needs review",
+     "fit_score": 0,
+     "signal_state": "relevant_signals_found",
+     "tier": "watch",
+     "timing_score": 66,
+     "independent_signals": 3,
+     "best": "Posted \u201cDirector, Product Marketing - Analyst Relations & Market Influence\u201d",
+     "best_relevance": "direct",
+     "caps": [
+      "fit needs review: a person confirms the fit first"
+     ]
+    },
+    {
+     "domain": "otter.ai",
+     "class": "W",
+     "fit": "Needs review",
+     "fit_score": 0,
+     "signal_state": "relevant_signals_found",
+     "tier": "watch",
+     "timing_score": 66,
+     "independent_signals": 2,
+     "best": "Posted \u201cHead of Growth Marketing\u201d",
+     "best_relevance": "direct",
+     "caps": [
+      "fit needs review: a person confirms the fit first"
+     ]
+    },
+    {
+     "domain": "figma.com",
+     "class": "W",
+     "fit": "Needs review",
+     "fit_score": 1,
+     "signal_state": "relevant_signals_found",
+     "tier": "watch",
+     "timing_score": 63,
+     "independent_signals": 4,
+     "best": "Posted \u201cDirector, Marketing (London, United Kingdom)\u201d",
+     "best_relevance": "direct",
+     "caps": [
+      "fit needs review: a person confirms the fit first"
+     ]
+    },
+    {
+     "domain": "mongodb.com",
+     "class": "W",
+     "fit": "Needs review",
+     "fit_score": 1,
+     "signal_state": "relevant_signals_found",
+     "tier": "watch",
+     "timing_score": 60,
+     "independent_signals": 3,
+     "best": "Posted \u201cDirector, Brand Marketing\u201d",
+     "best_relevance": "direct",
+     "caps": [
+      "fit needs review: a person confirms the fit first"
+     ]
+    },
+    {
+     "domain": "gradial.com",
+     "class": "C",
+     "fit": "Needs review",
+     "fit_score": 0,
+     "signal_state": "relevant_signals_found",
+     "tier": "watch",
+     "timing_score": 60,
+     "independent_signals": 3,
+     "best": "Posted \u201cSenior Manager, Paid Media & Growth Marketing\u201d",
+     "best_relevance": "direct",
+     "caps": [
+      "fit needs review: a person confirms the fit first"
+     ]
+    },
+    {
+     "domain": "sugarai.com",
+     "class": "C",
+     "fit": "Needs review",
+     "fit_score": 1,
+     "signal_state": "relevant_signals_found",
+     "tier": "watch",
+     "timing_score": 56,
+     "independent_signals": 2,
+     "best": "Posted \u201cSEO Manager\u201d",
+     "best_relevance": "direct",
+     "caps": [
+      "fit needs review: a person confirms the fit first"
+     ]
+    },
+    {
+     "domain": "zscaler.com",
+     "class": "W",
+     "fit": "Needs review",
+     "fit_score": 2,
+     "signal_state": "relevant_signals_found",
+     "tier": "watch",
+     "timing_score": 53,
+     "independent_signals": 2,
+     "best": "Posted \u201cMarketing Manager, Marketing Programs & Experience\u201d",
+     "best_relevance": "direct",
+     "caps": [
+      "fit needs review: a person confirms the fit first"
+     ]
+    },
+    {
+     "domain": "monaco.com",
+     "class": "C",
+     "fit": "Needs review",
+     "fit_score": 1,
+     "signal_state": "relevant_signals_found",
+     "tier": "watch",
+     "timing_score": 53,
+     "independent_signals": 2,
+     "best": "Posted \u201cGrowth\u201d",
+     "best_relevance": "direct",
+     "caps": [
+      "fit needs review: a person confirms the fit first"
+     ]
+    }
+   ],
+   "not_ranked": [
+    "companyc.com",
+    "companyd.com",
+    "companyk.com"
+   ],
+   "order_without_signals_unchanged": true,
+   "breakdowns": [
+    {
+     "domain": "okta.com",
+     "fit": "Needs review",
+     "fit_score": 0,
+     "timing_score": 66,
+     "tier": "watch",
+     "account_caps": [
+      "fit needs review: a person confirms the fit first"
+     ],
+     "events_assessed": 61,
+     "irrelevant": 38,
+     "independent_signals": 3,
+     "clusters": [
+      {
+       "cluster": "hiring:marketing",
+       "events_in_cluster": 7,
+       "best_event": "Posted \u201cDirector, Product Marketing - Analyst Relations & Market Influence\u201d",
+       "relevance": "direct",
+       "temporal": "current",
+       "points": {
+        "strength": 30,
+        "relevance": 30,
+        "recency": 6,
+        "corroboration": 0
+       },
+       "score": 66,
+       "tier": "act_now",
+       "caps": []
+      },
+      {
+       "cluster": "hiring:sales",
+       "events_in_cluster": 15,
+       "best_event": "Posted \u201cEnterprise Account Executive, Auth0\u201d",
+       "relevance": "indirect",
+       "temporal": "current",
+       "points": {
+        "strength": 20,
+        "relevance": 15,
+        "recency": 10,
+        "corroboration": 0
+       },
+       "score": 45,
+       "tier": "this_week",
+       "caps": []
+      },
+      {
+       "cluster": "launch:auth",
+       "events_in_cluster": 1,
+       "best_event": "Okta introduces Auth for Personal Agents to secure agentic commerce transactions",
+       "relevance": "indirect",
+       "temporal": "current",
+       "points": {
+        "strength": 10,
+        "relevance": 15,
+        "recency": 0,
+        "corroboration": 0
+       },
+       "score": 25,
+       "tier": "watch",
+       "caps": []
+      }
+     ]
+    },
+    {
+     "domain": "otter.ai",
+     "fit": "Needs review",
+     "fit_score": 0,
+     "timing_score": 66,
+     "tier": "watch",
+     "account_caps": [
+      "fit needs review: a person confirms the fit first"
+     ],
+     "events_assessed": 8,
+     "irrelevant": 5,
+     "independent_signals": 2,
+     "clusters": [
+      {
+       "cluster": "hiring:marketing",
+       "events_in_cluster": 1,
+       "best_event": "Posted \u201cHead of Growth Marketing\u201d",
+       "relevance": "direct",
+       "temporal": "current",
+       "points": {
+        "strength": 30,
+        "relevance": 30,
+        "recency": 6,
+        "corroboration": 0
+       },
+       "score": 66,
+       "tier": "act_now",
+       "caps": []
+      },
+      {
+       "cluster": "hiring:sales",
+       "events_in_cluster": 2,
+       "best_event": "Posted \u201cSenior Director of Sales\u201d",
+       "relevance": "indirect",
+       "temporal": "current",
+       "points": {
+        "strength": 30,
+        "relevance": 15,
+        "recency": 0,
+        "corroboration": 0
+       },
+       "score": 45,
+       "tier": "this_week",
+       "caps": []
+      }
+     ]
+    }
+   ],
+   "fit_gate": {
+    "domain": "okta.com",
+    "actual_fit": "Needs review",
+    "as_if": {
+     "High": {
+      "tier": "act_now",
+      "timing_score": 66,
+      "outreach_allowed": true,
+      "caps": []
+     },
+     "Medium": {
+      "tier": "act_now",
+      "timing_score": 66,
+      "outreach_allowed": true,
+      "caps": []
+     },
+     "Needs review": {
+      "tier": "watch",
+      "timing_score": 66,
+      "outreach_allowed": false,
+      "caps": [
+       "fit needs review: a person confirms the fit first"
+      ]
+     },
+     "Low": {
+      "tier": null,
+      "timing_score": null,
+      "outreach_allowed": false,
+      "caps": []
+     }
+    }
+   }
+  },
+  "Instawork": {
+   "rows": 29,
+   "fit": {
+    "Needs review": 27,
+    "Medium": 1,
+    "Low": 1
+   },
+   "with_relevant_signal": 3,
+   "tiers": {
+    "watch": 3
+   },
+   "ranked": [
+    {
+     "domain": "icclos.com",
+     "class": "B",
+     "fit": "Medium",
+     "fit_score": 3,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    }
+   ],
+   "needs_review_top": [
+    {
+     "domain": "sofistadium.com",
+     "class": "B",
+     "fit": "Needs review",
+     "fit_score": 3,
+     "signal_state": "relevant_signals_found",
+     "tier": "watch",
+     "timing_score": 53,
+     "independent_signals": 2,
+     "best": "Posted \u201cSpecialist, Ticket Operations YouTube Theater\u201d",
+     "best_relevance": "direct",
+     "caps": [
+      "fit needs review: a person confirms the fit first"
+     ]
+    },
+    {
+     "domain": "legendsglobal.com",
+     "class": "B",
+     "fit": "Needs review",
+     "fit_score": 1,
+     "signal_state": "relevant_signals_found",
+     "tier": "watch",
+     "timing_score": 53,
+     "independent_signals": 2,
+     "best": "Posted \u201cBartender - Baxter Arena $15/hr + Tips\u201d",
+     "best_relevance": "direct",
+     "caps": [
+      "fit needs review: a person confirms the fit first"
+     ]
+    },
+    {
+     "domain": "primobrands.com",
+     "class": "W",
+     "fit": "Needs review",
+     "fit_score": 2,
+     "signal_state": "relevant_signals_found",
+     "tier": "watch",
+     "timing_score": 40,
+     "independent_signals": 1,
+     "best": "Primo Brands Opens New Mountain Valley Factory As Demand Grows",
+     "best_relevance": "indirect",
+     "caps": [
+      "fit needs review: a person confirms the fit first"
+     ]
+    },
+    {
+     "domain": "santabarbaracatering.com",
+     "class": "B",
+     "fit": "Needs review",
+     "fit_score": 4,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    },
+    {
+     "domain": "nashvillestadium.com",
+     "class": "B",
+     "fit": "Needs review",
+     "fit_score": 3,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    },
+    {
+     "domain": "tampa.gov",
+     "class": "W",
+     "fit": "Needs review",
+     "fit_score": 3,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    },
+    {
+     "domain": "joinhomebase.com",
+     "class": "A",
+     "fit": "Needs review",
+     "fit_score": 2,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    },
+    {
+     "domain": "raymondjamesstadium.com",
+     "class": "B",
+     "fit": "Needs review",
+     "fit_score": 2,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    }
+   ],
+   "not_ranked": [
+    "iowaeventscenter.com"
+   ],
+   "order_without_signals_unchanged": true,
+   "breakdowns": [
+    {
+     "domain": "legendsglobal.com",
+     "fit": "Needs review",
+     "fit_score": 1,
+     "timing_score": 53,
+     "tier": "watch",
+     "account_caps": [
+      "fit needs review: a person confirms the fit first"
+     ],
+     "events_assessed": 3,
+     "irrelevant": 1,
+     "independent_signals": 2,
+     "clusters": [
+      {
+       "cluster": "hiring:frontline",
+       "events_in_cluster": 1,
+       "best_event": "Posted \u201cBartender - Baxter Arena $15/hr + Tips\u201d",
+       "relevance": "direct",
+       "temporal": "current",
+       "points": {
+        "strength": 20,
+        "relevance": 30,
+        "recency": 3,
+        "corroboration": 0
+       },
+       "score": 53,
+       "tier": "this_week",
+       "caps": []
+      },
+      {
+       "cluster": "hiring:operations",
+       "events_in_cluster": 1,
+       "best_event": "Posted \u201cOutside Operations Manager\u201d",
+       "relevance": "direct",
+       "temporal": "current",
+       "points": {
+        "strength": 20,
+        "relevance": 30,
+        "recency": 3,
+        "corroboration": 0
+       },
+       "score": 53,
+       "tier": "this_week",
+       "caps": []
+      }
+     ]
+    },
+    {
+     "domain": "sofistadium.com",
+     "fit": "Needs review",
+     "fit_score": 3,
+     "timing_score": 53,
+     "tier": "watch",
+     "account_caps": [
+      "fit needs review: a person confirms the fit first"
+     ],
+     "events_assessed": 5,
+     "irrelevant": 1,
+     "independent_signals": 2,
+     "clusters": [
+      {
+       "cluster": "hiring:operations",
+       "events_in_cluster": 1,
+       "best_event": "Posted \u201cSpecialist, Ticket Operations YouTube Theater\u201d",
+       "relevance": "direct",
+       "temporal": "current",
+       "points": {
+        "strength": 20,
+        "relevance": 30,
+        "recency": 3,
+        "corroboration": 0
+       },
+       "score": 53,
+       "tier": "this_week",
+       "caps": []
+      },
+      {
+       "cluster": "hiring:frontline",
+       "events_in_cluster": 3,
+       "best_event": "Posted \u201cEvent Operations Crew Member (Part-Time) - SoFi Stadium\u201d",
+       "relevance": "direct",
+       "temporal": "historical",
+       "points": {
+        "strength": 20,
+        "relevance": 30,
+        "recency": 0,
+        "corroboration": 0
+       },
+       "score": 50,
+       "tier": "watch",
+       "caps": [
+        "history, not a current event"
+       ]
+      }
+     ]
+    }
+   ],
+   "fit_gate": {
+    "domain": "legendsglobal.com",
+    "actual_fit": "Needs review",
+    "as_if": {
+     "High": {
+      "tier": "this_week",
+      "timing_score": 53,
+      "outreach_allowed": true,
+      "caps": []
+     },
+     "Medium": {
+      "tier": "this_week",
+      "timing_score": 53,
+      "outreach_allowed": true,
+      "caps": []
+     },
+     "Needs review": {
+      "tier": "watch",
+      "timing_score": 53,
+      "outreach_allowed": false,
+      "caps": [
+       "fit needs review: a person confirms the fit first"
+      ]
+     },
+     "Low": {
+      "tier": null,
+      "timing_score": null,
+      "outreach_allowed": false,
+      "caps": []
+     }
+    }
+   }
+  },
+  "Artly AI": {
+   "rows": 18,
+   "fit": {
+    "Needs review": 14,
+    "Medium": 2,
+    "High": 2
+   },
+   "with_relevant_signal": 0,
+   "tiers": {},
+   "ranked": [
+    {
+     "domain": "thefewhospitality.com",
+     "class": "B",
+     "fit": "High",
+     "fit_score": 4,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    },
+    {
+     "domain": "venetianlasvegas.com",
+     "class": "B",
+     "fit": "High",
+     "fit_score": 4,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    },
+    {
+     "domain": "hotelmonteleone.com",
+     "class": "B",
+     "fit": "Medium",
+     "fit_score": 2,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    },
+    {
+     "domain": "sodexolive.us",
+     "class": "B",
+     "fit": "Medium",
+     "fit_score": 2,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    }
+   ],
+   "needs_review_top": [
+    {
+     "domain": "botbarcoffee.com",
+     "class": "C",
+     "fit": "Needs review",
+     "fit_score": 3,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    },
+    {
+     "domain": "ncl.com",
+     "class": "B",
+     "fit": "Needs review",
+     "fit_score": 3,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    },
+    {
+     "domain": "noir.coffee",
+     "class": "B",
+     "fit": "Needs review",
+     "fit_score": 3,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    },
+    {
+     "domain": "disneyworld.disney.go.com",
+     "class": "B",
+     "fit": "Needs review",
+     "fit_score": 2,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    },
+    {
+     "domain": "reliantcoffee.com",
+     "class": "A",
+     "fit": "Needs review",
+     "fit_score": 2,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    },
+    {
+     "domain": "taogroup.com",
+     "class": "B",
+     "fit": "Needs review",
+     "fit_score": 2,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    },
+    {
+     "domain": "carnival.com",
+     "class": "B",
+     "fit": "Needs review",
+     "fit_score": 1,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    },
+    {
+     "domain": "cityexperiences.com",
+     "class": "B",
+     "fit": "Needs review",
+     "fit_score": 1,
+     "signal_state": "none_relevant",
+     "tier": null,
+     "timing_score": null,
+     "independent_signals": 0,
+     "best": null,
+     "best_relevance": null,
+     "caps": []
+    }
+   ],
+   "not_ranked": [],
+   "order_without_signals_unchanged": true,
+   "breakdowns": [],
+   "fit_gate": null
+  }
+ },
+ "examples": [
+  {
+   "event": {
+    "id": "0047c1e0064cfc3c3643",
+    "company": "snap.com",
+    "type": "product_launch",
+    "subtype": "launch",
+    "title": "Introducing Easy Lens CLI",
+    "function": null,
+    "level": null,
+    "role": null,
+    "person": null,
+    "tool": null,
+    "category": null,
+    "place": null,
+    "product": "Easy Lens CLI",
+    "active": null,
+    "credibility": "first_party",
+    "quote": "Introducing Easy Lens CLI"
+   },
+   "by_seller": {
+    "Different": {
+     "relevance": "indirect",
+     "temporal": "current",
+     "reasoning": "Introducing Easy Lens CLI. Indirectly relevant: a launch (Easy Lens CLI) to take to market: launches are marketed. What the seller offers: Different offers an AI marketing system that enables B2B marketing teams to create, orchestrate, and optimize demand generation campaigns across multiple channels. It automates campaign execution,\u2026. The workflow it supports: planning, creating, orchestrating, and optimizing demand generation campaigns across email, ads, and landing pages. Buyer roles: VP of Marketing, Head of Demand Generation, Marketing Operations Manager. This is inferred: the event doesn't state a need, a budget or an intent to buy.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": true,
+      "buyer_role": false
+     },
+     "timing": {
+      "score": 25,
+      "parts": {
+       "strength": 10,
+       "relevance": 15,
+       "recency": 0,
+       "corroboration": 0
+      },
+      "max": {
+       "strength": 35,
+       "relevance": 30,
+       "recency": 10,
+       "corroboration": 5
+      },
+      "threshold_tier": "watch",
+      "tier": "watch",
+      "caps": [],
+      "age_days": 42,
+      "domains": [
+       "snap.com"
+      ]
+     }
+    },
+    "Instawork": {
+     "relevance": "irrelevant",
+     "temporal": "current",
+     "reasoning": "Introducing Easy Lens CLI. Not a signal for this seller: a launch (Easy Lens CLI) to take to market.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": false,
+      "buyer_role": false
+     },
+     "timing": null
+    },
+    "Artly AI": {
+     "relevance": "irrelevant",
+     "temporal": "current",
+     "reasoning": "Introducing Easy Lens CLI. Not a signal for this seller: a launch (Easy Lens CLI) to take to market.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": false,
+      "buyer_role": false
+     },
+     "timing": null
+    }
+   }
+  },
+  {
+   "event": {
+    "id": "08a090eff1d93c36a582",
+    "company": "cloudflare.com",
+    "type": "product_launch",
+    "subtype": "announced",
+    "title": "Cloudflare Announces Cloudflare Everywhere, Bringing Its Platform to Customers' Own Data Centers and Private Clouds",
+    "function": null,
+    "level": null,
+    "role": null,
+    "person": null,
+    "tool": null,
+    "category": null,
+    "place": null,
+    "product": "Cloudflare Everywhere",
+    "active": null,
+    "credibility": "first_party",
+    "quote": "Cloudflare Announces Cloudflare Everywhere, Bringing Its Platform to Customers' Own Data Centers and Private Clouds"
+   },
+   "by_seller": {
+    "Different": {
+     "relevance": "indirect",
+     "temporal": "current",
+     "reasoning": "Cloudflare Announces Cloudflare Everywhere, Bringing Its Platform to Customers' Own Data Centers and Private Clouds. Indirectly relevant: a launch (Cloudflare Everywhere) to take to market: launches are marketed. What the seller offers: Different offers an AI marketing system that enables B2B marketing teams to create, orchestrate, and optimize demand generation campaigns across multiple channels. It automates campaign execution,\u2026. The workflow it supports: planning, creating, orchestrating, and optimizing demand generation campaigns across email, ads, and landing pages. Buyer roles: VP of Marketing, Head of Demand Generation, Marketing Operations Manager. This is inferred: the event doesn't state a need, a budget or an intent to buy.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": true,
+      "buyer_role": false
+     },
+     "timing": {
+      "score": 28,
+      "parts": {
+       "strength": 10,
+       "relevance": 15,
+       "recency": 3,
+       "corroboration": 0
+      },
+      "max": {
+       "strength": 35,
+       "relevance": 30,
+       "recency": 10,
+       "corroboration": 5
+      },
+      "threshold_tier": "watch",
+      "tier": "watch",
+      "caps": [],
+      "age_days": 16,
+      "domains": [
+       "cloudflare.com"
+      ]
+     }
+    },
+    "Instawork": {
+     "relevance": "irrelevant",
+     "temporal": "current",
+     "reasoning": "Cloudflare Announces Cloudflare Everywhere, Bringing Its Platform to Customers' Own Data Centers and Private Clouds. Not a signal for this seller: a launch (Cloudflare Everywhere) to take to market.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": false,
+      "buyer_role": false
+     },
+     "timing": null
+    },
+    "Artly AI": {
+     "relevance": "irrelevant",
+     "temporal": "current",
+     "reasoning": "Cloudflare Announces Cloudflare Everywhere, Bringing Its Platform to Customers' Own Data Centers and Private Clouds. Not a signal for this seller: a launch (Cloudflare Everywhere) to take to market.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": false,
+      "buyer_role": false
+     },
+     "timing": null
+    }
+   }
+  },
+  {
+   "event": {
+    "id": "19e2b6fba0f521f7cb0e",
+    "company": "cognizant.com",
+    "type": "business_expansion",
+    "subtype": "acquisition",
+    "title": "Cognizant Acquires illumifin, Extending its AI Builder Strategy into Agentic Operations for Long-Term Care and Insurance Administration",
+    "function": null,
+    "level": null,
+    "role": null,
+    "person": null,
+    "tool": null,
+    "category": null,
+    "place": null,
+    "product": null,
+    "active": null,
+    "credibility": "first_party",
+    "quote": "Cognizant Acquires illumifin, Extending its AI Builder Strategy into Agentic Operations for Long-Term Care and Insurance Administration"
+   },
+   "by_seller": {
+    "Different": {
+     "relevance": "indirect",
+     "temporal": "current",
+     "reasoning": "Cognizant Acquires illumifin, Extending its AI Builder Strategy into Agentic Operations for Long-Term Care and Insurance Administration. Indirectly relevant: an acquisition (teams and products to bring to market): the workflow grows with them. What the seller offers: Different offers an AI marketing system that enables B2B marketing teams to create, orchestrate, and optimize demand generation campaigns across multiple channels. It automates campaign execution,\u2026. The workflow it supports: planning, creating, orchestrating, and optimizing demand generation campaigns across email, ads, and landing pages. Buyer roles: VP of Marketing, Head of Demand Generation, Marketing Operations Manager. This is inferred: the event doesn't state a need, a budget or an intent to buy.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": true,
+      "buyer_role": false
+     },
+     "timing": {
+      "score": 43,
+      "parts": {
+       "strength": 25,
+       "relevance": 15,
+       "recency": 3,
+       "corroboration": 0
+      },
+      "max": {
+       "strength": 35,
+       "relevance": 30,
+       "recency": 10,
+       "corroboration": 5
+      },
+      "threshold_tier": "this_week",
+      "tier": "this_week",
+      "caps": [],
+      "age_days": 28,
+      "domains": [
+       "cognizant.com"
+      ]
+     }
+    },
+    "Instawork": {
+     "relevance": "irrelevant",
+     "temporal": "current",
+     "reasoning": "Cognizant Acquires illumifin, Extending its AI Builder Strategy into Agentic Operations for Long-Term Care and Insurance Administration. Not a signal for this seller: an acquisition (teams and products to bring to market): no sites named, and the workflow grows with sites.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": false,
+      "buyer_role": false
+     },
+     "timing": null
+    },
+    "Artly AI": {
+     "relevance": "irrelevant",
+     "temporal": "current",
+     "reasoning": "Cognizant Acquires illumifin, Extending its AI Builder Strategy into Agentic Operations for Long-Term Care and Insurance Administration. Not a signal for this seller: an acquisition (teams and products to bring to market): no sites named, and the workflow grows with sites.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": false,
+      "buyer_role": false
+     },
+     "timing": null
+    }
+   }
+  },
+  {
+   "event": {
+    "id": "2f1513e645820c0df74c",
+    "company": "primobrands.com",
+    "type": "new_location",
+    "subtype": "opening",
+    "title": "Primo Brands Opens New Mountain Valley Factory As Demand Grows",
+    "function": null,
+    "level": null,
+    "role": null,
+    "person": null,
+    "tool": null,
+    "category": null,
+    "place": null,
+    "product": null,
+    "active": null,
+    "credibility": "first_party",
+    "quote": "Primo Brands Opens New Mountain Valley Factory As Demand Grows"
+   },
+   "by_seller": {
+    "Different": {
+     "relevance": "irrelevant",
+     "temporal": "current",
+     "reasoning": "Primo Brands Opens New Mountain Valley Factory As Demand Grows. Not a signal for this seller: a new site: the workflow doesn't grow with sites.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": false,
+      "buyer_role": false
+     },
+     "timing": null
+    },
+    "Instawork": {
+     "relevance": "indirect",
+     "temporal": "current",
+     "reasoning": "Primo Brands Opens New Mountain Valley Factory As Demand Grows. Indirectly relevant: a new site: a new site has to be staffed and run. What the seller offers: Instawork is an AI-powered staffing platform that connects businesses with vetted hourly and frontline workers for short-term, long-term, and permanent positions across various industries in North\u2026. The workflow it supports: They run events, conferences, games, and venue operations that require shifting hourly labor across dates and peaks. Buyer roles: Director of Operations, General Manager, Event Operations Manager. This is inferred: the event doesn't state a need, a budget or an intent to buy.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": true,
+      "buyer_role": false
+     },
+     "timing": {
+      "score": 40,
+      "parts": {
+       "strength": 25,
+       "relevance": 15,
+       "recency": 0,
+       "corroboration": 0
+      },
+      "max": {
+       "strength": 35,
+       "relevance": 30,
+       "recency": 10,
+       "corroboration": 5
+      },
+      "threshold_tier": "this_week",
+      "tier": "this_week",
+      "caps": [],
+      "age_days": 77,
+      "domains": [
+       "primobrands.com"
+      ]
+     }
+    },
+    "Artly AI": {
+     "relevance": "indirect",
+     "temporal": "current",
+     "reasoning": "Primo Brands Opens New Mountain Valley Factory As Demand Grows. Indirectly relevant: a new site: a new site has to be staffed and run. What the seller offers: Artly AI offers an AI platform that trains robots to learn real-world physical skills from human demonstrations, enabling precise, repeatable actions at commercial scale. It sells AI-powered\u2026. The workflow it supports: Operating bars, lounges, hotels, cruise ships, and entertainment venues that serve cocktails and other mixed drinks. Buyer roles: Food and Beverage Director, Director of Operations, General Manager. This is inferred: the event doesn't state a need, a budget or an intent to buy.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": true,
+      "buyer_role": false
+     },
+     "timing": {
+      "score": 40,
+      "parts": {
+       "strength": 25,
+       "relevance": 15,
+       "recency": 0,
+       "corroboration": 0
+      },
+      "max": {
+       "strength": 35,
+       "relevance": 30,
+       "recency": 10,
+       "corroboration": 5
+      },
+      "threshold_tier": "this_week",
+      "tier": "this_week",
+      "caps": [],
+      "age_days": 77,
+      "domains": [
+       "primobrands.com"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "event": {
+    "id": "5ac0abd6ab590c79ade8",
+    "company": "beamery.com",
+    "type": "technology",
+    "subtype": "in_use_stated",
+    "title": "A posting says its team works in HubSpot",
+    "function": null,
+    "level": null,
+    "role": null,
+    "person": null,
+    "tool": "HubSpot",
+    "category": "marketing_automation",
+    "place": null,
+    "product": null,
+    "active": null,
+    "credibility": "first_party",
+    "quote": "Keep activity, contact and opportunity data accurate and up to date in HubSpot so pipeline reporting and forecasting are reliable"
+   },
+   "by_seller": {
+    "Different": {
+     "relevance": "direct",
+     "temporal": "technology_indicator",
+     "reasoning": "A posting says its team works in HubSpot (an observed technology indicator, not a dated change). Directly relevant: its team works in HubSpot for the workflow. What the seller offers: Different offers an AI marketing system that enables B2B marketing teams to create, orchestrate, and optimize demand generation campaigns across multiple channels. It automates campaign execution,\u2026. The workflow it supports: planning, creating, orchestrating, and optimizing demand generation campaigns across email, ads, and landing pages. Buyer roles: VP of Marketing, Head of Demand Generation, Marketing Operations Manager. This is inferred: the event doesn't state a need, a budget or an intent to buy.",
+     "dimensions": {
+      "offering": true,
+      "segment": false,
+      "workflow": true,
+      "operational_need": true,
+      "buyer_role": false
+     },
+     "timing": {
+      "score": 45,
+      "parts": {
+       "strength": 15,
+       "relevance": 30,
+       "recency": 0,
+       "corroboration": 0
+      },
+      "max": {
+       "strength": 35,
+       "relevance": 30,
+       "recency": 10,
+       "corroboration": 5
+      },
+      "threshold_tier": "this_week",
+      "tier": "this_week",
+      "caps": [],
+      "age_days": 27,
+      "domains": [
+       "ashbyhq.com"
+      ]
+     }
+    },
+    "Instawork": {
+     "relevance": "irrelevant",
+     "temporal": "technology_indicator",
+     "reasoning": "A posting says its team works in HubSpot (an observed technology indicator, not a dated change). Not a signal for this seller: it runs HubSpot for marketing automation (stated in a posting).",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": false,
+      "buyer_role": false
+     },
+     "timing": null
+    },
+    "Artly AI": {
+     "relevance": "irrelevant",
+     "temporal": "technology_indicator",
+     "reasoning": "A posting says its team works in HubSpot (an observed technology indicator, not a dated change). Not a signal for this seller: it runs HubSpot for marketing automation (stated in a posting).",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": false,
+      "buyer_role": false
+     },
+     "timing": null
+    }
+   }
+  },
+  {
+   "event": {
+    "id": "6bdc55fe7fbe95c2afd7",
+    "company": "figma.com",
+    "type": "product_launch",
+    "subtype": "availability",
+    "title": "The Figma agent is now available in FigJam and Slides",
+    "function": null,
+    "level": null,
+    "role": null,
+    "person": null,
+    "tool": null,
+    "category": null,
+    "place": null,
+    "product": "in FigJam and Slides",
+    "active": null,
+    "credibility": "first_party",
+    "quote": "The Figma agent is now available in FigJam and Slides"
+   },
+   "by_seller": {
+    "Different": {
+     "relevance": "indirect",
+     "temporal": "current",
+     "reasoning": "The Figma agent is now available in FigJam and Slides. Indirectly relevant: a launch (in FigJam and Slides) to take to market: launches are marketed. What the seller offers: Different offers an AI marketing system that enables B2B marketing teams to create, orchestrate, and optimize demand generation campaigns across multiple channels. It automates campaign execution,\u2026. The workflow it supports: planning, creating, orchestrating, and optimizing demand generation campaigns across email, ads, and landing pages. Buyer roles: VP of Marketing, Head of Demand Generation, Marketing Operations Manager. This is inferred: the event doesn't state a need, a budget or an intent to buy.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": true,
+      "buyer_role": false
+     },
+     "timing": {
+      "score": 25,
+      "parts": {
+       "strength": 10,
+       "relevance": 15,
+       "recency": 0,
+       "corroboration": 0
+      },
+      "max": {
+       "strength": 35,
+       "relevance": 30,
+       "recency": 10,
+       "corroboration": 5
+      },
+      "threshold_tier": "watch",
+      "tier": "watch",
+      "caps": [],
+      "age_days": 37,
+      "domains": [
+       "figma.com"
+      ]
+     }
+    },
+    "Instawork": {
+     "relevance": "irrelevant",
+     "temporal": "current",
+     "reasoning": "The Figma agent is now available in FigJam and Slides. Not a signal for this seller: a launch (in FigJam and Slides) to take to market.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": false,
+      "buyer_role": false
+     },
+     "timing": null
+    },
+    "Artly AI": {
+     "relevance": "irrelevant",
+     "temporal": "current",
+     "reasoning": "The Figma agent is now available in FigJam and Slides. Not a signal for this seller: a launch (in FigJam and Slides) to take to market.",
+     "dimensions": {
+      "offering": false,
+      "segment": false,
+      "workflow": false,
+      "operational_need": false,
+      "buyer_role": false
+     },
+     "timing": null
+    }
+   }
+  }
+ ],
+ "latency": {
+  "per_grade_ms": 0.042,
+  "seconds_total": 10.4
+ },
+ "cost": {
+  "usd": 0.0,
+  "model_calls": 0,
+  "network_requests": 0
+ }
+}

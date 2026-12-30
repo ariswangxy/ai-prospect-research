@@ -113,8 +113,10 @@ def _best_copies(rows):
 
 
 def _detail(v):
-    d = (v or {}).get("person") or (v or {}).get("amount") or (v or {}).get("place") or (v or {}).get("product")
-    return " ".join(re.sub(r"[^a-z0-9 ]+", " ", str(d or "").lower()).split()) or None
+    """The event's own detail, for matching copies: a person, an amount (one value however it is written),
+    a place or a product."""
+    from prospect.signals import web_news
+    return web_news._detail(v or {})
 
 
 def _meaning(v, stated):

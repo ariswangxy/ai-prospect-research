@@ -518,3 +518,31 @@ def test_the_2_3_evaluation_is_reproducible_offline():
         assert got[k] == saved[k], k
     assert got["site_tag_stability"]["missing_on_second_read"] == saved["site_tag_stability"]["missing_on_second_read"]
     assert got["accuracy"]["free_technology"]["unlabelled"] == [] == got["accuracy"]["theirstack_recorded"]["unlabelled"]
+
+
+# --- found by the provider validation (2026-12-29) ----------------------------------------------------------
+def test_one_amount_written_two_ways_is_the_same_event_from_two_publishers(store):
+    pages = {"https://one.example.test/a": article("Acme Raises $65 Million to Build Agents", day(20)),
+             "https://two.example.org/b": article("Startup Acme raises $ 65 m in Series C funding", day(22))}
+    run_search(store, {"funding": [res("https://one.example.test/a"), res("https://two.example.org/b")]}, pages)
+    (e,) = events.for_company(store, CID)
+    assert sorted(e["facts"]["reported_by"]) == ["example.org", "example.test"]
+    assert web_news._amount("$65M") == web_news._amount("$ 65 million") == "$65000000"
+    assert web_news._amount("$1.2 billion") == "$1200000000" and web_news._amount("$20M") != web_news._amount("$25M")
+
+
+def test_a_provider_listing_weeks_after_the_board_published_the_role_is_never_a_second_event(store):
+    observations.record(store, CID, [board_job("Transformation Manager", day(53)),    # published on the board
+                                     board_job("Growth Lead", day(120))], now=NOW)     # before the window
+    observations.record(store, CID, [ts_job("Transformation Manager", day(9)),        # listed 44 days later
+                                     ts_job("Growth Lead", day(30))], now=NOW)
+    out = lookback.snapshot(store, CID, now=NOW)
+    hiring = [e for e in events.for_company(store, CID) if e["type"] == "hiring"]
+    assert [e["facts"]["role_title"] for e in hiring] == ["Transformation Manager"]
+    assert hiring[0]["credibility"] == "first_party" and hiring[0]["facts"]["posted"] == day(53)
+    c = out["hiring"]["counts"]["provider_postings"]
+    assert (c["corroborated"], c["listed_after_the_board"], c["events"]) == (1, 1, 0)
+
+
+def test_the_leadership_search_asks_for_board_appointments_too():
+    assert '"board of directors"' in dict((g, v) for g, _, v in web_news.GROUPS)["leadership"]

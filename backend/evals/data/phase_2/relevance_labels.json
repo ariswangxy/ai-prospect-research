@@ -1,0 +1,1215 @@
+{
+ "about": "Relevance labels for Phase 2.4 (evals/relevance_eval.py): for each sampled event and each of the three sellers, direct, indirect or irrelevant, by D-032's definitions applied to what the event really is (the role's real work, not the function classifier's output). Written by Claude on 2026-12-29 after the rules were designed and before they were run on the cohort; not reviewed by a person. The same author wrote the rules, so agreement measures the rules against one reader's application of the same definitions, not an independent truth.",
+ "labelled_at": "2026-12-29",
+ "sample": "evals.relevance_eval.sample(): every non-hiring event, every provider posting, and per function up to two role postings and one leadership posting",
+ "events": [
+  {
+   "id": "0047c1e0064cfc3c3643",
+   "title": "Introducing Easy Lens CLI",
+   "company": "snap.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "00832ea6b3b62f1268af",
+   "title": "Posted \u201cFullstack Software Engineer, Frontend\u201d",
+   "company": "monaco.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "0088aee7eb1e6a991e58",
+   "title": "Posted \u201cWorkplace Experience Coordinator (Onsite)\u201d",
+   "company": "joinhomebase.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "010fcaef433fb537f86a",
+   "title": "Posted \u201cAssociate Sales Development Specialist\u201d",
+   "company": "zscaler.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "01bff46f4e50a9cd6676",
+   "title": "Posted \u201cDirector of Global Security Engineering\u201d",
+   "company": "mongodb.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "01ede542a847d0a612f3",
+   "title": "Posted \u201cAI Automation Engineer\u201d",
+   "company": "databricks.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "022a9df51cbd93ad39fb",
+   "title": "Posted \u201cDeal Strategy Manager EMEA\u201d",
+   "company": "okta.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "02b02b6282daf130e536",
+   "title": "Posted \u201cAccount Executive, Commercial - Ohio\u201d",
+   "company": "zscaler.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "02d8fe76f33e807c16c0",
+   "title": "Posted \u201cDelivery Solutions Architect\u201d",
+   "company": "databricks.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "056ed91b924000fc3bed",
+   "title": "Posted \u201cGlobal Escalation Specialist - ZTB & ZTC\u201d",
+   "company": "zscaler.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "05fe79e9ab5090e4584a",
+   "title": "Posted \u201cDeployment Strategist, FDE\u201d",
+   "company": "databricks.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "060623958209e65902be",
+   "title": "Posted \u201cCategory Manager, Marketing\u201d",
+   "company": "okta.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   },
+   "note": "a procurement category manager for marketing spend: buys for marketing, but isn't the marketing team (Different: indirect)"
+  },
+  {
+   "id": "06f58a2dddf10b9f919e",
+   "title": "Posted \u201cCustomer Advocacy Manager\u201d",
+   "company": "nasuni.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   },
+   "note": "customer advocacy usually sits in marketing, but isn't demand generation (Different: indirect)"
+  },
+  {
+   "id": "0760e32cd94bfa320eb5",
+   "title": "Posted \u201cExecutive Assistant\u201d",
+   "company": "okta.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "08a090eff1d93c36a582",
+   "title": "Cloudflare Announces Cloudflare Everywhere, Bringing Its Platform to Customers' Own Data Centers and Private Clouds",
+   "company": "cloudflare.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "0a3d1077d01e13241bb5",
+   "title": "Posted \u201cHRIS Program Manager, Integrations\u201d",
+   "company": "figma.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "0b0d98de4fcf942c5bdf",
+   "title": "Meet GPT-Ada, an AI model designed to keep working on tough problems",
+   "company": "microsoft.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "0c845b41aa87f4a66d3f",
+   "title": "Posted \u201cDeal Desk Manager, APAC\u201d",
+   "company": "cloudflare.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "0da345fb63ccd4207030",
+   "title": "Posted \u201cDirector, Sales Operations\u201d",
+   "company": "figma.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "108957f038b81c66c117",
+   "title": "Introducing Creator Agent: It starts with community",
+   "company": "nectarsocial.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "117e2fe770da3a619c0f",
+   "title": "Meet Shell: custom software for every business",
+   "company": "shopify.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "179100e06514623a11fd",
+   "title": "Posted \u201cManager, Designer Advocates - Figma Weave (New York, United States)\u201d",
+   "company": "figma.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "18599782118251bfe83a",
+   "title": "Posted \u201cSenior Solutions Product Manager\u201d",
+   "company": "nasuni.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "18c58ee21a0b5f103667",
+   "title": "Posted \u201cCritical Situation Manager\u201d",
+   "company": "mongodb.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "19e2b6fba0f521f7cb0e",
+   "title": "Cognizant Acquires illumifin, Extending its AI Builder Strategy into Agentic Operations for Long-Term Care and Insurance Administration",
+   "company": "cognizant.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   },
+   "note": "an IT services acquisition creates no on-site or hourly need (Instawork, Artly: irrelevant)"
+  },
+  {
+   "id": "1b713e7f44ca99bbe0a4",
+   "title": "Posted \u201cDirector, Product Marketing - Analyst Relations & Market Influence\u201d",
+   "company": "okta.com",
+   "labels": {
+    "Different": "direct",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "1dc88ab9c398ee244453",
+   "title": "Posted \u201cBroadcast Coordinator - Part Time\u201d",
+   "company": "sofistadium.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "direct",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "1ed026a563bb0161085e",
+   "title": "Posted \u201cTraffic Controller - Onsite- Moscone Center\u201d",
+   "company": "legendsglobal.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "direct",
+    "Artly AI": "irrelevant"
+   },
+   "note": "onsite traffic control at a convention center: event operations labor (the classifier calls a 'controller' finance)"
+  },
+  {
+   "id": "1f0dd108c44c15e42085",
+   "title": "Posted \u201cDirector, Strategic Industry Lead - Enterprise Technology\u201d",
+   "company": "cloudflare.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "2dfc68dac67970a024ca",
+   "title": "Meet Wrike Workmates: AI agents with real identities",
+   "company": "wrike.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "2f1513e645820c0df74c",
+   "title": "Primo Brands Opens New Mountain Valley Factory As Demand Grows",
+   "company": "primobrands.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "indirect",
+    "Artly AI": "irrelevant"
+   },
+   "note": "a new factory needs hourly production labor (Instawork: indirect); not a new market to reach (Different: irrelevant)"
+  },
+  {
+   "id": "33c11fb9457e7e8697b6",
+   "title": "Posted \u201cTeam Member Support Representative (Part-Time)\u201d",
+   "company": "sofistadium.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "direct",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "3da3dbe36c478ee3a4cd",
+   "title": "Siemens introduces new fire control panels for more resilient and connected fire safety",
+   "company": "siemens.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "40c4054b7c76323c2dab",
+   "title": "Posted \u201cEvent Operations Crew Member (Part-Time) - SoFi Stadium\u201d",
+   "company": "sofistadium.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "direct",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "518b9268fb3c2246d879",
+   "title": "Posted \u201cDirector, Trust & Safety\u201d",
+   "company": "figma.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "5731480656a8a78183e6",
+   "title": "Posted \u201cDirector, Governance Risk & Compliance\u201d",
+   "company": "figma.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   },
+   "note": "governance, risk and compliance is not operations (the classifier calls it operations)"
+  },
+  {
+   "id": "58ad473bed9ed17e3fc3",
+   "title": "Okta names Paddy Srinivasan to board of directors",
+   "company": "okta.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "5ac0abd6ab590c79ade8",
+   "title": "A posting says its team works in HubSpot",
+   "company": "beamery.com",
+   "labels": {
+    "Different": "direct",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "5dd7e8d1633dbb47e564",
+   "title": "Primo Brands Celebrates Opening of New Stamford Headquarters",
+   "company": "primobrands.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   },
+   "note": "a new headquarters is offices, not hourly operations or a market"
+  },
+  {
+   "id": "65f8b0e87be2f77ea131",
+   "title": "Intuit Launches Credit Karma Tax: Free Federal Filing With Faster Refunds, Expanding Its Daily AI-Powered Financial Assistance",
+   "company": "intuit.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "6bdc55fe7fbe95c2afd7",
+   "title": "The Figma agent is now available in FigJam and Slides",
+   "company": "figma.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "77322b7da15cda41d500",
+   "title": "Workday Expands Payroll to Seven New Markets, Making It Easier for Global Organizations to Pay Employees",
+   "company": "workday.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "7892a8e0e6beb4851951",
+   "title": "Introducing Specs: Markdown as a medium",
+   "company": "figma.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "7dc74454be2ec6d94832",
+   "title": "Posted \u201cSenior Marketing Operations Manager\u201d",
+   "company": "nasuni.com",
+   "labels": {
+    "Different": "direct",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "7dcf2e1fe9dd41e90288",
+   "title": "Digital Dynamics Introduces Fusion.MBC Model-Based Control Embedded in Fusion.IO",
+   "company": "digitaldynamics.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "865e70a5d50b3ae5f877",
+   "title": "Posted \u201cDirector of Structured Finance\u201d",
+   "company": "cloudflare.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "8683b6ac8b8c18ecb08d",
+   "title": "Posted \u201cSpecialist, Ticket Operations YouTube Theater\u201d",
+   "company": "sofistadium.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "direct",
+    "Artly AI": "irrelevant"
+   },
+   "note": "ticket operations at a venue: event operations staff (Instawork: direct)"
+  },
+  {
+   "id": "8d8daa938f8e8e644549",
+   "title": "CHIPOTLE INTRODUCES AI-POWERED PREP TECHNOLOGY AND NAMES FIRST VP OF AI",
+   "company": "chipotle.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "irrelevant",
+    "Artly AI": "indirect"
+   },
+   "note": "a food-service operator naming its first VP of AI and introducing AI prep technology: an automation leader (Artly: indirect); not a beverage buyer"
+  },
+  {
+   "id": "93258fb4dae2bc751bae",
+   "title": "Posted \u201cDirector of Guest Experience & Security, YouTube Theater\u201d",
+   "company": "sofistadium.com",
+   "labels": {
+    "Different": "irrelevant",
+    "Instawork": "direct",
+    "Artly AI": "irrelevant"
+   },
+   "note": "a venue's guest experience and security leader: buys event staffing (Instawork: direct)"
+  },
+  {
+   "id": "981a3b729ce5027a36aa",
+   "title": "Okta introduces Auth for Personal Agents to secure agentic commerce transactions",
+   "company": "okta.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "9b3bea465fa6124c9a2b",
+   "title": "CHIPOTLE DEBUTS THE \"SNEAK IT IN\" HOODIE DESIGNED TO DISCREETLY BRING BURRITOS TO THE MOVIES",
+   "company": "chipotle.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   },
+   "note": "a consumer launch still has to be marketed (Different: indirect)"
+  },
+  {
+   "id": "ad67461009b4c34d88be",
+   "title": "Siemens Mireo to debut in the Czech Republic: \u010cesk\u00e9 dr\u00e1hy orders five trains for the South Bohemian Region",
+   "company": "siemens.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "c30ad08ed0cc0d8b1112",
+   "title": "Cognizant Launches AI-Enabled Mortgage Utility for European Financial Institutions",
+   "company": "cognizant.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "c4bde0551f2f16976949",
+   "title": "A posting says its team works in ZoomInfo",
+   "company": "mongodb.com",
+   "labels": {
+    "Different": "direct",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "d34f8f2506440f8f498c",
+   "title": "Workday Completes Acquisition of C1.ai",
+   "company": "workday.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "e5abeba79736cfc1154c",
+   "title": "Arctic Wolf Announces Intent to Acquire RAD Security to Help Organizations Secure Agentic AI",
+   "company": "arcticwolf.com",
+   "labels": {
+    "Different": "indirect",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  },
+  {
+   "id": "e7bdca60e276b4aca9dc",
+   "title": "A posting says its team works in Google Ads",
+   "company": "gradial.com",
+   "labels": {
+    "Different": "direct",
+    "Instawork": "irrelevant",
+    "Artly AI": "irrelevant"
+   }
+  }
+ ],
+ "labels": {
+  "Different|0047c1e0064cfc3c3643": "indirect",
+  "Instawork|0047c1e0064cfc3c3643": "irrelevant",
+  "Artly AI|0047c1e0064cfc3c3643": "irrelevant",
+  "Different|00832ea6b3b62f1268af": "irrelevant",
+  "Instawork|00832ea6b3b62f1268af": "irrelevant",
+  "Artly AI|00832ea6b3b62f1268af": "irrelevant",
+  "Different|0088aee7eb1e6a991e58": "irrelevant",
+  "Instawork|0088aee7eb1e6a991e58": "irrelevant",
+  "Artly AI|0088aee7eb1e6a991e58": "irrelevant",
+  "Different|010fcaef433fb537f86a": "indirect",
+  "Instawork|010fcaef433fb537f86a": "irrelevant",
+  "Artly AI|010fcaef433fb537f86a": "irrelevant",
+  "Different|01bff46f4e50a9cd6676": "irrelevant",
+  "Instawork|01bff46f4e50a9cd6676": "irrelevant",
+  "Artly AI|01bff46f4e50a9cd6676": "irrelevant",
+  "Different|01ede542a847d0a612f3": "irrelevant",
+  "Instawork|01ede542a847d0a612f3": "irrelevant",
+  "Artly AI|01ede542a847d0a612f3": "irrelevant",
+  "Different|022a9df51cbd93ad39fb": "irrelevant",
+  "Instawork|022a9df51cbd93ad39fb": "irrelevant",
+  "Artly AI|022a9df51cbd93ad39fb": "irrelevant",
+  "Different|02b02b6282daf130e536": "indirect",
+  "Instawork|02b02b6282daf130e536": "irrelevant",
+  "Artly AI|02b02b6282daf130e536": "irrelevant",
+  "Different|02d8fe76f33e807c16c0": "irrelevant",
+  "Instawork|02d8fe76f33e807c16c0": "irrelevant",
+  "Artly AI|02d8fe76f33e807c16c0": "irrelevant",
+  "Different|056ed91b924000fc3bed": "irrelevant",
+  "Instawork|056ed91b924000fc3bed": "irrelevant",
+  "Artly AI|056ed91b924000fc3bed": "irrelevant",
+  "Different|05fe79e9ab5090e4584a": "irrelevant",
+  "Instawork|05fe79e9ab5090e4584a": "irrelevant",
+  "Artly AI|05fe79e9ab5090e4584a": "irrelevant",
+  "Different|060623958209e65902be": "indirect",
+  "Instawork|060623958209e65902be": "irrelevant",
+  "Artly AI|060623958209e65902be": "irrelevant",
+  "Different|06f58a2dddf10b9f919e": "indirect",
+  "Instawork|06f58a2dddf10b9f919e": "irrelevant",
+  "Artly AI|06f58a2dddf10b9f919e": "irrelevant",
+  "Different|0760e32cd94bfa320eb5": "irrelevant",
+  "Instawork|0760e32cd94bfa320eb5": "irrelevant",
+  "Artly AI|0760e32cd94bfa320eb5": "irrelevant",
+  "Different|08a090eff1d93c36a582": "indirect",
+  "Instawork|08a090eff1d93c36a582": "irrelevant",
+  "Artly AI|08a090eff1d93c36a582": "irrelevant",
+  "Different|0a3d1077d01e13241bb5": "irrelevant",
+  "Instawork|0a3d1077d01e13241bb5": "irrelevant",
+  "Artly AI|0a3d1077d01e13241bb5": "irrelevant",
+  "Different|0b0d98de4fcf942c5bdf": "indirect",
+  "Instawork|0b0d98de4fcf942c5bdf": "irrelevant",
+  "Artly AI|0b0d98de4fcf942c5bdf": "irrelevant",
+  "Different|0c845b41aa87f4a66d3f": "irrelevant",
+  "Instawork|0c845b41aa87f4a66d3f": "irrelevant",
+  "Artly AI|0c845b41aa87f4a66d3f": "irrelevant",
+  "Different|0da345fb63ccd4207030": "indirect",
+  "Instawork|0da345fb63ccd4207030": "irrelevant",
+  "Artly AI|0da345fb63ccd4207030": "irrelevant",
+  "Different|108957f038b81c66c117": "indirect",
+  "Instawork|108957f038b81c66c117": "irrelevant",
+  "Artly AI|108957f038b81c66c117": "irrelevant",
+  "Different|117e2fe770da3a619c0f": "indirect",
+  "Instawork|117e2fe770da3a619c0f": "irrelevant",
+  "Artly AI|117e2fe770da3a619c0f": "irrelevant",
+  "Different|179100e06514623a11fd": "irrelevant",
+  "Instawork|179100e06514623a11fd": "irrelevant",
+  "Artly AI|179100e06514623a11fd": "irrelevant",
+  "Different|18599782118251bfe83a": "irrelevant",
+  "Instawork|18599782118251bfe83a": "irrelevant",
+  "Artly AI|18599782118251bfe83a": "irrelevant",
+  "Different|18c58ee21a0b5f103667": "irrelevant",
+  "Instawork|18c58ee21a0b5f103667": "irrelevant",
+  "Artly AI|18c58ee21a0b5f103667": "irrelevant",
+  "Different|19e2b6fba0f521f7cb0e": "indirect",
+  "Instawork|19e2b6fba0f521f7cb0e": "irrelevant",
+  "Artly AI|19e2b6fba0f521f7cb0e": "irrelevant",
+  "Different|1b713e7f44ca99bbe0a4": "direct",
+  "Instawork|1b713e7f44ca99bbe0a4": "irrelevant",
+  "Artly AI|1b713e7f44ca99bbe0a4": "irrelevant",
+  "Different|1dc88ab9c398ee244453": "irrelevant",
+  "Instawork|1dc88ab9c398ee244453": "direct",
+  "Artly AI|1dc88ab9c398ee244453": "irrelevant",
+  "Different|1ed026a563bb0161085e": "irrelevant",
+  "Instawork|1ed026a563bb0161085e": "direct",
+  "Artly AI|1ed026a563bb0161085e": "irrelevant",
+  "Different|1f0dd108c44c15e42085": "indirect",
+  "Instawork|1f0dd108c44c15e42085": "irrelevant",
+  "Artly AI|1f0dd108c44c15e42085": "irrelevant",
+  "Different|2dfc68dac67970a024ca": "indirect",
+  "Instawork|2dfc68dac67970a024ca": "irrelevant",
+  "Artly AI|2dfc68dac67970a024ca": "irrelevant",
+  "Different|2f1513e645820c0df74c": "irrelevant",
+  "Instawork|2f1513e645820c0df74c": "indirect",
+  "Artly AI|2f1513e645820c0df74c": "irrelevant",
+  "Different|33c11fb9457e7e8697b6": "irrelevant",
+  "Instawork|33c11fb9457e7e8697b6": "direct",
+  "Artly AI|33c11fb9457e7e8697b6": "irrelevant",
+  "Different|3da3dbe36c478ee3a4cd": "indirect",
+  "Instawork|3da3dbe36c478ee3a4cd": "irrelevant",
+  "Artly AI|3da3dbe36c478ee3a4cd": "irrelevant",
+  "Different|40c4054b7c76323c2dab": "irrelevant",
+  "Instawork|40c4054b7c76323c2dab": "direct",
+  "Artly AI|40c4054b7c76323c2dab": "irrelevant",
+  "Different|518b9268fb3c2246d879": "irrelevant",
+  "Instawork|518b9268fb3c2246d879": "irrelevant",
+  "Artly AI|518b9268fb3c2246d879": "irrelevant",
+  "Different|5731480656a8a78183e6": "irrelevant",
+  "Instawork|5731480656a8a78183e6": "irrelevant",
+  "Artly AI|5731480656a8a78183e6": "irrelevant",
+  "Different|58ad473bed9ed17e3fc3": "irrelevant",
+  "Instawork|58ad473bed9ed17e3fc3": "irrelevant",
+  "Artly AI|58ad473bed9ed17e3fc3": "irrelevant",
+  "Different|5ac0abd6ab590c79ade8": "direct",
+  "Instawork|5ac0abd6ab590c79ade8": "irrelevant",
+  "Artly AI|5ac0abd6ab590c79ade8": "irrelevant",
+  "Different|5dd7e8d1633dbb47e564": "irrelevant",
+  "Instawork|5dd7e8d1633dbb47e564": "irrelevant",
+  "Artly AI|5dd7e8d1633dbb47e564": "irrelevant",
+  "Different|65f8b0e87be2f77ea131": "indirect",
+  "Instawork|65f8b0e87be2f77ea131": "irrelevant",
+  "Artly AI|65f8b0e87be2f77ea131": "irrelevant",
+  "Different|6bdc55fe7fbe95c2afd7": "indirect",
+  "Instawork|6bdc55fe7fbe95c2afd7": "irrelevant",
+  "Artly AI|6bdc55fe7fbe95c2afd7": "irrelevant",
+  "Different|77322b7da15cda41d500": "indirect",
+  "Instawork|77322b7da15cda41d500": "irrelevant",
+  "Artly AI|77322b7da15cda41d500": "irrelevant",
+  "Different|7892a8e0e6beb4851951": "indirect",
+  "Instawork|7892a8e0e6beb4851951": "irrelevant",
+  "Artly AI|7892a8e0e6beb4851951": "irrelevant",
+  "Different|7dc74454be2ec6d94832": "direct",
+  "Instawork|7dc74454be2ec6d94832": "irrelevant",
+  "Artly AI|7dc74454be2ec6d94832": "irrelevant",
+  "Different|7dcf2e1fe9dd41e90288": "indirect",
+  "Instawork|7dcf2e1fe9dd41e90288": "irrelevant",
+  "Artly AI|7dcf2e1fe9dd41e90288": "irrelevant",
+  "Different|865e70a5d50b3ae5f877": "irrelevant",
+  "Instawork|865e70a5d50b3ae5f877": "irrelevant",
+  "Artly AI|865e70a5d50b3ae5f877": "irrelevant",
+  "Different|8683b6ac8b8c18ecb08d": "irrelevant",
+  "Instawork|8683b6ac8b8c18ecb08d": "direct",
+  "Artly AI|8683b6ac8b8c18ecb08d": "irrelevant",
+  "Different|8d8daa938f8e8e644549": "irrelevant",
+  "Instawork|8d8daa938f8e8e644549": "irrelevant",
+  "Artly AI|8d8daa938f8e8e644549": "indirect",
+  "Different|93258fb4dae2bc751bae": "irrelevant",
+  "Instawork|93258fb4dae2bc751bae": "direct",
+  "Artly AI|93258fb4dae2bc751bae": "irrelevant",
+  "Different|981a3b729ce5027a36aa": "indirect",
+  "Instawork|981a3b729ce5027a36aa": "irrelevant",
+  "Artly AI|981a3b729ce5027a36aa": "irrelevant",
+  "Different|9b3bea465fa6124c9a2b": "indirect",
+  "Instawork|9b3bea465fa6124c9a2b": "irrelevant",
+  "Artly AI|9b3bea465fa6124c9a2b": "irrelevant",
+  "Different|ad67461009b4c34d88be": "indirect",
+  "Instawork|ad67461009b4c34d88be": "irrelevant",
+  "Artly AI|ad67461009b4c34d88be": "irrelevant",
+  "Different|c30ad08ed0cc0d8b1112": "indirect",
+  "Instawork|c30ad08ed0cc0d8b1112": "irrelevant",
+  "Artly AI|c30ad08ed0cc0d8b1112": "irrelevant",
+  "Different|c4bde0551f2f16976949": "direct",
+  "Instawork|c4bde0551f2f16976949": "irrelevant",
+  "Artly AI|c4bde0551f2f16976949": "irrelevant",
+  "Different|d34f8f2506440f8f498c": "indirect",
+  "Instawork|d34f8f2506440f8f498c": "irrelevant",
+  "Artly AI|d34f8f2506440f8f498c": "irrelevant",
+  "Different|e5abeba79736cfc1154c": "indirect",
+  "Instawork|e5abeba79736cfc1154c": "irrelevant",
+  "Artly AI|e5abeba79736cfc1154c": "irrelevant",
+  "Different|e7bdca60e276b4aca9dc": "direct",
+  "Instawork|e7bdca60e276b4aca9dc": "irrelevant",
+  "Artly AI|e7bdca60e276b4aca9dc": "irrelevant"
+ },
+ "second_sample": {
+  "what": "evals.relevance_eval.sample2(): role postings only, labelled on 2026-12-29 after the rules were tuned on the first sample and before the rules were run on these; the first sample's numbers are tuned, this one's are not",
+  "events": [
+   {
+    "id": "024a978cee03e8db6046",
+    "title": "Posted \u201cDirector, Identity & Access Management Engineering\u201d",
+    "company": "mongodb.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "02b94fbf6d24a0965991",
+    "title": "Posted \u201cJunior Software Engineer\u201d",
+    "company": "sugarai.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "064399dacfbf17206805",
+    "title": "Posted \u201cEnterprise Account Executive\u201d",
+    "company": "cloudflare.com",
+    "labels": {
+     "Different": "indirect",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "06db4cbf5f933bf08de5",
+    "title": "Posted \u201cPrincipal Adversary Emulation Specialist (Offensive Security)\u201d",
+    "company": "zscaler.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "096f047220fd2a77eb9a",
+    "title": "Posted \u201cSenior Software Engineer - C#.NET\u201d",
+    "company": "nasuni.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "0a3c1ea58bf28c273e97",
+    "title": "Posted \u201cSenior Account Executive\u201d",
+    "company": "joinhomebase.com",
+    "labels": {
+     "Different": "indirect",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "0b1a9d260ed92980b537",
+    "title": "Posted \u201cCivil Registry Associate\u201d",
+    "company": "unisys.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "0bb57ee22b0017e01fdd",
+    "title": "Posted \u201cPrincipal Machine Learning Engineer\u201d",
+    "company": "zscaler.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "0d6d406c9226f2e3e681",
+    "title": "Posted \u201cStrategic Account Executive\u201d",
+    "company": "nectarsocial.com",
+    "labels": {
+     "Different": "indirect",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "0f935c668a338866a6d7",
+    "title": "Posted \u201cDeal Strategy Manager\u201d",
+    "company": "mongodb.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "13adae6ff3db3e31de86",
+    "title": "Posted \u201cSenior CRM Consultant\u201d",
+    "company": "sugarai.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    },
+    "note": "a consultant who implements software for the company's customers: customer services, not its own sales or marketing"
+   },
+   {
+    "id": "18253f84669e24ca4b4b",
+    "title": "Posted \u201cEnterprise Account Executive, Growth\u201d",
+    "company": "mongodb.com",
+    "labels": {
+     "Different": "indirect",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    },
+    "note": "an account executive on a growth team is sales (Different: indirect)"
+   },
+   {
+    "id": "1eaa5d75322a81e22922",
+    "title": "Posted \u201cSenior People Technology Analyst\u201d",
+    "company": "arcticwolf.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "20687582f64d95361395",
+    "title": "Posted \u201cPartner Marketing Manager, GSI/SI, Solution Providers\u201d",
+    "company": "okta.com",
+    "labels": {
+     "Different": "direct",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "2455325b471953a9ba2a",
+    "title": "Posted \u201cSenior Software Engineer 2, Growth (Hybrid)\u201d",
+    "company": "joinhomebase.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    },
+    "note": "an engineer on a growth team is engineering, not marketing"
+   },
+   {
+    "id": "24b74549e4a48ced3f45",
+    "title": "Posted \u201cDirector, Growth Sales (AI & Digital Natives)\u201d",
+    "company": "cloudflare.com",
+    "labels": {
+     "Different": "indirect",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "2622d5eb375a82574280",
+    "title": "Posted \u201cDirector, Quality Intelligence and Continuous Improvement\u201d",
+    "company": "nasuni.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "2942c1fae649a86832c5",
+    "title": "Posted \u201cAccounting Data & Technology Manager\u201d",
+    "company": "databricks.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "2b17f30510bb00c4411c",
+    "title": "Posted \u201cDelivery Solutions Architect Manager - Public Sector, Healthcare, Financials, Science & Logistics\u201d",
+    "company": "databricks.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "2bd911a15c33166fca0c",
+    "title": "Posted \u201cDirector of Sales, Named (Toronto)\u201d",
+    "company": "cloudflare.com",
+    "labels": {
+     "Different": "indirect",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "2c985408f0bc6fbea284",
+    "title": "Posted \u201cCorporate FP&A Manager\u201d",
+    "company": "databricks.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "35e63d1df395fbfb1f95",
+    "title": "Posted \u201cManager, Internal Audit, Risk Management & Investigations\u201d",
+    "company": "zscaler.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "3995761636995f9abaf6",
+    "title": "Posted \u201cArea Vice President, Key Accounts\u201d",
+    "company": "okta.com",
+    "labels": {
+     "Different": "indirect",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "3a9ffd4f3512163e67a0",
+    "title": "Posted \u201cHead of Growth Marketing\u201d",
+    "company": "otter.ai",
+    "labels": {
+     "Different": "direct",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "3c515d0084a3e486ae24",
+    "title": "Posted \u201cBartender - Baxter Arena $15/hr + Tips\u201d",
+    "company": "legendsglobal.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "direct",
+     "Artly AI": "direct"
+    },
+    "note": "an hourly bartender at an arena: hourly event labor (Instawork: direct) and the beverage work a robot does (Artly: direct)"
+   },
+   {
+    "id": "3e621852189b30f5a7ac",
+    "title": "Posted \u201cPeople Operations Manager\u201d",
+    "company": "nectarsocial.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "49bd266be64678542d26",
+    "title": "Posted \u201cPrincipal People Business Partner\u201d",
+    "company": "zscaler.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "4de5f76d3e3aeaecf7a6",
+    "title": "Posted \u201cDirector, Product Management\u201d",
+    "company": "mongodb.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "55fc4fd676e00f87d103",
+    "title": "Posted \u201cCustomer Success Manager\u201d",
+    "company": "okta.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "57d2a3f9e2771fd39e9a",
+    "title": "Posted \u201cBusiness Systems Analyst\u201d",
+    "company": "figma.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "6331e005a8653c0f0832",
+    "title": "Posted \u201cManager, Customer Success - Figma Weave (New York, United States)\u201d",
+    "company": "figma.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "720fbe7b93c53782e545",
+    "title": "Posted \u201cPrincipal Product Manager\u201d",
+    "company": "zscaler.com",
+    "labels": {
+     "Different": "irrelevant",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "96f7141743082290d007",
+    "title": "Posted \u201cDirector, Enterprise Sales, Public Sector\u201d",
+    "company": "databricks.com",
+    "labels": {
+     "Different": "indirect",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    }
+   },
+   {
+    "id": "9c76368fbc8781ae4e9e",
+    "title": "Posted \u201cHead of Narrative\u201d",
+    "company": "monaco.com",
+    "labels": {
+     "Different": "direct",
+     "Instawork": "irrelevant",
+     "Artly AI": "irrelevant"
+    },
+    "note": "a head of narrative leads brand and communications, a marketing leader (Different: direct)"
+   }
+  ],
+  "labels": {
+   "Different|024a978cee03e8db6046": "irrelevant",
+   "Instawork|024a978cee03e8db6046": "irrelevant",
+   "Artly AI|024a978cee03e8db6046": "irrelevant",
+   "Different|02b94fbf6d24a0965991": "irrelevant",
+   "Instawork|02b94fbf6d24a0965991": "irrelevant",
+   "Artly AI|02b94fbf6d24a0965991": "irrelevant",
+   "Different|064399dacfbf17206805": "indirect",
+   "Instawork|064399dacfbf17206805": "irrelevant",
+   "Artly AI|064399dacfbf17206805": "irrelevant",
+   "Different|06db4cbf5f933bf08de5": "irrelevant",
+   "Instawork|06db4cbf5f933bf08de5": "irrelevant",
+   "Artly AI|06db4cbf5f933bf08de5": "irrelevant",
+   "Different|096f047220fd2a77eb9a": "irrelevant",
+   "Instawork|096f047220fd2a77eb9a": "irrelevant",
+   "Artly AI|096f047220fd2a77eb9a": "irrelevant",
+   "Different|0a3c1ea58bf28c273e97": "indirect",
+   "Instawork|0a3c1ea58bf28c273e97": "irrelevant",
+   "Artly AI|0a3c1ea58bf28c273e97": "irrelevant",
+   "Different|0b1a9d260ed92980b537": "irrelevant",
+   "Instawork|0b1a9d260ed92980b537": "irrelevant",
+   "Artly AI|0b1a9d260ed92980b537": "irrelevant",
+   "Different|0bb57ee22b0017e01fdd": "irrelevant",
+   "Instawork|0bb57ee22b0017e01fdd": "irrelevant",
+   "Artly AI|0bb57ee22b0017e01fdd": "irrelevant",
+   "Different|0d6d406c9226f2e3e681": "indirect",
+   "Instawork|0d6d406c9226f2e3e681": "irrelevant",
+   "Artly AI|0d6d406c9226f2e3e681": "irrelevant",
+   "Different|0f935c668a338866a6d7": "irrelevant",
+   "Instawork|0f935c668a338866a6d7": "irrelevant",
+   "Artly AI|0f935c668a338866a6d7": "irrelevant",
+   "Different|13adae6ff3db3e31de86": "irrelevant",
+   "Instawork|13adae6ff3db3e31de86": "irrelevant",
+   "Artly AI|13adae6ff3db3e31de86": "irrelevant",
+   "Different|18253f84669e24ca4b4b": "indirect",
+   "Instawork|18253f84669e24ca4b4b": "irrelevant",
+   "Artly AI|18253f84669e24ca4b4b": "irrelevant",
+   "Different|1eaa5d75322a81e22922": "irrelevant",
+   "Instawork|1eaa5d75322a81e22922": "irrelevant",
+   "Artly AI|1eaa5d75322a81e22922": "irrelevant",
+   "Different|20687582f64d95361395": "direct",
+   "Instawork|20687582f64d95361395": "irrelevant",
+   "Artly AI|20687582f64d95361395": "irrelevant",
+   "Different|2455325b471953a9ba2a": "irrelevant",
+   "Instawork|2455325b471953a9ba2a": "irrelevant",
+   "Artly AI|2455325b471953a9ba2a": "irrelevant",
+   "Different|24b74549e4a48ced3f45": "indirect",
+   "Instawork|24b74549e4a48ced3f45": "irrelevant",
+   "Artly AI|24b74549e4a48ced3f45": "irrelevant",
+   "Different|2622d5eb375a82574280": "irrelevant",
+   "Instawork|2622d5eb375a82574280": "irrelevant",
+   "Artly AI|2622d5eb375a82574280": "irrelevant",
+   "Different|2942c1fae649a86832c5": "irrelevant",
+   "Instawork|2942c1fae649a86832c5": "irrelevant",
+   "Artly AI|2942c1fae649a86832c5": "irrelevant",
+   "Different|2b17f30510bb00c4411c": "irrelevant",
+   "Instawork|2b17f30510bb00c4411c": "irrelevant",
+   "Artly AI|2b17f30510bb00c4411c": "irrelevant",
+   "Different|2bd911a15c33166fca0c": "indirect",
+   "Instawork|2bd911a15c33166fca0c": "irrelevant",
+   "Artly AI|2bd911a15c33166fca0c": "irrelevant",
+   "Different|2c985408f0bc6fbea284": "irrelevant",
+   "Instawork|2c985408f0bc6fbea284": "irrelevant",
+   "Artly AI|2c985408f0bc6fbea284": "irrelevant",
+   "Different|35e63d1df395fbfb1f95": "irrelevant",
+   "Instawork|35e63d1df395fbfb1f95": "irrelevant",
+   "Artly AI|35e63d1df395fbfb1f95": "irrelevant",
+   "Different|3995761636995f9abaf6": "indirect",
+   "Instawork|3995761636995f9abaf6": "irrelevant",
+   "Artly AI|3995761636995f9abaf6": "irrelevant",
+   "Different|3a9ffd4f3512163e67a0": "direct",
+   "Instawork|3a9ffd4f3512163e67a0": "irrelevant",
+   "Artly AI|3a9ffd4f3512163e67a0": "irrelevant",
+   "Different|3c515d0084a3e486ae24": "irrelevant",
+   "Instawork|3c515d0084a3e486ae24": "direct",
+   "Artly AI|3c515d0084a3e486ae24": "direct",
+   "Different|3e621852189b30f5a7ac": "irrelevant",
+   "Instawork|3e621852189b30f5a7ac": "irrelevant",
+   "Artly AI|3e621852189b30f5a7ac": "irrelevant",
+   "Different|49bd266be64678542d26": "irrelevant",
+   "Instawork|49bd266be64678542d26": "irrelevant",
+   "Artly AI|49bd266be64678542d26": "irrelevant",
+   "Different|4de5f76d3e3aeaecf7a6": "irrelevant",
+   "Instawork|4de5f76d3e3aeaecf7a6": "irrelevant",
+   "Artly AI|4de5f76d3e3aeaecf7a6": "irrelevant",
+   "Different|55fc4fd676e00f87d103": "irrelevant",
+   "Instawork|55fc4fd676e00f87d103": "irrelevant",
+   "Artly AI|55fc4fd676e00f87d103": "irrelevant",
+   "Different|57d2a3f9e2771fd39e9a": "irrelevant",
+   "Instawork|57d2a3f9e2771fd39e9a": "irrelevant",
+   "Artly AI|57d2a3f9e2771fd39e9a": "irrelevant",
+   "Different|6331e005a8653c0f0832": "irrelevant",
+   "Instawork|6331e005a8653c0f0832": "irrelevant",
+   "Artly AI|6331e005a8653c0f0832": "irrelevant",
+   "Different|720fbe7b93c53782e545": "irrelevant",
+   "Instawork|720fbe7b93c53782e545": "irrelevant",
+   "Artly AI|720fbe7b93c53782e545": "irrelevant",
+   "Different|96f7141743082290d007": "indirect",
+   "Instawork|96f7141743082290d007": "irrelevant",
+   "Artly AI|96f7141743082290d007": "irrelevant",
+   "Different|9c76368fbc8781ae4e9e": "direct",
+   "Instawork|9c76368fbc8781ae4e9e": "irrelevant",
+   "Artly AI|9c76368fbc8781ae4e9e": "irrelevant"
+  }
+ }
+}

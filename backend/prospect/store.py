@@ -85,6 +85,12 @@ TABLES = {
     # What the look-back checked, per company, signal type and window: the four signal states.
     "signal_coverage": ("company_id TEXT, signal_type TEXT, window_days INTEGER, checked_at {real}, state TEXT, "
                         "reason TEXT, sources_used TEXT, counts TEXT", "company_id, signal_type, window_days"),
+    # PR 2.4: one event read for one seller segment (prospect/signals/relevance.py): seller-specific and inferred,
+    # kept apart from the event, which every seller reuses. segment_key: the run (one per segment and criteria);
+    # lens_key: what the seller's inputs were, so changed inputs or rules are a new row, never an overwrite.
+    "signal_assessments": ("id TEXT, event_id TEXT, company_id TEXT, seller_key TEXT, segment_key TEXT, lens_key TEXT, "
+                           "relevance TEXT, temporal TEXT, dimensions TEXT, reasoning TEXT, timing TEXT, tier TEXT, "
+                           "grader TEXT, version TEXT, assessed_at {real}", "id"),
 }
 # Versioned changes to tables that already exist, applied once, in order (meta "schema_version").
 # New tables need none: CREATE TABLE IF NOT EXISTS adds them to a database made before them.
@@ -431,7 +437,8 @@ class Store:
     # prospect/observations.py own their meaning. JSON columns are given and returned decoded. ---
     _JSON = {"companies": ("data",), "identity_matches": ("evidence",), "sources": ("meta",),
              "observations": ("value", "evidence"), "coverage_checks": ("sources_used",),
-             "events": ("facts",), "signal_coverage": ("sources_used", "counts")}
+             "events": ("facts",), "signal_coverage": ("sources_used", "counts"),
+             "signal_assessments": ("dimensions", "timing")}
 
     def _encode(self, table, row):
         return {k: (json.dumps(v) if k in self._JSON.get(table, ()) and v is not None else v) for k, v in row.items()}

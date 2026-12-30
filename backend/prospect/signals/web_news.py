@@ -37,7 +37,8 @@ WIRES = ("businesswire.com", "prnewswire.com", "globenewswire.com", "accessnewsw
          "prweb.com")
 # What to search for, per group of the types the free sources left open: the company's quoted name and
 # the event's verbs. Ordered by strength (signals/announcements.STRENGTH).
-GROUPS = (("leadership", ("leadership",), 'appoints OR names OR hires chief OR president OR "vice president" OR head'),
+GROUPS = (("leadership", ("leadership",),
+           'appoints OR names OR hires chief OR president OR "vice president" OR head OR "board of directors"'),
           ("funding", ("funding",), 'raises OR funding OR "series" OR investment round'),
           ("expansion", ("geographic_expansion", "new_location", "business_expansion"),
            'opens OR expands OR acquires OR "new office" OR "new location"'),
@@ -110,8 +111,24 @@ def _originals(html, page_url, company_id):
     return out[:ORIGINAL_LINKS]
 
 
+_MONEY = re.compile(r"([$€£])\s*(\d+(?:[.,]\d+)?)\s*(billion|bn|b|million|mn|m|thousand|k)?\b", re.I)
+_SCALE = {"b": 1e9, "bn": 1e9, "billion": 1e9, "m": 1e6, "mn": 1e6, "million": 1e6, "k": 1e3, "thousand": 1e3}
+
+
+def _amount(text):
+    """An amount as currency and value, so "$65 Million", "$ 65 m" and "$65M" are one amount."""
+    m = _MONEY.search(text or "")
+    if not m:
+        return None
+    value = float(m.group(2).replace(",", ".") if m.group(2).count(",") == 1 and len(m.group(2).split(",")[1]) != 3
+                  else m.group(2).replace(",", ""))
+    return f"{m.group(1)}{round(value * _SCALE.get((m.group(3) or '').lower(), 1))}"
+
+
 def _detail(c):
-    return _norm(str(c.get("person") or c.get("amount") or c.get("place") or c.get("product") or "")) or None
+    if c.get("amount"):
+        return _amount(c["amount"]) or _norm(str(c["amount"])) or None
+    return _norm(str(c.get("person") or c.get("place") or c.get("product") or "")) or None
 
 
 def read(company_id, names, results, fetchers, deadline=None):

@@ -74,7 +74,8 @@
   "reposts": 0,
   "corroborated": 0,
   "events": 6,
-  "new_events": 6
+  "new_events": 6,
+  "listed_after_the_board": 0
  },
  "accuracy": {
   "free_technology": {
@@ -144,8 +145,8 @@
   "tavily": "not measured offline: no recorded news search for the cohort (Phase 2.6)"
  },
  "latency": {
-  "lookback_per_company_median_ms": 9.89,
-  "lookback_per_company_max_ms": 86.4,
+  "lookback_per_company_median_ms": 9.48,
+  "lookback_per_company_max_ms": 64.74,
   "theirstack_seconds_per_call_median": 0.4765,
   "reread_seconds_per_page_median": 0.61
  }

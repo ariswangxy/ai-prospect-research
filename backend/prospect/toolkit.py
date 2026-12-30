@@ -787,6 +787,9 @@ def _run(ctx):
     ctx.store.set_run_state(run_id, "done")  # nothing to do until companies are added
     ctx.store.put_meta(f"run:{run_id}", {
         "mode": "agent", "plan": session.get("target"), "started_at": time.time(), "finished_at": None,
+        # The segment's buyer roles and the seller, for signal relevance (prospect/signals/relevance.py).
+        "buyer_roles": list(session.get("buyer_roles") or []),
+        "seller": {k: seller.get(k) for k in ("company", "summary") if seller.get(k)},
         "active_since": time.time(), "steps": [], "candidates": [], "sources": [], "error": None,
         "usage": {"planning": {}, "search": {}}})
     session["run_id"] = run_id

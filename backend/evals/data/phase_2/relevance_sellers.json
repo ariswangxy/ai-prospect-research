@@ -1,0 +1,99 @@
+{
+ "about": "The three evaluation sellers as relevance lenses (evals/relevance_eval.py). Offering: the first two sentences of each seller's saved profile (iteration E, seller_inputs.json). Segment and workflow: the segment most frequent in the seller's iteration E records (records.json). Offering terms and workflow technologies: what the agent's set_target wrote in the Q2 live check (seller_inputs.json 'generated'). Buyer roles are NOT recorded anywhere: they were written by Claude for this evaluation on 2026-12-29, from each segment, before any event was labelled or graded, as the agent's set_target would name 1-4 roles; production reads the segment's own buyer_roles from the run.",
+ "written_at": "2026-12-29",
+ "sellers": {
+  "Different": {
+   "seller": {
+    "company": "Different",
+    "summary": "Different offers an AI marketing system that enables B2B marketing teams to create, orchestrate, and optimize demand generation campaigns across multiple channels. It automates campaign execution, content creation, and optimization to improve marketing effectiveness and efficiency."
+   },
+   "icp": {
+    "summary": "B2B marketing teams in mid-market and enterprise companies",
+    "workflow": "planning, creating, orchestrating, and optimizing demand generation campaigns across email, ads, and landing pages",
+    "seller_offering": "Different offers an AI marketing system that enables B2B marketing teams to create, orchestrate, and optimize demand generation campaigns across multiple channels. It automates campaign execution, content creation, and optimization to improve marketing effectiveness and efficiency.",
+    "offering_terms": [
+     "ai marketing system",
+     "demand generation platform",
+     "campaign orchestration",
+     "marketing system",
+     "abm platform",
+     "multichannel campaigns"
+    ],
+    "workflow_technologies": [
+     "marketing_automation",
+     "account_based_marketing",
+     "advertising_tracking",
+     "experimentation_personalization",
+     "customer_data_platform"
+    ]
+   },
+   "buyer_roles": [
+    "VP of Marketing",
+    "Head of Demand Generation",
+    "Marketing Operations Manager"
+   ]
+  },
+  "Instawork": {
+   "seller": {
+    "company": "Instawork",
+    "summary": "Instawork is an AI-powered staffing platform that connects businesses with vetted hourly and frontline workers for short-term, long-term, and permanent positions across various industries in North America. It charges a service fee included in the hourly rate and offers features like background checks, skill assessments, and shift management."
+   },
+   "icp": {
+    "summary": "Stadiums, convention centers, and event operators with recurring hourly staffing needs",
+    "workflow": "They run events, conferences, games, and venue operations that require shifting hourly labor across dates and peaks",
+    "seller_offering": "Instawork is an AI-powered staffing platform that connects businesses with vetted hourly and frontline workers for short-term, long-term, and permanent positions across various industries in North America. It charges a service fee included in the hourly rate and offers features like background checks, skill assessments, and shift management.",
+    "offering_terms": [
+     "temp workers",
+     "temporary workers",
+     "hourly staffing",
+     "flex staffing",
+     "event staffing",
+     "hourly workers",
+     "staffing platform",
+     "shift staffing"
+    ],
+    "workflow_technologies": [
+     "online_ordering",
+     "reservations",
+     "event_ticketing"
+    ]
+   },
+   "buyer_roles": [
+    "Director of Operations",
+    "General Manager",
+    "Event Operations Manager"
+   ]
+  },
+  "Artly AI": {
+   "seller": {
+    "company": "Artly AI",
+    "summary": "Artly AI offers an AI platform that trains robots to learn real-world physical skills from human demonstrations, enabling precise, repeatable actions at commercial scale. It sells AI-powered robotic systems like Barista Bot, Bartender Bot, and Teaism Bot for beverage preparation in high-traffic and premium environments, and provides Robot School for robot skill training and adaptation."
+   },
+   "icp": {
+    "summary": "Hospitality and entertainment venue operators with beverage service",
+    "workflow": "Operating bars, lounges, hotels, cruise ships, and entertainment venues that serve cocktails and other mixed drinks",
+    "seller_offering": "Artly AI offers an AI platform that trains robots to learn real-world physical skills from human demonstrations, enabling precise, repeatable actions at commercial scale. It sells AI-powered robotic systems like Barista Bot, Bartender Bot, and Teaism Bot for beverage preparation in high-traffic and premium environments, and provides Robot School for robot skill training and adaptation.",
+    "offering_terms": [
+     "robotic barista",
+     "robotic bartender",
+     "robotic cocktail system",
+     "ai-powered robotic coffee system",
+     "robotic coffee system",
+     "robot school",
+     "physical ai training",
+     "barista bot"
+    ],
+    "workflow_technologies": [
+     "reservations",
+     "loyalty",
+     "online_ordering"
+    ]
+   },
+   "buyer_roles": [
+    "Food and Beverage Director",
+    "Director of Operations",
+    "General Manager"
+   ]
+  }
+ }
+}

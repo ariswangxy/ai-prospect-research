@@ -446,7 +446,7 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
 - **Evidence:** [phase2/PHASE2_PLAN.md](phase2/PHASE2_PLAN.md) §9b.
 
 ## D-031
-**2026-12-29 (PR 2.3, proposed for the owner's review): Technology signals say what a source shows and never date adoption; provider records and web reports add events with their credibility, and never make a type "no signals found"; paid checks are the owner's, on demand.**
+**2026-12-29 (PR 2.3; approved by the owner 2026-12-29, with the job-text capitalization fix in its own PR, #43, and a bounded provider validation of 5 Tavily and 5 TheirStack credits): Technology signals say what a source shows and never date adoption; provider records and web reports add events with their credibility, and never make a type "no signals found"; paid checks are the owner's, on demand.**
 - **Technology** (`signals/tech.py`), two signal types:
   - `technology`: a posting on the company's own board says its team works in a named tool (`in_use_stated`) or will start on it (`planned`), dated by the posting; or TheirStack first found the tool in its postings in the window (`first_found_in_postings`, structured_record, medium or high confidence only).
     - The tool must be named as written, capitalised and not as the sentence's first word ("minimize drift" or "qualified meetings" never name a product), never a category with no tool, never the company's own product.
@@ -464,4 +464,29 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
 - **Paid checks** (`signals/paid.py`, `POST /api/runs/{id}/companies/{domain}/signals/check`): the owner only, on demand, never in research's own pass; `PAID_LOOKUPS=off` stops them; every call is held to the caps first. A type the free sources answered (signals or none) is never searched with paid credits.
 - **Events stay company facts**; seller relevance is graded in 2.4.
 - **Found, not fixed here:** the Phase 1 job-text extractor (`job_text.tools`) matches tool names case-blind, so "qualified meetings" counts as a Qualified mention in fit research's technology evidence (supporting, indirect at most, D-023). Fixing it changes fit evidence and needs its own before/after.
+- **Provider validation (2026-12-29, 5 TheirStack and 5 Tavily credits, $0 OpenAI; [evals/PROVIDER_VALIDATION_REPORT.md](evals/PROVIDER_VALIDATION_REPORT.md)):** both keys authenticate; TheirStack charged exactly what the response headers said (5); Tavily charged 1 credit a search. A TheirStack posting date can trail the company's own board by weeks (one role: 44 days), so a provider role the board listed before the window is no longer a new event (`listed_after_the_board`); its funding record lagged a reported later round. Tavily's date hint matched the page's date on 6 of 6 items checked, but 15 of 25 results were outside the window. Funding amounts are now compared as values ("$65M" and "$65 million" match).
 - **Evidence:** [phase2/PHASE2_PLAN.md](phase2/PHASE2_PLAN.md) §9c. Phase 2.6's held-out set is frozen in `backend/evals/data/phase_2/holdout_2_6.json`.
+
+## D-032
+**2026-12-29 (PR 2.4; approved by the owner 2026-12-30): An event's relevance to a seller is graded by rules against the seller's segment lens, as direct, indirect or irrelevant with the reasoning written out; timing has no fit points; correlated events count once; fit stays the gate.**
+- **Events stay company facts.** A grade is a `signal_assessments` row per event, run segment and lens (offering, segment, workflow, buyer roles, rules version), apart from `events`. Re-grading for another seller adds rows and never changes the event.
+- **The lens** (`signals/relevance.lens`), from the run's segment:
+  - seller offering, ICP segment, buyer workflow, its offering terms and workflow technologies;
+  - buyer roles: the segment's, now also kept in the run's meta;
+  - derived by code: the buyer functions (each buyer role's function from its title's head phrase), whether the workflow grows with sites, with go-to-market, or with hourly labor.
+- **Five questions per event**, each answered and stored (`dimensions`): does it touch the offering, the segment, the workflow, an operational need the offering serves, a buyer role?
+- **Grades:**
+  - **direct:** the event is in the workflow itself or puts a buyer in place: a posting or appointment in a buyer function at leader level, an hourly role the workflow staffs, a tool in one of the workflow's technology categories;
+  - **indirect:** it creates the operational need without touching the workflow: more capacity in a function the workflow serves, a new site to staff and run when the workflow grows with sites, a new market or launch to take to market when it grows with go-to-market, funding, a new chief executive;
+  - **irrelevant:** everything else, and a company launching the seller's own kind of offering (a competitor).
+  - A launch is at most indirect. A board seat is never a buyer. A department on a board is not the role's function: the title decides.
+- **Reasoning:** one paragraph per grade names the observed event, the need it creates, what the seller offers and the workflow it supports, the buyer roles, and says it is inferred. Never presented as fact.
+- **What kind of fact** (`temporal`): current (in the window), historical (before it, or a vacancy now closed), planned (announced intent: "plans to", "will open", "intent to acquire"), or a technology indicator (a tool seen in use, not a dated change).
+- **Timing** (`signals/prioritize.timing`), refining D-028's 0–80, no fit points:
+  - strength (the event's, up to 35) + relevance (direct 30, indirect 15) + recency (up to 10, current and planned events only) + corroboration (5, two registrable domains);
+  - irrelevant events get no timing;
+  - caps: a third-party report or a technology indicator at most This week; history at most Watch.
+- **Correlated events count once** (`cluster_key`): postings by the role's function (hourly roles together), a hiring surge with its function, one funding round however many sources carry it, an appointment by person, a technology by tool, an expansion by place, a launch by product. An account's timing is its best cluster's, never a sum; the other clusters are listed as independent signals.
+- **Fit stays the gate** (`prioritize.order`): fit tier, then signal state, then timing, then fit score. Needs review is capped at Watch and gets no outreach; Low gets no timing and never ranks; companies without signals keep their order.
+- **Rules, not a model:** the roadmap's acceptance line said relevance would be graded by a model. Rules met the targets on two labelled samples at $0 and 0.04 ms a grade, and keep "code decides"; a model is added only if the held-out 2.6 check shows a measured gap.
+- **Evidence:** [phase2/PHASE2_PLAN.md](phase2/PHASE2_PLAN.md) §9d; [evals/PHASE_2_4_REPORT.md](evals/PHASE_2_4_REPORT.md).

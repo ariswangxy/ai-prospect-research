@@ -198,7 +198,7 @@ Each PR brings its acceptance tests, an offline before/after evaluation, its cos
 | **2.1 Events and hiring** (built, §9a) | `events`, `event_evidence`, `signal_coverage`; `prospect/signals/` (`events.py`, `hiring.py`, `lookback.py`, `view.py`); Lever and Greenhouse dates; the store-only look-back after fit; baseline rule | Fingerprints, reposts, baseline, undated postings, cut reads, states, Low excluded | The iteration E boards of the three sellers, replayed; one free Lever re-read |
 | **2.2 Newsroom and feeds; leadership, funding, expansion, launches** (built, §9b) | Newsroom and feed reader (first-party); dated-sentence extraction by rules, the model only to read a dated item's sentence, with the quote verified; attribution of the event's subject | Customer's or partner's event set aside; undated items kept as observations | Labelled event set, §10: attribution and date accuracy |
 | **2.3 Technology and provider events** (built, §9c) | Technology change from history; TheirStack dates and hiring ratio as structured, supporting; on-demand Tavily news and TheirStack jobs behind D-026 caps | A single sighting is never a change; caps hold; public visitors never spend | Changes found on recorded snapshots |
-| **2.4 Grading and prioritization** | `signal_assessments`; relevance rules; timing score without fit; credibility gate; `prioritize.order` | Order unchanged without signals; Low never ranks; Needs review never above Watch | Relevance grades against labels |
+| **2.4 Grading and prioritization** (built, §9d) | `signal_assessments`; relevance rules; timing score without fit; credibility gate; `prioritize.order` | Order unchanged without signals; Low never ranks; Needs review never above Watch | Relevance grades against labels |
 | **2.5 Why now, angle, UI** | Template, angle with citation checks, panel section, table column, "Check for news" | Every sentence cited; dropped sentences; browser states | 0 uncited sentences on the labelled set |
 | **2.6 Live check** (approval) | One bounded run on the iteration E sellers' High and Medium companies | — | §10 metrics, live |
 
@@ -316,6 +316,25 @@ Each PR brings its acceptance tests, an offline before/after evaluation, its cos
 - **Latency:** the look-back with the 2.3 rules is 9.4 ms median and 69 ms at most per company (store-only). TheirStack's recorded calls took 0.48 s median; a page read 0.61 s median. Paid checks run only on demand.
 - **Phase 2.6's held-out set** (`holdout_2_6.json`, frozen 2026-12-29): 32 verified buyers no Phase 2 rule has read, items published after the freeze, and labels written before the rules' output is seen and reviewed by someone other than their author. A test keeps them out of every Phase 2 evaluation file.
 - **Limitations:** coverage is bounded by what the free sources can reach; the technology rules are measured on 4 statements; provider dates can't be checked offline; the analytics request's shape and cost are unconfirmed until the first live call.
+
+## 9d. PR 2.4 result (2026-12-29)
+
+`backend/evals/relevance_eval.py` grades the 498 events of the §9c replay (117 companies) for Different.ai, Instawork and Artly AI, and orders each seller's rows. No model, no paid call, no request. Full report: [../evals/PHASE_2_4_REPORT.md](../evals/PHASE_2_4_REPORT.md). Decision: D-032 (approved by the owner 2026-12-30).
+
+- **Relevance by rules** against the run's segment lens (offering, segment, workflow, buyer roles): direct, indirect or irrelevant, with the five answers stored and the reasoning written out, labelled inferred. Grades live in `signal_assessments`, apart from events.
+- **Accuracy** (Claude's labels; `relevance_labels.json`):
+
+  | Sample | Labels | Accuracy | Direct P / R | False direct |
+  |---|---|---|---|---|
+  | First, first measurement | 171 | 77.2% | 42% / 73% | 11 |
+  | First, tuned | 171 | 94.7% | 90% / 82% | 1 |
+  | Second, untuned | 102 | 91.2% | 44% / 80% | 5 |
+  | Second, after one fix (title head phrase) | 102 | 96.1% | 80% / 80% | 1 |
+
+- **Cross-seller:** 202 of 498 events get different grades from different sellers (the same bartender posting: irrelevant for Different, direct for Instawork and Artly; a marketing leader's posting: direct for Different only).
+- **Prioritization:** every account with a relevant signal in the replay is Needs review (Different 26, Instawork 3, Artly 0), so all are capped at Watch; the order without signals is unchanged for all three. Correlated postings fold into one signal per function (Okta: 61 events, 3 independent signals).
+- **Cost and latency:** $0; 0.04 ms a grade, in `run_view` from stored events.
+- **Limitations:** one reader's labels, tuned on; buyer roles assumed; titles that don't name a function are missed; within-High ranking isn't measurable on this replay. The 2.6 held-out check is the honest test.
 
 ## 10. Evaluation
 
