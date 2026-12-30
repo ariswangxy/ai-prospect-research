@@ -297,6 +297,12 @@ class Store:
             return json.loads(row["data"])
         return None
 
+    def scrape_fetched_at(self, key):
+        """When a cached page (or a site's homepage record) was fetched, or None."""
+        with self._db() as db:
+            row = db.execute("SELECT fetched_at FROM scrape_cache WHERE domain = ?", (key,)).fetchone()
+        return row["fetched_at"] if row else None
+
     def put_scrape(self, domain, data, fetched_at=None):
         with self._db() as db:
             db.execute(self._upsert("scrape_cache", ("domain", "fetched_at", "data"), "domain"),

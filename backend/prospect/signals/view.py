@@ -5,7 +5,9 @@ company shows its events but never an outreach recommendation (owner, 2026-12-29
 facts and say what their date means; nothing here is a seller's relevance, why now or angle.
 """
 
-from prospect.signals import WINDOW_DAYS, events, lookback
+import time
+
+from prospect.signals import WINDOW_DAYS, events, lookback, tech
 
 OUTREACH_FITS = ("High", "Medium")
 LABELS = {"signals_found": "Signals found", "no_signals_found": "No signals found",
@@ -37,6 +39,9 @@ def for_companies(store, companies, fits, now=None, window_days=WINDOW_DAYS):
                        for t in lookback.SIGNAL_TYPES},
             "events": [_event(e, evidence.get(e["id"]) or []) for e in found[:SHOWN]],
             "more_events": max(0, len(found) - SHOWN),
+            # Phase 2.3: what its site showed over time, and indicators (no longer detected, a possible
+            # replacement): never shown as adoption, removal or a signal.
+            "technology_history": tech.timeline(store, cid, time.time() if now is None else now),
         }
     return out
 

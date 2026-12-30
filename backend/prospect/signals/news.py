@@ -72,8 +72,17 @@ def record(store, company_id, got, known, now):
 
 
 def candidates(store, company_id):
+    """The company's announcement observations: from its newsroom, and from web searches (2.3)."""
     rows = store.rows("observations", company_id=company_id, attribute="announcement")
-    return [r for r in rows if r["superseded_by"] is None and (r["value"] or {}).get("first_party")]
+    return [r for r in rows if r["superseded_by"] is None and ((r["value"] or {}).get("first_party")
+                                                                or (r["value"] or {}).get("found_by") == "tavily")]
+
+
+_CRED_RANK = {"first_party": 0, "company_release": 1, "third_party": 2}
+
+
+def _cred(v):
+    return (v or {}).get("credibility") or "first_party"
 
 
 # How well a date is attested: a release's dateline, then the item's own page, then a feed, then a listing.
@@ -95,9 +104,33 @@ def _best_copies(rows):
     out = []
     for group in groups.values():
         group.sort(key=lambda r: (0 if (r["value"] or {}).get("published") else 1,
+                                  0 if (r["value"] or {}).get("status") == "verified" else 1,
+                                  _CRED_RANK.get(_cred(r["value"]), 3),
                                   _date_rank((r["value"] or {}).get("published_field")), r["id"]))
         out.append((group[0], group[1:]))
-    return out
+    # The company's own copies first, so a report of an event already recorded corroborates it.
+    return sorted(out, key=lambda g: (_CRED_RANK.get(_cred(g[0]["value"]), 3), g[0]["id"]))
+
+
+def _detail(v):
+    d = (v or {}).get("person") or (v or {}).get("amount") or (v or {}).get("place") or (v or {}).get("product")
+    return " ".join(re.sub(r"[^a-z0-9 ]+", " ", str(d or "").lower()).split()) or None
+
+
+def _meaning(v, stated):
+    cred, who = _cred(v), (v or {}).get("publisher") or "a newswire"
+    if cred == "company_release":
+        where = f"the company's release on {who}"
+    elif cred == "third_party":
+        where = (f"reported by {', '.join(v.get('reported_by') or [who])} (third-party reports; the company's own "
+                 "release wasn't found)")
+    elif v.get("found_by") == "tavily":
+        where = "announced on the company's own site"
+    else:
+        where = "announced on the company's newsroom"
+    own = (f"the announcement gives the event's own date as {stated}" if stated else
+           "the event's own date is not stated")
+    return f"{where} (publication date); {own}"
 
 
 def detect(store, company_id, now, window_days):
@@ -121,20 +154,28 @@ def detect(store, company_id, now, window_days):
             continue
         occurred = _ts(v.get("event_date")) if v.get("event_date_precision") == "day" else None
         stated = v.get("event_date")
-        meaning = (f"announced on the company's newsroom (publication date); the announcement gives the event's own "
-                   f"date as {stated}" if stated else
-                   "announced on the company's newsroom (publication date); the event's own date is not stated")
+        meaning = _meaning(v, stated)
         key = f"news:{kind}:{_key(v.get('headline'))}"
+        evidence = [{"observation_id": x["id"], "source_url": x["source_url"], "quote": (x["evidence"] or {}).get("quote")}
+                    for x in [r, *others]]
+        detail = _detail(v)
+        same = next((e for e in store.rows("events", company_id=company_id, type=kind)
+                     if e["id"] != events.fingerprint(company_id, kind, key) and detail
+                     and _detail(e["facts"]) == detail and abs(events.when(e) - published) <= 7 * DAY), None)
+        if same is not None:  # the same event, already recorded from a more credible copy
+            events.corroborate(store, same["id"], evidence, now)
+            out[kind]["events"] += 1
+            continue
         _, created = events.record(
             store, company_id=company_id, type=kind, subtype=v.get("subtype"), title=v.get("headline"), key=key,
             occurred_at=occurred, published_at=published, date_meaning=meaning,
-            strength=announcements.STRENGTH[kind], credibility="first_party",
+            strength=announcements.STRENGTH[kind], credibility=_cred(v),
             facts={k: v.get(k) for k in ("headline", "published", "published_field", "event_date",
                                          "event_date_precision", "event_date_quote", "role", "level", "person",
-                                         "amount", "round", "place", "product", "count", "owner_reason", "source")
+                                         "amount", "round", "place", "product", "count", "owner_reason", "source",
+                                         "publisher", "reported_by", "original_url", "found_by")
                    if v.get(k) is not None},
-            evidence=[{"observation_id": x["id"], "source_url": x["source_url"], "quote": (x["evidence"] or {}).get("quote")}
-                      for x in [r, *others]],
+            evidence=evidence,
             is_baseline=True, method="rule:signals.news:1", now=now)
         out[kind]["events"] += 1
         out[kind]["new_events"] += int(created)
@@ -150,10 +191,14 @@ def states(store, company_id, counts, now, window_days):
     """{type: (state, reason, sources_used)} for the announcement types, or {} when the newsroom wasn't
     read (they stay not researched)."""
     src = observations.source(store, company_id, SOURCE, company_id)
-    if not src:
+    web = observations.source(store, company_id, "web_news", company_id)
+    if not src and not web:
         return {}
-    meta = src.get("meta") or {}
+    meta = (src or {}).get("meta") or {}
+    wmeta = (web or {}).get("meta") or {}
     used = [f"newsroom: {u}" for u in (meta.get("feeds") or meta.get("newsrooms") or meta.get("pages_read") or [])]
+    if web:
+        used.append(f"web search ({', '.join(wmeta.get('groups') or []) or 'none made'})")
     since_day = datetime.fromtimestamp(now - window_days * DAY, timezone.utc).strftime("%Y-%m-%d")
     out = {}
     for kind in TYPES:
@@ -164,7 +209,7 @@ def states(store, company_id, counts, now, window_days):
             out[kind] = ("insufficient_coverage", f"a possible {LABEL[kind]} couldn't be verified: {c['unverified'][0]}",
                          used)
         elif not (meta.get("feeds") or meta.get("newsrooms")) or not meta.get("items"):
-            why = "no newsroom or news feed found on the company's own site"
+            why = "no newsroom or news feed found on the company's own site" if src else "the newsroom wasn't read"
             if meta.get("timed_out"):
                 why = "the newsroom read ran out of time"
             out[kind] = ("insufficient_coverage", why, used)
@@ -180,6 +225,10 @@ def states(store, company_id, counts, now, window_days):
         else:
             out[kind] = ("no_signals_found", f"{meta.get('dated')} dated newsroom items read, back to {meta.get('oldest')}; "
                          f"none is a {LABEL[kind]}", used)
+        if out[kind][0] == "insufficient_coverage" and kind in (wmeta.get("types") or []):
+            # A search is not exhaustive: finding nothing never makes it "no signals found".
+            out[kind] = (out[kind][0], out[kind][1] + f"; a web search found no verified {LABEL[kind]} in the window",
+                         used)
     return out
 
 

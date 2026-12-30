@@ -1,0 +1,2569 @@
+{
+ "about": "Collect a second read of the cohort's site technology for PR 2.3 (free, first-party, robots.txt respected).",
+ "collected_at": "2026-12-30T02:00:44Z",
+ "companies": 117,
+ "requests": 172,
+ "wall_seconds": 25.6,
+ "results": [
+  {
+   "domain": "accenture.com",
+   "pages": [
+    {
+     "url": "https://accenture.com",
+     "final": "https://www.accenture.com/en",
+     "fetched_at": 1798596019.537428,
+     "seconds": 0.86,
+     "assets": 97,
+     "tools": []
+    },
+    {
+     "url": "https://www.accenture.com/us-en/careers",
+     "final": "https://www.accenture.com/us-en/careers",
+     "fetched_at": 1798596019.9475021,
+     "seconds": 0.41,
+     "assets": 104,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Workday"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "acquia.com",
+   "pages": [
+    {
+     "url": "https://acquia.com",
+     "final": "https://www.acquia.com",
+     "fetched_at": 1798596019.291188,
+     "seconds": 0.62,
+     "assets": 150,
+     "tools": [
+      [
+       "experimentation_personalization",
+       "VWO"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.acquia.com/about-us",
+     "final": "https://www.acquia.com/about-us",
+     "fetched_at": 1798596019.572742,
+     "seconds": 0.28,
+     "assets": 95,
+     "tools": [
+      [
+       "experimentation_personalization",
+       "VWO"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "adobe.com",
+   "pages": [
+    {
+     "url": "https://adobe.com",
+     "final": "https://www.adobe.com",
+     "fetched_at": 1798596019.133098,
+     "seconds": 0.46,
+     "assets": 56,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "almo.com",
+   "pages": [
+    {
+     "url": "https://almo.com",
+     "final": "https://www.almo.com",
+     "fetched_at": 1798596019.661539,
+     "seconds": 0.99,
+     "assets": 35,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "arcticwolf.com",
+   "pages": [
+    {
+     "url": "https://arcticwolf.com",
+     "final": "https://arcticwolf.com",
+     "fetched_at": 1798596019.188403,
+     "seconds": 0.51,
+     "assets": 122,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Workday"
+      ]
+     ]
+    },
+    {
+     "url": "https://arcticwolf.com/company/faq",
+     "final": "https://arcticwolf.com/company/faq",
+     "fetched_at": 1798596020.419948,
+     "seconds": 1.23,
+     "assets": 80,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Workday"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "argustech.com",
+   "pages": [
+    {
+     "url": "https://argustech.com",
+     "final": "https://argustech.com",
+     "fetched_at": 1798596019.143527,
+     "seconds": 0.47,
+     "assets": 17,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "atlassian.com",
+   "pages": [
+    {
+     "url": "https://atlassian.com",
+     "final": "https://www.atlassian.com",
+     "fetched_at": 1798596019.64365,
+     "seconds": 0.97,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "b2bmarketing.net",
+   "pages": [
+    {
+     "url": "https://b2bmarketing.net",
+     "final": "https://b2bmarketing.net",
+     "fetched_at": 1798596019.20718,
+     "seconds": 0.53,
+     "assets": 133,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "beamery.com",
+   "pages": [
+    {
+     "url": "https://beamery.com",
+     "final": "https://beamery.com",
+     "fetched_at": 1798596019.043553,
+     "seconds": 0.37,
+     "assets": 115,
+     "tools": []
+    },
+    {
+     "url": "https://beamery.com/company/careers",
+     "final": "https://beamery.com/company/careers",
+     "fetched_at": 1798596020.015866,
+     "seconds": 0.97,
+     "assets": 56,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Ashby"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "botbarcoffee.com",
+   "pages": [
+    {
+     "url": "https://botbarcoffee.com",
+     "final": "https://botbarcoffee.com",
+     "fetched_at": 1798596019.325278,
+     "seconds": 0.65,
+     "assets": 97,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "box.com",
+   "pages": [
+    {
+     "url": "https://box.com",
+     "final": "https://www.box.com",
+     "fetched_at": 1798596019.683668,
+     "seconds": 0.55,
+     "assets": 138,
+     "tools": [
+      [
+       "account_based_marketing",
+       "6sense"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.box.com",
+     "final": "https://www.box.com",
+     "fetched_at": 1798596019.91805,
+     "seconds": 0.23,
+     "assets": 138,
+     "tools": [
+      [
+       "account_based_marketing",
+       "6sense"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "businessinsider.com",
+   "pages": [
+    {
+     "url": "https://businessinsider.com",
+     "final": "https://www.businessinsider.com",
+     "fetched_at": 1798596019.490292,
+     "seconds": 0.35,
+     "assets": 138,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "canva.com",
+   "pages": [
+    {
+     "url": "https://canva.com",
+     "error": "HTTPError"
+    }
+   ]
+  },
+  {
+   "domain": "carnival.com",
+   "pages": [
+    {
+     "url": "https://carnival.com",
+     "final": "https://www.carnival.com",
+     "fetched_at": 1798596019.696982,
+     "seconds": 0.37,
+     "assets": 48,
+     "tools": [
+      [
+       "experimentation_personalization",
+       "Optimizely"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.carnival.com",
+     "final": "https://www.carnival.com",
+     "fetched_at": 1798596019.96295,
+     "seconds": 0.27,
+     "assets": 48,
+     "tools": [
+      [
+       "experimentation_personalization",
+       "Optimizely"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "chipotle.com",
+   "pages": [
+    {
+     "url": "https://chipotle.com",
+     "final": "https://www.chipotle.com",
+     "fetched_at": 1798596019.750848,
+     "seconds": 0.26,
+     "assets": 44,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "cityexperiences.com",
+   "pages": [
+    {
+     "url": "https://cityexperiences.com",
+     "final": "https://www.cityexperiences.com",
+     "fetched_at": 1798596020.515575,
+     "seconds": 0.94,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "cloudflare.com",
+   "pages": [
+    {
+     "url": "https://cloudflare.com",
+     "final": "https://www.cloudflare.com",
+     "fetched_at": 1798596020.235661,
+     "seconds": 0.59,
+     "assets": 90,
+     "tools": []
+    },
+    {
+     "url": "https://www.cloudflare.com/careers",
+     "final": "https://www.cloudflare.com/careers",
+     "fetched_at": 1798596020.5584111,
+     "seconds": 0.32,
+     "assets": 71,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Greenhouse"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "coframe.com",
+   "pages": [
+    {
+     "url": "https://coframe.com",
+     "final": "https://www.coframe.com",
+     "fetched_at": 1798596020.601738,
+     "seconds": 0.95,
+     "assets": 89,
+     "tools": [
+      [
+       "advertising_tracking",
+       "LinkedIn Insight"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.coframe.com/careers",
+     "final": "https://www.coframe.com/careers",
+     "fetched_at": 1798596020.898049,
+     "seconds": 0.3,
+     "assets": 63,
+     "tools": [
+      [
+       "advertising_tracking",
+       "LinkedIn Insight"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "cognizant.com",
+   "pages": [
+    {
+     "url": "https://cognizant.com",
+     "final": "https://www.cognizant.com/us/en",
+     "fetched_at": 1798596020.073598,
+     "seconds": 0.39,
+     "assets": 34,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "concur.com",
+   "pages": [
+    {
+     "url": "https://concur.com",
+     "final": "https://www.concur.com",
+     "fetched_at": 1798596027.213343,
+     "seconds": 7.46,
+     "assets": 102,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "crowdstrike.com",
+   "pages": [
+    {
+     "url": "https://crowdstrike.com",
+     "final": "https://www.crowdstrike.com/en-us",
+     "fetched_at": 1798596021.000072,
+     "seconds": 1.08,
+     "assets": 143,
+     "tools": []
+    },
+    {
+     "url": "https://www.crowdstrike.com/en-us/careers",
+     "final": "https://www.crowdstrike.com/en-us/careers",
+     "fetched_at": 1798596021.518466,
+     "seconds": 0.52,
+     "assets": 137,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Workday"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "databricks.com",
+   "pages": [
+    {
+     "url": "https://databricks.com",
+     "final": "https://www.databricks.com",
+     "fetched_at": 1798596020.485971,
+     "seconds": 0.53,
+     "assets": 106,
+     "tools": [
+      [
+       "experimentation_personalization",
+       "VWO"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.databricks.com/company/contact",
+     "final": "https://www.databricks.com/company/contact",
+     "fetched_at": 1798596020.820411,
+     "seconds": 0.33,
+     "assets": 60,
+     "tools": [
+      [
+       "experimentation_personalization",
+       "VWO"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "demanddrive.com",
+   "pages": [
+    {
+     "url": "https://demanddrive.com",
+     "final": "https://www.demanddrive.com",
+     "fetched_at": 1798596020.853536,
+     "seconds": 0.89,
+     "assets": 117,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "digitaldynamics.com",
+   "pages": [
+    {
+     "url": "https://digitaldynamics.com",
+     "final": "https://www.digitaldynamics.com",
+     "fetched_at": 1798596020.6909308,
+     "seconds": 0.67,
+     "assets": 57,
+     "tools": []
+    },
+    {
+     "url": "https://www.digitaldynamics.com/about/careers",
+     "final": "https://www.digitaldynamics.com/about/careers",
+     "fetched_at": 1798596021.867713,
+     "seconds": 1.18,
+     "assets": 46,
+     "tools": [
+      [
+       "hr_payroll",
+       "Paycom"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "disneyworld.disney.go.com",
+   "pages": [
+    {
+     "url": "https://disneyworld.disney.go.com",
+     "final": "https://disneyworld.disney.go.com",
+     "fetched_at": 1798596020.540034,
+     "seconds": 0.47,
+     "assets": 71,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "docusign.com",
+   "pages": [
+    {
+     "url": "https://docusign.com",
+     "final": "https://www.docusign.com",
+     "fetched_at": 1798596021.049597,
+     "seconds": 0.63,
+     "assets": 140,
+     "tools": [
+      [
+       "account_based_marketing",
+       "Demandbase"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.docusign.com",
+     "final": "https://www.docusign.com",
+     "fetched_at": 1798596021.3211,
+     "seconds": 0.27,
+     "assets": 140,
+     "tools": [
+      [
+       "account_based_marketing",
+       "Demandbase"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "dyflexis.com",
+   "pages": [
+    {
+     "url": "https://dyflexis.com",
+     "final": "https://www.dyflexis.com",
+     "fetched_at": 1798596021.776382,
+     "seconds": 1.26,
+     "assets": 130,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "e2open.com",
+   "pages": [
+    {
+     "url": "https://e2open.com",
+     "final": "https://www.e2open.com",
+     "fetched_at": 1798596022.255372,
+     "seconds": 1.71,
+     "assets": 111,
+     "tools": [
+      [
+       "account_based_marketing",
+       "ZoomInfo"
+      ],
+      [
+       "advertising_tracking",
+       "LinkedIn Insight"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.e2open.com/about",
+     "final": "https://www.e2open.com/about",
+     "fetched_at": 1798596023.64252,
+     "seconds": 1.39,
+     "assets": 55,
+     "tools": [
+      [
+       "account_based_marketing",
+       "ZoomInfo"
+      ],
+      [
+       "advertising_tracking",
+       "LinkedIn Insight"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "endava.com",
+   "pages": [
+    {
+     "url": "https://endava.com",
+     "final": "https://www.endava.com",
+     "fetched_at": 1798596021.451218,
+     "seconds": 0.89,
+     "assets": 68,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "evonovagroup.com",
+   "pages": [
+    {
+     "url": "https://evonovagroup.com",
+     "final": "https://evonovagroup.com",
+     "fetched_at": 1798596022.037568,
+     "seconds": 1.22,
+     "assets": 13,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "f5.com",
+   "pages": [
+    {
+     "url": "https://f5.com",
+     "final": "https://www.f5.com",
+     "fetched_at": 1798596021.859052,
+     "seconds": 1.0,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "figma.com",
+   "pages": [
+    {
+     "url": "https://figma.com",
+     "final": "https://www.figma.com",
+     "fetched_at": 1798596022.5964532,
+     "seconds": 1.65,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "fordav.com",
+   "pages": [
+    {
+     "url": "https://fordav.com",
+     "final": "https://www.fordav.com",
+     "fetched_at": 1798596023.391967,
+     "seconds": 2.07,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "genesys.com",
+   "pages": [
+    {
+     "url": "https://genesys.com",
+     "final": "https://www.genesys.com",
+     "fetched_at": 1798596021.8320909,
+     "seconds": 0.38,
+     "assets": 150,
+     "tools": [
+      [
+       "marketing_automation",
+       "Eloqua"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.genesys.com/company",
+     "final": "https://www.genesys.com/company",
+     "fetched_at": 1798596022.1276128,
+     "seconds": 0.3,
+     "assets": 85,
+     "tools": [
+      [
+       "marketing_automation",
+       "Eloqua"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.genesys.com/company/careers",
+     "final": "https://www.genesys.com/company/careers",
+     "fetched_at": 1798596023.1254232,
+     "seconds": 1.0,
+     "assets": 86,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Workday"
+      ],
+      [
+       "marketing_automation",
+       "Eloqua"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "gradial.com",
+   "pages": [
+    {
+     "url": "https://gradial.com",
+     "final": "https://www.gradial.com",
+     "fetched_at": 1798596022.554569,
+     "seconds": 1.03,
+     "assets": 137,
+     "tools": [
+      [
+       "marketing_automation",
+       "Pardot / Account Engagement"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.gradial.com/about",
+     "final": "https://www.gradial.com/about",
+     "fetched_at": 1798596022.8373241,
+     "seconds": 0.28,
+     "assets": 83,
+     "tools": [
+      [
+       "marketing_automation",
+       "Pardot / Account Engagement"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.gradial.com/join-us",
+     "final": "https://www.gradial.com/join-us",
+     "fetched_at": 1798596023.82544,
+     "seconds": 0.99,
+     "assets": 125,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Greenhouse"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "hotelmonteleone.com",
+   "pages": [
+    {
+     "url": "https://hotelmonteleone.com",
+     "final": "https://www.hotelmonteleone.com",
+     "fetched_at": 1798596022.340224,
+     "seconds": 0.56,
+     "assets": 150,
+     "tools": []
+    },
+    {
+     "url": "https://www.hotelmonteleone.com/careers",
+     "final": "https://www.hotelmonteleone.com/careers",
+     "fetched_at": 1798596022.896372,
+     "seconds": 0.56,
+     "assets": 89,
+     "tools": [
+      [
+       "hr_payroll",
+       "UKG"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "hubspot.com",
+   "pages": [
+    {
+     "url": "https://hubspot.com",
+     "final": "https://www.hubspot.com",
+     "fetched_at": 1798596022.373447,
+     "seconds": 0.51,
+     "assets": 150,
+     "tools": [
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.hubspot.com/our-story",
+     "final": "https://www.hubspot.com/our-story",
+     "fetched_at": 1798596022.753601,
+     "seconds": 0.38,
+     "assets": 150,
+     "tools": [
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "ibm.com",
+   "pages": [
+    {
+     "url": "https://ibm.com",
+     "final": "https://www.ibm.com/us-en",
+     "fetched_at": 1798596023.183836,
+     "seconds": 1.32,
+     "assets": 121,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "icclos.com",
+   "pages": [
+    {
+     "url": "https://icclos.com",
+     "final": "https://www.icclos.com",
+     "fetched_at": 1798596022.6440508,
+     "seconds": 0.61,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "infor.com",
+   "pages": [
+    {
+     "url": "https://infor.com",
+     "final": "https://www.infor.com",
+     "fetched_at": 1798596027.128188,
+     "seconds": 4.53,
+     "assets": 150,
+     "tools": [
+      [
+       "conversational_marketing",
+       "Qualified"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.infor.com/about",
+     "final": "https://www.infor.com/about",
+     "fetched_at": 1798596027.5196722,
+     "seconds": 0.39,
+     "assets": 150,
+     "tools": [
+      [
+       "conversational_marketing",
+       "Qualified"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "intuit.com",
+   "pages": [
+    {
+     "url": "https://intuit.com",
+     "final": "https://www.intuit.com",
+     "fetched_at": 1798596023.274962,
+     "seconds": 0.63,
+     "assets": 150,
+     "tools": []
+    },
+    {
+     "url": "https://www.intuit.com/careers",
+     "final": "https://www.intuit.com/careers",
+     "fetched_at": 1798596023.6224709,
+     "seconds": 0.35,
+     "assets": 150,
+     "tools": [
+      [
+       "marketing_automation",
+       "Eloqua"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "jobble.com",
+   "pages": [
+    {
+     "url": "https://jobble.com",
+     "final": "https://jobble.com",
+     "fetched_at": 1798596023.0939698,
+     "seconds": 0.34,
+     "assets": 141,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Workable"
+      ],
+      [
+       "experimentation_personalization",
+       "VWO"
+      ]
+     ]
+    },
+    {
+     "url": "https://jobble.com/about-us",
+     "final": "https://jobble.com/about-us",
+     "fetched_at": 1798596024.5850081,
+     "seconds": 1.49,
+     "assets": 145,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Workable"
+      ],
+      [
+       "experimentation_personalization",
+       "VWO"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "joinhomebase.com",
+   "pages": [
+    {
+     "url": "https://joinhomebase.com",
+     "final": "https://www.joinhomebase.com",
+     "fetched_at": 1798596023.564607,
+     "seconds": 0.67,
+     "assets": 148,
+     "tools": []
+    },
+    {
+     "url": "https://www.joinhomebase.com/careers",
+     "final": "https://www.joinhomebase.com/careers",
+     "fetched_at": 1798596023.879893,
+     "seconds": 0.32,
+     "assets": 116,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Ashby"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "kape.coffee",
+   "pages": [
+    {
+     "url": "https://kape.coffee",
+     "final": "https://www.kape.coffee",
+     "fetched_at": 1798596023.869882,
+     "seconds": 0.74,
+     "assets": 113,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "keepit.com",
+   "pages": [
+    {
+     "url": "https://keepit.com",
+     "final": "https://www.keepit.com",
+     "fetched_at": 1798596023.913237,
+     "seconds": 0.73,
+     "assets": 63,
+     "tools": [
+      [
+       "conversational_marketing",
+       "Qualified"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.keepit.com/about-keepit",
+     "final": "https://www.keepit.com/about-keepit",
+     "fetched_at": 1798596024.219101,
+     "seconds": 0.31,
+     "assets": 50,
+     "tools": [
+      [
+       "conversational_marketing",
+       "Qualified"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "kraftheinzcompany.com",
+   "pages": [
+    {
+     "url": "https://kraftheinzcompany.com",
+     "final": "https://www.kraftheinzcompany.com",
+     "fetched_at": 1798596023.823818,
+     "seconds": 0.43,
+     "assets": 47,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "legendsglobal.com",
+   "pages": [
+    {
+     "url": "https://legendsglobal.com",
+     "final": "https://legendsglobal.com",
+     "fetched_at": 1798596023.8428822,
+     "seconds": 0.22,
+     "assets": 63,
+     "tools": [
+      [
+       "advertising_tracking",
+       "LinkedIn Insight"
+      ],
+      [
+       "advertising_tracking",
+       "Meta Pixel"
+      ]
+     ]
+    },
+    {
+     "url": "https://legendsglobal.com/careers",
+     "final": "https://legendsglobal.com/careers",
+     "fetched_at": 1798596025.111691,
+     "seconds": 1.27,
+     "assets": 79,
+     "tools": [
+      [
+       "advertising_tracking",
+       "LinkedIn Insight"
+      ],
+      [
+       "advertising_tracking",
+       "Meta Pixel"
+      ],
+      [
+       "applicant_tracking",
+       "Workday"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "lumen.com",
+   "pages": [
+    {
+     "url": "https://lumen.com",
+     "final": "https://www.lumen.com/en-us/home.html",
+     "fetched_at": 1798596024.063861,
+     "seconds": 0.42,
+     "assets": 127,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "maxima.com",
+   "pages": [
+    {
+     "url": "https://maxima.com",
+     "final": "https://maxima.com/en",
+     "fetched_at": 1798596025.033615,
+     "seconds": 1.21,
+     "assets": 132,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "memoryblue.com",
+   "pages": [
+    {
+     "url": "https://memoryblue.com",
+     "final": "https://memoryblue.com",
+     "fetched_at": 1798596024.9474912,
+     "seconds": 1.12,
+     "assets": 116,
+     "tools": [
+      [
+       "account_based_marketing",
+       "ZoomInfo"
+      ],
+      [
+       "advertising_tracking",
+       "Meta Pixel"
+      ]
+     ]
+    },
+    {
+     "url": "https://memoryblue.com/about-us",
+     "final": "https://memoryblue.com/about-us",
+     "fetched_at": 1798596034.3259032,
+     "seconds": 9.38,
+     "assets": 126,
+     "tools": [
+      [
+       "account_based_marketing",
+       "ZoomInfo"
+      ],
+      [
+       "advertising_tracking",
+       "Meta Pixel"
+      ]
+     ]
+    },
+    {
+     "url": "https://memoryblue.com/careers",
+     "final": "https://memoryblue.com/careers",
+     "fetched_at": 1798596044.229889,
+     "seconds": 9.9,
+     "assets": 81,
+     "tools": [
+      [
+       "account_based_marketing",
+       "ZoomInfo"
+      ],
+      [
+       "advertising_tracking",
+       "Meta Pixel"
+      ],
+      [
+       "applicant_tracking",
+       "Greenhouse"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "meta.com",
+   "pages": [
+    {
+     "url": "https://meta.com",
+     "final": "https://www.meta.com",
+     "fetched_at": 1798596025.0308459,
+     "seconds": 1.15,
+     "assets": 19,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "microsoft.com",
+   "pages": [
+    {
+     "url": "https://microsoft.com",
+     "final": "https://www.microsoft.com/en-us",
+     "fetched_at": 1798596024.9656162,
+     "seconds": 1.08,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "monaco.com",
+   "pages": [
+    {
+     "url": "https://monaco.com",
+     "final": "https://www.monaco.com",
+     "fetched_at": 1798596024.93746,
+     "seconds": 0.87,
+     "assets": 57,
+     "tools": []
+    },
+    {
+     "url": "https://www.monaco.com/company",
+     "final": "https://www.monaco.com/company",
+     "fetched_at": 1798596025.261659,
+     "seconds": 0.32,
+     "assets": 87,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Ashby"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "mongodb.com",
+   "pages": [
+    {
+     "url": "https://mongodb.com",
+     "final": "https://www.mongodb.com",
+     "fetched_at": 1798596025.1885061,
+     "seconds": 0.94,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "mutinyhq.com",
+   "pages": [
+    {
+     "url": "https://mutinyhq.com",
+     "final": "https://www.mutinyhq.com",
+     "fetched_at": 1798596025.465738,
+     "seconds": 0.87,
+     "assets": 75,
+     "tools": [
+      [
+       "experimentation_personalization",
+       "Mutiny"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.mutinyhq.com/join-us",
+     "final": "https://www.mutinyhq.com/join-us",
+     "fetched_at": 1798596025.811997,
+     "seconds": 0.35,
+     "assets": 57,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Ashby"
+      ],
+      [
+       "experimentation_personalization",
+       "Mutiny"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "nashvillestadium.com",
+   "pages": [
+    {
+     "url": "https://nashvillestadium.com",
+     "final": "https://www.nashvillestadium.com",
+     "fetched_at": 1798596027.254955,
+     "seconds": 2.29,
+     "assets": 76,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "nasuni.com",
+   "pages": [
+    {
+     "url": "https://nasuni.com",
+     "final": "https://www.nasuni.com",
+     "fetched_at": 1798596025.861685,
+     "seconds": 0.83,
+     "assets": 130,
+     "tools": [
+      [
+       "conversational_marketing",
+       "Qualified"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.nasuni.com/about-us",
+     "final": "https://www.nasuni.com/about-us",
+     "fetched_at": 1798596026.063539,
+     "seconds": 0.2,
+     "assets": 130,
+     "tools": [
+      [
+       "conversational_marketing",
+       "Qualified"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "ncl.com",
+   "pages": [
+    {
+     "url": "https://ncl.com",
+     "final": "https://www.ncl.com:443",
+     "fetched_at": 1798596025.5675032,
+     "seconds": 0.53,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "nectarsocial.com",
+   "pages": [
+    {
+     "url": "https://nectarsocial.com",
+     "final": "https://www.nectarsocial.com",
+     "fetched_at": 1798596027.0959501,
+     "seconds": 1.98,
+     "assets": 150,
+     "tools": []
+    },
+    {
+     "url": "https://www.nectarsocial.com/careers",
+     "final": "https://www.nectarsocial.com/careers",
+     "fetched_at": 1798596027.379431,
+     "seconds": 0.28,
+     "assets": 67,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Ashby"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "newnorth.com",
+   "pages": [
+    {
+     "url": "https://newnorth.com",
+     "final": "https://newnorth.com",
+     "fetched_at": 1798596025.399626,
+     "seconds": 0.21,
+     "assets": 34,
+     "tools": [
+      [
+       "advertising_tracking",
+       "Meta Pixel"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    },
+    {
+     "url": "https://newnorth.com/about",
+     "final": "https://newnorth.com/about",
+     "fetched_at": 1798596026.538856,
+     "seconds": 1.14,
+     "assets": 39,
+     "tools": [
+      [
+       "advertising_tracking",
+       "Meta Pixel"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "noir.coffee",
+   "pages": [
+    {
+     "url": "https://noir.coffee",
+     "final": "https://www.noir.coffee",
+     "fetched_at": 1798596026.814466,
+     "seconds": 1.55,
+     "assets": 68,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "nowsta.com",
+   "pages": [
+    {
+     "url": "https://nowsta.com",
+     "final": "https://nowsta.com",
+     "fetched_at": 1798596026.544553,
+     "seconds": 0.98,
+     "assets": 78,
+     "tools": [
+      [
+       "account_based_marketing",
+       "6sense"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    },
+    {
+     "url": "https://nowsta.com/about",
+     "final": "https://nowsta.com/about",
+     "fetched_at": 1798596027.3363369,
+     "seconds": 0.79,
+     "assets": 81,
+     "tools": [
+      [
+       "account_based_marketing",
+       "6sense"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "nrich.com",
+   "pages": [
+    {
+     "url": "https://nrich.com",
+     "final": "https://nrich.com",
+     "fetched_at": 1798596025.990655,
+     "seconds": 0.18,
+     "assets": 59,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "nvidia.com",
+   "pages": [
+    {
+     "url": "https://nvidia.com",
+     "final": "https://www.nvidia.com/en-us",
+     "fetched_at": 1798596026.790113,
+     "seconds": 0.8,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "okta.com",
+   "pages": [
+    {
+     "url": "https://okta.com",
+     "final": "https://www.okta.com",
+     "fetched_at": 1798596026.55835,
+     "seconds": 0.49,
+     "assets": 84,
+     "tools": [
+      [
+       "marketing_automation",
+       "Marketo"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.okta.com/company",
+     "final": "https://www.okta.com/company",
+     "fetched_at": 1798596027.498901,
+     "seconds": 0.94,
+     "assets": 73,
+     "tools": [
+      [
+       "marketing_automation",
+       "Marketo"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "ookla.com",
+   "pages": [
+    {
+     "url": "https://ookla.com",
+     "final": "https://www.ookla.com",
+     "fetched_at": 1798596026.9420118,
+     "seconds": 0.4,
+     "assets": 112,
+     "tools": [
+      [
+       "advertising_tracking",
+       "LinkedIn Insight"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.ookla.com/about",
+     "final": "https://www.ookla.com/about",
+     "fetched_at": 1798596027.551583,
+     "seconds": 0.61,
+     "assets": 90,
+     "tools": [
+      [
+       "advertising_tracking",
+       "LinkedIn Insight"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.ookla.com/about/careers",
+     "final": "https://www.ookla.com/about/careers",
+     "fetched_at": 1798596028.1042318,
+     "seconds": 0.55,
+     "assets": 104,
+     "tools": [
+      [
+       "advertising_tracking",
+       "LinkedIn Insight"
+      ],
+      [
+       "applicant_tracking",
+       "Jobvite"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "open.spotify.com",
+   "pages": [
+    {
+     "url": "https://open.spotify.com",
+     "final": "https://open.spotify.com",
+     "fetched_at": 1798596027.105013,
+     "seconds": 0.31,
+     "assets": 49,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "otter.ai",
+   "pages": [
+    {
+     "url": "https://otter.ai",
+     "final": "https://otter.ai",
+     "fetched_at": 1798596027.4437099,
+     "seconds": 0.63,
+     "assets": 106,
+     "tools": [
+      [
+       "account_based_marketing",
+       "ZoomInfo"
+      ]
+     ]
+    },
+    {
+     "url": "https://otter.ai/careers",
+     "final": "https://otter.ai/careers",
+     "fetched_at": 1798596028.253689,
+     "seconds": 0.81,
+     "assets": 65,
+     "tools": [
+      [
+       "account_based_marketing",
+       "ZoomInfo"
+      ],
+      [
+       "applicant_tracking",
+       "Greenhouse"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "palantir.com",
+   "pages": [
+    {
+     "url": "https://palantir.com",
+     "final": "https://www.palantir.com",
+     "fetched_at": 1798596027.4131079,
+     "seconds": 0.3,
+     "assets": 61,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "pipedrive.com",
+   "pages": [
+    {
+     "url": "https://pipedrive.com",
+     "final": "https://www.pipedrive.com",
+     "fetched_at": 1798596027.738823,
+     "seconds": 0.52,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "plot.com",
+   "pages": [
+    {
+     "url": "https://plot.com",
+     "final": "https://plot.com",
+     "fetched_at": 1798596027.5770109,
+     "seconds": 0.32,
+     "assets": 0,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "praetorianusa.com",
+   "pages": [
+    {
+     "url": "https://praetorianusa.com",
+     "final": "https://www.praetorianusa.com",
+     "fetched_at": 1798596027.988887,
+     "seconds": 0.65,
+     "assets": 50,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "primobrands.com",
+   "pages": [
+    {
+     "url": "https://primobrands.com",
+     "final": "https://www.primobrands.com",
+     "fetched_at": 1798596027.8699,
+     "seconds": 0.49,
+     "assets": 125,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "raymondjamesstadium.com",
+   "pages": [
+    {
+     "url": "https://raymondjamesstadium.com",
+     "final": "https://raymondjamesstadium.com",
+     "fetched_at": 1798596027.788306,
+     "seconds": 0.37,
+     "assets": 124,
+     "tools": []
+    },
+    {
+     "url": "https://raymondjamesstadium.com/upcomingevents",
+     "final": "https://raymondjamesstadium.com/upcomingevents",
+     "fetched_at": 1798596028.957039,
+     "seconds": 1.17,
+     "assets": 150,
+     "tools": [
+      [
+       "event_ticketing",
+       "Ticketmaster"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "reliantcoffee.com",
+   "pages": [
+    {
+     "url": "https://reliantcoffee.com",
+     "final": "https://www.reliantcoffee.com",
+     "fetched_at": 1798596028.0661602,
+     "seconds": 0.57,
+     "assets": 107,
+     "tools": [
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.reliantcoffee.com/about-us",
+     "final": "https://www.reliantcoffee.com/about-us",
+     "fetched_at": 1798596028.283814,
+     "seconds": 0.22,
+     "assets": 34,
+     "tools": [
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "salesforce.com",
+   "pages": [
+    {
+     "url": "https://salesforce.com",
+     "final": "https://www.salesforce.com/?bc=DB",
+     "fetched_at": 1798596029.0786738,
+     "seconds": 1.56,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "santabarbaracatering.com",
+   "pages": [
+    {
+     "url": "https://santabarbaracatering.com",
+     "final": "https://santabarbaracatering.com",
+     "fetched_at": 1798596028.490036,
+     "seconds": 0.91,
+     "assets": 59,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "sdmeetings.com",
+   "pages": [
+    {
+     "url": "https://sdmeetings.com",
+     "final": "https://sdmeetings.com",
+     "fetched_at": 1798596028.235948,
+     "seconds": 0.5,
+     "assets": 77,
+     "tools": [
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "sedgwick.com",
+   "pages": [
+    {
+     "url": "https://sedgwick.com",
+     "final": "https://www.sedgwick.com",
+     "fetched_at": 1798596028.6266859,
+     "seconds": 0.76,
+     "assets": 138,
+     "tools": []
+    },
+    {
+     "url": "https://www.sedgwick.com/careers",
+     "final": "https://www.sedgwick.com/careers",
+     "fetched_at": 1798596029.461844,
+     "seconds": 0.84,
+     "assets": 150,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Workday"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "seismic.com",
+   "pages": [
+    {
+     "url": "https://seismic.com",
+     "final": "https://www.seismic.com",
+     "fetched_at": 1798596029.16282,
+     "seconds": 1.17,
+     "assets": 126,
+     "tools": [
+      [
+       "experimentation_personalization",
+       "VWO"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.seismic.com/company",
+     "final": "https://www.seismic.com/company",
+     "fetched_at": 1798596029.684839,
+     "seconds": 0.52,
+     "assets": 123,
+     "tools": [
+      [
+       "experimentation_personalization",
+       "VWO"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "shopify.com",
+   "pages": [
+    {
+     "url": "https://shopify.com",
+     "final": "https://www.shopify.com",
+     "fetched_at": 1798596028.479161,
+     "seconds": 0.37,
+     "assets": 150,
+     "tools": []
+    },
+    {
+     "url": "https://www.shopify.com/blog/topics/guides",
+     "final": "https://www.shopify.com/blog/topics/guides",
+     "fetched_at": 1798596029.151924,
+     "seconds": 0.67,
+     "assets": 100,
+     "tools": [
+      [
+       "ecommerce",
+       "Shopify"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "siemens.com",
+   "pages": [
+    {
+     "url": "https://siemens.com",
+     "final": "https://www.siemens.com/en-us",
+     "fetched_at": 1798596029.721897,
+     "seconds": 1.48,
+     "assets": 93,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "signifyd.com",
+   "pages": [
+    {
+     "url": "https://signifyd.com",
+     "final": "https://www.signifyd.com",
+     "fetched_at": 1798596029.11441,
+     "seconds": 0.86,
+     "assets": 56,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "slack.com",
+   "pages": [
+    {
+     "url": "https://slack.com",
+     "final": "https://slack.com",
+     "fetched_at": 1798596028.532732,
+     "seconds": 0.25,
+     "assets": 81,
+     "tools": [
+      [
+       "account_based_marketing",
+       "Clearbit"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "snap.com",
+   "pages": [
+    {
+     "url": "https://snap.com",
+     "final": "https://www.snap.com",
+     "fetched_at": 1798596029.302607,
+     "seconds": 0.81,
+     "assets": 108,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "snapchef.com",
+   "pages": [
+    {
+     "url": "https://snapchef.com",
+     "final": "https://snapchef.com",
+     "fetched_at": 1798596030.153335,
+     "seconds": 1.62,
+     "assets": 150,
+     "tools": []
+    },
+    {
+     "url": "https://snapchef.com/about",
+     "final": "https://snapchef.com/about",
+     "fetched_at": 1798596032.6229389,
+     "seconds": 2.47,
+     "assets": 137,
+     "tools": [
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "snapschedule.com",
+   "pages": [
+    {
+     "url": "https://snapschedule.com",
+     "final": "https://www.snapschedule.com",
+     "fetched_at": 1798596029.644893,
+     "seconds": 0.67,
+     "assets": 93,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "snowflake.com",
+   "pages": [
+    {
+     "url": "https://snowflake.com",
+     "error": "HTTPError"
+    }
+   ]
+  },
+  {
+   "domain": "sodexolive.us",
+   "pages": [
+    {
+     "url": "https://sodexolive.us",
+     "final": "https://www.sodexolive.us",
+     "fetched_at": 1798596030.6767402,
+     "seconds": 1.56,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "sofistadium.com",
+   "pages": [
+    {
+     "url": "https://sofistadium.com",
+     "final": "https://www.sofistadium.com",
+     "fetched_at": 1798596029.8980758,
+     "seconds": 0.73,
+     "assets": 150,
+     "tools": [
+      [
+       "event_ticketing",
+       "Ticketmaster"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.sofistadium.com",
+     "final": "https://www.sofistadium.com",
+     "fetched_at": 1798596030.002681,
+     "seconds": 0.1,
+     "assets": 150,
+     "tools": [
+      [
+       "event_ticketing",
+       "Ticketmaster"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "soundpro.com",
+   "pages": [
+    {
+     "url": "https://soundpro.com",
+     "final": "https://soundpro.com",
+     "fetched_at": 1798596029.864938,
+     "seconds": 0.56,
+     "assets": 150,
+     "tools": [
+      [
+       "ecommerce",
+       "Shopify"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    },
+    {
+     "url": "https://soundpro.com/pages/about-us",
+     "final": "https://soundpro.com/pages/about-us",
+     "fetched_at": 1798596030.705594,
+     "seconds": 0.84,
+     "assets": 83,
+     "tools": [
+      [
+       "advertising_tracking",
+       "LinkedIn Insight"
+      ],
+      [
+       "ecommerce",
+       "Shopify"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "splunk.com",
+   "pages": [
+    {
+     "url": "https://splunk.com",
+     "final": "https://www.splunk.com",
+     "fetched_at": 1798596030.123347,
+     "seconds": 0.7,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "statefarmstadium.com",
+   "pages": [
+    {
+     "url": "https://statefarmstadium.com",
+     "final": "https://www.statefarmstadium.com",
+     "fetched_at": 1798596030.056947,
+     "seconds": 0.59,
+     "assets": 69,
+     "tools": [
+      [
+       "advertising_tracking",
+       "Meta Pixel"
+      ],
+      [
+       "marketing_automation",
+       "Klaviyo"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.statefarmstadium.com/about",
+     "final": "https://www.statefarmstadium.com/about",
+     "fetched_at": 1798596030.535327,
+     "seconds": 0.48,
+     "assets": 51,
+     "tools": [
+      [
+       "advertising_tracking",
+       "Meta Pixel"
+      ],
+      [
+       "marketing_automation",
+       "Klaviyo"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.statefarmstadium.com/employment",
+     "final": "https://www.statefarmstadium.com/employment",
+     "fetched_at": 1798596031.5473459,
+     "seconds": 1.01,
+     "assets": 57,
+     "tools": [
+      [
+       "advertising_tracking",
+       "Meta Pixel"
+      ],
+      [
+       "hr_payroll",
+       "UKG"
+      ],
+      [
+       "marketing_automation",
+       "Klaviyo"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "sugarai.com",
+   "pages": [
+    {
+     "url": "https://sugarai.com",
+     "final": "https://sugarai.com",
+     "fetched_at": 1798596030.038254,
+     "seconds": 0.39,
+     "assets": 81,
+     "tools": []
+    },
+    {
+     "url": "https://sugarai.com/about/careers",
+     "final": "https://sugarai.com/about/careers",
+     "fetched_at": 1798596030.9943109,
+     "seconds": 0.96,
+     "assets": 60,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Ashby"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "tampa.gov",
+   "pages": [
+    {
+     "url": "https://tampa.gov",
+     "final": "https://www.tampa.gov",
+     "fetched_at": 1798596030.262933,
+     "seconds": 0.58,
+     "assets": 89,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "taogroup.com",
+   "pages": [
+    {
+     "url": "https://taogroup.com",
+     "final": "https://taogroup.com",
+     "fetched_at": 1798596029.963731,
+     "seconds": 0.24,
+     "assets": 130,
+     "tools": [
+      [
+       "marketing_automation",
+       "Mailchimp"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "tcpsoftware.com",
+   "pages": [
+    {
+     "url": "https://tcpsoftware.com",
+     "final": "https://tcpsoftware.com",
+     "fetched_at": 1798596030.440314,
+     "seconds": 0.48,
+     "assets": 123,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "techinnovations.com",
+   "pages": [
+    {
+     "url": "https://techinnovations.com",
+     "final": "https://techinnovations.com",
+     "fetched_at": 1798596031.9115431,
+     "seconds": 1.91,
+     "assets": 52,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "tendedbar.com",
+   "pages": [
+    {
+     "url": "https://tendedbar.com",
+     "final": "https://tendedbar.com",
+     "fetched_at": 1798596031.0642502,
+     "seconds": 0.94,
+     "assets": 117,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "thefewhospitality.com",
+   "pages": [
+    {
+     "url": "https://thefewhospitality.com",
+     "final": "https://thefewhospitality.com",
+     "fetched_at": 1798596031.591694,
+     "seconds": 1.33,
+     "assets": 14,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "trackstreet.com",
+   "pages": [
+    {
+     "url": "https://trackstreet.com",
+     "final": "https://www.trackstreet.com",
+     "fetched_at": 1798596031.0360801,
+     "seconds": 0.6,
+     "assets": 150,
+     "tools": [
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.trackstreet.com/company",
+     "final": "https://www.trackstreet.com/company",
+     "fetched_at": 1798596031.193274,
+     "seconds": 0.16,
+     "assets": 84,
+     "tools": [
+      [
+       "advertising_tracking",
+       "LinkedIn Insight"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "ukg.com",
+   "pages": [
+    {
+     "url": "https://ukg.com",
+     "final": "https://www.ukg.com",
+     "fetched_at": 1798596031.1382039,
+     "seconds": 0.46,
+     "assets": 135,
+     "tools": [
+      [
+       "hr_payroll",
+       "UKG"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.ukg.com/company/responsibility/responsible-and-ethical-use-ai",
+     "final": "https://www.ukg.com/company/responsibility/responsible-and-ethical-use-ai",
+     "fetched_at": 1798596031.285362,
+     "seconds": 0.15,
+     "assets": 105,
+     "tools": [
+      [
+       "hr_payroll",
+       "UKG"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "unisys.com",
+   "pages": [
+    {
+     "url": "https://unisys.com",
+     "final": "https://www.unisys.com",
+     "fetched_at": 1798596031.444203,
+     "seconds": 0.74,
+     "assets": 100,
+     "tools": [
+      [
+       "experimentation_personalization",
+       "Optimizely"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.unisys.com/careers",
+     "final": "https://www.unisys.com/careers",
+     "fetched_at": 1798596031.777995,
+     "seconds": 0.33,
+     "assets": 63,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Workday"
+      ],
+      [
+       "experimentation_personalization",
+       "Optimizely"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "veeam.com",
+   "pages": [
+    {
+     "url": "https://veeam.com",
+     "final": "https://www.veeam.com",
+     "fetched_at": 1798596031.554191,
+     "seconds": 0.56,
+     "assets": 60,
+     "tools": []
+    },
+    {
+     "url": "https://www.veeam.com/resources/customer-stories/canon-europe.html",
+     "final": "https://www.veeam.com/resources/customer-stories/canon-europe.html",
+     "fetched_at": 1798596031.9636369,
+     "seconds": 0.41,
+     "assets": 64,
+     "tools": [
+      [
+       "marketing_automation",
+       "Marketo"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "velcroc.com",
+   "pages": [
+    {
+     "url": "https://velcroc.com",
+     "final": "https://velcroc.com",
+     "fetched_at": 1798596034.1512551,
+     "seconds": 3.09,
+     "assets": 139,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "venetianlasvegas.com",
+   "pages": [
+    {
+     "url": "https://venetianlasvegas.com",
+     "final": "https://www.venetianlasvegas.com",
+     "fetched_at": 1798596032.241,
+     "seconds": 1.05,
+     "assets": 84,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "vikings.com",
+   "pages": [
+    {
+     "url": "https://vikings.com",
+     "final": "https://www.vikings.com",
+     "fetched_at": 1798596031.7504792,
+     "seconds": 0.46,
+     "assets": 123,
+     "tools": [
+      [
+       "event_ticketing",
+       "Ticketmaster"
+      ],
+      [
+       "hr_payroll",
+       "ADP"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.vikings.com",
+     "final": "https://www.vikings.com",
+     "fetched_at": 1798596032.015384,
+     "seconds": 0.26,
+     "assets": 123,
+     "tools": [
+      [
+       "event_ticketing",
+       "Ticketmaster"
+      ],
+      [
+       "hr_payroll",
+       "ADP"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "vmgpartners.com",
+   "pages": [
+    {
+     "url": "https://vmgpartners.com",
+     "final": "https://www.vmgpartners.com",
+     "fetched_at": 1798596032.249418,
+     "seconds": 0.69,
+     "assets": 16,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "whitecastle.com",
+   "pages": [
+    {
+     "url": "https://whitecastle.com",
+     "final": "https://whitecastle.com",
+     "fetched_at": 1798596032.104743,
+     "seconds": 0.51,
+     "assets": 24,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "workday.com",
+   "pages": [
+    {
+     "url": "https://workday.com",
+     "final": "https://www.workday.com",
+     "fetched_at": 1798596032.3986502,
+     "seconds": 0.62,
+     "assets": 109,
+     "tools": []
+    },
+    {
+     "url": "https://www.workday.com/en-us/company/careers/overview.html",
+     "final": "https://www.workday.com/en-us/company/careers/overview.html",
+     "fetched_at": 1798596032.688353,
+     "seconds": 0.29,
+     "assets": 52,
+     "tools": [
+      [
+       "applicant_tracking",
+       "Workday"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "workforce.com",
+   "pages": [
+    {
+     "url": "https://workforce.com",
+     "final": "https://www.workforce.com",
+     "fetched_at": 1798596032.649029,
+     "seconds": 0.74,
+     "assets": 102,
+     "tools": [
+      [
+       "conversational_marketing",
+       "Intercom"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    },
+    {
+     "url": "https://www.workforce.com/about-us",
+     "final": "https://www.workforce.com/about-us",
+     "fetched_at": 1798596033.1884449,
+     "seconds": 0.54,
+     "assets": 64,
+     "tools": [
+      [
+       "conversational_marketing",
+       "Intercom"
+      ],
+      [
+       "marketing_automation",
+       "HubSpot"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "workjam.com",
+   "pages": [
+    {
+     "url": "https://workjam.com",
+     "final": "https://www.workjam.com",
+     "fetched_at": 1798596032.455724,
+     "seconds": 0.49,
+     "assets": 127,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "wrike.com",
+   "pages": [
+    {
+     "url": "https://wrike.com",
+     "final": "https://www.wrike.com",
+     "fetched_at": 1798596032.577635,
+     "seconds": 0.56,
+     "assets": 125,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "yokaiexpress.com",
+   "pages": [
+    {
+     "url": "https://yokaiexpress.com",
+     "final": "https://www.yokaiexpress.com",
+     "fetched_at": 1798596032.7583418,
+     "seconds": 0.65,
+     "assets": 72,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "zenity.com",
+   "pages": [
+    {
+     "url": "https://zenity.com",
+     "final": "https://zenity.com",
+     "fetched_at": 1798596032.694813,
+     "seconds": 0.45,
+     "assets": 24,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "zoho.com",
+   "pages": [
+    {
+     "url": "https://zoho.com",
+     "final": "https://www.zoho.com",
+     "fetched_at": 1798596032.841184,
+     "seconds": 0.59,
+     "assets": 44,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "domain": "zscaler.com",
+   "pages": [
+    {
+     "url": "https://zscaler.com",
+     "final": "https://www.zscaler.com:443",
+     "fetched_at": 1798596033.025245,
+     "seconds": 0.57,
+     "assets": 150,
+     "tools": []
+    }
+   ]
+  }
+ ]
+}
