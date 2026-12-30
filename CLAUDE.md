@@ -49,7 +49,7 @@ Read these before planning or changing anything, and keep them true:
   - `backend/evals/seller_eval.py` (offline seller evaluation, `--compare` for before/after tables);
   - `backend/evals/signal_coverage.py` (free-source coverage);
   - `backend/evals/signal_methods.py` (coverage added by each source method, on the verified buyers in `backend/evals/data/verified_buyers.json`);
-  - `backend/evals/signal_eval.py` and `backend/evals/announcement_eval.py` (Phase 2 look-back replays: job boards, then newsroom announcements against `backend/evals/data/phase_2/announcement_labels.json`);
+  - `backend/evals/signal_eval.py`, `backend/evals/announcement_eval.py` and `backend/evals/provider_signal_eval.py` (Phase 2 look-back replays: job boards, newsroom announcements, then technology and recorded provider records, against the labels in `backend/evals/data/phase_2/`). Never read the Phase 2.6 held-out companies in `holdout_2_6.json` before 2.6;
   - `cd backend && .venv/bin/python -m pytest`;
   - the browser suites in `e2e/` against `e2e/mock_backend.py`. Start it with `OPENAI_API_KEY=offline-dummy` so no real key loads.
 - **Paid API calls (live evaluations) need the owner's approval and a stated budget.**

@@ -305,8 +305,15 @@ def observe(board, locator, found_on, posts):
                     continue
                 level = "adopted_stated" if t["level"] == "adopted" else "mentioned_in_posting"
                 k = (t["category"], t["tool"] or t["category"].replace("_", " "), level)
-                agg = tech.setdefault(k, {"postings": set(), "classes": {}, "ev": ev, "rank": -1})
+                agg = tech.setdefault(k, {"postings": set(), "classes": {}, "ev": ev, "rank": -1, "dated": {}})
                 agg["postings"].add(p["id"])
+                # Each posting's own date and its strongest statement about the tool, for dated technology
+                # signals (prospect/signals/tech.py): a posting date is not an adoption date.
+                held = agg["dated"].get(p["id"])
+                if held is None or STATEMENT_RANK.get(st["class"], 0) > STATEMENT_RANK.get(held["class"], 0):
+                    agg["dated"][p["id"]] = {"posted": p.get("posted") or None, "class": st["class"],
+                                             "quote": st["quote"][:300], "posting_url": p.get("url"),
+                                             "posting_title": title}
                 agg["classes"][st["class"]] = agg["classes"].get(st["class"], 0) + 1
                 rank = 3 if level == "adopted_stated" else 2 if st["class"] == "existing_practice" else \
                     0 if st["class"] == "skill_requirement" else 1
@@ -316,7 +323,9 @@ def observe(board, locator, found_on, posts):
         obs.append({"source_url": board_url, "verification": "verified_quote", "method": "rule:job_boards:1",
                     "category": "technology", "attribute": cat, "key": f"posting:{tool}:{level}".lower(),
                     "value": {"tool": tool, "level": level, "postings": len(agg["postings"]),
-                              "classes": agg["classes"], "first_party": True},
+                              "classes": agg["classes"], "first_party": True,
+                              "statements": sorted(agg["dated"].values(), key=lambda d: (
+                                  -STATEMENT_RANK.get(d["class"], 0), d["posted"] is None, d["posted"] or ""))[:5]},
                     "evidence": agg["ev"]})
     if classes:
         obs.append({"source_url": board_url, "verification": "verified_quote", "method": "rule:job_boards:1",
@@ -325,6 +334,11 @@ def observe(board, locator, found_on, posts):
                               "with_text": sum(1 for p in posts[:MAX_POSTINGS] if (p.get("text") or "").strip())},
                     "evidence": {"quote": f"{len(posts[:MAX_POSTINGS])} postings read on {board_url}"}})
     return obs
+
+
+# How much a sentence about a tool says about the company's own use of it (job_text.py's classes).
+STATEMENT_RANK = {"existing_practice": 4, "planned_capability": 3, "unclear": 1, "product_capability": 1,
+                  "skill_requirement": 0}
 
 
 def newest_first(posts):

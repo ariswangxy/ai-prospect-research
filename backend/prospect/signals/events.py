@@ -13,7 +13,9 @@
 import hashlib
 import time
 
-CREDIBILITY = ("first_party", "structured_record", "third_party")
+# first_party: the company's own site, board or newsroom. company_release: its release on a newswire.
+# structured_record: a provider's field (supporting). third_party: a publisher's report, corroborated.
+CREDIBILITY = ("first_party", "company_release", "structured_record", "third_party")
 
 
 def fingerprint(company_id, event_type, key):
@@ -49,8 +51,9 @@ def record(store, *, company_id, type, subtype, title, key, occurred_at, date_me
 
 
 def when(e):
-    """The time an event is known by: made public (published_at), else its own date."""
-    return e.get("published_at") or e.get("occurred_at") or 0
+    """The time an event is known by: made public (published_at), else its own date, else (a tool newly
+    detected on the site) when it was first detected: an observation date, never an adoption date."""
+    return e.get("published_at") or e.get("occurred_at") or (e.get("facts") or {}).get("detected_at") or 0
 
 
 def for_company(store, company_id, since=None, types=None):
@@ -73,3 +76,22 @@ def evidence_of(store, event_ids):
     for rows in out.values():
         rows.sort(key=lambda r: r["role"] != "primary")
     return out
+
+
+def corroborate(store, event_id, evidence, now=None):
+    """Add evidence from another source to an event already recorded (the same role seen by a provider,
+    the same round reported elsewhere). Returns how many rows were added."""
+    now = time.time() if now is None else now
+    have = {r["observation_id"] for r in store.rows("event_evidence", event_id=event_id)}
+    added = 0
+    for e in evidence:
+        if e["observation_id"] in have:
+            continue
+        store.add_row("event_evidence", {"event_id": event_id, "observation_id": e["observation_id"],
+                                         "role": "corroborating", "source_url": e.get("source_url"),
+                                         "quote": e.get("quote")})
+        have.add(e["observation_id"])
+        added += 1
+    store.update_rows("events", {"id": event_id}, last_checked_at=now)
+    return added
+

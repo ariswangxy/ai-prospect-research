@@ -1,0 +1,113 @@
+{
+ "about": "Labels for the new PR 2.3 events on the Phase 2.1 cohort (evals/provider_signal_eval.py --events). Written by Claude from the stored quotes and records, with no human review. own: the event is the company's; is_signal: it is what its type claims (a statement that the team works in or plans a named tool; a posting); date_ok: the date is the posting's own (null when it can't be checked offline: a provider's record). The labels were written after the rules were changed on the same data (see providers_2_3.json, first_measurements), so the accuracy they give is optimistic. in_use_statements: every statement in the window, among the 187 the production reader gave for the cohort's boards (board_tech.json), that says the company's team works in a named catalogue tool: the recall base.",
+ "labels": [
+  {
+   "domain": "beamery.com",
+   "event_id": "5ac0abd6ab590c79ade8",
+   "title": "A posting says its team works in HubSpot",
+   "own": true,
+   "is_signal": true,
+   "date_ok": true,
+   "note": "Beamery's own posting gives the role a duty in HubSpot: its team works in it; dated by the posting"
+  },
+  {
+   "domain": "gradial.com",
+   "event_id": "e7bdca60e276b4aca9dc",
+   "title": "A posting says its team works in Google Ads",
+   "own": true,
+   "is_signal": true,
+   "date_ok": true,
+   "note": "Gradial's own posting: build and manage campaigns in Google Ads; dated by the posting"
+  },
+  {
+   "domain": "mongodb.com",
+   "event_id": "c4bde0551f2f16976949",
+   "title": "A posting says its team works in ZoomInfo",
+   "own": true,
+   "is_signal": true,
+   "date_ok": true,
+   "note": "MongoDB's own posting: build lists utilizing tools such as ZoomInfo; dated by the posting"
+  },
+  {
+   "domain": "nasuni.com",
+   "event_id": "7dc74454be2ec6d94832",
+   "title": "Posted \u201cSenior Marketing Operations Manager\u201d",
+   "own": true,
+   "is_signal": true,
+   "date_ok": null,
+   "note": "a TheirStack posting matched to the company's domain; the title fits the company. Its posting date is the provider's and can't be checked offline (not judged)"
+  },
+  {
+   "domain": "sofistadium.com",
+   "event_id": "33c11fb9457e7e8697b6",
+   "title": "Posted \u201cTeam Member Support Representative (Part-Time)\u201d",
+   "own": true,
+   "is_signal": true,
+   "date_ok": null,
+   "note": "a TheirStack posting matched to the company's domain; the title fits the company. Its posting date is the provider's and can't be checked offline (not judged)"
+  },
+  {
+   "domain": "sofistadium.com",
+   "event_id": "93258fb4dae2bc751bae",
+   "title": "Posted \u201cDirector of Guest Experience & Security, YouTube Theater\u201d",
+   "own": true,
+   "is_signal": true,
+   "date_ok": null,
+   "note": "a TheirStack posting matched to the company's domain; the title fits the company. Its posting date is the provider's and can't be checked offline (not judged)"
+  },
+  {
+   "domain": "sofistadium.com",
+   "event_id": "1dc88ab9c398ee244453",
+   "title": "Posted \u201cBroadcast Coordinator - Part Time\u201d",
+   "own": true,
+   "is_signal": true,
+   "date_ok": null,
+   "note": "a TheirStack posting matched to the company's domain; the title fits the company. Its posting date is the provider's and can't be checked offline (not judged)"
+  },
+  {
+   "domain": "sofistadium.com",
+   "event_id": "40c4054b7c76323c2dab",
+   "title": "Posted \u201cEvent Operations Crew Member (Part-Time) - SoFi Stadium\u201d",
+   "own": true,
+   "is_signal": true,
+   "date_ok": null,
+   "note": "a TheirStack posting matched to the company's domain; the title fits the company. Its posting date is the provider's and can't be checked offline (not judged)"
+  },
+  {
+   "domain": "sofistadium.com",
+   "event_id": "8683b6ac8b8c18ecb08d",
+   "title": "Posted \u201cSpecialist, Ticket Operations YouTube Theater\u201d",
+   "own": true,
+   "is_signal": true,
+   "date_ok": null,
+   "note": "a TheirStack posting matched to the company's domain; the title fits the company. Its posting date is the provider's and can't be checked offline (not judged)"
+  }
+ ],
+ "in_use_statements": [
+  {
+   "domain": "beamery.com",
+   "tool": "HubSpot",
+   "posted": "2026-12-03",
+   "quote": "Keep activity, contact and opportunity data accurate and up to date in HubSpot"
+  },
+  {
+   "domain": "beamery.com",
+   "tool": "Segment",
+   "posted": "2026-11-30",
+   "quote": "Segment for event collection",
+   "note": "a line of the posting's tool list; the tool is the line's first word"
+  },
+  {
+   "domain": "gradial.com",
+   "tool": "Google Ads",
+   "posted": "2026-12-23",
+   "quote": "Build and manage campaigns in Google Ads, LinkedIn Campaign Manager, and Reddit Ads"
+  },
+  {
+   "domain": "mongodb.com",
+   "tool": "ZoomInfo",
+   "posted": "2026-12-22",
+   "quote": "Build targeted contact lists for sales prospecting utilizing tools such as Linkedin Sales Navigator, Lusha and ZoomInfo"
+  }
+ ]
+}
