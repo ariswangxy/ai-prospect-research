@@ -1,6 +1,6 @@
 # Phase 2.4: signal relevance and account prioritization
 
-**Date:** 2026-12-29. **Branch:** `phase-2/relevance` (PR 2.4, on top of #42). **Decision:** D-032 (proposed).
+**Date:** 2026-12-29. **Branch:** `phase-2/relevance` (PR 2.4, onto main). **Decision:** D-032 (approved by the owner 2026-12-30).
 **Cost:** $0: no model call, no paid call, no network request. **Data:** `backend/evals/data/phase_2/relevance_2_4.json`, reproduced by `backend/evals/relevance_eval.py` (a test checks it offline).
 
 ## What was built

@@ -468,7 +468,7 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
 - **Evidence:** [phase2/PHASE2_PLAN.md](phase2/PHASE2_PLAN.md) §9c. Phase 2.6's held-out set is frozen in `backend/evals/data/phase_2/holdout_2_6.json`.
 
 ## D-032
-**2026-12-29 (PR 2.4, proposed for the owner's review): An event's relevance to a seller is graded by rules against the seller's segment lens, as direct, indirect or irrelevant with the reasoning written out; timing has no fit points; correlated events count once; fit stays the gate.**
+**2026-12-29 (PR 2.4; approved by the owner 2026-12-30): An event's relevance to a seller is graded by rules against the seller's segment lens, as direct, indirect or irrelevant with the reasoning written out; timing has no fit points; correlated events count once; fit stays the gate.**
 - **Events stay company facts.** A grade is a `signal_assessments` row per event, run segment and lens (offering, segment, workflow, buyer roles, rules version), apart from `events`. Re-grading for another seller adds rows and never changes the event.
 - **The lens** (`signals/relevance.lens`), from the run's segment:
   - seller offering, ICP segment, buyer workflow, its offering terms and workflow technologies;

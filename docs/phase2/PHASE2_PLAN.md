@@ -319,7 +319,7 @@ Each PR brings its acceptance tests, an offline before/after evaluation, its cos
 
 ## 9d. PR 2.4 result (2026-12-29)
 
-`backend/evals/relevance_eval.py` grades the 498 events of the §9c replay (117 companies) for Different.ai, Instawork and Artly AI, and orders each seller's rows. No model, no paid call, no request. Full report: [../evals/PHASE_2_4_REPORT.md](../evals/PHASE_2_4_REPORT.md). Decision: D-032 (proposed).
+`backend/evals/relevance_eval.py` grades the 498 events of the §9c replay (117 companies) for Different.ai, Instawork and Artly AI, and orders each seller's rows. No model, no paid call, no request. Full report: [../evals/PHASE_2_4_REPORT.md](../evals/PHASE_2_4_REPORT.md). Decision: D-032 (approved by the owner 2026-12-30).
 
 - **Relevance by rules** against the run's segment lens (offering, segment, workflow, buyer roles): direct, indirect or irrelevant, with the five answers stored and the reasoning written out, labelled inferred. Grades live in `signal_assessments`, apart from events.
 - **Accuracy** (Claude's labels; `relevance_labels.json`):
