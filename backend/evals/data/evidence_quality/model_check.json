@@ -1,0 +1,2722 @@
+{
+ "model": "gpt-4.1-mini",
+ "spent_usd": 0.091576,
+ "companies": {
+  "Artly AI|taogroup.com": {
+   "ids": {
+    "High guest traffic": "c0",
+    "Hospitality venue type": "c1",
+    "Multiple outlets": "c2",
+    "On-site bar program": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "own_operations",
+     "quote": "Tao Group Hospitality delivers distinctive culinary and premium entertainment experiences through its portfolio of restaurants, nightclubs, lounges, and daylife venues.",
+     "source_url": "https://taogroup.com/",
+     "verified": true,
+     "reading": "The company operates multiple high-profile hospitality venues likely attracting high guest traffic."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Tao Group Hospitality delivers distinctive culinary and premium entertainment experiences through its portfolio of restaurants, nightclubs, lounges, and daylife venues.",
+     "source_url": "https://taogroup.com/",
+     "verified": true,
+     "reading": "The company operates various hospitality venue types including restaurants, nightclubs, lounges, and daylife venues."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "The company operates branded locations across the globe, featuring a collection of widely recognized hospitality brands including TAO, OMNIA, Marquee, LAVO, Beauty & Essex, Cathédrale, Little Sister, The Highlight Room, Sake No Hana, KOMA, Avenue, Fleur Room, JEWEL, and more.",
+     "source_url": "https://taogroup.com/",
+     "verified": true,
+     "reading": "The company operates multiple branded locations globally, indicating multiple outlets."
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "The Fleur Room’s bar program centers around handcrafted cocktails alongside an extensive Champagne and curated spirits list",
+     "source_url": "https://taogroup.com/the-fleur-room-opens-in-los-angeles",
+     "verified": true,
+     "reading": "At least one venue, The Fleur Room, has an on-site bar program with cocktails and spirits."
+    }
+   },
+   "seconds": 10.74,
+   "cost_usd": 0.002073
+  },
+  "Instawork|legendsglobal.com": {
+   "ids": {
+    "Hospitality or venue": "c0",
+    "Peak demand": "c1"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Legends Global’s network of North American venues which includes more than 250 arenas, stadiums, theaters, and convention centers.",
+     "source_url": "https://legendsglobal.com/press-release-kimberly-clark-professionaltm-named-premier-professional-care-products-partner-for-legends-global",
+     "verified": true,
+     "reading": "The company operates many venues such as arenas, stadiums, theaters, and convention centers."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "own_operations",
+     "quote": "By integrating their industry-leading hygiene solutions and smart technology, we are ensuring that our venues are operating at peak performance every day.",
+     "source_url": "https://legendsglobal.com/press-release-kimberly-clark-professionaltm-named-premier-professional-care-products-partner-for-legends-global",
+     "verified": true,
+     "reading": "The company ensures its venues operate at peak performance daily through hygiene solutions and smart technology."
+    }
+   },
+   "seconds": 5.99,
+   "cost_usd": 0.00156
+  },
+  "Artly AI|kape.coffee": {
+   "ids": {
+    "Offers premium beverage experience": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 2.5,
+   "cost_usd": 0.001013
+  },
+  "Artly AI|thefewhospitality.com": {
+   "ids": {
+    "High guest traffic": "c0",
+    "Hospitality venue type": "c1",
+    "Multiple outlets": "c2",
+    "On-site bar program": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Leadership involvement included supporting high-volume nightlife operations, rooftop guest flow, VIP hospitality, event execution, and traffic-driving venue performance.",
+     "source_url": "https://thefewhospitality.com/",
+     "verified": true,
+     "reading": "The company supports high-volume nightlife operations with traffic-driving guest performance."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Nightlife | Rooftop | Entertainment Venue | Private Events",
+     "source_url": "https://thefewhospitality.com/",
+     "verified": true,
+     "reading": "The company operates nightlife, rooftop, and entertainment venues."
+    },
+    "c2": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Leadership involvement included supporting bar operations, lounge hospitality, guest retention, beverage sales, and traffic-driving guest experience.",
+     "source_url": "https://thefewhospitality.com/",
+     "verified": true,
+     "reading": "The company supports bar operations and beverage sales in its venues."
+    }
+   },
+   "seconds": 7.28,
+   "cost_usd": 0.001792
+  },
+  "Different|crowdstrike.com": {
+   "ids": {
+    "B2B software seller": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "CrowdStrike: We Stop Breaches with AI-native Cybersecurity",
+     "source_url": "https://crowdstrike.com/",
+     "verified": true,
+     "reading": "CrowdStrike sells AI-native cybersecurity software, indicating it is a B2B software seller"
+    }
+   },
+   "seconds": 4.25,
+   "cost_usd": 0.000694
+  },
+  "Different|databricks.com": {
+   "ids": {
+    "B2B software seller": "c0",
+    "In-house marketing team": "c1",
+    "Multi-channel campaigns": "c2",
+    "Runs paid demand gen": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "own_operations",
+     "quote": "Databricks is a unified data and AI platform that runs both analytical and operational workloads on one open, governed foundation.",
+     "source_url": "https://databricks.com/",
+     "verified": true,
+     "reading": "Databricks provides a data and AI platform, not explicitly a B2B software seller"
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c2": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c3": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "customers",
+     "quote": "HelloFresh's paid marketing teams once lost a full week per cycle just reconciling ad spend numbers across media, creative and finance tools.",
+     "source_url": "https://databricks.com/",
+     "verified": true,
+     "reading": "About HelloFresh's paid marketing teams running paid demand generation, not Databricks itself"
+    }
+   },
+   "seconds": 6.9,
+   "cost_usd": 0.001627
+  },
+  "Different|figma.com": {
+   "ids": {
+    "B2B software seller": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Figma: The collaborative canvas for design, code, and AI",
+     "source_url": "https://figma.com/",
+     "verified": true,
+     "reading": "Figma provides a collaborative software platform for design and code, indicating it sells B2B software"
+    }
+   },
+   "seconds": 6.23,
+   "cost_usd": 0.001302
+  },
+  "Different|gradial.com": {
+   "ids": {
+    "B2B marketing software user": "c0",
+    "Mid-market or enterprise size": "c1",
+    "Runs multi-channel campaigns": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "product_or_service",
+     "quote": "Gradial connects to your CMS, DAM, ticketing systems, design tools, CDPs, and more, creating an agentic system that continuously learns with every task.",
+     "source_url": "https://gradial.com/",
+     "verified": true,
+     "reading": "Gradial integrates with marketing software tools, implying use of B2B marketing software by its customers."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "customers",
+     "quote": "Top enterprises rely on Gradial to execute high-volume, high-risk marketing work with speed, precision, and control.",
+     "source_url": "https://gradial.com/",
+     "verified": true,
+     "reading": "Gradial serves top enterprises, indicating enterprise size customers."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "product_or_service",
+     "quote": "Gradial’s agents build pages and emails, carry content updates across markets, and coordinate the detailed steps between your brief and launch.",
+     "source_url": "https://gradial.com/",
+     "verified": true,
+     "reading": "Gradial automates building pages and emails and coordinates multi-step marketing processes across markets, implying multi-channel campaigns."
+    }
+   },
+   "seconds": 8.32,
+   "cost_usd": 0.001117
+  },
+  "Different|hubspot.com": {
+   "ids": {
+    "B2B marketing focus": "c0",
+    "Mid-market or enterprise size": "c1",
+    "Multi-channel campaign management": "c2",
+    "Use of AI in marketing": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "general_content",
+     "quote": "Business-to-business marketing focuses on selling products and services to other companies rather than individual consumers.",
+     "source_url": "https://www.hubspot.com/glossary/b2b#:~:text=B2B%20(business-to-business,professional%20services%20and%20wholesale%20distribution.",
+     "verified": true,
+     "reading": "Defines B2B marketing as selling to companies, HubSpot offers tools for such marketing"
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Enterprise Mid-Sized Business Small Business",
+     "source_url": "https://hubspot.com/",
+     "verified": true,
+     "reading": "HubSpot serves enterprise and mid-sized businesses among others"
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Use contacts’ histories to create segments based on website visits, email interactions, and more. Then target segments with personalized web content and email campaigns, and nurture leads across the funnel.",
+     "source_url": "https://hubspot.com/",
+     "verified": true,
+     "reading": "HubSpot enables multi-channel campaign management including web content and email campaigns"
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Save valuable time with AI-powered software that automates personalized marketing campaigns at scale.",
+     "source_url": "https://hubspot.com/",
+     "verified": true,
+     "reading": "HubSpot uses AI to automate personalized marketing campaigns"
+    }
+   },
+   "seconds": 8.43,
+   "cost_usd": 0.00126
+  },
+  "Different|infor.com": {
+   "ids": {
+    "Mid-market or enterprise size": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Infor's industry-specific ERP software solutions support organizations from growing businesses to the largest, most complex global enterprises.",
+     "source_url": "https://infor.com/",
+     "verified": true,
+     "reading": "Infor serves organizations ranging from growing businesses to large global enterprises, indicating mid-market or enterprise size."
+    }
+   },
+   "seconds": 6.61,
+   "cost_usd": 0.000755
+  },
+  "Different|intuit.com": {
+   "ids": {
+    "Mid-market or enterprise size": "c0",
+    "Multi-channel campaigns": "c1"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "our 18,000+ employees work every day to find new, innovative ways to make this possible.",
+     "source_url": "https://intuit.com/",
+     "verified": true,
+     "reading": "The company has over 18,000 employees, indicating mid-market or enterprise size"
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "product_or_service",
+     "quote": "From the right audience to the right message to the right moment, Mailchimp makes sure your marketing never misses.",
+     "source_url": "https://intuit.com/",
+     "verified": true,
+     "reading": "Mailchimp ensures marketing reaches the right audience with the right message at the right moment, implying multi-channel campaigns"
+    }
+   },
+   "seconds": 4.92,
+   "cost_usd": 0.001434
+  },
+  "Different|lumen.com": {
+   "ids": {
+    "Mid-market or enterprise size": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "general_content",
+     "quote": "We are the enterprise-ready backbone of the AI economy.",
+     "source_url": "https://lumen.com/",
+     "verified": true,
+     "reading": "The company states it is enterprise-ready, implying it targets enterprise or mid-market size."
+    }
+   },
+   "seconds": 3.98,
+   "cost_usd": 0.000624
+  },
+  "Different|monaco.com": {
+   "ids": {
+    "B2B marketing focus": "c0",
+    "Mid-market or enterprise size": "c1",
+    "Multi-channel campaign management": "c2",
+    "Use of AI or automation in marketing": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "The fastest-growing tech companies run on Monaco.",
+     "source_url": "https://monaco.com/",
+     "verified": true,
+     "reading": "Monaco serves tech companies with a platform for revenue and outbound marketing, indicating a B2B marketing focus."
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": "The text does not specify company size served, such as mid-market or enterprise."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "product_or_service",
+     "quote": "Monaco is the all-in-one revenue platform - and the system of record. It builds your TAM, runs outbound, captures every interaction, and manages pipeline in one place.",
+     "source_url": "https://monaco.com/",
+     "verified": true,
+     "reading": "Monaco runs outbound campaigns and manages pipeline in one platform, implying multi-channel campaign management."
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Demand gen that runs itself — with your guardrails. Monaco doesn't just recommend outreach. It executes it.",
+     "source_url": "https://monaco.com/",
+     "verified": true,
+     "reading": "Monaco automates demand generation outreach, indicating use of AI or automation in marketing."
+    }
+   },
+   "seconds": 9.04,
+   "cost_usd": 0.001126
+  },
+  "Different|newnorth.com": {
+   "ids": {
+    "Mid-market or enterprise size": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "general_content",
+     "quote": "Profitable B2B tech companies 5+ years in business $5M–$25M in revenue One or two marketers",
+     "source_url": "https://newnorth.com/",
+     "verified": true,
+     "reading": "Targets companies with $5M–$25M revenue, indicating mid-market or enterprise size"
+    }
+   },
+   "seconds": 3.66,
+   "cost_usd": 0.001255
+  },
+  "Different|slack.com": {
+   "ids": {
+    "B2B marketing team": "c0",
+    "marketing automation tools": "c1"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "product_or_service",
+     "quote": "Slack for Marketing: Tools & Software for Teams | Slack",
+     "source_url": "https://slack.com/",
+     "verified": true,
+     "reading": "Slack offers tools specifically for marketing teams, indicating it serves B2B marketing teams."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "product_or_service",
+     "quote": "Automate daily stand-ups, project updates, and approvals so your team can focus on growth instead of guesswork.",
+     "source_url": "https://slack.com/",
+     "verified": true,
+     "reading": "Slack provides automation tools for team workflows, implying marketing automation tools."
+    }
+   },
+   "seconds": 5.83,
+   "cost_usd": 0.00143
+  },
+  "Different|sugarai.com": {
+   "ids": {
+    "Enterprise sales motion": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 1.68,
+   "cost_usd": 0.000414
+  },
+  "Different|workday.com": {
+   "ids": {
+    "Mid-market or enterprise size": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "general_content",
+     "quote": "11,500+ organizations worldwide trust Workday.",
+     "source_url": "https://workday.com/",
+     "verified": true,
+     "reading": "The passage shows Workday serves many organizations but does not specify their size."
+    }
+   },
+   "seconds": 3.06,
+   "cost_usd": 0.001185
+  },
+  "Instawork|fordav.com": {
+   "ids": {
+    "North America presence": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Ford AV is a leading commercial audio-video integrator with over 50 years of experience designing, installing, and supporting professional audio-visual systems across the U.S. and internationally.",
+     "source_url": "https://fordav.com/",
+     "verified": true,
+     "reading": "The company operates across the U.S., indicating presence in North America."
+    }
+   },
+   "seconds": 6.83,
+   "cost_usd": 0.00086
+  },
+  "Instawork|praetorianusa.com": {
+   "ids": {
+    "Manages event or retail staffing": "c0",
+    "Operates in North America": "c1"
+   },
+   "answers": {
+    "c0": {
+     "status": "rejected",
+     "strength": "none",
+     "passage_is": "product_or_service",
+     "quote": "Our event security team will ensure a safe and enjoyable experience for all attendees.",
+     "source_url": "https://praetorianusa.com/",
+     "verified": true,
+     "reading": "The company manages event security staffing, not general event or retail staffing."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Praetorian USA | Security Services | San Francisco Bay Area, CA, USA",
+     "source_url": "https://praetorianusa.com/",
+     "verified": true,
+     "reading": "The company operates in the San Francisco Bay Area, California, USA, which is in North America."
+    }
+   },
+   "seconds": 8.58,
+   "cost_usd": 0.001433
+  },
+  "Instawork|soundpro.com": {
+   "ids": {
+    "North America presence": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "SoundPro is a professional audio equipment, video, and lighting supplier based in Irving, Texas, shipping nationwide.",
+     "source_url": "https://soundpro.com/",
+     "verified": true,
+     "reading": "SoundPro is based in Irving, Texas, and ships nationwide in North America, showing North America presence."
+    }
+   },
+   "seconds": 5.99,
+   "cost_usd": 0.001342
+  },
+  "Instawork|statefarmstadium.com": {
+   "ids": {
+    "Event operations": "c0",
+    "Hospitality or venue": "c1",
+    "Hourly workforce": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "State Farm Stadium boasts an array of flexible spaces, adeptly accommodating gatherings of various scales - from intimate soirées to expansive multi-day affairs hosting thousands.",
+     "source_url": "https://statefarmstadium.com/",
+     "verified": true,
+     "reading": "The stadium hosts events of various sizes, including large multi-day affairs, showing event operations."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "State Farm Stadium boasts an array of flexible spaces, adeptly accommodating gatherings of various scales - from intimate soirées to expansive multi-day affairs hosting thousands.",
+     "source_url": "https://statefarmstadium.com/",
+     "verified": true,
+     "reading": "The stadium provides hospitality and venue services for events of various sizes."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "From cashier to grill cook, stand worker to loft attendant, and beyond, we offer positions that cater to various skills and interests.",
+     "source_url": "https://www.statefarmstadium.com/stadium-info/employment",
+     "verified": true,
+     "reading": "The stadium employs hourly workers in various roles such as cashier and grill cook."
+    }
+   },
+   "seconds": 8.16,
+   "cost_usd": 0.001111
+  },
+  "Instawork|workday.com": {
+   "ids": {
+    "Manages event or retail staffing": "c0",
+    "Operates in North America": "c1",
+    "Uses AI or technology for staffing": "c2",
+    "Uses hourly workers": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "product_or_service",
+     "quote": "Simplify and strengthen your organization’s day-to-day frontline operations",
+     "source_url": "https://workday.com/",
+     "verified": true,
+     "reading": "The company offers tools to manage frontline operations but does not explicitly state managing event or retail staffing."
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Streamline time tracking, absence management, scheduling, and labor optimization for frontline teams, global workforces, and everyone in between—all on one AI platform",
+     "source_url": "https://workday.com/",
+     "verified": true,
+     "reading": "Workday uses an AI platform for staffing-related functions for frontline teams and global workforces."
+    },
+    "c3": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 5.72,
+   "cost_usd": 0.001018
+  },
+  "Instawork|workforce.com": {
+   "ids": {
+    "Manages event or retail staffing": "c0",
+    "Operates in North America": "c1",
+    "Uses hourly workers": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "product_or_service",
+     "quote": "Solutions Hospitality Restaurants Amusement Hotels & Resorts Casinos Bars & Breweries Quick Service Restaurants Stadiums & Events Retail Apparel & Fashion Automotive Grocery Food Retail Specialty Retail",
+     "source_url": "https://workforce.com/",
+     "verified": true,
+     "reading": "The company offers solutions to sectors that manage event or retail staffing, implying it serves companies that manage such staffing."
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c2": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 6.24,
+   "cost_usd": 0.000924
+  },
+  "Instawork|workjam.com": {
+   "ids": {
+    "Manages event or retail staffing": "c0",
+    "Uses AI or technology for staffing": "c1"
+   },
+   "answers": {
+    "c0": {
+     "status": "rejected",
+     "strength": "none",
+     "passage_is": "product_or_service",
+     "quote": "WorkJam runs tasks, audits, communication and training in one app connected to your WFM.",
+     "source_url": "https://workjam.com/",
+     "verified": true,
+     "reading": "The company provides software for workforce management but does not manage event or retail staffing itself."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "WorkJam's AI executes workflows on your floor: completing tasks, routing actions, and triggering follow-up.",
+     "source_url": "https://workjam.com/",
+     "verified": true,
+     "reading": "WorkJam uses AI technology to execute workflows related to workforce management."
+    }
+   },
+   "seconds": 4.3,
+   "cost_usd": 0.00147
+  },
+  "Artly AI|ncl.com": {
+   "ids": {
+    "Automation or innovation team": "c0",
+    "High guest traffic": "c1",
+    "Hospitality venue type": "c2",
+    "Multiple outlets": "c3",
+    "On-site bar program": "c4"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "AUTOMATION: Use automation to improve crew efficiency and guest service.",
+     "source_url": "https://www.swotanalysis.com/norwegian-cruise-line/product",
+     "verified": true,
+     "reading": "NCL uses automation to improve crew efficiency and guest service for itself."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "NCL demonstrates formidable strength in brand loyalty and demand generation, evidenced by record bookings and industry-leading occupancy.",
+     "source_url": "https://www.swotanalysis.com/norwegian-cruise-line/product",
+     "verified": true,
+     "reading": "NCL has high guest traffic indicated by record bookings and industry-leading occupancy."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "NCL makes it easy to enjoy a vacation filled with freedom, ease, and unforgettable moments.",
+     "source_url": "https://ncl.com/",
+     "verified": true,
+     "reading": "NCL operates cruise ships as hospitality venues for vacation travelers."
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Sail to The Bahamas and the Caribbean from major Florida cities like Miami and Orlando, cruise to Bermuda or Europe from New York, sail to Alaska from Seattle, cruise the Mexican Riviera from Los Angeles and more.",
+     "source_url": "https://ncl.com/",
+     "verified": true,
+     "reading": "NCL operates multiple cruise ships sailing from various ports, indicating multiple outlets."
+    },
+    "c4": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Ocean Heights — a three-story complex at the top of the ship, with experiences and attractions for all ages — from waterslides, a funfair and an obstacle course, to a stylish bar and breathtaking views.",
+     "source_url": "https://ncl.com/",
+     "verified": true,
+     "reading": "NCL has an on-site bar program onboard its ships as part of Ocean Heights complex."
+    }
+   },
+   "seconds": 11.77,
+   "cost_usd": 0.002008
+  },
+  "Different|arcticwolf.com": {
+   "ids": {
+    "Use of AI or automation in marketing": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "general_content",
+     "quote": "Aurora AI Leverage the power of scale and AI expertise.",
+     "source_url": "https://arcticwolf.com/resources/press-releases/arctic-wolf-evolves-channel-partner-program-to-support-explosive-growth",
+     "verified": true,
+     "reading": "Mentions AI expertise in context of Aurora AI, unclear if for marketing or this company."
+    }
+   },
+   "seconds": 4.06,
+   "cost_usd": 0.001107
+  },
+  "Different|beamery.com": {
+   "ids": {
+    "B2B marketing focus": "c0",
+    "Mid-market or enterprise size": "c1",
+    "Use of AI in marketing": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "An experienced B2B technology marketing executive, Tarpey comes to Beamery with expertise driving growth in the HR software space",
+     "source_url": "https://beamery.com/resources/beamery-appoints-erinn-tarpey-as-chief-marketing-officer",
+     "verified": true,
+     "reading": "Beamery has a B2B marketing focus, indicated by hiring a B2B technology marketing executive"
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "customers",
+     "quote": "Behind the work that matters most, at enterprises in finance, energy, technology and the public sector.",
+     "source_url": "https://beamery.com/",
+     "verified": true,
+     "reading": "Beamery serves enterprises in multiple sectors, indicating mid-market or enterprise size customers"
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Beamery, the AI-powered platform helping organizations to make better talent decisions",
+     "source_url": "https://beamery.com/resources/beamery-appoints-erinn-tarpey-as-chief-marketing-officer",
+     "verified": true,
+     "reading": "Beamery uses AI in its platform to help organizations make talent decisions"
+    }
+   },
+   "seconds": 8.83,
+   "cost_usd": 0.001708
+  },
+  "Different|coframe.com": {
+   "ids": {
+    "B2B marketing focus": "c0",
+    "Multi-channel campaign management": "c1",
+    "Use of AI or automation in marketing": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Coframe for B2B SaaS teams More demo bookings from the traffic you already have.",
+     "source_url": "https://www.coframe.com/for/b2b-saas-demo-bookings",
+     "verified": true,
+     "reading": "Coframe focuses on marketing for B2B SaaS teams, showing a B2B marketing focus."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Coframe develops the research, targeting context, ad and matching landing page as parts of one acquisition journey.",
+     "source_url": "https://ads.coframe.com",
+     "verified": true,
+     "reading": "Coframe manages multiple campaign elements (research, targeting, ads, landing pages) as one acquisition journey."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Coframe’s custom AI models and agents build and run experiments on your website and ads, so you can put more ideas to the test and get revenue-driving improvements live sooner.",
+     "source_url": "https://coframe.com/",
+     "verified": true,
+     "reading": "Coframe uses AI models and agents to automate experiments on websites and ads for marketing improvements."
+    }
+   },
+   "seconds": 7.02,
+   "cost_usd": 0.001166
+  },
+  "Different|nooks.ai": {
+   "ids": {
+    "B2B marketing focus": "c0",
+    "Mid-market or enterprise size": "c1",
+    "Multi-channel campaign management": "c2",
+    "Use of AI or automation in marketing": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "customers",
+     "quote": "Nooks is built for revenue teams and the people who run them: CROs, sales development leaders, AEs, and RevOps.",
+     "source_url": "https://www.nooks.ai",
+     "verified": true,
+     "reading": "Nooks targets revenue teams and their leaders, indicating a B2B marketing focus."
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "product_or_service",
+     "quote": "Unify calling, emailing, and enrichment into a single workspace to eliminate data silos and keep reps in their flow.",
+     "source_url": "https://www.nooks.ai/ai-sequencing",
+     "verified": true,
+     "reading": "Nooks offers unified calling, emailing, and enrichment, implying multi-channel campaign management."
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Nooks was built from the ground up using AI, and that's the differentiator. It’s making our reps more powerful in their message on the phone and more effective in their sequences.",
+     "source_url": "https://www.nooks.ai/pricing",
+     "verified": true,
+     "reading": "Nooks uses AI to enhance messaging and sequence effectiveness for reps."
+    }
+   },
+   "seconds": 8.36,
+   "cost_usd": 0.001804
+  },
+  "Different|trackstreet.com": {
+   "ids": {
+    "B2B marketing focus": "c0",
+    "Mid-market or enterprise size": "c1",
+    "Use of AI or automation in marketing": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "general_content",
+     "quote": "TrackStreet Acquires Candid Wholesale, Expanding Into B2B Commerce",
+     "source_url": "https://www.trackstreet.com/resources#webinars",
+     "verified": true,
+     "reading": "TrackStreet operates in B2B commerce, showing a B2B marketing focus for its services."
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "product_or_service",
+     "quote": "Customizable automation — fully automated, hybrid, or manual workflows. Built-in templates.",
+     "source_url": "https://www.trackstreet.com/comparison/trackstreet-vs-wiser",
+     "verified": true,
+     "reading": "The company offers customizable automation workflows, implying use of automation in marketing."
+    }
+   },
+   "seconds": 5.82,
+   "cost_usd": 0.000992
+  },
+  "Artly AI|botbarcoffee.com": {
+   "ids": {
+    "Beverage service workflow": "c0",
+    "Hospitality or venue operation": "c1",
+    "Technology adoption": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Robot Barista \u001f makes each drink to order",
+     "source_url": "https://botbarcoffee.com/",
+     "verified": true,
+     "reading": "The company uses a robot barista to make drinks to order, showing it performs beverage service workflow."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Botbar Coffee - Bar in Sacramento, CA",
+     "source_url": "https://botbarcoffee.com/",
+     "verified": true,
+     "reading": "Botbar Coffee operates a bar venue in Sacramento, indicating hospitality or venue operation."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Robot Barista \u001f makes each drink to order",
+     "source_url": "https://botbarcoffee.com/",
+     "verified": true,
+     "reading": "The use of a robot barista shows adoption of technology in their operations."
+    }
+   },
+   "seconds": 5.46,
+   "cost_usd": 0.001032
+  },
+  "Artly AI|carnival.com": {
+   "ids": {
+    "Hospitality venue type": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 1.6,
+   "cost_usd": 0.000422
+  },
+  "Artly AI|cityexperiences.com": {
+   "ids": {
+    "Hospitality venue type": "c0",
+    "Multiple outlets": "c1",
+    "On-site bar program": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "product_or_service",
+     "quote": "Set Sail for Unforgettable LIVE Experiences Cocktail & Nightlife Cruises (21)",
+     "source_url": "https://cityexperiences.com/",
+     "verified": true,
+     "reading": "Company offers nightlife cruises, a hospitality venue type on water"
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "own_operations",
+     "quote": "City Experiences delivers a vast array of water and land-based experience offerings in top cities around the world including Barcelona, Boston, Chicago, London, New York City, Paris, Rome and San Francisco",
+     "source_url": "https://www.cityexperiences.com/blog/city-experiences-redefines-how-guests-see-the-world",
+     "verified": true,
+     "reading": "Company operates experiences in many cities worldwide, indicating multiple outlets"
+    },
+    "c2": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 6.41,
+   "cost_usd": 0.001037
+  },
+  "Artly AI|disneyworld.disney.go.com": {
+   "ids": {
+    "High guest traffic": "c0",
+    "Hospitality venue type": "c1",
+    "Multiple outlets": "c2",
+    "On-site bar program": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "own_operations",
+     "quote": "Magic Kingdom Park 8:00 AM to 11:00 PM; Disney's Animal Kingdom Theme Park 8:00 AM to 8:00 PM; Disney's Hollywood Studios 8:30 AM to 9:00 PM; EPCOT 9:00 AM to 9:00 PM",
+     "source_url": "https://disneyworld.disney.go.com/",
+     "verified": true,
+     "reading": "Multiple theme parks with long operating hours imply high guest traffic at the resort"
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Walt Disney World Resort near Orlando, Florida – Official Site",
+     "source_url": "https://disneyworld.disney.go.com/",
+     "verified": true,
+     "reading": "The company is a hospitality venue complex including theme parks and resorts"
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Magic Kingdom Park; Disney's Animal Kingdom Theme Park; Disney's Hollywood Studios; EPCOT",
+     "source_url": "https://disneyworld.disney.go.com/",
+     "verified": false,
+     "reading": "The resort operates multiple theme parks and venues, indicating multiple outlets"
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Tropical cocktails, draft beer, sangria and wine make it even more fun! Or cool off with a full bar menu and some AC inside the enclosed bar.",
+     "source_url": "https://disneyworld.disney.go.com/dining/contemporary-resort/sand-bar",
+     "verified": true,
+     "reading": "The Sand Bar venue offers a full bar menu including cocktails and draft beer on-site"
+    }
+   },
+   "seconds": 10.8,
+   "cost_usd": 0.001274
+  },
+  "Artly AI|evonovagroup.com": {
+   "ids": {
+    "Technology adoption": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 3.58,
+   "cost_usd": 0.001018
+  },
+  "Artly AI|hotelmonteleone.com": {
+   "ids": {
+    "High guest traffic": "c0",
+    "Hospitality venue type": "c1",
+    "On-site bar program": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "own_operations",
+     "quote": "Monteleone offers 27,000 square feet of event space and is the largest French Quarter hotel.",
+     "source_url": "https://hotelmonteleone.com/",
+     "verified": true,
+     "reading": "The hotel is large with extensive event space, implying high guest traffic."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Monteleone offers 27,000 square feet of event space and is the largest French Quarter hotel.",
+     "source_url": "https://hotelmonteleone.com/",
+     "verified": true,
+     "reading": "This is a large hotel in the hospitality industry."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "The Carousel Bar has been twirling spirits and stories since 1949.",
+     "source_url": "https://hotelmonteleone.com/",
+     "verified": true,
+     "reading": "The hotel has an on-site bar called the Carousel Bar."
+    }
+   },
+   "seconds": 6.72,
+   "cost_usd": 0.001598
+  },
+  "Artly AI|noir.coffee": {
+   "ids": {
+    "Beverage service": "c0",
+    "High-traffic venue": "c1",
+    "Offers premium beverage experience": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Noir started with a simple idea: really good coffee in the middle of student Leuven, without the fuss and without the snobbery.",
+     "source_url": "https://noir.coffee/",
+     "verified": true,
+     "reading": "Noir Coffee serves coffee beverages, indicating beverage service."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "100 cyclists at the door on a good Saturday",
+     "source_url": "https://noir.coffee/",
+     "verified": true,
+     "reading": "Noir Coffee experiences high customer traffic on busy days."
+    },
+    "c2": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "own_operations",
+     "quote": "Noir started with a simple idea: really good coffee in the middle of student Leuven, without the fuss and without the snobbery.",
+     "source_url": "https://noir.coffee/",
+     "verified": true,
+     "reading": "Noir Coffee offers really good coffee but emphasizes no snobbery, implying a quality but not necessarily premium experience."
+    }
+   },
+   "seconds": 9.02,
+   "cost_usd": 0.001142
+  },
+  "Artly AI|reliantcoffee.com": {
+   "ids": {
+    "Beverage service": "c0",
+    "High-traffic venue": "c1",
+    "Offers premium beverage experience": "c2",
+    "Uses automation technology": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "product_or_service",
+     "quote": "We proudly provide premium office coffee service solutions for corporate offices, healthcare facilities, residential buildings, universities, hospitality spaces, and more across the United States.",
+     "source_url": "https://reliantcoffee.com/",
+     "verified": true,
+     "reading": "Reliant Coffee provides beverage service to offices and hospitality spaces, not specifically beverage service itself as a venue."
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": "No clear evidence that Reliant Coffee operates a high-traffic venue itself."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "We proudly serve illy coffee, which is crafted to meet the highest standards ensuring each cup is a luxurious experience.",
+     "source_url": "https://reliantcoffee.com/",
+     "verified": true,
+     "reading": "They serve illy coffee designed to provide a luxurious, premium beverage experience to customers."
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Our high-tech machines are meticulously serviced weekly to restock, refill, clean, and maintain, ensuring they’re always in perfect shape—backed by our 24-hour repair or replacement policy.",
+     "source_url": "https://reliantcoffee.com/",
+     "verified": true,
+     "reading": "Reliant Coffee uses high-tech coffee machines that are regularly maintained and serviced."
+    }
+   },
+   "seconds": 8.87,
+   "cost_usd": 0.001281
+  },
+  "Artly AI|sodexolive.us": {
+   "ids": {
+    "Beverage service": "c0",
+    "High-traffic venue": "c1",
+    "Offers premium beverage experience": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "With grab & go options, a la carte, and table service, your guests will find something to suit their needs",
+     "source_url": "https://sodexolive.us/",
+     "verified": true,
+     "reading": "The company offers table service and other beverage/food options to guests in lounges"
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "With more than 170 lounges serving 37 million people annually",
+     "source_url": "https://sodexolive.us/",
+     "verified": true,
+     "reading": "The company operates many lounges with very high annual guest traffic"
+    },
+    "c2": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 5.79,
+   "cost_usd": 0.000994
+  },
+  "Artly AI|tendedbar.com": {
+   "ids": {
+    "Beverage service": "c0",
+    "High-traffic venue": "c1",
+    "Offers premium beverage experience": "c2",
+    "Uses automation technology": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Serve every drink exactly as intended, whether it’s a craft cocktail, a creamy Boba tea, a Dirty Soda, or a vibrant Refresher beverage.",
+     "source_url": "https://tendedbar.com/",
+     "verified": true,
+     "reading": "The company provides beverage service through automated dispensing of various drinks."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "The 4-Screen unit is built for front-of-house environments where speed at peak is everything: stadium and arena concourses, convention center concession stands, high-traffic QSR counters, and any venue where a single bartender or cashier becomes the bottleneck the moment a crowd shows up.",
+     "source_url": "https://tendedbar.com/high-volume-4-screen-unit",
+     "verified": true,
+     "reading": "Their product is designed for high-traffic venues like stadiums, arenas, and convention centers."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Elevate your beverage experience. Discover automated beverage solutions that redefine speed, consistency, and creativity. TendedBar delivers perfectly mixed cocktails, beer, wine, Boba teas, Refresher beverages, and Dirty Sodas.",
+     "source_url": "https://tendedbar.com/",
+     "verified": true,
+     "reading": "The company offers a premium beverage experience with perfectly mixed, creative drinks."
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "TendedBar delivers industrial-grade beverage automation designed for speed, reliability, and consistency.",
+     "source_url": "https://tendedbar.com/",
+     "verified": true,
+     "reading": "The company uses industrial-grade automation technology for beverage service."
+    }
+   },
+   "seconds": 7.39,
+   "cost_usd": 0.001301
+  },
+  "Artly AI|venetianlasvegas.com": {
+   "ids": {
+    "High guest traffic": "c0",
+    "Hospitality venue type": "c1",
+    "Multiple outlets": "c2",
+    "On-site bar program": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Explore 7,167 lavish suites furnished with Italian-inspired comfort and mesmerizing views.",
+     "source_url": "https://venetianlasvegas.com/",
+     "verified": true,
+     "reading": "The Venetian Las Vegas has 7,167 suites, implying very high guest traffic."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "The kinetic energy of The Venetian and the luxuriant maximalism of The Palazzo deliver the extravagant experience of two Las Vegas hotels under one shimmering ceiling.",
+     "source_url": "https://venetianlasvegas.com/",
+     "verified": true,
+     "reading": "The company operates two hotels in Las Vegas, confirming it is a hospitality venue."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "The kinetic energy of The Venetian and the luxuriant maximalism of The Palazzo deliver the extravagant experience of two Las Vegas hotels under one shimmering ceiling.",
+     "source_url": "https://venetianlasvegas.com/",
+     "verified": true,
+     "reading": "The company operates two hotel properties, indicating multiple outlets."
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Sip bold cocktails and soak up the buzz at Close Company. It’s the unpretentious, unapologetically fun bar from the creators of Death & Co.",
+     "source_url": "https://venetianlasvegas.com/",
+     "verified": true,
+     "reading": "The Venetian Las Vegas has an on-site bar called Close Company."
+    }
+   },
+   "seconds": 9.86,
+   "cost_usd": 0.001804
+  },
+  "Artly AI|yokaiexpress.com": {
+   "ids": {
+    "High customer traffic": "c0",
+    "Hospitality or venue operation": "c1"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "product_or_service",
+     "quote": "Autonomous restaurants can operate 24/7",
+     "source_url": "https://yokaiexpress.com/",
+     "verified": true,
+     "reading": "The company operates autonomous restaurants that can run continuously, implying high customer traffic."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Yo-Kai Express は、空港、ホテル、病院、企業、大学、会議場、複合居住施設など、全米で約50カ所に設置しており",
+     "source_url": "https://www.yokaiexpress.com/ja/post/%E8%87%AA%E5%8B%95%E8%AA%BF%E7%90%86%E8%87%AA%E8%B2%A9%E6%A9%9F%E3%81%AB%E3%82%88%E3%82%8B%E3%82%A2%E3%83%84%E3%82%A2%E3%83%84%E3%81%AE%E6%9C%AC%E6%A0%BC%E6%B4%BE%E3%83%A9%E3%83%BC%E3%83%A1%E3%83%B3%E3%82%92%E3%80%81%E7%A9%BA%E6%B8%AF%E3%80%81%E9%AB%98%E9%80%9F%E9%81%93%E8%B7%AF%E3%83%91%E3%83%BC%E3%82%AD%E3%83%B3%E3%82%B0%E3%82%A8%E3%83%AA%E3%82%A2%E3%80%81%E9%89%84%E9%81%93%E9%A7%85%E3%81%A7%E6%8F%90%E4%BE%9B%E9%96%8B%E5%A7%8B",
+     "verified": true,
+     "reading": "The company operates autonomous restaurants in hotels and other venues, indicating hospitality or venue operation."
+    }
+   },
+   "seconds": 23.53,
+   "cost_usd": 0.002652
+  },
+  "Different|accenture.com": {
+   "ids": {
+    "B2B marketing team": "c0",
+    "Mid-market or enterprise size": "c1",
+    "Use of AI or marketing automation": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "general_content",
+     "quote": "Accenture a leader in IDC MarketScape: Worldwide Enterprise Governance, Risk, and Compliance Services 2025-2026 Vendor Assessment",
+     "source_url": "https://accenture.com/",
+     "verified": true,
+     "reading": "Accenture is recognized as a leader in enterprise-level services, implying enterprise size"
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Deliver relevant experiences that are powered by gen AI and creativity to help your brand thrive today and endure tomorrow.",
+     "source_url": "https://accenture.com/",
+     "verified": true,
+     "reading": "Accenture delivers experiences powered by generative AI, indicating use of AI in marketing"
+    }
+   },
+   "seconds": 6.42,
+   "cost_usd": 0.00092
+  },
+  "Different|acquia.com": {
+   "ids": {
+    "mid-market or enterprise size": "c0",
+    "uses AI marketing tools": "c1"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "customers",
+     "quote": "Trusted by governments, universities, and Fortune 500 brands.",
+     "source_url": "https://acquia.com/",
+     "verified": true,
+     "reading": "The company serves large organizations including Fortune 500 brands, indicating mid-market or enterprise size customers."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Acquia Source brings content management, digital asset management (DAM), governance and AI-powered site building into one connected workspace.",
+     "source_url": "https://acquia.com/",
+     "verified": true,
+     "reading": "The company offers AI-powered site building as part of its product suite."
+    }
+   },
+   "seconds": 5.35,
+   "cost_usd": 0.000908
+  },
+  "Different|adobe.com": {
+   "ids": {
+    "Use of AI or automation in marketing": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "general_content",
+     "quote": "Orchestrate customer experiences with AI.",
+     "source_url": "https://adobe.com/",
+     "verified": true,
+     "reading": "Adobe uses AI to orchestrate customer experiences, implying AI use in marketing."
+    }
+   },
+   "seconds": 2.99,
+   "cost_usd": 0.000484
+  },
+  "Different|atlassian.com": {
+   "ids": {
+    "B2B marketing team": "c0",
+    "marketing automation tools": "c1",
+    "multi-channel campaigns": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Atlassian is table stakes for running our marketing team.",
+     "source_url": "https://atlassian.com/",
+     "verified": true,
+     "reading": "Atlassian is essential for running a global marketing team, indicating it supports B2B marketing teams."
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": "No clear mention of marketing automation tools provided by Atlassian."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "product_or_service",
+     "quote": "Run the full marketing lifecycle on Teamwork Collection. Give marketing teams one connected space to plan, create, review, launch, and improve.",
+     "source_url": "https://atlassian.com/",
+     "verified": true,
+     "reading": "Atlassian supports running the full marketing lifecycle, implying multi-channel campaign management."
+    }
+   },
+   "seconds": 6.92,
+   "cost_usd": 0.001006
+  },
+  "Different|box.com": {
+   "ids": {
+    "mid-market or enterprise size": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "general_content",
+     "quote": "Trusted by the world’s leading organizations.",
+     "source_url": "https://box.com/",
+     "verified": true,
+     "reading": "The phrase suggests the company serves large or enterprise clients but does not explicitly confirm mid-market or enterprise size."
+    }
+   },
+   "seconds": 3.59,
+   "cost_usd": 0.000598
+  },
+  "Different|digitaldynamics.com": {
+   "ids": {
+    "Mid-market or enterprise size": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "customers",
+     "quote": "Trusted by the world’s leading OEMs, DDI’s solutions ensure flawless operation in factories running 24/7 across the globe.",
+     "source_url": "https://digitaldynamics.com/",
+     "verified": true,
+     "reading": "The company serves leading OEMs with global factory operations, but no size indication is given."
+    }
+   },
+   "seconds": 3.42,
+   "cost_usd": 0.001278
+  },
+  "Different|docusign.com": {
+   "ids": {
+    "AI or marketing automation use": "c0",
+    "Mid-market or enterprise size": "c1"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Analyze agreements with AI, sign documents electronically, and automate workflows with the Intelligent Agreement Management (IAM) platform.",
+     "source_url": "https://docusign.com/",
+     "verified": true,
+     "reading": "DocuSign uses AI and marketing automation in its Intelligent Agreement Management platform."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "customers",
+     "quote": "Trusted by 1.9M+ customers across 180 countries, including many of the world's largest enterprises, Docusign helps organizations confidently manage their most critical agreement processes.",
+     "source_url": "https://docusign.com/",
+     "verified": true,
+     "reading": "DocuSign serves many large enterprises, indicating mid-market or enterprise size customers."
+    }
+   },
+   "seconds": 6.41,
+   "cost_usd": 0.000974
+  },
+  "Different|f5.com": {
+   "ids": {
+    "AI or marketing automation use": "c0",
+    "Mid-market or enterprise size": "c1"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "F5 hardens its own code with frontier AI models while protecting your apps, APIs, and AI models in the data path",
+     "source_url": "https://f5.com/",
+     "verified": true,
+     "reading": "F5 uses AI models internally to enhance security and protection of applications and APIs"
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "customers",
+     "quote": "F5 is trusted by more than 80% of the Fortune 500",
+     "source_url": "https://f5.com/",
+     "verified": true,
+     "reading": "F5 serves large enterprise customers, including most Fortune 500 companies"
+    }
+   },
+   "seconds": 5.5,
+   "cost_usd": 0.001383
+  },
+  "Different|kraftheinzcompany.com": {
+   "ids": {
+    "Mid-market or enterprise size": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "general_content",
+     "quote": "third-largest food and beverage company in North America and the fifth-largest food and beverage company in the world",
+     "source_url": "https://kraftheinzcompany.com/",
+     "verified": true,
+     "reading": "The company is very large, implying mid-market or enterprise size"
+    }
+   },
+   "seconds": 7.01,
+   "cost_usd": 0.00068
+  },
+  "Different|memoryblue.com": {
+   "ids": {
+    "AI-driven campaign optimization": "c0",
+    "B2B marketing focus": "c1",
+    "Mid-market or enterprise size": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "product_or_service",
+     "quote": "AI-informed outreach and a tech stack that integrates with your tools (or runs entirely on ours) — AI helps reps work smarter",
+     "source_url": "https://memoryblue.com/",
+     "verified": true,
+     "reading": "The company uses AI to inform outreach and optimize sales reps' work, implying AI-driven campaign optimization for sales development."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "We only work in B2B. Technology and professional-services companies, specifically — not a generalist agency that also does sales development.",
+     "source_url": "https://memoryblue.com/",
+     "verified": true,
+     "reading": "The company exclusively serves B2B technology and professional-services companies."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Delivering for global enterprises",
+     "source_url": "https://memoryblue.com/",
+     "verified": true,
+     "reading": "The company delivers services for global enterprises, indicating mid-market or enterprise size clients."
+    }
+   },
+   "seconds": 5.73,
+   "cost_usd": 0.001053
+  },
+  "Different|mongodb.com": {
+   "ids": {
+    "Mid-market or enterprise size": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "general_content",
+     "quote": "Loved by builders, trusted by enterprises",
+     "source_url": "https://mongodb.com/",
+     "verified": true,
+     "reading": "The phrase shows MongoDB is trusted by enterprises, implying it serves mid-market or enterprise size companies."
+    }
+   },
+   "seconds": 3.53,
+   "cost_usd": 0.000627
+  },
+  "Different|mutinyhq.com": {
+   "ids": {
+    "Pipeline campaign ownership": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "general_content",
+     "quote": "Revenue teams can finally execute at the speed of their ideas and play a massive role in their company's success.",
+     "source_url": "https://mutinyhq.com/",
+     "verified": true,
+     "reading": "The company enables revenue teams to execute ideas quickly, implying campaign ownership capability for pipeline."
+    }
+   },
+   "seconds": 3.6,
+   "cost_usd": 0.001093
+  },
+  "Different|nasuni.com": {
+   "ids": {
+    "Mid-market or enterprise size": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "customers",
+     "quote": "1,300+ Enterprises globally trust Nasuni",
+     "source_url": "https://nasuni.com/",
+     "verified": true,
+     "reading": "Nasuni serves more than 1,300 enterprise customers worldwide, indicating enterprise scale"
+    }
+   },
+   "seconds": 3.02,
+   "cost_usd": 0.000598
+  },
+  "Different|nectarsocial.com": {
+   "ids": {
+    "B2B marketing focus": "c0",
+    "Mid-market or enterprise size": "c1",
+    "Multi-channel campaign management": "c2",
+    "Use of AI or automation in marketing": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Nectar has combined our customer experience, influencer, social marketing, and insights work into one operating system",
+     "source_url": "https://nectarsocial.com/",
+     "verified": true,
+     "reading": "Nectar offers marketing-related platforms focused on customer experience, influencer, and social marketing, indicating a B2B marketing focus for brands."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "customers",
+     "quote": "At Nectar we work with brands at every stage, from early-stage startups to enterprises like Procter & Gamble, Bath & Body Works and OLIPOP.",
+     "source_url": "https://nectarsocial.com/",
+     "verified": true,
+     "reading": "Nectar serves brands including large enterprises, indicating mid-market or enterprise size customers."
+    },
+    "c2": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c3": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 6.25,
+   "cost_usd": 0.001097
+  },
+  "Different|okta.com": {
+   "ids": {
+    "Mid-market or enterprise size": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "general_content",
+     "quote": "Built for enterprise scale.",
+     "source_url": "https://okta.com/",
+     "verified": true,
+     "reading": "Okta states it is built for enterprise scale, indicating it serves mid-market or enterprise size companies."
+    }
+   },
+   "seconds": 4.37,
+   "cost_usd": 0.000604
+  },
+  "Different|pipedrive.com": {
+   "ids": {
+    "B2B software seller": "c0",
+    "In-house marketing team": "c1",
+    "Multi-channel campaigns": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Pipedrive lets you track your sales pipeline, optimize leads, manage deals with AI and automate your entire sales process so you can focus on selling.",
+     "source_url": "https://pipedrive.com/",
+     "verified": true,
+     "reading": "Pipedrive is a software company selling sales and marketing software to businesses."
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "product_or_service",
+     "quote": "Enable your marketing team to build optimized, relevant outreach campaigns and target leads using LeadBooster’s lead segmentation and importing functions.",
+     "source_url": "https://pipedrive.com/",
+     "verified": true,
+     "reading": "Pipedrive supports marketing teams building campaigns, implying in-house marketing teams use it."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Share lead magnets across all channels, including LinkedIn and other social media platforms.",
+     "source_url": "https://pipedrive.com/",
+     "verified": true,
+     "reading": "Pipedrive enables sharing marketing content across multiple channels including social media."
+    }
+   },
+   "seconds": 7.83,
+   "cost_usd": 0.0011
+  },
+  "Different|salesforce.com": {
+   "ids": {
+    "B2B marketing focus": "c0",
+    "Mid-market or enterprise size": "c1"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Enhance your B2B marketing programs with access to next-gen marketing capabilities.",
+     "source_url": "https://salesforce.com/",
+     "verified": true,
+     "reading": "Salesforce provides marketing capabilities aimed at B2B marketing programs."
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 5.54,
+   "cost_usd": 0.000774
+  },
+  "Different|seismic.com": {
+   "ids": {
+    "B2B marketing focus": "c0",
+    "Mid-market or enterprise size": "c1",
+    "Multi-channel campaign management": "c2",
+    "Use of AI in marketing": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Empower marketing teams to align seamlessly with enablement and sales – ensuring campaign assets, messaging, and strategies translate to pipeline growth and deal acceleration.",
+     "source_url": "https://seismic.com/",
+     "verified": true,
+     "reading": "Seismic focuses on marketing teams aligning with sales to improve campaigns and pipeline growth"
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "customers",
+     "quote": "From high-growth companies to global enterprises, teams use Seismic's content management & library capabilities",
+     "source_url": "https://seismic.com/",
+     "verified": true,
+     "reading": "Seismic's customers include high-growth companies and global enterprises"
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Surface personalized sales content at the perfect moment —through email, social, or Digital Sales Rooms.",
+     "source_url": "https://seismic.com/",
+     "verified": true,
+     "reading": "Seismic enables personalized sales content delivery through multiple channels like email and social"
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Leverage AI-powered content automation and real-time insights to refine messaging based on what resonates with customers.",
+     "source_url": "https://seismic.com/",
+     "verified": true,
+     "reading": "Seismic uses AI-powered content automation and real-time insights in marketing"
+    }
+   },
+   "seconds": 10.05,
+   "cost_usd": 0.001209
+  },
+  "Different|shopify.com": {
+   "ids": {
+    "B2B marketing team": "c0",
+    "marketing automation tools": "c1",
+    "multi-channel campaigns": "c2",
+    "target account marketing": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "customers",
+     "quote": "At home and across borders. Online and in person. B2B and D2C.",
+     "source_url": "https://shopify.com/",
+     "verified": true,
+     "reading": "Shopify serves B2B sellers, implying its customers have B2B marketing teams."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Marketing automation tools built directly into Shopify.",
+     "source_url": "https://shopify.com/",
+     "verified": true,
+     "reading": "Shopify offers marketing automation tools as part of its platform."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Sell on social channels. Reach more customers by sharing your products directly from Shopify to platforms like Facebook, Instagram, TikTok, Pinterest, Snapchat, and more.",
+     "source_url": "https://shopify.com/",
+     "verified": true,
+     "reading": "Shopify enables multi-channel campaigns by allowing sales on multiple social platforms."
+    },
+    "c3": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 9.02,
+   "cost_usd": 0.001113
+  },
+  "Different|snowflake.com": {
+   "ids": {
+    "AI or marketing automation use": "c0",
+    "B2B marketing focus": "c1",
+    "Mid-market or enterprise size": "c2",
+    "Multi-channel campaign management": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Put AI to work on data you can trust.",
+     "source_url": "https://snowflake.com/",
+     "verified": true,
+     "reading": "Snowflake enables AI use on trusted data, serving AI teams with its platform."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Snowflake gives marketing, martech and AI teams one governed place to unify it all.",
+     "source_url": "https://snowflake.com/",
+     "verified": true,
+     "reading": "Snowflake serves marketing and martech teams, indicating a focus on marketing functions."
+    },
+    "c2": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "product_or_service",
+     "quote": "Now a weekly HTML report in CoCo flags what needs attention across channels and regions in minutes",
+     "source_url": "https://snowflake.com/",
+     "verified": true,
+     "reading": "Snowflake supports multi-channel reporting across channels and regions, implying multi-channel campaign management support."
+    }
+   },
+   "seconds": 11.94,
+   "cost_usd": 0.001078
+  },
+  "Different|splunk.com": {
+   "ids": {
+    "AI or marketing automation use": "c0",
+    "Mid-market or enterprise size": "c1"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Splunk replaces brittle, manual routing scripts with AI-powered automation.",
+     "source_url": "https://splunk.com/",
+     "verified": true,
+     "reading": "Splunk uses AI-powered automation in its own operations to improve data pipeline management."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "general_content",
+     "quote": "Splunk is recognized by global analyst firms as a leader in enterprise-grade security and observability.",
+     "source_url": "https://splunk.com/",
+     "verified": true,
+     "reading": "Splunk is recognized as a leader in enterprise-grade security, implying it operates at enterprise scale."
+    }
+   },
+   "seconds": 5.15,
+   "cost_usd": 0.00091
+  },
+  "Different|unisys.com": {
+   "ids": {
+    "Mid-market or enterprise size": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 2.39,
+   "cost_usd": 0.000496
+  },
+  "Different|veeam.com": {
+   "ids": {
+    "Mid-market or enterprise size": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "customers",
+     "quote": "Trusted by 80% of the Fortune 500",
+     "source_url": "https://veeam.com/",
+     "verified": true,
+     "reading": "The company serves large enterprises, indicating mid-market or enterprise size customers"
+    }
+   },
+   "seconds": 3.17,
+   "cost_usd": 0.000603
+  },
+  "Different|vmgpartners.com": {
+   "ids": {
+    "Mid-market or enterprise size": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "general_content",
+     "quote": "$10M+ Target company revenue $10-$200M Investment size",
+     "source_url": "https://vmgpartners.com/",
+     "verified": true,
+     "reading": "The company targets investments in companies with revenues from $10 million to $200 million, indicating mid-market size."
+    }
+   },
+   "seconds": 2.39,
+   "cost_usd": 0.000499
+  },
+  "Different|wrike.com": {
+   "ids": {
+    "B2B marketing team": "c0",
+    "marketing automation tools": "c1",
+    "multi-channel campaigns": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "customers",
+     "quote": "Marketing teams, agencies, and partners work on the same campaigns in different ways.",
+     "source_url": "https://wrike.com/",
+     "verified": true,
+     "reading": "The passage describes Wrike's customers as marketing teams, agencies, and partners, not Wrike itself having a B2B marketing team."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Embrace marketing automation using Wrike’s AI-powered software with custom workflows.",
+     "source_url": "https://wrike.com/",
+     "verified": true,
+     "reading": "Wrike offers AI-powered marketing automation software with custom workflows to its customers."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Plan work across channels in one campaign plan, review assets with built-in proofing, and track results with dashboards and integrations like Google Ads and Facebook.",
+     "source_url": "https://wrike.com/",
+     "verified": true,
+     "reading": "Wrike's software supports planning and managing multi-channel marketing campaigns with integrations to platforms like Google Ads and Facebook."
+    }
+   },
+   "seconds": 6.64,
+   "cost_usd": 0.001123
+  },
+  "Different|zoho.com": {
+   "ids": {
+    "AI-driven campaign optimization": "c0",
+    "B2B marketing focus": "c1",
+    "Mid-market or enterprise size": "c2",
+    "Multi-channel campaign management": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "product_or_service",
+     "quote": "Get AI-powered insights into customer behavior Use Zoho\u0019s powerful BI technology to analyze performance and prioritize areas for CX improvement.",
+     "source_url": "https://zoho.com/",
+     "verified": true,
+     "reading": "Zoho provides AI-powered insights and BI technology for analyzing customer behavior and performance."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "product_or_service",
+     "quote": "Build a business presence, send prospects the right messages, and get great returns on your marketing budget.",
+     "source_url": "https://zoho.com/",
+     "verified": true,
+     "reading": "Zoho targets businesses with marketing tools to engage prospects, indicating a B2B marketing focus."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "general_content",
+     "quote": "You can be a startup, mid-sized company, or an enterprise\u00151Zoho One is a boon for all.",
+     "source_url": "https://zoho.com/",
+     "verified": false,
+     "reading": "Zoho serves mid-sized companies and enterprises explicitly."
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "product_or_service",
+     "quote": "Set up marketing automation through email workflows, autoresponders, and more.",
+     "source_url": "https://zoho.com/",
+     "verified": true,
+     "reading": "Zoho offers marketing automation including email workflows and autoresponders, implying multi-channel campaign management."
+    }
+   },
+   "seconds": 8.46,
+   "cost_usd": 0.001198
+  },
+  "Different|zscaler.com": {
+   "ids": {
+    "Mid-market or enterprise size": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "general_content",
+     "quote": "40%+ of Global 2000 Companies",
+     "source_url": "https://zscaler.com/",
+     "verified": true,
+     "reading": "The company serves over 40% of Global 2000 companies, implying mid-market or enterprise size customers."
+    }
+   },
+   "seconds": 2.15,
+   "cost_usd": 0.000488
+  },
+  "Instawork|chipotle.com": {
+   "ids": {
+    "Hourly production": "c0",
+    "In-house operations": "c1",
+    "Recurring busy periods": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c2": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 3.82,
+   "cost_usd": 0.000742
+  },
+  "Instawork|dyflexis.com": {
+   "ids": {
+    "Manages event or retail staffing": "c0",
+    "Uses AI or technology for staffing": "c1"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "own_operations",
+     "quote": "Dyflexis runs in healthcare, retail, hospitality, logistics and manufacturing.",
+     "source_url": "https://dyflexis.com/",
+     "verified": true,
+     "reading": "Dyflexis operates in retail, implying it manages retail staffing."
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 4.75,
+   "cost_usd": 0.00077
+  },
+  "Instawork|icclos.com": {
+   "ids": {
+    "Event operations": "c0",
+    "Hospitality or venue": "c1",
+    "Hourly workforce": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Business lunches featuring your desired space and décor, and a menu that fits your budget and event style.",
+     "source_url": "https://icclos.com/",
+     "verified": true,
+     "reading": "The company offers event spaces and catering for business lunches, indicating event operations."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Welcome to the Indiana Convention Center & Lucas Oil Stadium “Careers” page!",
+     "source_url": "https://icclos.com/",
+     "verified": true,
+     "reading": "The company is a hospitality venue, a convention center and stadium."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "own_operations",
+     "quote": "View and/or apply for open positions with our exclusive in-house caterer, Sodexo Live! View and/or apply for open positions with our exclusive security providers, BEST Garda and CSC.",
+     "source_url": "https://icclos.com/",
+     "verified": true,
+     "reading": "The company uses hourly workforce through caterers and security providers with open positions."
+    }
+   },
+   "seconds": 6.04,
+   "cost_usd": 0.00098
+  },
+  "Instawork|iowaeventscenter.com": {
+   "ids": {
+    "Event operations": "c0",
+    "Hospitality or venue": "c1",
+    "North America": "c2",
+    "Peak demand": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Venue History 2005 January 21–22  Monster Jam (3 shows) Veterans Memorial Auditorium January 26–27 33rd Annual Iowa Pork Congress Hy-Vee Hall January 30 Jim Cavezial Veterans Memorial Auditorium April 1 Harlem Globetrotters Veterans Memorial Auditorium ...",
+     "source_url": "https://iowaeventscenter.com/",
+     "verified": true,
+     "reading": "The company operates event venues hosting multiple events, indicating event operations."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Veterans Memorial Auditorium January 26–27 33rd Annual Iowa Pork Congress Hy-Vee Hall",
+     "source_url": "https://iowaeventscenter.com/",
+     "verified": true,
+     "reading": "The company operates venues such as Veterans Memorial Auditorium and Hy-Vee Hall, indicating hospitality or venue services."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Getting Here 730 3rd Street Des Moines, Iowa 50309",
+     "source_url": "https://iowaeventscenter.com/",
+     "verified": true,
+     "reading": "The venue is located in Des Moines, Iowa, which is in North America."
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "own_operations",
+     "quote": "Monster Jam (3 shows)",
+     "source_url": "https://iowaeventscenter.com/",
+     "verified": true,
+     "reading": "The venue hosts multiple shows of Monster Jam, indicating peak demand periods."
+    }
+   },
+   "seconds": 9.14,
+   "cost_usd": 0.001444
+  },
+  "Instawork|jobble.com": {
+   "ids": {
+    "In-house operations": "c0",
+    "Job openings for hourly staff": "c1",
+    "Local service footprint": "c2",
+    "Recurring busy periods": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c2": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "product_or_service",
+     "quote": "Nationwide Staffing You Can Trust",
+     "source_url": "https://jobble.com/",
+     "verified": true,
+     "reading": "Jobble offers staffing services nationwide, indicating a broad local service footprint for clients."
+    },
+    "c3": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 5.53,
+   "cost_usd": 0.000921
+  },
+  "Instawork|joinhomebase.com": {
+   "ids": {
+    "Manages event or retail staffing": "c0",
+    "Operates in North America": "c1",
+    "Uses AI or technology for staffing": "c2",
+    "Uses hourly workers": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "product_or_service",
+     "quote": "Built for hourly, shift-based small businesses like restaurants, retail, beauty and wellness, medical, and home services.",
+     "source_url": "https://joinhomebase.com/",
+     "verified": true,
+     "reading": "Homebase serves businesses that manage hourly, shift-based staff in retail and similar sectors, implying event or retail staffing management."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Join our crew at hubs in San Francisco, Houston, Denver, and Toronto.",
+     "source_url": "https://joinhomebase.com/",
+     "verified": true,
+     "reading": "Homebase operates hubs in multiple North American cities, showing North American operations."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "AI Assistants with real impact. Put hours back into your business with schedules built for you, faster hiring, and payroll errors flagged early.",
+     "source_url": "https://joinhomebase.com/",
+     "verified": true,
+     "reading": "Homebase uses AI Assistants to improve scheduling, hiring, and payroll processes for staffing."
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Built for hourly, shift-based small businesses like restaurants, retail, beauty and wellness, medical, and home services.",
+     "source_url": "https://joinhomebase.com/",
+     "verified": true,
+     "reading": "Homebase targets businesses with hourly, shift-based workers."
+    }
+   },
+   "seconds": 8.96,
+   "cost_usd": 0.001252
+  },
+  "Instawork|nashvillestadium.com": {
+   "ids": {
+    "Event operations": "c0",
+    "Hospitality or venue": "c1",
+    "North America": "c2",
+    "Peak demand": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "The stadium also contains the facilities to host meetings, public events, and parties.",
+     "source_url": "https://www.nashvillestadium.com/information",
+     "verified": true,
+     "reading": "The stadium hosts public events and parties, indicating event operations."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Nissan Stadium is Nashville’s biggest multipurpose stage and home to the NFL’s Tennessee Titans.",
+     "source_url": "https://nashvillestadium.com/",
+     "verified": true,
+     "reading": "Nissan Stadium is a hospitality venue hosting sports and concerts."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Nissan Stadium is a 1 Titans Way address in Nashville, TN 37213.",
+     "source_url": "https://nashvillestadium.com/",
+     "verified": true,
+     "reading": "The stadium is located in Nashville, Tennessee, North America."
+    },
+    "c3": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 7.37,
+   "cost_usd": 0.00114
+  },
+  "Instawork|nowsta.com": {
+   "ids": {
+    "Manages event or retail staffing": "c0",
+    "Uses AI or technology for staffing": "c1",
+    "Uses hourly workers": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Nowsta helps event teams fill roles faster, confirm workers with less manual follow-up, and keep crews aligned as staffing needs change",
+     "source_url": "https://nowsta.com/",
+     "verified": true,
+     "reading": "Nowsta provides tools to help event teams manage staffing"
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Build optimal schedules effortlessly with advanced, AI-powered tools.",
+     "source_url": "https://nowsta.com/",
+     "verified": true,
+     "reading": "Nowsta uses AI-powered tools for scheduling and staffing"
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "product_or_service",
+     "quote": "Our all-in-one platform empowers you to source, schedule, manage, and pay your hourly and contingent workforce",
+     "source_url": "https://nowsta.com/",
+     "verified": true,
+     "reading": "Nowsta's platform manages hourly and contingent workers"
+    }
+   },
+   "seconds": 7.24,
+   "cost_usd": 0.00161
+  },
+  "Instawork|primobrands.com": {
+   "ids": {
+    "In-house operations": "c0",
+    "Local service footprint": "c1"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Primo Brands operates a vertically integrated coast-to-coast network that distributes its brands",
+     "source_url": "https://primobrands.com/",
+     "verified": true,
+     "reading": "The company operates its own vertically integrated distribution network across the country"
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Primo Brands operates a vertically integrated coast-to-coast network that distributes its brands to more than 200,000 retail outlets",
+     "source_url": "https://primobrands.com/",
+     "verified": true,
+     "reading": "The company has a coast-to-coast distribution network reaching over 200,000 retail outlets"
+    }
+   },
+   "seconds": 5.83,
+   "cost_usd": 0.000961
+  },
+  "Instawork|raymondjamesstadium.com": {
+   "ids": {
+    "Event operations": "c0",
+    "Hospitality or venue": "c1",
+    "North America": "c2"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "indirect",
+     "passage_is": "own_operations",
+     "quote": "SEE A FULL LIST OF EVENTS COMING TO RAYMOND JAMES STADIUM.",
+     "source_url": "https://raymondjamesstadium.com/",
+     "verified": true,
+     "reading": "The stadium hosts events, indicating involvement in event operations."
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "STADIUM CLUBS HALL OF FAME CLUBS LUXURY SUITES CHAMPIONS LOUNGE",
+     "source_url": "https://raymondjamesstadium.com/",
+     "verified": true,
+     "reading": "The stadium offers hospitality services such as clubs and luxury suites, showing it is a hospitality or venue."
+    },
+    "c2": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 8.97,
+   "cost_usd": 0.000957
+  },
+  "Instawork|santabarbaracatering.com": {
+   "ids": {
+    "Hourly production": "c0",
+    "In-house operations": "c1",
+    "Job openings for hourly staff": "c2",
+    "Local service footprint": "c3",
+    "Recurring busy periods": "c4"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    },
+    "c1": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "From our scratch kitchen in Tempe, we bring people together through handcrafted cuisine and genuine hospitality",
+     "source_url": "https://santabarbaracatering.com/",
+     "verified": true,
+     "reading": "The company operates its own scratch kitchen in Tempe, indicating in-house operations"
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "hiring",
+     "quote": "We're hiring →",
+     "source_url": "https://santabarbaracatering.com/",
+     "verified": true,
+     "reading": "The company is currently hiring, implying job openings for hourly staff"
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Headquartered in Tempe, we serve as a trusted culinary partner to iconic landmarks including the Desert Botanical Garden, Phoenix Art Museum, and Taliesin West",
+     "source_url": "https://santabarbaracatering.com/",
+     "verified": true,
+     "reading": "The company operates locally in Tempe and serves multiple local landmarks"
+    },
+    "c4": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": null,
+     "quote": null,
+     "source_url": null,
+     "verified": false,
+     "reading": null
+    }
+   },
+   "seconds": 7.97,
+   "cost_usd": 0.001782
+  },
+  "Instawork|sdmeetings.com": {
+   "ids": {
+    "North America": "c0"
+   },
+   "answers": {
+    "c0": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Based in California, SD Meetings & Events is a premier meeting and event management company.",
+     "source_url": "https://sdmeetings.com/",
+     "verified": true,
+     "reading": "The company is located in California, which is in North America."
+    }
+   },
+   "seconds": 3.44,
+   "cost_usd": 0.000636
+  },
+  "Instawork|snapchef.com": {
+   "ids": {
+    "Hourly production": "c0",
+    "In-house operations": "c1",
+    "Local service footprint": "c2",
+    "Recurring busy periods": "c3"
+   },
+   "answers": {
+    "c0": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "customers",
+     "quote": "Campus dining is unlike any other foodservice environment. Operations shift constantly throughout the academic year, as student populations change, conferences and events come through, athletic schedules evolve, and service demands rise and fall week to week.",
+     "source_url": "https://snapchef.com/",
+     "verified": true,
+     "reading": "Campus dining operations have variable demand and shift constantly; no direct mention of hourly production by Snapchef itself."
+    },
+    "c1": {
+     "status": "unknown",
+     "strength": "none",
+     "passage_is": "product_or_service",
+     "quote": "Snapchef ensures your kitchen operates seamlessly by building teams with the right skills and attitude to match your culture.",
+     "source_url": "https://snapchef.com/",
+     "verified": true,
+     "reading": "Snapchef works alongside client teams but does not state it operates kitchens in-house itself."
+    },
+    "c2": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "own_operations",
+     "quote": "Snapchef partners with colleges and universities throughout New England to provide culinary staffing, recruiting, workforce development, onboarding, operational support, and long-term workforce solutions that keep campus dining running smoothly.",
+     "source_url": "https://snapchef.com/",
+     "verified": true,
+     "reading": "Snapchef operates regionally in New England, serving multiple local institutions."
+    },
+    "c3": {
+     "status": "confirmed",
+     "strength": "direct",
+     "passage_is": "customers",
+     "quote": "Operations shift constantly throughout the academic year, as student populations change, conferences and events come through, athletic schedules evolve, and service demands rise and fall week to week.",
+     "source_url": "https://snapchef.com/",
+     "verified": true,
+     "reading": "Campus dining experiences recurring busy periods and fluctuating service demands throughout the academic year."
+    }
+   },
+   "seconds": 9.43,
+   "cost_usd": 0.001328
+  }
+ }
+}

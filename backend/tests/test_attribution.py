@@ -178,3 +178,13 @@ def test_a_noun_like_planning_is_not_a_plan():
     quote = "Our advisers offer estate planning to high-net-worth families."
     assert attribution.classify(quote)["statement"] != "planned"
     assert attribution.judge({"quote": quote, "strength": "direct"}, crit)[0] == "direct"
+
+
+def test_the_paid_attribution_check_is_reproducible_offline():
+    """evals/attribution_model_eval.py's stored run (2026-12-29, $0.0916): scored again with no calls."""
+    from evals import attribution_model_eval as m
+    r = m.score()
+    assert r["spent_usd"] <= 0.10 and r["companies"] == 82
+    held = r["heldout"]["model"]
+    assert (held["correct"], held["graded_direct"]) == (10, 14)
+    assert r["all"]["model"]["kept_but_labelled_no"] < r["all"]["rules"]["kept_but_labelled_no"] < r["all"]["before"]["kept_but_labelled_no"]

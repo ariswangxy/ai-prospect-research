@@ -147,6 +147,36 @@ A lexical "does the quote mention the criterion's words" check was also measured
 - Re-read the 224 labelled cases with the current prompt (gpt-4.1-mini), so `passage_is` is measured with the rules. The estimate is under $0.10.
 - If rules plus the model's attribution reach 90% on the heldout split, keep the field. If not, the remaining errors go to the agent's review with `set_aside_evidence`, with no further prompt iteration.
 
+## Paid check (2026-12-29)
+
+The owner approved one bounded check of the model's `passage_is` ($0.10 OpenAI).
+
+- **How it was measured:** `evals/attribution_model_eval.py`, one gpt-4.1-mini call per company with production's own instructions, prompt builder and schema. Code then applied attribution exactly as `verify_research` does.
+- **Coverage:** the ceiling ($0.095 in code) stopped the run after **82 of 88 companies (208 of 224 cases)**, heldout first.
+- **Cost:** **$0.0916**, about 6 s per call. Results are stored in `evals/data/evidence_quality/model_check.json`.
+- **Limitation:** the recorded cases keep only their quotes, so each company's "page" was its labelled passages. The model had less context than on a live page.
+
+| Grader (same 208 cases) | Heldout direct accuracy | Dev | All | Valid direct answers kept (all) | Kept but labelled "doesn't establish" |
+|---|---|---|---|---|---|
+| Before D-027 (recorded grades) | 35.3% (12/34) | 34.9% | 35.0% | 100% | 97 |
+| Rules only (D-027 as first shipped) | 61.1% (11/18) | 67.9% | 66.2% | 96% | 37 |
+| Recorded grade + rules + the model's `passage_is` | **71.4%** (10/14) | 77.8% | 76.3% | 92% | 22 |
+| Production as shipped: the model's new grade + rules + `passage_is` | **71.4%** (10/14) | 77.5% | 75.9% | 84% | 10 |
+
+- **The model's label adds about 10 points.** Its stricter grading of strength costs recall: 8 valid direct answers lost, among them Disney's cocktail quote, which it called its product.
+- **The ≥90% target is not met.** Of the 13 wrong direct answers left, 12 were labelled `own_operations` by the model, though the labels call them:
+  - a title or tagline (4);
+  - a claim about customers (2);
+  - a product statement (2);
+  - general marketing copy (3);
+  - a plan (1).
+
+  Yokai Express, one of the six regression cases, stays wrong: the model labels its placement text own operations.
+- **What follows** (no further prompt iteration):
+  - The shipped setup stays. It is the most precise grader measured, and lowers only.
+  - Required criteria still need a direct statement, so the remaining errors can only raise a fit that a reviewer then sees with its quote.
+  - Phase 2 doesn't reuse criterion attribution as-is. An event's quote must also name the company, or "we", as the subject, and carry a date. Event attribution is measured on its own labelled set in PR 2.2 (target ≥ 90%).
+
 ## Limitations
 
 - **One annotator.** I labelled every case (with a consistency pass) before writing the rules. Labels are open for the owner's review in the JSON file.

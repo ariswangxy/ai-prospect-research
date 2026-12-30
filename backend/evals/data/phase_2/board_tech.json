@@ -1,0 +1,4050 @@
+{
+ "about": "Collect the cohort's job-board technology statements for PR 2.3 (free, first-party, robots.txt respected).",
+ "collected_at": "2026-12-30T02:04:26Z",
+ "boards": 23,
+ "requests": 41,
+ "wall_seconds": 17.8,
+ "results": [
+  {
+   "domain": "arcticwolf.com",
+   "url": "https://arcticwolf.wd1.myworkdayjobs.com/External",
+   "board": "workday",
+   "fetched_at": 1798596258.159026,
+   "requests": 9,
+   "seconds": 9.15,
+   "postings": 20,
+   "counts": {
+    "postings": 20,
+    "recorded": 20,
+    "undated": 12,
+    "undated_recorded": 12
+   },
+   "observations": [
+    {
+     "source_url": "https://arcticwolf.wd1.myworkdayjobs.com/External",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "workday",
+     "value": {
+      "classes": {
+       "unclear": 20,
+       "skill_requirement": 12
+      },
+      "postings": 20,
+      "first_party": true,
+      "with_text": 8
+     },
+     "evidence": {
+      "quote": "20 postings read on https://arcticwolf.wd1.myworkdayjobs.com/External"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "beamery.com",
+   "url": "https://jobs.ashbyhq.com/beamery",
+   "board": "ashby",
+   "fetched_at": 1798596250.60308,
+   "requests": 1,
+   "seconds": 1.59,
+   "postings": 8,
+   "counts": {
+    "postings": 8,
+    "recorded": 8,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://jobs.ashbyhq.com/beamery",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "hr_payroll",
+     "key": "posting:hr payroll:mentioned_in_posting",
+     "value": {
+      "tool": "hr payroll",
+      "level": "mentioned_in_posting",
+      "postings": 5,
+      "classes": {
+       "unclear": 6,
+       "skill_requirement": 3
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-10-18",
+        "class": "unclear",
+        "quote": "We see ourselves as pioneers in AI for HR Tech: in 2026 the team finished 1st in the industry track and 2nd overall out of 40 teams at the ACM RecSys Challenge.",
+        "posting_url": "https://jobs.ashbyhq.com/beamery/09782106-a132-437d-b771-d8e3443b9d17",
+        "posting_title": "Senior Data Scientist"
+       },
+       {
+        "posted": "2026-12-01",
+        "class": "unclear",
+        "quote": "We see ourselves as pioneers in AI for HR Tech: in 2026 the team finished 1st in the industry track and 2nd overall out of 40 teams at the ACM RecSys Challenge.",
+        "posting_url": "https://jobs.ashbyhq.com/beamery/5ce07b84-9eff-40a1-98c9-19bec35dd95e",
+        "posting_title": "Data Scientist"
+       },
+       {
+        "posted": "2026-12-02",
+        "class": "unclear",
+        "quote": "Ideally experience selling disruptive Work software sales experience and knowledge of the enterprise HR tech landscape ideal (e.g.",
+        "posting_url": "https://jobs.ashbyhq.com/beamery/3d1de2bd-4b20-4874-9933-21bee5536e1c",
+        "posting_title": "Account Executive, London, UK"
+       },
+       {
+        "posted": "2026-12-03",
+        "class": "unclear",
+        "quote": "Research target accounts and map key stakeholders across Talent Acquisition, HR and People leadership to support account-based outreach",
+        "posting_url": "https://jobs.ashbyhq.com/beamery/9c0828be-8bcb-43a1-ba2e-c7bb3ec4e16c",
+        "posting_title": "Business Development Representative"
+       },
+       {
+        "posted": "2026-12-11",
+        "class": "unclear",
+        "quote": "Previous experience with a major HR systems integrator and/or an enterprise HCM/HR software company (e.g.",
+        "posting_url": "https://jobs.ashbyhq.com/beamery/c1523772-520c-41f4-8c95-e1b434193e82",
+        "posting_title": "Engagement Manager, London FTC"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Previous experience with a major HR systems integrator and/or an enterprise HCM/HR software company (e.g.",
+      "posting_url": "https://jobs.ashbyhq.com/beamery/c1523772-520c-41f4-8c95-e1b434193e82",
+      "posting_title": "Engagement Manager, London FTC"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/beamery",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 3
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-03",
+        "class": "unclear",
+        "quote": "Generate a consistent pipeline of 15-20 net new qualified meetings monthly for Account Executives through targeted outbound prospecting by phone, email, LinkedIn and events",
+        "posting_url": "https://jobs.ashbyhq.com/beamery/9c0828be-8bcb-43a1-ba2e-c7bb3ec4e16c",
+        "posting_title": "Business Development Representative"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Generate a consistent pipeline of 15-20 net new qualified meetings monthly for Account Executives through targeted outbound prospecting by phone, email, LinkedIn and events",
+      "posting_url": "https://jobs.ashbyhq.com/beamery/9c0828be-8bcb-43a1-ba2e-c7bb3ec4e16c",
+      "posting_title": "Business Development Representative"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/beamery",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:hubspot:mentioned_in_posting",
+     "value": {
+      "tool": "HubSpot",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 1,
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-03",
+        "class": "unclear",
+        "quote": "Keep activity, contact and opportunity data accurate and up to date in HubSpot so pipeline reporting and forecasting are reliable",
+        "posting_url": "https://jobs.ashbyhq.com/beamery/9c0828be-8bcb-43a1-ba2e-c7bb3ec4e16c",
+        "posting_title": "Business Development Representative"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Keep activity, contact and opportunity data accurate and up to date in HubSpot so pipeline reporting and forecasting are reliable",
+      "posting_url": "https://jobs.ashbyhq.com/beamery/9c0828be-8bcb-43a1-ba2e-c7bb3ec4e16c",
+      "posting_title": "Business Development Representative"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/beamery",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "customer_data_platform",
+     "key": "posting:segment:mentioned_in_posting",
+     "value": {
+      "tool": "Segment",
+      "level": "mentioned_in_posting",
+      "postings": 2,
+      "classes": {
+       "skill_requirement": 1,
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-11-30",
+        "class": "unclear",
+        "quote": "Segment for event collection",
+        "posting_url": "https://jobs.ashbyhq.com/beamery/9e89fe4e-a3d3-4905-bf85-b02b3bf66d01",
+        "posting_title": "Staff Data Engineer, Data Foundry"
+       },
+       {
+        "posted": "2026-11-30",
+        "class": "skill_requirement",
+        "quote": "Segment for event collection",
+        "posting_url": "https://jobs.ashbyhq.com/beamery/90331b60-5e5d-4773-9b50-7e7424c13c4c",
+        "posting_title": "Senior Data Engineer, Data Foundry"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Segment for event collection",
+      "posting_url": "https://jobs.ashbyhq.com/beamery/9e89fe4e-a3d3-4905-bf85-b02b3bf66d01",
+      "posting_title": "Staff Data Engineer, Data Foundry"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/beamery",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "ashby",
+     "value": {
+      "classes": {
+       "unclear": 32,
+       "planned_capability": 1,
+       "skill_requirement": 9
+      },
+      "postings": 8,
+      "first_party": true,
+      "with_text": 8
+     },
+     "evidence": {
+      "quote": "8 postings read on https://jobs.ashbyhq.com/beamery"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "cloudflare.com",
+   "url": "https://job-boards.greenhouse.io/cloudflare",
+   "board": "greenhouse",
+   "fetched_at": 1798596253.790964,
+   "requests": 1,
+   "seconds": 4.78,
+   "postings": 534,
+   "counts": {
+    "postings": 534,
+    "recorded": 80,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://job-boards.greenhouse.io/cloudflare",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 80,
+      "classes": {
+       "skill_requirement": 72,
+       "unclear": 100,
+       "planned_capability": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-11",
+        "class": "planned_capability",
+        "quote": "Build a strong, qualified enterprise pipeline and maintain forecast accuracy.",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8436667?gh_jid=8436667",
+        "posting_title": "Senior Named Account Executive, Melbourne"
+       },
+       {
+        "posted": "2026-12-10",
+        "class": "unclear",
+        "quote": "Own and meet target quota related to number of qualified opportunities, response SLA, value of sales pipeline, and revenue",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8462204?gh_jid=8462204",
+        "posting_title": "Business Development Representative - Hebrew Speaking"
+       },
+       {
+        "posted": "2026-12-10",
+        "class": "unclear",
+        "quote": "Own and meet target quota related to number of qualified opportunities, response SLA, value of sales pipeline, and revenue",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8467602?gh_jid=8467602",
+        "posting_title": "Business Development Representative - Swedish Speaking"
+       },
+       {
+        "posted": "2026-12-10",
+        "class": "unclear",
+        "quote": "All qualified applicants will be considered for employment without regard to their, or any other person's, perceived or actual",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8461146?gh_jid=8461146",
+        "posting_title": "Principal Sales Compensation & Strategy Manager"
+       },
+       {
+        "posted": "2026-12-10",
+        "class": "unclear",
+        "quote": "All qualified applicants will be considered for employment without regard to their, or any other person's, perceived or actual",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8432232?gh_jid=8432232",
+        "posting_title": "Senior Account Executive, Strategic Pursuits, Telco ANZ (Based in Sydney/Melbourne)"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "All qualified applicants will be considered for employment without regard to their, or any other person's, perceived or actual",
+      "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8484836?gh_jid=8484836",
+      "posting_title": "Marketing Manager - Japan"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/cloudflare",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "hr_payroll",
+     "key": "posting:hr payroll:mentioned_in_posting",
+     "value": {
+      "tool": "hr payroll",
+      "level": "mentioned_in_posting",
+      "postings": 6,
+      "classes": {
+       "skill_requirement": 7,
+       "unclear": 8
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-10",
+        "class": "unclear",
+        "quote": "Collaborate with subject matter experts (HR and Legal) ensuring any updated contracts\u00a0 and HR documentation are replaced and reuploaded for the EMEA region.",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8462535?gh_jid=8462535",
+        "posting_title": "People Operations Specialist"
+       },
+       {
+        "posted": "2026-12-10",
+        "class": "unclear",
+        "quote": "Own the quota approval process end-to-end \u2014 driving the workflow, documentation, stakeholder reviews, and sign-offs across Finance, HR, and Sales leadership.",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8461146?gh_jid=8461146",
+        "posting_title": "Principal Sales Compensation & Strategy Manager"
+       },
+       {
+        "posted": "2026-12-18",
+        "class": "unclear",
+        "quote": "At the intersection of program strategy, HR business partnership, and campus engagement, this multi-faceted role collaborates across People Operations, IT, Workplace, Legal, Security, and executive leadership to ensure our interns are empowered to contribute meaningfully from day one.",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8502417?gh_jid=8502417",
+        "posting_title": "Intern Program Manager (12 month contract)"
+       },
+       {
+        "posted": "2026-12-18",
+        "class": "unclear",
+        "quote": "At the intersection of program strategy, HR business partnership, and campus engagement, this multi-faceted role collaborates across People Operations, IT, Workplace, Legal, Security, and executive leadership to ensure our interns are empowered to contribute meaningfully from day one.",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8502397?gh_jid=8502397",
+        "posting_title": "Intern Program Manager (12 month contract)"
+       },
+       {
+        "posted": "2026-12-21",
+        "class": "unclear",
+        "quote": "(e.g., Sales, Operations, HR, FP&A) to support accurate financial reporting and ensure key transactions are accounted for.",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8497560?gh_jid=8497560",
+        "posting_title": "Senior GL Accountant"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "(e.g., Sales, Operations, HR, FP&A) to support accurate financial reporting and ensure key transactions are accounted for.",
+      "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8497560?gh_jid=8497560",
+      "posting_title": "Senior GL Accountant"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/cloudflare",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "customer_data_platform",
+     "key": "posting:segment:mentioned_in_posting",
+     "value": {
+      "tool": "Segment",
+      "level": "mentioned_in_posting",
+      "postings": 8,
+      "classes": {
+       "skill_requirement": 1,
+       "unclear": 11
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-14",
+        "class": "unclear",
+        "quote": "This role within the digital native segment focuses on both the acquisition of prospective Digital Native accounts, as well as the expansion of existing customer accounts.",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8469134?gh_jid=8469134",
+        "posting_title": "Senior Account Executive, Startups (Seattle)"
+       },
+       {
+        "posted": "2026-12-15",
+        "class": "unclear",
+        "quote": "This role within the digital native segment focuses on both the acquisition of prospective Digital Native accounts, as well as the expansion of existing customer accounts.",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8477530?gh_jid=8477530",
+        "posting_title": "Senior Account Executive, Startups (Bay Area)"
+       },
+       {
+        "posted": "2026-12-16",
+        "class": "unclear",
+        "quote": "This role within the mid-market segment focuses on both the acquisition of new Territory accounts, as well as the expansion of existing customer accounts.",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8491073?gh_jid=8491073",
+        "posting_title": "Senior Territory Account Executive (Florida)"
+       },
+       {
+        "posted": "2026-12-17",
+        "class": "unclear",
+        "quote": "This role within the mid-market segment focuses on both the acquisition of prospective customers, in addition to the expansion of existing customer accounts.",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8355470?gh_jid=8355470",
+        "posting_title": "Senior Territory Account Executive, iGaming (ASEAN) - 2027"
+       },
+       {
+        "posted": "2026-12-17",
+        "class": "unclear",
+        "quote": "Segment and prioritise it using product usage, growth signals and buying intent, so you focus on the accounts with the greatest potential right now.",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8499831?gh_jid=8499831",
+        "posting_title": "Territory Account Executive, Digital Natives"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "This role within the mid-market segment focuses on both the acquisition of prospective customers, in addition to the expansion of existing customer accounts.",
+      "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8485020?gh_jid=8485020",
+      "posting_title": "Senior Territory Account Executive, iGaming (Philippines)"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/cloudflare",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:marketing automation:mentioned_in_posting",
+     "value": {
+      "tool": "marketing automation",
+      "level": "mentioned_in_posting",
+      "postings": 2,
+      "classes": {
+       "skill_requirement": 1,
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-14",
+        "class": "unclear",
+        "quote": "Comfort with CRM and marketing tooling (Salesforce, marketing automation, and reporting dashboards).",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8474105?gh_jid=8474105",
+        "posting_title": "Senior Partner Marketing Manager"
+       },
+       {
+        "posted": "2026-12-16",
+        "class": "skill_requirement",
+        "quote": "Familiarity with the Salesforce data model and CRM or marketing automation integrations.",
+        "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8495232?gh_jid=8495232",
+        "posting_title": "Senior Systems Engineer - Revenue Engineering"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Comfort with CRM and marketing tooling (Salesforce, marketing automation, and reporting dashboards).",
+      "posting_url": "https://boards.greenhouse.io/cloudflare/jobs/8474105?gh_jid=8474105",
+      "posting_title": "Senior Partner Marketing Manager"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/cloudflare",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "greenhouse",
+     "value": {
+      "classes": {
+       "unclear": 330,
+       "skill_requirement": 160,
+       "planned_capability": 13,
+       "existing_practice": 7
+      },
+      "postings": 80,
+      "first_party": true,
+      "with_text": 80
+     },
+     "evidence": {
+      "quote": "80 postings read on https://job-boards.greenhouse.io/cloudflare"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "coframe.com",
+   "url": "https://jobs.ashbyhq.com/coframe",
+   "board": "ashby",
+   "fetched_at": 1798596249.32738,
+   "requests": 1,
+   "seconds": 0.32,
+   "postings": 8,
+   "counts": {
+    "postings": 8,
+    "recorded": 8,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://jobs.ashbyhq.com/coframe",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 8,
+      "classes": {
+       "unclear": 10,
+       "planned_capability": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-09-21",
+        "class": "planned_capability",
+        "quote": "You have a track record of building qualified pipelines from scratch rather than relying primarily on inbound applicants or agencies",
+        "posting_url": "https://jobs.ashbyhq.com/Coframe/e499e9fe-2f62-4d76-8d5a-50a1eaca6f4a",
+        "posting_title": "GTM Recruiter"
+       },
+       {
+        "posted": "2024-09-19",
+        "class": "unclear",
+        "quote": "All qualified applicants will receive consideration for employment without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, age, disability, veteran status, or any other characteristic protected by applicable federal, state, or local law.",
+        "posting_url": "https://jobs.ashbyhq.com/Coframe/eb0ed362-083a-4fcf-8df2-e934ada9a7dc",
+        "posting_title": "GTM Engineer"
+       },
+       {
+        "posted": "2026-01-08",
+        "class": "unclear",
+        "quote": "All qualified applicants will receive consideration for employment without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, age, disability, veteran status, or any other characteristic protected by applicable federal, state, or local law.",
+        "posting_url": "https://jobs.ashbyhq.com/Coframe/0e810d06-c325-4edf-833b-16300e09057c",
+        "posting_title": "Account Executive"
+       },
+       {
+        "posted": "2026-04-20",
+        "class": "unclear",
+        "quote": "All qualified applicants will receive consideration for employment without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, age, disability, veteran status, or any other characteristic protected by applicable federal, state, or local law.",
+        "posting_url": "https://jobs.ashbyhq.com/Coframe/9edc35b8-e381-4c93-b9d9-ed6ac5c578de",
+        "posting_title": "Agent Platform Engineer"
+       },
+       {
+        "posted": "2026-07-20",
+        "class": "unclear",
+        "quote": "All qualified applicants will receive consideration for employment without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, age, disability, veteran status, or any other characteristic protected by applicable federal, state, or local law.",
+        "posting_url": "https://jobs.ashbyhq.com/Coframe/02587c31-8d97-4432-ad60-e2b616888444",
+        "posting_title": "Customer Success Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "All qualified applicants will receive consideration for employment without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, age, disability, veteran status, or any other characteristic protected by applicable federal, state, or local law.",
+      "posting_url": "https://jobs.ashbyhq.com/Coframe/b7e7fdf5-fb69-4c1d-8e30-90d932fbece8",
+      "posting_title": "Account Executive (EMEA)"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/coframe",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "ashby",
+     "value": {
+      "classes": {
+       "unclear": 32,
+       "skill_requirement": 2,
+       "planned_capability": 1
+      },
+      "postings": 8,
+      "first_party": true,
+      "with_text": 8
+     },
+     "evidence": {
+      "quote": "8 postings read on https://jobs.ashbyhq.com/coframe"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "crowdstrike.com",
+   "url": "https://crowdstrike.wd5.myworkdayjobs.com/crowdstrikecareers",
+   "board": "workday",
+   "fetched_at": 1798596257.747143,
+   "requests": 7,
+   "seconds": 8.74,
+   "postings": 20,
+   "counts": {
+    "postings": 20,
+    "recorded": 20,
+    "undated": 14,
+    "undated_recorded": 14
+   },
+   "observations": [
+    {
+     "source_url": "https://crowdstrike.wd5.myworkdayjobs.com/crowdstrikecareers",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "workday",
+     "value": {
+      "classes": {
+       "existing_practice": 6,
+       "unclear": 12,
+       "planned_capability": 1
+      },
+      "postings": 20,
+      "first_party": true,
+      "with_text": 6
+     },
+     "evidence": {
+      "quote": "20 postings read on https://crowdstrike.wd5.myworkdayjobs.com/crowdstrikecareers"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "databricks.com",
+   "url": "https://job-boards.greenhouse.io/databricks",
+   "board": "greenhouse",
+   "fetched_at": 1798596250.9647439,
+   "requests": 1,
+   "seconds": 1.95,
+   "postings": 685,
+   "counts": {
+    "postings": 685,
+    "recorded": 80,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://job-boards.greenhouse.io/databricks",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "hr_payroll",
+     "key": "posting:hr payroll:mentioned_in_posting",
+     "value": {
+      "tool": "hr payroll",
+      "level": "mentioned_in_posting",
+      "postings": 5,
+      "classes": {
+       "skill_requirement": 2,
+       "unclear": 6,
+       "planned_capability": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-09",
+        "class": "planned_capability",
+        "quote": "Bringing data and AI to Finance, Marketing, HR and Operations leaders is a new motion for Databricks in ANZ.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8973050002",
+        "posting_title": "Head of Marketing, ANZ"
+       },
+       {
+        "posted": "2026-12-10",
+        "class": "planned_capability",
+        "quote": "Bringing data and AI to Finance, Marketing, HR and Operations leaders is a new motion for Databricks in Korea.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8973048002",
+        "posting_title": "Head of Marketing, Korea"
+       },
+       {
+        "posted": "2026-12-04",
+        "class": "unclear",
+        "quote": "A bachelor's degree in Business Administration, HR, Marketing, Education, or a related area is preferred, or equivalent professional experience.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8971489002",
+        "posting_title": "Executive Assistant"
+       },
+       {
+        "posted": "2026-12-16",
+        "class": "unclear",
+        "quote": "You will partner closely with Information Security, Engineering, Legal, HR, and Physical Security teams to mature and scale our existing Insider Risk program\u2014taking it to the next level by advancing our technical tooling and detection capabilities.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8987604002",
+        "posting_title": "Technical Insider Risk Investigator"
+       },
+       {
+        "posted": "2026-12-24",
+        "class": "skill_requirement",
+        "quote": "This team builds and manages our HR systems, ensuring they scale with Databricks growth.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8998855002",
+        "posting_title": "Workday Integration Developer"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "You will partner closely with Information Security, Engineering, Legal, HR, and Physical Security teams to mature and scale our existing Insider Risk program\u2014taking it to the next level by advancing our technical tooling and detection capabilities.",
+      "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8987604002",
+      "posting_title": "Technical Insider Risk Investigator"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/databricks",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "customer_data_platform",
+     "key": "posting:customer data platform:mentioned_in_posting",
+     "value": {
+      "tool": "customer data platform",
+      "level": "mentioned_in_posting",
+      "postings": 7,
+      "classes": {
+       "unclear": 9,
+       "skill_requirement": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-13",
+        "class": "unclear",
+        "quote": "Databricks is entering the Customer Data Platform (CDP) market with",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8980004002",
+        "posting_title": "Director, Field Engineering \u2013 CustomerLake (AMER)"
+       },
+       {
+        "posted": "2026-12-16",
+        "class": "unclear",
+        "quote": "Customer Lake, the agentic Customer Data Platform (CDP) built natively into Databricks, changes that equation.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8988327002",
+        "posting_title": "Solutions Architect, CustomerLake"
+       },
+       {
+        "posted": "2026-12-16",
+        "class": "unclear",
+        "quote": "Customer Lake, the agentic Customer Data Platform (CDP) built natively into Databricks, changes that equation.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8979921002",
+        "posting_title": "Solutions Architect, CustomerLake"
+       },
+       {
+        "posted": "2026-12-17",
+        "class": "unclear",
+        "quote": "Databricks is entering the Customer Data Platform (CDP) market with",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8990280002",
+        "posting_title": "Sr. Manager, Field Engineering - CustomerLake"
+       },
+       {
+        "posted": "2026-12-17",
+        "class": "unclear",
+        "quote": "Databricks is entering the Customer Data Platform (CDP) market with",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8990283002",
+        "posting_title": "Sr. Manager, Field Engineering - CustomerLake"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Databricks is entering the Customer Data Platform (CDP) market with",
+      "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8990280002",
+      "posting_title": "Sr. Manager, Field Engineering - CustomerLake"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/databricks",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "customer_data_platform",
+     "key": "posting:segment:mentioned_in_posting",
+     "value": {
+      "tool": "Segment",
+      "level": "mentioned_in_posting",
+      "postings": 9,
+      "classes": {
+       "skill_requirement": 13,
+       "unclear": 3
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-10",
+        "class": "unclear",
+        "quote": "Build trusted relationships with AWS Account Managers, Solutions Architects, Specialists, and regional segment leaders to create durable seller mindshare.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8965328002",
+        "posting_title": "AWS Account Director"
+       },
+       {
+        "posted": "2026-12-16",
+        "class": "unclear",
+        "quote": "Experience operationalizing customer data as governed data products, including audience and segment definition in SQL or natural language (Genie), reverse-ETL and activation pipelines, and metric, identity, and consent governance in Unity Catalog.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8988327002",
+        "posting_title": "Solutions Architect, CustomerLake"
+       },
+       {
+        "posted": "2026-12-16",
+        "class": "unclear",
+        "quote": "Experience operationalizing customer data as governed data products, including audience and segment definition in SQL or natural language (Genie), reverse-ETL and activation pipelines, and metric, identity, and consent governance in Unity Catalog.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8979921002",
+        "posting_title": "Solutions Architect, CustomerLake"
+       },
+       {
+        "posted": "2026-12-10",
+        "class": "skill_requirement",
+        "quote": "7+ years of B2B marketing experience, including 3\u20135 years in field marketing with direct accountability for pipeline across a business unit, segment, or region.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8972939002",
+        "posting_title": "Sr. Field Marketing Manager, Lakebase"
+       },
+       {
+        "posted": "2026-12-13",
+        "class": "skill_requirement",
+        "quote": "Build repeatable technical plays for replacing legacy, packaged and composable CDPs (such as Salesforce Data Cloud, Adobe, Segment, Treasure Data and ActionIQ) and legacy MDM and identity platforms.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8980004002",
+        "posting_title": "Director, Field Engineering \u2013 CustomerLake (AMER)"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Experience operationalizing customer data as governed data products, including audience and segment definition in SQL or natural language (Genie), reverse-ETL and activation pipelines, and metric, identity, and consent governance in Unity Catalog.",
+      "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8988327002",
+      "posting_title": "Solutions Architect, CustomerLake"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/databricks",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:pardot / account engagement:mentioned_in_posting",
+     "value": {
+      "tool": "Pardot / Account Engagement",
+      "level": "mentioned_in_posting",
+      "postings": 2,
+      "classes": {
+       "unclear": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-09",
+        "class": "unclear",
+        "quote": "Track program success metrics (registration, attendance, NPS, account engagement) and report insights to leadership.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8973052002",
+        "posting_title": "Sr. Executive Events Manager, Product Advisory Boards"
+       },
+       {
+        "posted": "2026-12-11",
+        "class": "unclear",
+        "quote": "Strategic account engagement \u2013 Partner with account teams to engage priority accounts across the global DB700, driving strategic opportunities from initial engagement through successful outcomes.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8979905002",
+        "posting_title": "Lakebase Associate Director, Public Sector"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Strategic account engagement \u2013 Partner with account teams to engage priority accounts across the global DB700, driving strategic opportunities from initial engagement through successful outcomes.",
+      "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8979905002",
+      "posting_title": "Lakebase Associate Director, Public Sector"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/databricks",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:drift / salesloft:mentioned_in_posting",
+     "value": {
+      "tool": "Drift / Salesloft",
+      "level": "mentioned_in_posting",
+      "postings": 2,
+      "classes": {
+       "unclear": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-11",
+        "class": "unclear",
+        "quote": "ML Engineer: Build and maintain production-grade cloud (AWS/Azure/GCP) infrastructure that supports the deployment of ML applications, including drift monitoring.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8977871002",
+        "posting_title": "Sr Specialist Solutions Engineer - AI & ML"
+       },
+       {
+        "posted": "2026-12-11",
+        "class": "unclear",
+        "quote": "ML Engineer: Build and maintain production-grade cloud (AWS/Azure/GCP) infrastructure that supports the deployment of ML applications, including drift monitoring.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8982504002",
+        "posting_title": "Sr. Specialist Solutions Engineer - AI & ML"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "ML Engineer: Build and maintain production-grade cloud (AWS/Azure/GCP) infrastructure that supports the deployment of ML applications, including drift monitoring.",
+      "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8977871002",
+      "posting_title": "Sr Specialist Solutions Engineer - AI & ML"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/databricks",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-10",
+        "class": "unclear",
+        "quote": "The Account Director will serve as a field-facing leader responsible for enabling AWS sellers, shaping joint account and opportunity strategy, and helping qualified opportunities move efficiently through the co-sell motion.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8965328002",
+        "posting_title": "AWS Account Director"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "The Account Director will serve as a field-facing leader responsible for enabling AWS sellers, shaping joint account and opportunity strategy, and helping qualified opportunities move efficiently through the co-sell motion.",
+      "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8965328002",
+      "posting_title": "AWS Account Director"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/databricks",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "account_based_marketing",
+     "key": "posting:account based marketing:mentioned_in_posting",
+     "value": {
+      "tool": "account based marketing",
+      "level": "mentioned_in_posting",
+      "postings": 3,
+      "classes": {
+       "unclear": 3
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-09",
+        "class": "unclear",
+        "quote": "Lead executive, industry and account-based marketing.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8973050002",
+        "posting_title": "Head of Marketing, ANZ"
+       },
+       {
+        "posted": "2026-12-09",
+        "class": "unclear",
+        "quote": "7\u201310 years of experience in executive events, executive programs, field marketing, account-based marketing, or a related discipline, including meaningful experience engaging C-suite audiences.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8972937002",
+        "posting_title": "Sr. Executive Events Manager, CxO Programs"
+       },
+       {
+        "posted": "2026-12-10",
+        "class": "unclear",
+        "quote": "Lead executive, industry and account-based marketing.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8973048002",
+        "posting_title": "Head of Marketing, Korea"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Lead executive, industry and account-based marketing.",
+      "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8973048002",
+      "posting_title": "Head of Marketing, Korea"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/databricks",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:marketing automation:mentioned_in_posting",
+     "value": {
+      "tool": "marketing automation",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-10",
+        "class": "unclear",
+        "quote": "Hands-on strength in marketing operations, including Salesforce, marketing automation, pipeline reporting, attribution, budget management, and ROI optimization; able to communicate credibly with sales leaders and technical audiences.",
+        "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8972939002",
+        "posting_title": "Sr. Field Marketing Manager, Lakebase"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Hands-on strength in marketing operations, including Salesforce, marketing automation, pipeline reporting, attribution, budget management, and ROI optimization; able to communicate credibly with sales leaders and technical audiences.",
+      "posting_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8972939002",
+      "posting_title": "Sr. Field Marketing Manager, Lakebase"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/databricks",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "greenhouse",
+     "value": {
+      "classes": {
+       "unclear": 135,
+       "existing_practice": 4,
+       "skill_requirement": 70,
+       "planned_capability": 8
+      },
+      "postings": 80,
+      "first_party": true,
+      "with_text": 80
+     },
+     "evidence": {
+      "quote": "80 postings read on https://job-boards.greenhouse.io/databricks"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "figma.com",
+   "url": "https://job-boards.greenhouse.io/figma",
+   "board": "greenhouse",
+   "fetched_at": 1798596254.7882931,
+   "requests": 1,
+   "seconds": 5.46,
+   "postings": 152,
+   "counts": {
+    "postings": 152,
+    "recorded": 80,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://job-boards.greenhouse.io/figma",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 80,
+      "classes": {
+       "unclear": 76,
+       "skill_requirement": 5
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-10-20",
+        "class": "unclear",
+        "quote": "We also consider qualified applicants regardless of criminal histories, consistent with legal requirements.",
+        "posting_url": "https://boards.greenhouse.io/figma/jobs/6226427004?gh_jid=6226427004",
+        "posting_title": "Manager, Recruiting (London, United Kingdom)"
+       },
+       {
+        "posted": "2026-10-21",
+        "class": "unclear",
+        "quote": "We also consider qualified applicants regardless of criminal histories, consistent with legal requirements.",
+        "posting_url": "https://boards.greenhouse.io/figma/jobs/6227402004?gh_jid=6227402004",
+        "posting_title": "Product Builder, AI Insights"
+       },
+       {
+        "posted": "2026-10-21",
+        "class": "unclear",
+        "quote": "We also consider qualified applicants regardless of criminal histories, consistent with legal requirements.",
+        "posting_url": "https://boards.greenhouse.io/figma/jobs/6228774004?gh_jid=6228774004",
+        "posting_title": "Product Manager, Figma Pattern Library"
+       },
+       {
+        "posted": "2026-10-22",
+        "class": "unclear",
+        "quote": "We also consider qualified applicants regardless of criminal histories, consistent with legal requirements.",
+        "posting_url": "https://boards.greenhouse.io/figma/jobs/6230952004?gh_jid=6230952004",
+        "posting_title": "Account Executive, Public Sector - State & Local"
+       },
+       {
+        "posted": "2026-10-26",
+        "class": "unclear",
+        "quote": "We also consider qualified applicants regardless of criminal histories, consistent with legal requirements.",
+        "posting_url": "https://boards.greenhouse.io/figma/jobs/6231832004?gh_jid=6231832004",
+        "posting_title": "Customer Activation Manager (Tokyo, Japan)"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "We also consider qualified applicants regardless of criminal histories, consistent with legal requirements.",
+      "posting_url": "https://boards.greenhouse.io/figma/jobs/6295398004?gh_jid=6295398004",
+      "posting_title": "Sales Operations Manager (London, United Kingdom)"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/figma",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "customer_data_platform",
+     "key": "posting:segment:mentioned_in_posting",
+     "value": {
+      "tool": "Segment",
+      "level": "mentioned_in_posting",
+      "postings": 2,
+      "classes": {
+       "unclear": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-10-28",
+        "class": "unclear",
+        "quote": "Deploy AI tools and workflows to continuously improve operational processes: from pipeline analysis and forecasting accuracy to identifying patterns in rep performance and segment health that would be impossible to surface manually",
+        "posting_url": "https://boards.greenhouse.io/figma/jobs/6235320004?gh_jid=6235320004",
+        "posting_title": "Sales Operations Manager"
+       },
+       {
+        "posted": "2026-12-14",
+        "class": "unclear",
+        "quote": "Use underlying adoption, workflow outcomes, stakeholder access, and buying signals to create expansion pipeline and segment the book",
+        "posting_url": "https://boards.greenhouse.io/figma/jobs/6288746004?gh_jid=6288746004",
+        "posting_title": "Senior Account Executive, Expansion - Figma Weave (New York, United States)"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Use underlying adoption, workflow outcomes, stakeholder access, and buying signals to create expansion pipeline and segment the book",
+      "posting_url": "https://boards.greenhouse.io/figma/jobs/6288746004?gh_jid=6288746004",
+      "posting_title": "Senior Account Executive, Expansion - Figma Weave (New York, United States)"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/figma",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:marketing automation:mentioned_in_posting",
+     "value": {
+      "tool": "marketing automation",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-08",
+        "class": "unclear",
+        "quote": "Build integrations across Clay, our CRM, marketing automation platform, and data warehouse to embed actionable customer insights into everyday GTM workflows",
+        "posting_url": "https://boards.greenhouse.io/figma/jobs/6280180004?gh_jid=6280180004",
+        "posting_title": "Marketing Engineer, GTM"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Build integrations across Clay, our CRM, marketing automation platform, and data warehouse to embed actionable customer insights into everyday GTM workflows",
+      "posting_url": "https://boards.greenhouse.io/figma/jobs/6280180004?gh_jid=6280180004",
+      "posting_title": "Marketing Engineer, GTM"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/figma",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:pardot / account engagement:adopted_stated",
+     "value": {
+      "tool": "Pardot / Account Engagement",
+      "level": "adopted_stated",
+      "postings": 1,
+      "classes": {
+       "existing_practice": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-11-19",
+        "class": "existing_practice",
+        "quote": "Partner with our Marketing Operations team and analytics partners, using data to make informed decisions on what campaigns and experiments to run quarterly to improve account engagement and pipeline creation",
+        "posting_url": "https://boards.greenhouse.io/figma/jobs/6261239004?gh_jid=6261239004",
+        "posting_title": "Demand Generation Campaign Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Partner with our Marketing Operations team and analytics partners, using data to make informed decisions on what campaigns and experiments to run quarterly to improve account engagement and pipeline creation",
+      "posting_url": "https://boards.greenhouse.io/figma/jobs/6261239004?gh_jid=6261239004",
+      "posting_title": "Demand Generation Campaign Manager"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/figma",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "hr_payroll",
+     "key": "posting:hr payroll:mentioned_in_posting",
+     "value": {
+      "tool": "hr payroll",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-11-03",
+        "class": "skill_requirement",
+        "quote": "8+ years of HR or People experience, including at least five years as a People Partner or HR Business Partner and experience advising VP- or C-suite-level leaders",
+        "posting_url": "https://boards.greenhouse.io/figma/jobs/6239153004?gh_jid=6239153004",
+        "posting_title": "People Partner"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "8+ years of HR or People experience, including at least five years as a People Partner or HR Business Partner and experience advising VP- or C-suite-level leaders",
+      "posting_url": "https://boards.greenhouse.io/figma/jobs/6239153004?gh_jid=6239153004",
+      "posting_title": "People Partner"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/figma",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:drift / salesloft:mentioned_in_posting",
+     "value": {
+      "tool": "Drift / Salesloft",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "existing_practice": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-10-29",
+        "class": "existing_practice",
+        "quote": "We are also aiming to solve Design <> Code parity and minimize drift away from the defined design system in both code and designs.",
+        "posting_url": "https://boards.greenhouse.io/figma/jobs/6235282004?gh_jid=6235282004",
+        "posting_title": "Manager, Software Engineering - AI Design Systems"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "We are also aiming to solve Design <> Code parity and minimize drift away from the defined design system in both code and designs.",
+      "posting_url": "https://boards.greenhouse.io/figma/jobs/6235282004?gh_jid=6235282004",
+      "posting_title": "Manager, Software Engineering - AI Design Systems"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/figma",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "greenhouse",
+     "value": {
+      "classes": {
+       "unclear": 183,
+       "existing_practice": 7,
+       "skill_requirement": 18,
+       "planned_capability": 4
+      },
+      "postings": 80,
+      "first_party": true,
+      "with_text": 80
+     },
+     "evidence": {
+      "quote": "80 postings read on https://job-boards.greenhouse.io/figma"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "gradial.com",
+   "url": "https://job-boards.greenhouse.io/gradial",
+   "board": "greenhouse",
+   "fetched_at": 1798596253.121542,
+   "requests": 1,
+   "seconds": 2.51,
+   "postings": 25,
+   "counts": {
+    "postings": 25,
+    "recorded": 25,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://job-boards.greenhouse.io/gradial",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 2,
+      "classes": {
+       "unclear": 5
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-07-14",
+        "class": "unclear",
+        "quote": "Book qualified meetings for Account Executives and hand them off cleanly.",
+        "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4316070009",
+        "posting_title": "Business Development Representative"
+       },
+       {
+        "posted": "2026-12-23",
+        "class": "unclear",
+        "quote": "As the paid media lead on the Demand Generation team, you\u2019ll own the media budget, channel strategy, and contribution of paid programs to qualified sales pipeline.",
+        "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4567614009",
+        "posting_title": "Senior Manager, Paid Media & Growth Marketing"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "As the paid media lead on the Demand Generation team, you\u2019ll own the media budget, channel strategy, and contribution of paid programs to qualified sales pipeline.",
+      "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4567614009",
+      "posting_title": "Senior Manager, Paid Media & Growth Marketing"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/gradial",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "advertising_tracking",
+     "key": "posting:google ads:mentioned_in_posting",
+     "value": {
+      "tool": "Google Ads",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-23",
+        "class": "unclear",
+        "quote": "Build and manage campaigns in Google Ads, LinkedIn Campaign Manager, and Reddit Ads\u2014while also expanding to new platforms.",
+        "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4567614009",
+        "posting_title": "Senior Manager, Paid Media & Growth Marketing"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Build and manage campaigns in Google Ads, LinkedIn Campaign Manager, and Reddit Ads\u2014while also expanding to new platforms.",
+      "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4567614009",
+      "posting_title": "Senior Manager, Paid Media & Growth Marketing"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/gradial",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "account_based_marketing",
+     "key": "posting:account based marketing:mentioned_in_posting",
+     "value": {
+      "tool": "account based marketing",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-23",
+        "class": "unclear",
+        "quote": "Partner with Product Marketing, Sales, and account-based marketing leads to turn customer insights into briefs that define the audience, message, offer, and pipeline goal.",
+        "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4567614009",
+        "posting_title": "Senior Manager, Paid Media & Growth Marketing"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Partner with Product Marketing, Sales, and account-based marketing leads to turn customer insights into briefs that define the audience, message, offer, and pipeline goal.",
+      "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4567614009",
+      "posting_title": "Senior Manager, Paid Media & Growth Marketing"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/gradial",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:pardot / account engagement:mentioned_in_posting",
+     "value": {
+      "tool": "Pardot / Account Engagement",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-23",
+        "class": "unclear",
+        "quote": "Report on target account engagement, sales-accepted opportunities, pipeline, and closed revenue by campaign.",
+        "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4567614009",
+        "posting_title": "Senior Manager, Paid Media & Growth Marketing"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Report on target account engagement, sales-accepted opportunities, pipeline, and closed revenue by campaign.",
+      "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4567614009",
+      "posting_title": "Senior Manager, Paid Media & Growth Marketing"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/gradial",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:marketing automation:mentioned_in_posting",
+     "value": {
+      "tool": "marketing automation",
+      "level": "mentioned_in_posting",
+      "postings": 5,
+      "classes": {
+       "skill_requirement": 5,
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-11-18",
+        "class": "unclear",
+        "quote": "Experience connecting LLM APIs, enrichment providers, CRM platforms, and marketing automation tools.",
+        "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4512732009",
+        "posting_title": "Marketing Engineer"
+       },
+       {
+        "posted": "2025-11-10",
+        "class": "skill_requirement",
+        "quote": "Familiarity with AI-based marketing automation and analytics platforms",
+        "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4060298009",
+        "posting_title": "Forward Deployed Product Manager"
+       },
+       {
+        "posted": "2025-11-13",
+        "class": "skill_requirement",
+        "quote": "Familiarity with AI-based marketing automation and analytics platforms",
+        "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4061386009",
+        "posting_title": "Forward Deployed Product Manager"
+       },
+       {
+        "posted": "2026-12-01",
+        "class": "skill_requirement",
+        "quote": "5+ years in lifecycle marketing, customer marketing, or marketing automation, ideally B2B SaaS.",
+        "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4529025009",
+        "posting_title": "Senior Customer Lifecycle Manager"
+       },
+       {
+        "posted": "2026-12-23",
+        "class": "skill_requirement",
+        "quote": "Proficiency in A/B testing, attribution, web analytics, CRM, and marketing automation, with experience measuring outcomes across complex enterprise buying cycles.",
+        "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4567614009",
+        "posting_title": "Senior Manager, Paid Media & Growth Marketing"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Experience connecting LLM APIs, enrichment providers, CRM platforms, and marketing automation tools.",
+      "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4512732009",
+      "posting_title": "Marketing Engineer"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/gradial",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:hubspot:mentioned_in_posting",
+     "value": {
+      "tool": "HubSpot",
+      "level": "mentioned_in_posting",
+      "postings": 2,
+      "classes": {
+       "skill_requirement": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-07-14",
+        "class": "skill_requirement",
+        "quote": "Hands-on experience with HubSpot, Outreach, LinkedIn Sales Navigator, and modern prospecting platforms.",
+        "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4316070009",
+        "posting_title": "Business Development Representative"
+       },
+       {
+        "posted": "2026-12-08",
+        "class": "skill_requirement",
+        "quote": "Hands-on experience with marketing technology, content management or automation platforms such as Sitecore, Salesforce or HubSpot.",
+        "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4529265009",
+        "posting_title": "Sales Enablement, Senior Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Hands-on experience with marketing technology, content management or automation platforms such as Sitecore, Salesforce or HubSpot.",
+      "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4529265009",
+      "posting_title": "Sales Enablement, Senior Manager"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/gradial",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "hr_payroll",
+     "key": "posting:hr payroll:mentioned_in_posting",
+     "value": {
+      "tool": "hr payroll",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 2,
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-11-19",
+        "class": "unclear",
+        "quote": "Understand how HR, recruiting, benefits and payroll systems exchange information, with the ability to troubleshoot issues and coordinate solutions.",
+        "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4516111009",
+        "posting_title": "People Operations Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Understand how HR, recruiting, benefits and payroll systems exchange information, with the ability to troubleshoot issues and coordinate solutions.",
+      "posting_url": "https://job-boards.greenhouse.io/gradial/jobs/4516111009",
+      "posting_title": "People Operations Manager"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/gradial",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "greenhouse",
+     "value": {
+      "classes": {
+       "unclear": 92,
+       "skill_requirement": 30,
+       "existing_practice": 2,
+       "product_capability": 1,
+       "planned_capability": 3
+      },
+      "postings": 25,
+      "first_party": true,
+      "with_text": 25
+     },
+     "evidence": {
+      "quote": "25 postings read on https://job-boards.greenhouse.io/gradial"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "joinhomebase.com",
+   "url": "https://jobs.ashbyhq.com/homebase",
+   "board": "ashby",
+   "fetched_at": 1798596252.062133,
+   "requests": 1,
+   "seconds": 1.1,
+   "postings": 15,
+   "counts": {
+    "postings": 15,
+    "recorded": 15,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://jobs.ashbyhq.com/homebase",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "hr_payroll",
+     "key": "posting:hr payroll:mentioned_in_posting",
+     "value": {
+      "tool": "hr payroll",
+      "level": "mentioned_in_posting",
+      "postings": 15,
+      "classes": {
+       "unclear": 18,
+       "planned_capability": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-10-26",
+        "class": "planned_capability",
+        "quote": "As a Senior Software Engineer on the Core Product team, you\u2019ll build the products small business owners rely on every single day: Scheduling, HR Management (HRM), and Payroll.",
+        "posting_url": "https://jobs.ashbyhq.com/homebase/e8614e2d-6294-4daf-b952-2effdc05b51f",
+        "posting_title": "Senior Software Engineer, Core Product (Hybrid)"
+       },
+       {
+        "posted": "2026-05-20",
+        "class": "unclear",
+        "quote": "With tools for scheduling, time clocks, payroll, communication, HR, and more, we help teams stay connected and in control.",
+        "posting_url": "https://jobs.ashbyhq.com/homebase/f13a9d01-9ba9-4c6b-9512-dd7efeb9afcf",
+        "posting_title": "Senior Software Engineer, Infrastructure/Developer Tooling (Hybrid)"
+       },
+       {
+        "posted": "2026-08-06",
+        "class": "unclear",
+        "quote": "With tools for scheduling, time clocks, payroll, communication, HR, and more, we help teams stay connected and in control.",
+        "posting_url": "https://jobs.ashbyhq.com/homebase/66f36a1b-3a99-45a6-910c-3f3536b92bf3",
+        "posting_title": "Lead Revenue Operations Specialist"
+       },
+       {
+        "posted": "2026-08-31",
+        "class": "unclear",
+        "quote": "With tools for scheduling, time clocks, payroll, communication, HR, and more, we help teams stay connected and in control.",
+        "posting_url": "https://jobs.ashbyhq.com/homebase/997cb772-8135-46f1-bf45-9826b9ad5e75",
+        "posting_title": "Senior Growth Product Manager (Hybrid)"
+       },
+       {
+        "posted": "2026-11-05",
+        "class": "unclear",
+        "quote": "With tools for scheduling, time clocks, payroll, communication, HR, and more, we help teams stay connected and in control.",
+        "posting_url": "https://jobs.ashbyhq.com/homebase/6e96fb1a-a027-4c82-9f61-91e7bcff9990",
+        "posting_title": "Payroll Tax Specialist"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "With tools for scheduling, time clocks, payroll, communication, HR, and more, we help teams stay connected and in control.",
+      "posting_url": "https://jobs.ashbyhq.com/homebase/557a0809-970c-49d1-baf8-6db640899a44",
+      "posting_title": "Workplace Experience Coordinator (Onsite)"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/homebase",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-05-20",
+        "class": "unclear",
+        "quote": "Homebase will consider qualified applicants with criminal histories in a manner consistent with the San Francisco Fair Chance Ordinance.",
+        "posting_url": "https://jobs.ashbyhq.com/homebase/f13a9d01-9ba9-4c6b-9512-dd7efeb9afcf",
+        "posting_title": "Senior Software Engineer, Infrastructure/Developer Tooling (Hybrid)"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Homebase will consider qualified applicants with criminal histories in a manner consistent with the San Francisco Fair Chance Ordinance.",
+      "posting_url": "https://jobs.ashbyhq.com/homebase/f13a9d01-9ba9-4c6b-9512-dd7efeb9afcf",
+      "posting_title": "Senior Software Engineer, Infrastructure/Developer Tooling (Hybrid)"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/homebase",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "ashby",
+     "value": {
+      "classes": {
+       "unclear": 75,
+       "skill_requirement": 7,
+       "planned_capability": 2,
+       "existing_practice": 1
+      },
+      "postings": 15,
+      "first_party": true,
+      "with_text": 15
+     },
+     "evidence": {
+      "quote": "15 postings read on https://jobs.ashbyhq.com/homebase"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "legendsglobal.com",
+   "url": "https://asmglobal.wd1.myworkdayjobs.com/careers",
+   "board": "workday",
+   "fetched_at": 1798596260.7241302,
+   "requests": 4,
+   "seconds": 8.66,
+   "postings": 20,
+   "counts": {
+    "postings": 20,
+    "recorded": 20,
+    "undated": 17,
+    "undated_recorded": 17
+   },
+   "observations": [
+    {
+     "source_url": "https://asmglobal.wd1.myworkdayjobs.com/careers",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "workday",
+     "value": {
+      "classes": {
+       "unclear": 1
+      },
+      "postings": 20,
+      "first_party": true,
+      "with_text": 3
+     },
+     "evidence": {
+      "quote": "20 postings read on https://asmglobal.wd1.myworkdayjobs.com/careers"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "memoryblue.com",
+   "url": "https://job-boards.greenhouse.io/memoryblue",
+   "board": "greenhouse",
+   "fetched_at": 1798596254.536968,
+   "requests": 1,
+   "seconds": 1.41,
+   "postings": 29,
+   "counts": {
+    "postings": 29,
+    "recorded": 29,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://job-boards.greenhouse.io/memoryblue",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 12,
+      "classes": {
+       "unclear": 17,
+       "skill_requirement": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2023-07-31",
+        "class": "unclear",
+        "quote": "Guide qualified prospects onto the next stage of the sales process by booking a further conversation between the prospect and the client Account Executive",
+        "posting_url": "https://memoryblue.com/jobs/4256128006?gh_jid=4256128006",
+        "posting_title": "High-Tech Sales Development Representative INTERNSHIP (Summer 2027)"
+       },
+       {
+        "posted": "2024-03-01",
+        "class": "unclear",
+        "quote": "Utilising email and social media platforms to book meetings with qualified prospects.",
+        "posting_url": "https://memoryblue.com/jobs/4338991006?gh_jid=4338991006",
+        "posting_title": "Sales Development Representative-French"
+       },
+       {
+        "posted": "2024-03-01",
+        "class": "unclear",
+        "quote": "\u00a0for our clients by generating qualified sales leads and driving outbound prospecting campaigns.",
+        "posting_url": "https://memoryblue.com/jobs/4338990006?gh_jid=4338990006",
+        "posting_title": "Sales Development Representative - German"
+       },
+       {
+        "posted": "2024-03-01",
+        "class": "unclear",
+        "quote": "\u00a0for\u00a0our\u00a0clients\u00a0by\u00a0generating\u00a0qualified\u00a0sales\u00a0leads\u00a0and\u00a0driving\u00a0outbound\u00a0prospecting\u00a0campaigns.",
+        "posting_url": "https://memoryblue.com/jobs/4338992006?gh_jid=4338992006",
+        "posting_title": "Sales Development Representative - Singapore"
+       },
+       {
+        "posted": "2024-03-07",
+        "class": "unclear",
+        "quote": "\u00a0for our clients by generating qualified sales leads and driving outbound prospecting campaigns.",
+        "posting_url": "https://memoryblue.com/jobs/4343623006?gh_jid=4343623006",
+        "posting_title": "Sales Development Representative - Mandarin"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Work alongside dedicated Sales Development Representatives who generate qualified first meetings, while also sourcing opportunities independently.",
+      "posting_url": "https://memoryblue.com/jobs/4735578006?gh_jid=4735578006",
+      "posting_title": "Business Development Executive (AE) \u2013 HLA Laboratory Services"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/memoryblue",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "account_based_marketing",
+     "key": "posting:zoominfo:mentioned_in_posting",
+     "value": {
+      "tool": "ZoomInfo",
+      "level": "mentioned_in_posting",
+      "postings": 2,
+      "classes": {
+       "skill_requirement": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-07-22",
+        "class": "skill_requirement",
+        "quote": "Familiarity with Salesforce, sales engagement platforms, LinkedIn Sales Navigator, ZoomInfo, and sales performance reporting.",
+        "posting_url": "https://memoryblue.com/jobs/4697629006?gh_jid=4697629006",
+        "posting_title": "Delivery Manager"
+       },
+       {
+        "posted": "2026-09-22",
+        "class": "skill_requirement",
+        "quote": "Familiarity with Salesforce, sales engagement platforms, LinkedIn Sales Navigator, ZoomInfo, and sales performance reporting.",
+        "posting_url": "https://memoryblue.com/jobs/4715664006?gh_jid=4715664006",
+        "posting_title": "SDR Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Familiarity with Salesforce, sales engagement platforms, LinkedIn Sales Navigator, ZoomInfo, and sales performance reporting.",
+      "posting_url": "https://memoryblue.com/jobs/4715664006?gh_jid=4715664006",
+      "posting_title": "SDR Manager"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/memoryblue",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:hubspot:mentioned_in_posting",
+     "value": {
+      "tool": "HubSpot",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-05-26",
+        "class": "skill_requirement",
+        "quote": "Strong\u00a0proficiency\u00a0with CRM platforms (Salesforce, HubSpot, or similar)",
+        "posting_url": "https://memoryblue.com/jobs/4684501006?gh_jid=4684501006",
+        "posting_title": "Enterprise Development Representative"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Strong\u00a0proficiency\u00a0with CRM platforms (Salesforce, HubSpot, or similar)",
+      "posting_url": "https://memoryblue.com/jobs/4684501006?gh_jid=4684501006",
+      "posting_title": "Enterprise Development Representative"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/memoryblue",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "greenhouse",
+     "value": {
+      "classes": {
+       "skill_requirement": 8,
+       "unclear": 85,
+       "existing_practice": 7
+      },
+      "postings": 29,
+      "first_party": true,
+      "with_text": 29
+     },
+     "evidence": {
+      "quote": "29 postings read on https://job-boards.greenhouse.io/memoryblue"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "monaco.com",
+   "url": "https://jobs.ashbyhq.com/monaco",
+   "board": "ashby",
+   "fetched_at": 1798596254.609396,
+   "requests": 1,
+   "seconds": 0.81,
+   "postings": 18,
+   "counts": {
+    "postings": 18,
+    "recorded": 18,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://jobs.ashbyhq.com/monaco",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "hr_payroll",
+     "key": "posting:hr payroll:adopted_stated",
+     "value": {
+      "tool": "hr payroll",
+      "level": "adopted_stated",
+      "postings": 1,
+      "classes": {
+       "existing_practice": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-11-19",
+        "class": "existing_practice",
+        "quote": "Run Okta as the front door to everything: SSO and SCIM for every app, MFA and passkeys, device assurance, and joiner/mover/leaver automation from our HR system.",
+        "posting_url": "https://jobs.ashbyhq.com/monaco/3efc2e56-fe00-4537-9bb4-7111fb010ba9",
+        "posting_title": "Security Engineer"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Run Okta as the front door to everything: SSO and SCIM for every app, MFA and passkeys, device assurance, and joiner/mover/leaver automation from our HR system.",
+      "posting_url": "https://jobs.ashbyhq.com/monaco/3efc2e56-fe00-4537-9bb4-7111fb010ba9",
+      "posting_title": "Security Engineer"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/monaco",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-11-11",
+        "class": "unclear",
+        "quote": "Book qualified meetings for our Account Executives and hand them off with context that makes the first call land",
+        "posting_url": "https://jobs.ashbyhq.com/monaco/2c62f82d-2794-46f4-babb-468caf73e62d",
+        "posting_title": "Founding Sales Development Representative"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Book qualified meetings for our Account Executives and hand them off with context that makes the first call land",
+      "posting_url": "https://jobs.ashbyhq.com/monaco/2c62f82d-2794-46f4-babb-468caf73e62d",
+      "posting_title": "Founding Sales Development Representative"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/monaco",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:hubspot:mentioned_in_posting",
+     "value": {
+      "tool": "HubSpot",
+      "level": "mentioned_in_posting",
+      "postings": 3,
+      "classes": {
+       "skill_requirement": 6
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-03-15",
+        "class": "skill_requirement",
+        "quote": "Experience selling against entrenched tools (HubSpot, Salesforce, Gong, Outreach, Apollo, etc.)",
+        "posting_url": "https://jobs.ashbyhq.com/monaco/6f1b01b8-b332-4413-926d-cd2b7e9c30b2",
+        "posting_title": "Forward-Deployed Account Executive (New Business)"
+       },
+       {
+        "posted": "2026-08-27",
+        "class": "skill_requirement",
+        "quote": "Familiarity with tools like HubSpot, Salesforce, Outreach, Apollo, Salesloft, or Gong - and strong opinions on what an AI-native replacement should feel like",
+        "posting_url": "https://jobs.ashbyhq.com/monaco/90e70ab6-3cff-47b1-ab35-8de013178985",
+        "posting_title": "Head of Enablement"
+       },
+       {
+        "posted": "2026-10-11",
+        "class": "skill_requirement",
+        "quote": "You've personally architected, customized, integrated or migrated complex CRM setups in Salesforce, HubSpot or similar, and you can quickly read a customer's objects, fields, workflows, data volume and history",
+        "posting_url": "https://jobs.ashbyhq.com/monaco/6897374b-f093-45a7-84be-16d441dc2171",
+        "posting_title": "Founding Solutions Engineer"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "You've personally architected, customized, integrated or migrated complex CRM setups in Salesforce, HubSpot or similar, and you can quickly read a customer's objects, fields, workflows, data volume and history",
+      "posting_url": "https://jobs.ashbyhq.com/monaco/6897374b-f093-45a7-84be-16d441dc2171",
+      "posting_title": "Founding Solutions Engineer"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/monaco",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:drift / salesloft:mentioned_in_posting",
+     "value": {
+      "tool": "Drift / Salesloft",
+      "level": "mentioned_in_posting",
+      "postings": 2,
+      "classes": {
+       "skill_requirement": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-03-15",
+        "class": "skill_requirement",
+        "quote": "Personal experience using tools like HubSpot, Salesforce, Outreach, Apollo, Salesloft, or Gong",
+        "posting_url": "https://jobs.ashbyhq.com/monaco/6f1b01b8-b332-4413-926d-cd2b7e9c30b2",
+        "posting_title": "Forward-Deployed Account Executive (New Business)"
+       },
+       {
+        "posted": "2026-08-27",
+        "class": "skill_requirement",
+        "quote": "Familiarity with tools like HubSpot, Salesforce, Outreach, Apollo, Salesloft, or Gong - and strong opinions on what an AI-native replacement should feel like",
+        "posting_url": "https://jobs.ashbyhq.com/monaco/90e70ab6-3cff-47b1-ab35-8de013178985",
+        "posting_title": "Head of Enablement"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Familiarity with tools like HubSpot, Salesforce, Outreach, Apollo, Salesloft, or Gong - and strong opinions on what an AI-native replacement should feel like",
+      "posting_url": "https://jobs.ashbyhq.com/monaco/90e70ab6-3cff-47b1-ab35-8de013178985",
+      "posting_title": "Head of Enablement"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/monaco",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:intercom:mentioned_in_posting",
+     "value": {
+      "tool": "Intercom",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-08-20",
+        "class": "skill_requirement",
+        "quote": "Experience with support tooling and workflows (e.g., Pylon, Zendesk, Intercom)",
+        "posting_url": "https://jobs.ashbyhq.com/monaco/95a79c72-9720-4743-8923-4dc00321adb8",
+        "posting_title": "Client Operations"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Experience with support tooling and workflows (e.g., Pylon, Zendesk, Intercom)",
+      "posting_url": "https://jobs.ashbyhq.com/monaco/95a79c72-9720-4743-8923-4dc00321adb8",
+      "posting_title": "Client Operations"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/monaco",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "ashby",
+     "value": {
+      "classes": {
+       "unclear": 32,
+       "skill_requirement": 21,
+       "existing_practice": 2,
+       "planned_capability": 4
+      },
+      "postings": 18,
+      "first_party": true,
+      "with_text": 18
+     },
+     "evidence": {
+      "quote": "18 postings read on https://jobs.ashbyhq.com/monaco"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "mongodb.com",
+   "url": "https://job-boards.greenhouse.io/mongodb",
+   "board": "greenhouse",
+   "fetched_at": 1798596256.112191,
+   "requests": 1,
+   "seconds": 1.56,
+   "postings": 431,
+   "counts": {
+    "postings": 431,
+    "recorded": 80,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://job-boards.greenhouse.io/mongodb",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "hr_payroll",
+     "key": "posting:hr payroll:mentioned_in_posting",
+     "value": {
+      "tool": "hr payroll",
+      "level": "mentioned_in_posting",
+      "postings": 3,
+      "classes": {
+       "unclear": 4
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-11",
+        "class": "unclear",
+        "quote": "Work effectively with recruiting coordinators, HR and business partners to keep the selection process efficient and fair",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8468728",
+        "posting_title": "Senior Recruiter"
+       },
+       {
+        "posted": "2026-12-24",
+        "class": "unclear",
+        "quote": "Employer branding: Collaborate with HR, Talent Acquisition and Communications to strengthen MongoDB's positioning as an employer of choice within India's technology ecosystem.",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8507403",
+        "posting_title": "Field Marketing Manager"
+       },
+       {
+        "posted": "2026-12-28",
+        "class": "unclear",
+        "quote": "Make key employee moments count: Partner with recruiting, HR, and business teams to create welcoming office onboarding and intern experiences, support executive visits and town halls, and improve important moments in the employee journey",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8500341",
+        "posting_title": "Manager, Workplace"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Make key employee moments count: Partner with recruiting, HR, and business teams to create welcoming office onboarding and intern experiences, support executive visits and town halls, and improve important moments in the employee journey",
+      "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8500341",
+      "posting_title": "Manager, Workplace"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/mongodb",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 7,
+      "classes": {
+       "unclear": 3,
+       "planned_capability": 2,
+       "skill_requirement": 5
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-21",
+        "class": "planned_capability",
+        "quote": "You will build and run these relationships across the Israeli startup ecosystem, and execute the activities that engage and capture these startups, from portfolio and founder events to partner co-marketing, so they turn into qualified applications.",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8415811",
+        "posting_title": "Marketing Lead, Startup & Venture Marketing - Israel"
+       },
+       {
+        "posted": "2026-12-24",
+        "class": "planned_capability",
+        "quote": "Establish clear success metrics, track audience engagement, qualified opportunities, pipeline contribution and Atlas adoption, and use insights to inform future investments.",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8507403",
+        "posting_title": "Field Marketing Manager"
+       },
+       {
+        "posted": "2026-12-11",
+        "class": "unclear",
+        "quote": "Work closely with hiring managers to understand business needs and deliver qualified talent accordingly, becoming an expert in the external market and a consultative talent advisor for business stakeholders.",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8477445",
+        "posting_title": "Associate Recruiter"
+       },
+       {
+        "posted": "2026-12-11",
+        "class": "unclear",
+        "quote": "You will own a book of roughly 125 accounts and turn account signals into timely customer conversations, renewals, expansion and qualified pipeline.",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8468330",
+        "posting_title": "Commercial Account Manager"
+       },
+       {
+        "posted": "2026-12-11",
+        "class": "skill_requirement",
+        "quote": "Build pipelines of qualified talent with a strong focus on passive candidates and hard-to-reach profiles",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8473189",
+        "posting_title": "Recruiter, Contract"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Leverage email, webinars, customer stories, thought leadership and engagement signals to drive qualified conversions, Atlas signups and pipeline progression.",
+      "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8507403",
+      "posting_title": "Field Marketing Manager"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/mongodb",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "account_based_marketing",
+     "key": "posting:zoominfo:mentioned_in_posting",
+     "value": {
+      "tool": "ZoomInfo",
+      "level": "mentioned_in_posting",
+      "postings": 2,
+      "classes": {
+       "unclear": 4
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-22",
+        "class": "unclear",
+        "quote": "Build targeted contact lists for sales prospecting utilizing tools such as Linkedin Sales Navigator, Lusha and ZoomInfo",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8446170",
+        "posting_title": "2027 - Sales Intern, Toronto"
+       },
+       {
+        "posted": "2026-12-22",
+        "class": "unclear",
+        "quote": "Build targeted contact lists for sales prospecting utilizing tools such as Linkedin Sales Navigator, Lusha and ZoomInfo",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8446166",
+        "posting_title": "2027 - Sales Intern, US"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Build targeted contact lists for sales prospecting utilizing tools such as Linkedin Sales Navigator, Lusha and ZoomInfo",
+      "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8446170",
+      "posting_title": "2027 - Sales Intern, Toronto"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/mongodb",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "customer_data_platform",
+     "key": "posting:segment:mentioned_in_posting",
+     "value": {
+      "tool": "Segment",
+      "level": "mentioned_in_posting",
+      "postings": 4,
+      "classes": {
+       "unclear": 4
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-11",
+        "class": "unclear",
+        "quote": "Prioritize and segment your accounts.",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8468330",
+        "posting_title": "Commercial Account Manager"
+       },
+       {
+        "posted": "2026-12-11",
+        "class": "unclear",
+        "quote": "Partner with other senior recruiters, sales leaders and business stakeholders to understand territory, segment and quota needs, and recommend tailored recruiting strategies",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8468728",
+        "posting_title": "Senior Recruiter"
+       },
+       {
+        "posted": "2026-12-17",
+        "class": "unclear",
+        "quote": "Design and package partner sales programs, plays and joint solution offerings with priority ISVs, SIs, and cloud partners, defining the joint value proposition, target segment, competitive positioning, and the playbook for how partner sellers execute it",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8499562",
+        "posting_title": "Senior Manager, Partner Sales Programs and Offerings"
+       },
+       {
+        "posted": "2026-12-22",
+        "class": "unclear",
+        "quote": "Define and execute the go-to-market strategy for Korea: market segmentation, territory and account coverage, resource allocation, pipeline targets by segment, and an annual plan with quarterly milestones",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8492703",
+        "posting_title": "Regional Vice President / Country Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Define and execute the go-to-market strategy for Korea: market segmentation, territory and account coverage, resource allocation, pipeline targets by segment, and an annual plan with quarterly milestones",
+      "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8492703",
+      "posting_title": "Regional Vice President / Country Manager"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/mongodb",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "account_based_marketing",
+     "key": "posting:account based marketing:mentioned_in_posting",
+     "value": {
+      "tool": "account based marketing",
+      "level": "mentioned_in_posting",
+      "postings": 17,
+      "classes": {
+       "unclear": 17
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-10",
+        "class": "unclear",
+        "quote": "Demand Generation: Proactively generate demand within the sales territory through self-driven technical initiatives, participation in events such as industry trade shows and account-based marketing events",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8457355",
+        "posting_title": "Senior Solutions Architect"
+       },
+       {
+        "posted": "2026-12-10",
+        "class": "unclear",
+        "quote": "Demand Generation: Proactively generate demand within the sales territory through self-driven technical initiatives, participation in events such as industry trade shows and account-based marketing events",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8457358",
+        "posting_title": "Senior Solutions Architect"
+       },
+       {
+        "posted": "2026-12-11",
+        "class": "unclear",
+        "quote": "Demand Generation: Proactively generate demand within the sales territory through self-driven technical initiatives, participation in events such as industry trade shows and account-based marketing events",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8447090",
+        "posting_title": "Senior Solutions Architect"
+       },
+       {
+        "posted": "2026-12-11",
+        "class": "unclear",
+        "quote": "Demand Generation: Proactively generate demand within the sales territory through self-driven technical initiatives, participation in events such as industry trade shows and account-based marketing events",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8464412",
+        "posting_title": "Solutions Architect"
+       },
+       {
+        "posted": "2026-12-11",
+        "class": "unclear",
+        "quote": "Demand Generation: Proactively generate demand within the sales territory through self-driven technical initiatives, participation in events such as industry trade shows and account-based marketing events",
+        "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8464409",
+        "posting_title": "Solutions Architect"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Demand Generation: Proactively generate demand within the sales territory through self-driven technical initiatives, participation in events such as industry trade shows and account-based marketing events",
+      "posting_url": "https://www.mongodb.com/careers/job/?gh_jid=8484154",
+      "posting_title": "Senior Solutions Architect"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/mongodb",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "greenhouse",
+     "value": {
+      "classes": {
+       "unclear": 142,
+       "skill_requirement": 52,
+       "planned_capability": 14,
+       "product_capability": 3,
+       "existing_practice": 3
+      },
+      "postings": 80,
+      "first_party": true,
+      "with_text": 80
+     },
+     "evidence": {
+      "quote": "80 postings read on https://job-boards.greenhouse.io/mongodb"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "mutinyhq.com",
+   "url": "https://jobs.ashbyhq.com/Mutiny",
+   "board": "ashby",
+   "fetched_at": 1798596254.970624,
+   "requests": 1,
+   "seconds": 0.35,
+   "postings": 7,
+   "counts": {
+    "postings": 7,
+    "recorded": 7,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://jobs.ashbyhq.com/Mutiny",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "experimentation_personalization",
+     "key": "posting:mutiny:mentioned_in_posting",
+     "value": {
+      "tool": "Mutiny",
+      "level": "mentioned_in_posting",
+      "postings": 7,
+      "classes": {
+       "unclear": 22,
+       "skill_requirement": 6,
+       "planned_capability": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-04-28",
+        "class": "planned_capability",
+        "quote": "Mutiny is building the agentic GTM platform that helps revenue teams create the work they need to win.",
+        "posting_url": "https://jobs.ashbyhq.com/Mutiny/c676aecb-8d8b-469f-8afa-057834dee11b",
+        "posting_title": "Staff Product Designer"
+       },
+       {
+        "posted": "2026-04-28",
+        "class": "planned_capability",
+        "quote": "Build the agent-powered growth stack (including Mutiny!) that lets 5 people out-ship a team of 50.",
+        "posting_url": "https://jobs.ashbyhq.com/Mutiny/b1d69184-0117-432d-96bf-3fafd6bf26f2",
+        "posting_title": "Head of GTM (Path to COO)"
+       },
+       {
+        "posted": "2026-04-28",
+        "class": "unclear",
+        "quote": "Mutiny is the self-improving AI infrastructure for GTM teams to execute faster and close more revenue.",
+        "posting_url": "https://jobs.ashbyhq.com/Mutiny/6cd2f53a-5865-4f69-836d-07bc3751643d",
+        "posting_title": "Social Media Creator"
+       },
+       {
+        "posted": "2026-04-28",
+        "class": "unclear",
+        "quote": "Mutiny is the self-improving AI infrastructure for GTM teams to execute faster and close more revenue.",
+        "posting_url": "https://jobs.ashbyhq.com/Mutiny/13d38c51-7bdf-44c5-ab92-4ee876933913",
+        "posting_title": "Enterprise Account Executive"
+       },
+       {
+        "posted": "2026-04-28",
+        "class": "unclear",
+        "quote": "Mutiny is a self-learning sales assistant built to increase revenue per rep.",
+        "posting_url": "https://jobs.ashbyhq.com/Mutiny/c152fd1d-1f53-468b-923c-d29a3afaec0c",
+        "posting_title": "AI Strategist Lead"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Mutiny is the self-improving AI infrastructure for GTM teams to execute faster and close more revenue.",
+      "posting_url": "https://jobs.ashbyhq.com/Mutiny/6cd2f53a-5865-4f69-836d-07bc3751643d",
+      "posting_title": "Social Media Creator"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/Mutiny",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "ashby",
+     "value": {
+      "classes": {
+       "unclear": 28,
+       "skill_requirement": 8,
+       "planned_capability": 3
+      },
+      "postings": 7,
+      "first_party": true,
+      "with_text": 7
+     },
+     "evidence": {
+      "quote": "7 postings read on https://jobs.ashbyhq.com/Mutiny"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "nasuni.com",
+   "url": "https://job-boards.greenhouse.io/nasuni",
+   "board": "greenhouse",
+   "fetched_at": 1798596256.466512,
+   "requests": 1,
+   "seconds": 1.68,
+   "postings": 20,
+   "counts": {
+    "postings": 20,
+    "recorded": 20,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://job-boards.greenhouse.io/nasuni",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 8,
+      "classes": {
+       "skill_requirement": 3,
+       "unclear": 8
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-10-13",
+        "class": "unclear",
+        "quote": "All qualified applicants will receive consideration for employment without regard to race, religion, caste, color, sex, gender identity or expression, sexual orientation, disability, age, national origin, or any other status protected by applicable laws in India or the country of employment.",
+        "posting_url": "https://www.nasuni.com/about-us/careers/open-positions/?gh_jid=5447736008",
+        "posting_title": "Principal Software Engineer in Test"
+       },
+       {
+        "posted": "2026-10-29",
+        "class": "unclear",
+        "quote": "We welcome applications from all qualified people regardless of race, ethnic origin, religion or belief, sex, gender identity, sexual orientation, age, disability, parental status, or any other protected characteristics.",
+        "posting_url": "https://www.nasuni.com/about-us/careers/open-positions/?gh_jid=5460753008",
+        "posting_title": "Enterprise Account Executive - NEUR"
+       },
+       {
+        "posted": "2026-11-09",
+        "class": "unclear",
+        "quote": "All qualified applicants will receive consideration for employment without regard to race, religion, caste, color, sex, gender identity or expression, sexual orientation, disability, age, national origin, or any other status protected by applicable laws in India or the country of employment.",
+        "posting_url": "https://www.nasuni.com/about-us/careers/open-positions/?gh_jid=5473351008",
+        "posting_title": "Senior Forward Deployed Engineer"
+       },
+       {
+        "posted": "2026-12-02",
+        "class": "unclear",
+        "quote": "All qualified applicants will receive consideration for employment without regard to race, religion, caste, color, sex, gender identity or expression, sexual orientation, disability, age, national origin, or any other status protected by applicable laws in India or the country of employment.",
+        "posting_url": "https://www.nasuni.com/about-us/careers/open-positions/?gh_jid=5454957008",
+        "posting_title": "Senior Software Engineer - C#.NET"
+       },
+       {
+        "posted": "2026-12-09",
+        "class": "unclear",
+        "quote": "Working from our Boston Seaport office, you\u2019ll partner with Account Executives across assigned geographic territories, research prospective customers, initiate meaningful conversations, and generate qualified sales meetings.",
+        "posting_url": "https://www.nasuni.com/about-us/careers/open-positions/?gh_jid=5502861008",
+        "posting_title": "Sales Development Representative"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "All qualified applicants will receive consideration for employment without regard to race, religion, caste, color, sex, gender identity or expression, sexual orientation, disability, age, national origin, or any other status protected by applicable laws in India or the country of employment.",
+      "posting_url": "https://www.nasuni.com/about-us/careers/open-positions/?gh_jid=5460302008",
+      "posting_title": "Senior Business Intelligence Engineer"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/nasuni",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "account_based_marketing",
+     "key": "posting:zoominfo:mentioned_in_posting",
+     "value": {
+      "tool": "ZoomInfo",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-09",
+        "class": "skill_requirement",
+        "quote": "Familiarity with tools such as Salesforce, Gong, LinkedIn Sales Navigator, ZoomInfo, and AI tools like Claude, ChatGPT, etc.",
+        "posting_url": "https://www.nasuni.com/about-us/careers/open-positions/?gh_jid=5502861008",
+        "posting_title": "Sales Development Representative"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Familiarity with tools such as Salesforce, Gong, LinkedIn Sales Navigator, ZoomInfo, and AI tools like Claude, ChatGPT, etc.",
+      "posting_url": "https://www.nasuni.com/about-us/careers/open-positions/?gh_jid=5502861008",
+      "posting_title": "Sales Development Representative"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/nasuni",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "greenhouse",
+     "value": {
+      "classes": {
+       "skill_requirement": 37,
+       "unclear": 53,
+       "planned_capability": 2
+      },
+      "postings": 20,
+      "first_party": true,
+      "with_text": 20
+     },
+     "evidence": {
+      "quote": "20 postings read on https://job-boards.greenhouse.io/nasuni"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "nectarsocial.com",
+   "url": "https://jobs.ashbyhq.com/nectar",
+   "board": "ashby",
+   "fetched_at": 1798596256.377598,
+   "requests": 1,
+   "seconds": 1.41,
+   "postings": 18,
+   "counts": {
+    "postings": 18,
+    "recorded": 18,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://jobs.ashbyhq.com/nectar",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "hr_payroll",
+     "key": "posting:hr payroll:mentioned_in_posting",
+     "value": {
+      "tool": "hr payroll",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "skill_requirement": 3,
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-27",
+        "class": "unclear",
+        "quote": "You'll own the employee experience from offer acceptance to offboarding, and you'll be the HR business partner our managers and employees go to for advice, coaching and hard conversations.",
+        "posting_url": "https://jobs.ashbyhq.com/nectar/e0bbad58-83fc-40d2-adae-2e84297f7187",
+        "posting_title": "People Operations Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "You'll own the employee experience from offer acceptance to offboarding, and you'll be the HR business partner our managers and employees go to for advice, coaching and hard conversations.",
+      "posting_url": "https://jobs.ashbyhq.com/nectar/e0bbad58-83fc-40d2-adae-2e84297f7187",
+      "posting_title": "People Operations Manager"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/nectar",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "hr_payroll",
+     "key": "posting:hr payroll:adopted_stated",
+     "value": {
+      "tool": "hr payroll",
+      "level": "adopted_stated",
+      "postings": 1,
+      "classes": {
+       "existing_practice": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-27",
+        "class": "existing_practice",
+        "quote": "Own HR compliance and documentation: I-9s, required trainings, multi-state employment and tax considerations, policies and the employee handbook, in partnership with our Head of Legal",
+        "posting_url": "https://jobs.ashbyhq.com/nectar/e0bbad58-83fc-40d2-adae-2e84297f7187",
+        "posting_title": "People Operations Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Own HR compliance and documentation: I-9s, required trainings, multi-state employment and tax considerations, policies and the employee handbook, in partnership with our Head of Legal",
+      "posting_url": "https://jobs.ashbyhq.com/nectar/e0bbad58-83fc-40d2-adae-2e84297f7187",
+      "posting_title": "People Operations Manager"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/nectar",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "customer_data_platform",
+     "key": "posting:segment:mentioned_in_posting",
+     "value": {
+      "tool": "Segment",
+      "level": "mentioned_in_posting",
+      "postings": 3,
+      "classes": {
+       "skill_requirement": 1,
+       "unclear": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-07-22",
+        "class": "unclear",
+        "quote": "Instrument the funnel from marketing through closed-won so leadership can see conversion, velocity, and drop-off by stage and segment",
+        "posting_url": "https://jobs.ashbyhq.com/nectar/f052780c-a772-4066-b7bd-5e5a280c16cb",
+        "posting_title": "Revenue Strategy & Operations Manager"
+       },
+       {
+        "posted": "2026-10-22",
+        "class": "unclear",
+        "quote": "Instrument the funnel from marketing through closed-won so leadership can see conversion, velocity, and drop-off by stage and segment",
+        "posting_url": "https://jobs.ashbyhq.com/nectar/69752a21-e67b-4160-b969-c76e3ec9f584",
+        "posting_title": "Strategic Finance & Operations Lead"
+       },
+       {
+        "posted": "2026-12-05",
+        "class": "skill_requirement",
+        "quote": "Founding AE experience or built out a new market or segment",
+        "posting_url": "https://jobs.ashbyhq.com/nectar/5aa2a5a4-b421-4736-8a4d-81c4c4e0aaf8",
+        "posting_title": "Strategic Account Executive"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Instrument the funnel from marketing through closed-won so leadership can see conversion, velocity, and drop-off by stage and segment",
+      "posting_url": "https://jobs.ashbyhq.com/nectar/69752a21-e67b-4160-b969-c76e3ec9f584",
+      "posting_title": "Strategic Finance & Operations Lead"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/nectar",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:marketing automation:mentioned_in_posting",
+     "value": {
+      "tool": "marketing automation",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-11-07",
+        "class": "skill_requirement",
+        "quote": "Proficiency with marketing automation, email, A/B testing, and personalization tools, plus Salesforce, Google Analytics, and more",
+        "posting_url": "https://jobs.ashbyhq.com/nectar/040eb4a2-8197-408a-af29-0e4a957b55e9",
+        "posting_title": "Senior Growth / Demand Generation Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Proficiency with marketing automation, email, A/B testing, and personalization tools, plus Salesforce, Google Analytics, and more",
+      "posting_url": "https://jobs.ashbyhq.com/nectar/040eb4a2-8197-408a-af29-0e4a957b55e9",
+      "posting_title": "Senior Growth / Demand Generation Manager"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/nectar",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "account_based_marketing",
+     "key": "posting:account based marketing:mentioned_in_posting",
+     "value": {
+      "tool": "account based marketing",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-11-07",
+        "class": "skill_requirement",
+        "quote": "Experience running account-based marketing programs for enterprise and mid-market buyers",
+        "posting_url": "https://jobs.ashbyhq.com/nectar/040eb4a2-8197-408a-af29-0e4a957b55e9",
+        "posting_title": "Senior Growth / Demand Generation Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Experience running account-based marketing programs for enterprise and mid-market buyers",
+      "posting_url": "https://jobs.ashbyhq.com/nectar/040eb4a2-8197-408a-af29-0e4a957b55e9",
+      "posting_title": "Senior Growth / Demand Generation Manager"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/nectar",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "ecommerce",
+     "key": "posting:shopify:mentioned_in_posting",
+     "value": {
+      "tool": "Shopify",
+      "level": "mentioned_in_posting",
+      "postings": 2,
+      "classes": {
+       "unclear": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-02-03",
+        "class": "unclear",
+        "quote": "Integrate with social platform APIs such as TikTok, Meta, and Instagram, as well as e-commerce systems like Shopify",
+        "posting_url": "https://jobs.ashbyhq.com/nectar/192caa1d-8f36-472f-b9b4-6804b6957233",
+        "posting_title": "Member of Technical Staff, Mobile (React Native)"
+       },
+       {
+        "posted": "2026-10-02",
+        "class": "unclear",
+        "quote": "Integrate with social platform APIs such as TikTok, Meta, and Instagram, as well as e-commerce systems like Shopify",
+        "posting_url": "https://jobs.ashbyhq.com/nectar/81462c5a-84f4-406b-9ceb-e34c6cc10b4b",
+        "posting_title": "Member of Technical Staff, Mobile (React Native)"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Integrate with social platform APIs such as TikTok, Meta, and Instagram, as well as e-commerce systems like Shopify",
+      "posting_url": "https://jobs.ashbyhq.com/nectar/81462c5a-84f4-406b-9ceb-e34c6cc10b4b",
+      "posting_title": "Member of Technical Staff, Mobile (React Native)"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/nectar",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "ashby",
+     "value": {
+      "classes": {
+       "unclear": 71,
+       "planned_capability": 43,
+       "skill_requirement": 41,
+       "existing_practice": 3,
+       "product_capability": 1
+      },
+      "postings": 18,
+      "first_party": true,
+      "with_text": 18
+     },
+     "evidence": {
+      "quote": "18 postings read on https://jobs.ashbyhq.com/nectar"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "okta.com",
+   "url": "https://job-boards.greenhouse.io/okta",
+   "board": "greenhouse",
+   "fetched_at": 1798596258.3238919,
+   "requests": 1,
+   "seconds": 2.21,
+   "postings": 309,
+   "counts": {
+    "postings": 309,
+    "recorded": 80,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://job-boards.greenhouse.io/okta",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "account_based_marketing",
+     "key": "posting:account based marketing:mentioned_in_posting",
+     "value": {
+      "tool": "account based marketing",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-29",
+        "class": "unclear",
+        "quote": "You will align closely with our global partners to build sustainable strategic engagements, and leverage Account-Based Marketing to ensure Okta/Auth0 investment continuously aligns with customer growth.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8506507",
+        "posting_title": "Strategic Account Executive Auth0"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "You will align closely with our global partners to build sustainable strategic engagements, and leverage Account-Based Marketing to ensure Okta/Auth0 investment continuously aligns with customer growth.",
+      "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8506507",
+      "posting_title": "Strategic Account Executive Auth0"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/okta",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 80,
+      "classes": {
+       "unclear": 80,
+       "skill_requirement": 80
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-03",
+        "class": "unclear",
+        "quote": "All qualified applicants will receive consideration for employment without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, ancestry, marital status, age, physical or mental disability, or status as a protected veteran.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8439439",
+        "posting_title": "Enterprise Account Executive"
+       },
+       {
+        "posted": "2026-12-03",
+        "class": "unclear",
+        "quote": "All qualified applicants will receive consideration for employment without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, ancestry, marital status, age, physical or mental disability, or status as a protected veteran.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8420184",
+        "posting_title": "Senior Customer Success Manager"
+       },
+       {
+        "posted": "2026-12-04",
+        "class": "unclear",
+        "quote": "All qualified applicants will receive consideration for employment without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, ancestry, marital status, age, physical or mental disability, or status as a protected veteran.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8292718",
+        "posting_title": "Key Accounts Director"
+       },
+       {
+        "posted": "2026-12-04",
+        "class": "unclear",
+        "quote": "All qualified applicants will receive consideration for employment without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, ancestry, marital status, age, physical or mental disability, or status as a protected veteran.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8447261",
+        "posting_title": "Lead Technical Recruiter, Federal"
+       },
+       {
+        "posted": "2026-12-04",
+        "class": "unclear",
+        "quote": "All qualified applicants will receive consideration for employment without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, ancestry, marital status, age, physical or mental disability, or status as a protected veteran.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8447941",
+        "posting_title": "Software Engineer II, Streaming Foundations"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "All qualified applicants will receive consideration for employment without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, ancestry, marital status, age, physical or mental disability, or status as a protected veteran.",
+      "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8506507",
+      "posting_title": "Strategic Account Executive Auth0"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/okta",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:intercom:mentioned_in_posting",
+     "value": {
+      "tool": "Intercom",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "product_capability": 1,
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-22",
+        "class": "product_capability",
+        "quote": "Author and maintain internal wikis and knowledge bases (e.g., Confluence), external help center articles (e.g., Intercom/Zendesk), release notes, and onboarding guides so teams and customers can self-serve.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8508640",
+        "posting_title": "Staff Technical Program Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Author and maintain internal wikis and knowledge bases (e.g., Confluence), external help center articles (e.g., Intercom/Zendesk), release notes, and onboarding guides so teams and customers can self-serve.",
+      "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8508640",
+      "posting_title": "Staff Technical Program Manager"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/okta",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:hubspot:mentioned_in_posting",
+     "value": {
+      "tool": "HubSpot",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-22",
+        "class": "skill_requirement",
+        "quote": "Familiarity with CRM and customer support platforms (e.g., Salesforce, HubSpot, Intercom, Zendesk) and identity/auth tooling (e.g., Auth0).",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8508640",
+        "posting_title": "Staff Technical Program Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Familiarity with CRM and customer support platforms (e.g., Salesforce, HubSpot, Intercom, Zendesk) and identity/auth tooling (e.g., Auth0).",
+      "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8508640",
+      "posting_title": "Staff Technical Program Manager"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/okta",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "hr_payroll",
+     "key": "posting:hr payroll:mentioned_in_posting",
+     "value": {
+      "tool": "hr payroll",
+      "level": "mentioned_in_posting",
+      "postings": 2,
+      "classes": {
+       "unclear": 5
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-04",
+        "class": "unclear",
+        "quote": "Partner seamlessly with internal Security (FSOs), Legal, and HR to navigate clearance verifications, crossovers, and contract-contingent hiring timelines.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8447261",
+        "posting_title": "Lead Technical Recruiter, Federal"
+       },
+       {
+        "posted": "2026-12-16",
+        "class": "unclear",
+        "quote": "Take a holistic approach to People-related decisions, anticipating downstream impacts across Legal, Payroll, Benefits, Global Mobility, HR Systems and other functions.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8354832",
+        "posting_title": "Global People Operations, Compliance & Mobility Specialist"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Take a holistic approach to People-related decisions, anticipating downstream impacts across Legal, Payroll, Benefits, Global Mobility, HR Systems and other functions.",
+      "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8354832",
+      "posting_title": "Global People Operations, Compliance & Mobility Specialist"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/okta",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "customer_data_platform",
+     "key": "posting:segment:mentioned_in_posting",
+     "value": {
+      "tool": "Segment",
+      "level": "mentioned_in_posting",
+      "postings": 3,
+      "classes": {
+       "unclear": 3
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-14",
+        "class": "unclear",
+        "quote": "Reporting to the Director of AMER Okta Partners & Alliances, the Regional Alliance Manager will drive co-sell execution across a defined portfolio of focus partners within the Enterprise/Strategic/Key customer segment.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8486450",
+        "posting_title": "Regional Alliance Manager, Enterprise West"
+       },
+       {
+        "posted": "2026-12-16",
+        "class": "unclear",
+        "quote": "This segment represents one of the biggest opportunities for growth at Okta.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8496426",
+        "posting_title": "Strategic Account Executive"
+       },
+       {
+        "posted": "2026-12-16",
+        "class": "unclear",
+        "quote": "This segment represents one of the biggest opportunities for growth at Okta.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8488176",
+        "posting_title": "Strategic Account Executive"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "This segment represents one of the biggest opportunities for growth at Okta.",
+      "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8496426",
+      "posting_title": "Strategic Account Executive"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/okta",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:marketing automation:mentioned_in_posting",
+     "value": {
+      "tool": "marketing automation",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-14",
+        "class": "skill_requirement",
+        "quote": "Strong understanding of B2B marketing and marketing automation workflows, such as campaign intake, work management, lead lifecycle, attribution, web publishing, and data hygiene.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8486469",
+        "posting_title": "AI Operations Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Strong understanding of B2B marketing and marketing automation workflows, such as campaign intake, work management, lead lifecycle, attribution, web publishing, and data hygiene.",
+      "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8486469",
+      "posting_title": "AI Operations Manager"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/okta",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:marketo:mentioned_in_posting",
+     "value": {
+      "tool": "Marketo",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-14",
+        "class": "skill_requirement",
+        "quote": "Preferred: Experience with RAG knowledge-base optimization, enterprise MarTech and data tools such as Salesforce, Marketo, Snowflake, 6sense, Webflow, or Asana, or enterprise AI governance, privacy, and compliance.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8486469",
+        "posting_title": "AI Operations Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Preferred: Experience with RAG knowledge-base optimization, enterprise MarTech and data tools such as Salesforce, Marketo, Snowflake, 6sense, Webflow, or Asana, or enterprise AI governance, privacy, and compliance.",
+      "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8486469",
+      "posting_title": "AI Operations Manager"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/okta",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "account_based_marketing",
+     "key": "posting:6sense:mentioned_in_posting",
+     "value": {
+      "tool": "6sense",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-14",
+        "class": "skill_requirement",
+        "quote": "Preferred: Experience with RAG knowledge-base optimization, enterprise MarTech and data tools such as Salesforce, Marketo, Snowflake, 6sense, Webflow, or Asana, or enterprise AI governance, privacy, and compliance.",
+        "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8486469",
+        "posting_title": "AI Operations Manager"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Preferred: Experience with RAG knowledge-base optimization, enterprise MarTech and data tools such as Salesforce, Marketo, Snowflake, 6sense, Webflow, or Asana, or enterprise AI governance, privacy, and compliance.",
+      "posting_url": "https://www.okta.com/company/careers/job-listing/?gh_jid=8486469",
+      "posting_title": "AI Operations Manager"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/okta",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "greenhouse",
+     "value": {
+      "classes": {
+       "unclear": 203,
+       "planned_capability": 8,
+       "skill_requirement": 143,
+       "product_capability": 1
+      },
+      "postings": 80,
+      "first_party": true,
+      "with_text": 80
+     },
+     "evidence": {
+      "quote": "80 postings read on https://job-boards.greenhouse.io/okta"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "otter.ai",
+   "url": "https://job-boards.greenhouse.io/otterai",
+   "board": "greenhouse",
+   "fetched_at": 1798596258.3523881,
+   "requests": 1,
+   "seconds": 1.97,
+   "postings": 15,
+   "counts": {
+    "postings": 15,
+    "recorded": 15,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://job-boards.greenhouse.io/otterai",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 11,
+      "classes": {
+       "skill_requirement": 10,
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-04-27",
+        "class": "unclear",
+        "quote": "We provide reasonable accommodations for qualified applicants throughout the hiring process.",
+        "posting_url": "https://otter.ai/careers?gh_jid=7713874003",
+        "posting_title": "Growth Marketing Manager, Paid Acquisition"
+       },
+       {
+        "posted": "2020-08-03",
+        "class": "skill_requirement",
+        "quote": "We provide reasonable accommodations for qualified applicants throughout the hiring process.",
+        "posting_url": "https://otter.ai/careers?gh_jid=4104396003",
+        "posting_title": "Senior Software Engineer, Backend (Product)"
+       },
+       {
+        "posted": "2025-04-15",
+        "class": "skill_requirement",
+        "quote": "We provide reasonable accommodations for qualified applicants throughout the hiring process.",
+        "posting_url": "https://otter.ai/careers?gh_jid=6531765003",
+        "posting_title": "Staff Software Engineer, Backend (Product)"
+       },
+       {
+        "posted": "2026-07-22",
+        "class": "skill_requirement",
+        "quote": "We provide reasonable accommodations for qualified applicants throughout the hiring process.",
+        "posting_url": "https://otter.ai/careers?gh_jid=7813294003",
+        "posting_title": "Senior Software Engineer, AI Agent & LLM"
+       },
+       {
+        "posted": "2026-07-22",
+        "class": "skill_requirement",
+        "quote": "We provide reasonable accommodations for qualified applicants throughout the hiring process.",
+        "posting_url": "https://otter.ai/careers?gh_jid=7813270003",
+        "posting_title": "Software Engineer, AI Agent & LLM"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "We provide reasonable accommodations for qualified applicants throughout the hiring process.",
+      "posting_url": "https://otter.ai/careers?gh_jid=7713874003",
+      "posting_title": "Growth Marketing Manager, Paid Acquisition"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/otterai",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "hr_payroll",
+     "key": "posting:hr payroll:mentioned_in_posting",
+     "value": {
+      "tool": "hr payroll",
+      "level": "mentioned_in_posting",
+      "postings": 11,
+      "classes": {
+       "skill_requirement": 10,
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-04-27",
+        "class": "unclear",
+        "quote": "If you need assistance or an accommodation during any stage of the recruitment process, please contact hr@otter.ai at least 3 business days before your interview.",
+        "posting_url": "https://otter.ai/careers?gh_jid=7713874003",
+        "posting_title": "Growth Marketing Manager, Paid Acquisition"
+       },
+       {
+        "posted": "2020-08-03",
+        "class": "skill_requirement",
+        "quote": "If you need assistance or an accommodation during any stage of the recruitment process, please contact hr@otter.ai at least 3 business days before your interview.",
+        "posting_url": "https://otter.ai/careers?gh_jid=4104396003",
+        "posting_title": "Senior Software Engineer, Backend (Product)"
+       },
+       {
+        "posted": "2025-04-15",
+        "class": "skill_requirement",
+        "quote": "If you need assistance or an accommodation during any stage of the recruitment process, please contact hr@otter.ai at least 3 business days before your interview.",
+        "posting_url": "https://otter.ai/careers?gh_jid=6531765003",
+        "posting_title": "Staff Software Engineer, Backend (Product)"
+       },
+       {
+        "posted": "2026-07-22",
+        "class": "skill_requirement",
+        "quote": "If you need assistance or an accommodation during any stage of the recruitment process, please contact hr@otter.ai at least 3 business days before your interview.",
+        "posting_url": "https://otter.ai/careers?gh_jid=7813294003",
+        "posting_title": "Senior Software Engineer, AI Agent & LLM"
+       },
+       {
+        "posted": "2026-07-22",
+        "class": "skill_requirement",
+        "quote": "If you need assistance or an accommodation during any stage of the recruitment process, please contact hr@otter.ai at least 3 business days before your interview.",
+        "posting_url": "https://otter.ai/careers?gh_jid=7813270003",
+        "posting_title": "Software Engineer, AI Agent & LLM"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "If you need assistance or an accommodation during any stage of the recruitment process, please contact hr@otter.ai at least 3 business days before your interview.",
+      "posting_url": "https://otter.ai/careers?gh_jid=7713874003",
+      "posting_title": "Growth Marketing Manager, Paid Acquisition"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/otterai",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:hubspot:mentioned_in_posting",
+     "value": {
+      "tool": "HubSpot",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-04-27",
+        "class": "skill_requirement",
+        "quote": "Experience with analytics tools such as Amplitude, HubSpot, Appsflyer, Google Analytics, etc.",
+        "posting_url": "https://otter.ai/careers?gh_jid=7713874003",
+        "posting_title": "Growth Marketing Manager, Paid Acquisition"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Experience with analytics tools such as Amplitude, HubSpot, Appsflyer, Google Analytics, etc.",
+      "posting_url": "https://otter.ai/careers?gh_jid=7713874003",
+      "posting_title": "Growth Marketing Manager, Paid Acquisition"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/otterai",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "greenhouse",
+     "value": {
+      "classes": {
+       "skill_requirement": 53,
+       "unclear": 27,
+       "existing_practice": 1,
+       "planned_capability": 2
+      },
+      "postings": 15,
+      "first_party": true,
+      "with_text": 15
+     },
+     "evidence": {
+      "quote": "15 postings read on https://job-boards.greenhouse.io/otterai"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "palantir.com",
+   "url": "https://jobs.lever.co/palantir",
+   "board": "lever",
+   "fetched_at": 1798596259.489037,
+   "requests": 1,
+   "seconds": 3.02,
+   "postings": 315,
+   "counts": {
+    "postings": 315,
+    "recorded": 80,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://jobs.lever.co/palantir",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:drift / salesloft:mentioned_in_posting",
+     "value": {
+      "tool": "Drift / Salesloft",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-11-12",
+        "class": "unclear",
+        "quote": "Build and maintain automation for security operations, including configuration validation, drift monitoring, patching, access reviews, policy enforcement, alert triage, and security hygiene.",
+        "posting_url": "https://jobs.lever.co/palantir/36b26f06-1e25-4c33-8548-c9e70add0784",
+        "posting_title": "Information Security Engineer - Infrastructure Security"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Build and maintain automation for security operations, including configuration validation, drift monitoring, patching, access reviews, policy enforcement, alert triage, and security hygiene.",
+      "posting_url": "https://jobs.lever.co/palantir/36b26f06-1e25-4c33-8548-c9e70add0784",
+      "posting_title": "Information Security Engineer - Infrastructure Security"
+     }
+    },
+    {
+     "source_url": "https://jobs.lever.co/palantir",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "hr_payroll",
+     "key": "posting:hr payroll:mentioned_in_posting",
+     "value": {
+      "tool": "hr payroll",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-10-07",
+        "class": "unclear",
+        "quote": "Background working with Recruiting, HR, People, CRM, ATS, or other operational data; Lever experience preferred",
+        "posting_url": "https://jobs.lever.co/palantir/1b690123-1766-4e75-a0ef-0f58afa864b4",
+        "posting_title": "Data Engineer - Talent Acquisition Operations"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Background working with Recruiting, HR, People, CRM, ATS, or other operational data; Lever experience preferred",
+      "posting_url": "https://jobs.lever.co/palantir/1b690123-1766-4e75-a0ef-0f58afa864b4",
+      "posting_title": "Data Engineer - Talent Acquisition Operations"
+     }
+    },
+    {
+     "source_url": "https://jobs.lever.co/palantir",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "lever",
+     "value": {
+      "classes": {
+       "unclear": 159,
+       "skill_requirement": 5,
+       "planned_capability": 3
+      },
+      "postings": 80,
+      "first_party": true,
+      "with_text": 80
+     },
+     "evidence": {
+      "quote": "80 postings read on https://jobs.lever.co/palantir"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "sedgwick.com",
+   "url": "https://sedgwick.wd1.myworkdayjobs.com/Sedgwick",
+   "error": "HTTPError"
+  },
+  {
+   "domain": "sugarai.com",
+   "url": "https://jobs.ashbyhq.com/sugarai",
+   "board": "ashby",
+   "fetched_at": 1798596259.2525492,
+   "requests": 1,
+   "seconds": 1.07,
+   "postings": 18,
+   "counts": {
+    "postings": 18,
+    "recorded": 18,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://jobs.ashbyhq.com/sugarai",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 18,
+      "classes": {
+       "skill_requirement": 18,
+       "unclear": 3,
+       "planned_capability": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-01",
+        "class": "planned_capability",
+        "quote": "You will build relationships with decision-makers, uncover pain points and buying signals, and position SugarAI's value proposition to create qualified opportunities for the sales team.\u00a0",
+        "posting_url": "https://jobs.ashbyhq.com/sugarai/069fc3ae-45bb-4cba-bc46-fd46a21d2f2f",
+        "posting_title": "Business Development Representative"
+       },
+       {
+        "posted": "2026-12-16",
+        "class": "unclear",
+        "quote": "As SugarAI\u2019s Paid Media Manager, you\u2019ll own the strategy and hands-on execution of paid media campaigns that help prospective customers discover and evaluate SugarAI and generate qualified pipeline.",
+        "posting_url": "https://jobs.ashbyhq.com/sugarai/acfbae5d-f1a1-455a-90b7-d41110c25f16",
+        "posting_title": "Paid Media Manager"
+       },
+       {
+        "posted": "2026-12-16",
+        "class": "unclear",
+        "quote": "As SugarAI\u2019s SEO Manager, you\u2019ll grow our organic visibility across traditional search and AI-generated answers, attract qualified traffic, and turn search demand into measurable pipeline and revenue.",
+        "posting_url": "https://jobs.ashbyhq.com/sugarai/f2469e4d-540b-4fe3-a32a-5f4a42a4de6c",
+        "posting_title": "SEO Manager"
+       },
+       {
+        "posted": "2026-10-16",
+        "class": "skill_requirement",
+        "quote": "We understand that no candidate is perfectly qualified for any job.",
+        "posting_url": "https://jobs.ashbyhq.com/sugarai/969331b2-6259-42a3-aa3d-ddce1ecf88fc",
+        "posting_title": "Software Engineer (Future Hiring)"
+       },
+       {
+        "posted": "2026-11-05",
+        "class": "skill_requirement",
+        "quote": "We understand that no candidate is perfectly qualified for any job.",
+        "posting_url": "https://jobs.ashbyhq.com/sugarai/71edfe6b-8be5-40d7-9c65-282f4ac81967",
+        "posting_title": "Software Engineer"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "As SugarAI\u2019s Paid Media Manager, you\u2019ll own the strategy and hands-on execution of paid media campaigns that help prospective customers discover and evaluate SugarAI and generate qualified pipeline.",
+      "posting_url": "https://jobs.ashbyhq.com/sugarai/acfbae5d-f1a1-455a-90b7-d41110c25f16",
+      "posting_title": "Paid Media Manager"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/sugarai",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:hubspot:mentioned_in_posting",
+     "value": {
+      "tool": "HubSpot",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "skill_requirement": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-14",
+        "class": "skill_requirement",
+        "quote": "Familiarity with support and workflow platforms like HubSpot, Salesforce",
+        "posting_url": "https://jobs.ashbyhq.com/sugarai/8ec6f06c-ba00-4cd5-820b-d2c1c85e7c81",
+        "posting_title": "Technical Support Specialist"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Familiarity with support and workflow platforms like HubSpot, Salesforce",
+      "posting_url": "https://jobs.ashbyhq.com/sugarai/8ec6f06c-ba00-4cd5-820b-d2c1c85e7c81",
+      "posting_title": "Technical Support Specialist"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/sugarai",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "account_based_marketing",
+     "key": "posting:zoominfo:mentioned_in_posting",
+     "value": {
+      "tool": "ZoomInfo",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-01",
+        "class": "unclear",
+        "quote": "Previous experience using SalesLoft (or similar sales cadence tools), LinkedIn Sales Navigator and/or ZoomInfo",
+        "posting_url": "https://jobs.ashbyhq.com/sugarai/069fc3ae-45bb-4cba-bc46-fd46a21d2f2f",
+        "posting_title": "Business Development Representative"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Previous experience using SalesLoft (or similar sales cadence tools), LinkedIn Sales Navigator and/or ZoomInfo",
+      "posting_url": "https://jobs.ashbyhq.com/sugarai/069fc3ae-45bb-4cba-bc46-fd46a21d2f2f",
+      "posting_title": "Business Development Representative"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/sugarai",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:drift / salesloft:mentioned_in_posting",
+     "value": {
+      "tool": "Drift / Salesloft",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-01",
+        "class": "unclear",
+        "quote": "Previous experience using SalesLoft (or similar sales cadence tools), LinkedIn Sales Navigator and/or ZoomInfo",
+        "posting_url": "https://jobs.ashbyhq.com/sugarai/069fc3ae-45bb-4cba-bc46-fd46a21d2f2f",
+        "posting_title": "Business Development Representative"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Previous experience using SalesLoft (or similar sales cadence tools), LinkedIn Sales Navigator and/or ZoomInfo",
+      "posting_url": "https://jobs.ashbyhq.com/sugarai/069fc3ae-45bb-4cba-bc46-fd46a21d2f2f",
+      "posting_title": "Business Development Representative"
+     }
+    },
+    {
+     "source_url": "https://jobs.ashbyhq.com/sugarai",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "ashby",
+     "value": {
+      "classes": {
+       "unclear": 59,
+       "planned_capability": 10,
+       "skill_requirement": 47,
+       "existing_practice": 2
+      },
+      "postings": 18,
+      "first_party": true,
+      "with_text": 18
+     },
+     "evidence": {
+      "quote": "18 postings read on https://jobs.ashbyhq.com/sugarai"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "unisys.com",
+   "url": "https://unisys.wd5.myworkdayjobs.com/External",
+   "board": "workday",
+   "fetched_at": 1798596266.832156,
+   "requests": 2,
+   "seconds": 8.5,
+   "postings": 20,
+   "counts": {
+    "postings": 20,
+    "recorded": 20,
+    "undated": 19,
+    "undated_recorded": 19
+   },
+   "observations": [
+    {
+     "source_url": "https://unisys.wd5.myworkdayjobs.com/External",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-11-13",
+        "class": "unclear",
+        "quote": "Unisys is proud to be an equal opportunity employer that considers all qualified applicants without regard to age, caste, citizenship, color, disability, family medical history, family status, ethnicity, gender, gender expression, gender identity, genetic information, marital status, national origin",
+        "posting_url": "https://unisys.wd5.myworkdayjobs.com/External/job/Bogota-DC-Colombia/Principal-Sales-Executive---New-Logos_REQ576858-1",
+        "posting_title": "Principal Sales Executive - New Logos"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Unisys is proud to be an equal opportunity employer that considers all qualified applicants without regard to age, caste, citizenship, color, disability, family medical history, family status, ethnicity, gender, gender expression, gender identity, genetic information, marital status, national origin, parental status, pregnancy, race, religion, sex, sexual orientation, transgender status, veteran status or any other category protected by law.",
+      "posting_url": "https://unisys.wd5.myworkdayjobs.com/External/job/Bogota-DC-Colombia/Principal-Sales-Executive---New-Logos_REQ576858-1",
+      "posting_title": "Principal Sales Executive - New Logos"
+     }
+    },
+    {
+     "source_url": "https://unisys.wd5.myworkdayjobs.com/External",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "workday",
+     "value": {
+      "classes": {
+       "unclear": 2
+      },
+      "postings": 20,
+      "first_party": true,
+      "with_text": 1
+     },
+     "evidence": {
+      "quote": "20 postings read on https://unisys.wd5.myworkdayjobs.com/External"
+     }
+    }
+   ]
+  },
+  {
+   "domain": "zscaler.com",
+   "url": "https://job-boards.greenhouse.io/zscaler",
+   "board": "greenhouse",
+   "fetched_at": 1798596260.724693,
+   "requests": 1,
+   "seconds": 2.37,
+   "postings": 310,
+   "counts": {
+    "postings": 310,
+    "recorded": 80,
+    "undated": 0,
+    "undated_recorded": 0
+   },
+   "observations": [
+    {
+     "source_url": "https://job-boards.greenhouse.io/zscaler",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "conversational_marketing",
+     "key": "posting:qualified:mentioned_in_posting",
+     "value": {
+      "tool": "Qualified",
+      "level": "mentioned_in_posting",
+      "postings": 80,
+      "classes": {
+       "skill_requirement": 79,
+       "unclear": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-12",
+        "class": "unclear",
+        "quote": "All qualified applicants will be considered for employment without regard to race, color, religion, sex (including pregnancy or related medical conditions), age, national origin, sexual orientation, gender identity or expression, genetic information, disability status, protected veteran status, or a",
+        "posting_url": "https://job-boards.greenhouse.io/zscaler/jobs/5313493007",
+        "posting_title": "Principal People Business Partner"
+       },
+       {
+        "posted": "2026-12-23",
+        "class": "unclear",
+        "quote": "Schedule qualified meetings with decision-makers to advance sales opportunities",
+        "posting_url": "https://job-boards.greenhouse.io/zscaler/jobs/5330774007",
+        "posting_title": "Associate Sales Development Specialist"
+       },
+       {
+        "posted": "2026-12-03",
+        "class": "skill_requirement",
+        "quote": "All qualified applicants will be considered for employment without regard to race, color, religion, sex (including pregnancy or related medical conditions), age, national origin, sexual orientation, gender identity or expression, genetic information, disability status, protected veteran status, or a",
+        "posting_url": "https://job-boards.greenhouse.io/zscaler/jobs/5312759007",
+        "posting_title": "Account Executive - Enterprise"
+       },
+       {
+        "posted": "2026-12-03",
+        "class": "skill_requirement",
+        "quote": "All qualified applicants will be considered for employment without regard to race, color, religion, sex (including pregnancy or related medical conditions), age, national origin, sexual orientation, gender identity or expression, genetic information, disability status, protected veteran status, or a",
+        "posting_url": "https://job-boards.greenhouse.io/zscaler/jobs/5297249007",
+        "posting_title": "Global Escalations Specialist"
+       },
+       {
+        "posted": "2026-12-03",
+        "class": "skill_requirement",
+        "quote": "All qualified applicants will be considered for employment without regard to race, color, religion, sex (including pregnancy or related medical conditions), age, national origin, sexual orientation, gender identity or expression, genetic information, disability status, protected veteran status, or a",
+        "posting_url": "https://job-boards.greenhouse.io/zscaler/jobs/5309269007",
+        "posting_title": "Manager, Internal Audit, Risk Management & Investigations"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Schedule qualified meetings with decision-makers to advance sales opportunities",
+      "posting_url": "https://job-boards.greenhouse.io/zscaler/jobs/5330774007",
+      "posting_title": "Associate Sales Development Specialist"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/zscaler",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "hr_payroll",
+     "key": "posting:hr payroll:mentioned_in_posting",
+     "value": {
+      "tool": "hr payroll",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "skill_requirement": 1,
+       "unclear": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-12",
+        "class": "unclear",
+        "quote": "Reporting to the Senior Director HR- Asia Pacific &\u00a0 Japan,\u00a0 you will be part of the Regional Business Partnership team based to build, influence and execute people, culture related programs to support the business growth across the region.",
+        "posting_url": "https://job-boards.greenhouse.io/zscaler/jobs/5313493007",
+        "posting_title": "Principal People Business Partner"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Reporting to the Senior Director HR- Asia Pacific &\u00a0 Japan,\u00a0 you will be part of the Regional Business Partnership team based to build, influence and execute people, culture related programs to support the business growth across the region.",
+      "posting_url": "https://job-boards.greenhouse.io/zscaler/jobs/5313493007",
+      "posting_title": "Principal People Business Partner"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/zscaler",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "account_based_marketing",
+     "key": "posting:account based marketing:mentioned_in_posting",
+     "value": {
+      "tool": "account based marketing",
+      "level": "mentioned_in_posting",
+      "postings": 1,
+      "classes": {
+       "unclear": 1
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-10",
+        "class": "unclear",
+        "quote": "Develop and execute integrated field marketing plans for the UK&I market, focusing on events, account-based marketing, partner initiatives, and demand generation to boost brand visibility and pipeline",
+        "posting_url": "https://job-boards.greenhouse.io/zscaler/jobs/5279594007",
+        "posting_title": "Marketing Specialist"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Develop and execute integrated field marketing plans for the UK&I market, focusing on events, account-based marketing, partner initiatives, and demand generation to boost brand visibility and pipeline",
+      "posting_url": "https://job-boards.greenhouse.io/zscaler/jobs/5279594007",
+      "posting_title": "Marketing Specialist"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/zscaler",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "technology",
+     "attribute": "marketing_automation",
+     "key": "posting:marketing automation:mentioned_in_posting",
+     "value": {
+      "tool": "marketing automation",
+      "level": "mentioned_in_posting",
+      "postings": 2,
+      "classes": {
+       "skill_requirement": 2
+      },
+      "first_party": true,
+      "statements": [
+       {
+        "posted": "2026-12-10",
+        "class": "skill_requirement",
+        "quote": "Familiarity with various marketing tools, including Marketing Automation, Campaign Management, CRM, Event Management, Analytics & Data tools, and AI-powered marketing platforms",
+        "posting_url": "https://job-boards.greenhouse.io/zscaler/jobs/5279594007",
+        "posting_title": "Marketing Specialist"
+       },
+       {
+        "posted": "2026-12-10",
+        "class": "skill_requirement",
+        "quote": "Familiarity with various marketing tools, including Marketing Automation, Campaign Management, CRM, Event Management, Analytics & Data tools, and AI-powered marketing platforms",
+        "posting_url": "https://job-boards.greenhouse.io/zscaler/jobs/5279596007",
+        "posting_title": "Marketing Specialist Channel"
+       }
+      ]
+     },
+     "evidence": {
+      "quote": "Familiarity with various marketing tools, including Marketing Automation, Campaign Management, CRM, Event Management, Analytics & Data tools, and AI-powered marketing platforms",
+      "posting_url": "https://job-boards.greenhouse.io/zscaler/jobs/5279594007",
+      "posting_title": "Marketing Specialist"
+     }
+    },
+    {
+     "source_url": "https://job-boards.greenhouse.io/zscaler",
+     "verification": "verified_quote",
+     "method": "rule:job_boards:1",
+     "category": "hiring",
+     "attribute": "posting_text_classes",
+     "key": "greenhouse",
+     "value": {
+      "classes": {
+       "skill_requirement": 184,
+       "unclear": 36,
+       "planned_capability": 1,
+       "existing_practice": 1
+      },
+      "postings": 80,
+      "first_party": true,
+      "with_text": 80
+     },
+     "evidence": {
+      "quote": "80 postings read on https://job-boards.greenhouse.io/zscaler"
+     }
+    }
+   ]
+  }
+ ]
+}

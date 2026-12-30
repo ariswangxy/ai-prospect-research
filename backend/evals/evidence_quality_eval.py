@@ -101,10 +101,10 @@ def attributed(answers, criteria, name, domain):
     return out
 
 
-def fits():
-    """Buyer metrics, before and after attribution, on (1) the 122 records with website and board facts and
-    (2) the 32 Phase 1c companies with every source and the second look's answers. No model call."""
-    from evals import company_facts_eval as cfe
+def fit_rows():
+    """{population: [{"seller", "domain", "class", "split", "before", "after", ...}]}: each company's fit
+    before and after attribution, on (1) the 122 records with website and board facts and (2) the 32
+    Phase 1c companies with every source and the second look's answers. No model call."""
     from evals import connectors_eval as ce
     from evals import qualification_replay as replay
     records, inputs = replay.load()
@@ -144,6 +144,13 @@ def fits():
             row["direct_before"] = sum(b["evidence"] == "direct" for b in before["breakdown"])
             row["direct_after"] = sum(b["evidence"] == "direct" for b in after_["breakdown"])
             pops[pop].append(row)
+    return pops
+
+
+def fits():
+    """Buyer metrics, before and after attribution, on the fit_rows() populations. No model call."""
+    from evals import company_facts_eval as cfe
+    pops = fit_rows()
     out = {}
     for pop, rows in pops.items():
         g = {}
