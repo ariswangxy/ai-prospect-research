@@ -5,9 +5,11 @@ type reads "no signals found". Seller-independent company facts.
 | Subtype                    | Rule                                                                      |
 |----------------------------|---------------------------------------------------------------------------|
 | hiring `role_posted` /     | a role TheirStack found, first posted in the window; the same role on the  |
-| `leadership_role`          | company's own board (same title, posted within 7 days) is that event's     |
-|                            | corroborating evidence, not a second event. A role reposted after it was   |
-|                            | first posted before the window is not new.                                 |
+| `leadership_role`          | company's own board (same title, first published on the board before it or |
+|                            | at most 7 days after) is that event's corroborating evidence, not a second |
+|                            | event: a provider's date is when its copy was listed, which can trail the  |
+|                            | board's first publication by weeks. A role first posted (on the board or   |
+|                            | by TheirStack) before the window is not new.                               |
 | hiring_change              | TheirStack's monthly postings, the last 3 full months against the 3 before: |
 | `provider_growth`          | >= max(GROWTH_MIN, GROWTH_FACTOR x before), for the company or one function |
 | funding `provider_round`   | the last round date TheirStack reports is in the window; a funding event   |
@@ -51,6 +53,14 @@ def postings(store, company_id, now, window_days):
            "new_events": 0}
     own = [e for e in store.rows("events", company_id=company_id, type="hiring")
            if e["credibility"] == "first_party" and e["subtype"] in ("role_posted", "leadership_role")]
+    # The board's own first-published dates by title: a listing TheirStack found later is a copy of that role.
+    board = {}
+    for o in store.rows("observations", company_id=company_id, category="hiring", attribute="job_posting"):
+        bv = o["value"] or {}
+        if o["superseded_by"] is None and bv.get("first_party") and _ts(bv.get("posted")) is not None:
+            t = hiring.normalized(bv.get("title"))
+            board[t] = min(board.get(t, float("inf")), _ts(bv.get("posted")))
+    out["listed_after_the_board"] = 0
     for r in _rows(store, company_id, "hiring", "job_posting"):
         v = r["value"] or {}
         out["roles"] += 1
@@ -62,12 +72,16 @@ def postings(store, company_id, now, window_days):
             if last is not None and last >= since:
                 out["reposts"] += 1  # first posted before the window: a repost is not a new role
             continue
+        title = hiring.normalized(v.get("title"))
+        on_board = board.get(title)
+        if on_board is not None and on_board < since and on_board <= first + MATCH_DAYS * DAY:
+            out["listed_after_the_board"] += 1  # the board published it before the window: not a new role
+            continue
         out["in_window"] += 1
         evidence = [{"observation_id": r["id"], "source_url": (v.get("own_site_urls") or [None])[0] or r["source_url"],
                      "quote": v.get("title")}]
-        title = hiring.normalized(v.get("title"))
         match = next((e for e in own if hiring.normalized((e["facts"] or {}).get("role_title")) == title
-                      and abs((e["published_at"] or 0) - first) <= MATCH_DAYS * DAY), None)
+                      and (e["published_at"] or 0) <= first + MATCH_DAYS * DAY), None)
         if match:
             out["corroborated"] += events.corroborate(store, match["id"], evidence, now) > 0
             continue
@@ -79,8 +93,9 @@ def postings(store, company_id, now, window_days):
             store, company_id=company_id, type="hiring", subtype=subtype, title=f"Posted \u201c{v.get('title')}\u201d",
             key=f"posting:{title}|{hiring.normalized(v.get('location'))}|{v.get('first_posted')}",
             occurred_at=None, published_at=first,
-            date_meaning=(f"first posted on {', '.join(v.get('sources') or ['a job board'])} as TheirStack reports "
-                          f"(a posting date, not a hiring date; {status})"),
+            date_meaning=(f"first listed on {', '.join(v.get('sources') or ['a job board'])} as TheirStack reports "
+                          f"(when that copy was listed: a posting date, not a hiring date, and the company may have "
+                          f"published it earlier; {status})"),
             strength=STRENGTH[subtype], credibility="structured_record",
             facts={"role_title": v.get("title"), "function": v.get("function"), "level": level,
                    "seniority": hiring.seniority(v.get("title")), "location": v.get("location"),

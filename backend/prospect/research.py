@@ -26,6 +26,8 @@ from prospect.scoring import score_company
 from prospect.scraper import Page, PoliteFetcher, scrape_company
 from prospect.signals import lookback as signal_lookback
 from prospect.signals import news as signal_news
+from prospect.signals import prioritize as signal_prioritize
+from prospect.signals import relevance as signal_relevance
 from prospect.signals import view as signal_view
 
 # Part of the research cache key: research cached by an earlier extraction (which matched words
@@ -537,12 +539,19 @@ def run_view(run, store=None):
         companies.append({**c, **scored, "contacts_found": found.get(c["domain"]),
                           **company_view.panel(c, scored, cited.get(c["domain"], []),
                                                coverage.get((c.get("facts") or {}).get("company_id")))})
-    # Buying signals (PR 2.1): company events and what was checked, for High, Medium and Needs review only.
-    signals = signal_view.for_companies(store, run["companies"], fits)
+    # Buying signals (PR 2.1): company events and what was checked, for High, Medium and Needs review only;
+    # each event's relevance to this run's seller segment and each company's timing (PR 2.4).
+    meta = (store.get_meta(f"run:{run['id']}") if store else None) or {}
+    lens = signal_relevance.lens(icp, plan=meta.get("plan"), buyer_roles=meta.get("buyer_roles"),
+                                 seller=meta.get("seller"))
+    signals = signal_view.for_companies(store, run["companies"], fits, lens=lens, segment_key=run["id"])
     for c in companies:
         sig = signals.get((c.get("facts") or {}).get("company_id"))
         if sig:
             c["signals"] = sig
+    priority = signal_prioritize.order([
+        {"domain": c["domain"], "fit": c.get("fit"), "fit_score": c.get("score"),
+         "timing": (c.get("signals") or {}).get("timing")} for c in companies if c.get("status") == "done"])
     done = run["state"] == "done"
     return {
         "id": run["id"], "prompt": run["prompt"], "icp": icp.model_dump(), "source": run["source"],
@@ -550,6 +559,14 @@ def run_view(run, store=None):
         "steps": progress_steps(run, run["companies"]),
         "companies": companies,
         "summary": summarize(companies) if done else None,
+        # The order for this seller segment (PR 2.4): fit tier, signal state, timing score, fit score. Fit,
+        # timing and coverage stay separate; Low never ranks; Needs review is apart.
+        "priority": {k: [{"domain": r["domain"], "fit": r["fit"],
+                          "tier": (r.get("timing") or {}).get("tier"),
+                          "timing_score": (r.get("timing") or {}).get("timing_score")} for r in v]
+                     for k, v in priority.items()},
+        "segment_lens": {k: lens[k] for k in ("buyer_roles", "buyer_functions", "workflow_functions",
+                                              "workflow_technologies", "per_site", "go_to_market", "frontline")},
         "messages": store.messages(run["id"]) if store else [],
         "contacts": contacts,
         "contacts_job": job,
