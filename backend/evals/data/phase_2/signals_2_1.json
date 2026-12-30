@@ -1,0 +1,234 @@
+{
+ "about": "PR 2.1 evaluation: the 90-day hiring look-back on the three evaluation sellers (Different.ai,",
+ "snapshot_collected_at": "2026-12-28T07:20:27Z",
+ "window_days": 90,
+ "companies_looked_back": 115,
+ "boards_at_the_cap": [
+  "cloudflare.com",
+  "databricks.com",
+  "figma.com",
+  "mongodb.com",
+  "okta.com",
+  "palantir.com",
+  "zscaler.com"
+ ],
+ "companies_in_more_than_one_seller": 1,
+ "events_total": 472,
+ "event_evidence_total": 480,
+ "second_run_new_events": 0,
+ "latency": {
+  "per_company_median_ms": 2.2,
+  "per_company_max_ms": 107.9,
+  "per_batch_of_10_max_seconds": 0.4468,
+  "target_seconds_per_batch_of_10": 20
+ },
+ "sellers": {
+  "Different.ai": {
+   "companies": 75,
+   "fits": {
+    "Needs review": 72,
+    "Low": 3
+   },
+   "looked_back": 70,
+   "excluded_low": 3,
+   "needs_review_no_outreach": 70,
+   "states": {
+    "hiring": {
+     "insufficient_coverage": 50,
+     "signals_found": 19,
+     "no_signals_found": 1
+    },
+    "hiring_change": {
+     "insufficient_coverage": 70
+    }
+   },
+   "with_events": 19,
+   "events": 456,
+   "events_by_subtype": {
+    "role_posted": 411,
+    "leadership_role": 45
+   },
+   "open_postings": 810,
+   "dated": 676,
+   "undated": 134,
+   "undated_by_board": {
+    "workday": 54,
+    "lever": 80
+   },
+   "listed_on_site_undated": 131,
+   "reposts": 0,
+   "future_dated": 0,
+   "view_seconds": 0.0257,
+   "examples": [
+    {
+     "domain": "arcticwolf.com",
+     "fit": "Needs review",
+     "event": "Posted \u201cSenior People Technology Analyst\u201d",
+     "posted": "2026-12-24",
+     "date_field": null,
+     "boards": [
+      "workday"
+     ]
+    },
+    {
+     "domain": "beamery.com",
+     "fit": "Needs review",
+     "event": "Posted \u201cLegal Counsel (Maternity Leave Cover) 7 month Contract\u201d",
+     "posted": "2026-12-22",
+     "date_field": null,
+     "boards": [
+      "ashby"
+     ]
+    },
+    {
+     "domain": "cloudflare.com",
+     "fit": "Needs review",
+     "event": "Posted \u201cContracts Specialist, Infrastructure Procurement\u201d",
+     "posted": "2026-12-22",
+     "date_field": null,
+     "boards": [
+      "greenhouse"
+     ]
+    },
+    {
+     "domain": "coframe.com",
+     "fit": "Needs review",
+     "event": "Posted \u201cAccount Executive (EMEA)\u201d",
+     "posted": "2026-11-03",
+     "date_field": null,
+     "boards": [
+      "ashby"
+     ]
+    },
+    {
+     "domain": "crowdstrike.com",
+     "fit": "Needs review",
+     "event": "Posted \u201cSr. Engineer, Falcon Seraphic Enterprise Browser (Hybrid, ISR)\u201d",
+     "posted": "2026-12-23",
+     "date_field": null,
+     "boards": [
+      "workday"
+     ]
+    }
+   ],
+   "insufficient_reasons": {
+    "no job board found": 42,
+    "no job board found (roles listed on the careers page, undated)": 7,
+    "lever: the newest 80 of more than 80 postings read: older or undated postings not read could be in the window": 1
+   }
+  },
+  "Instawork": {
+   "companies": 29,
+   "fits": {
+    "Needs review": 27,
+    "Medium": 1,
+    "Low": 1
+   },
+   "looked_back": 28,
+   "excluded_low": 1,
+   "needs_review_no_outreach": 27,
+   "states": {
+    "hiring": {
+     "insufficient_coverage": 26,
+     "signals_found": 2
+    },
+    "hiring_change": {
+     "insufficient_coverage": 28
+    }
+   },
+   "with_events": 2,
+   "events": 16,
+   "events_by_subtype": {
+    "role_posted": 15,
+    "leadership_role": 1
+   },
+   "open_postings": 36,
+   "dated": 19,
+   "undated": 17,
+   "undated_by_board": {
+    "workday": 17
+   },
+   "listed_on_site_undated": 41,
+   "reposts": 0,
+   "future_dated": 0,
+   "view_seconds": 0.0059,
+   "examples": [
+    {
+     "domain": "joinhomebase.com",
+     "fit": "Needs review",
+     "event": "Posted \u201cSenior Account Executive\u201d",
+     "posted": "2026-12-18",
+     "date_field": null,
+     "boards": [
+      "ashby"
+     ]
+    },
+    {
+     "domain": "legendsglobal.com",
+     "fit": "Needs review",
+     "event": "Posted \u201cTraffic Controller - Onsite- Moscone Center\u201d",
+     "posted": "2026-12-22",
+     "date_field": null,
+     "boards": [
+      "workday"
+     ]
+    }
+   ],
+   "insufficient_reasons": {
+    "no job board found": 21,
+    "no job board found (roles listed on the careers page, undated)": 5
+   }
+  },
+  "Artly AI": {
+   "companies": 18,
+   "fits": {
+    "Needs review": 14,
+    "Medium": 2,
+    "High": 2
+   },
+   "looked_back": 18,
+   "excluded_low": 0,
+   "needs_review_no_outreach": 14,
+   "states": {
+    "hiring": {
+     "insufficient_coverage": 18
+    },
+    "hiring_change": {
+     "insufficient_coverage": 18
+    }
+   },
+   "with_events": 0,
+   "events": 0,
+   "events_by_subtype": {},
+   "open_postings": 0,
+   "dated": 0,
+   "undated": 0,
+   "undated_by_board": {},
+   "listed_on_site_undated": 0,
+   "reposts": 0,
+   "future_dated": 0,
+   "view_seconds": 0.0036,
+   "examples": [],
+   "insufficient_reasons": {
+    "no job board found": 18
+   }
+  }
+ },
+ "lever_reread": [
+  {
+   "domain": "palantir.com",
+   "snapshot_postings": 80,
+   "snapshot_dated": 0,
+   "reread_postings": 315,
+   "reread_dated": 315,
+   "reread_in_90_days": 46,
+   "recorded_postings": 80,
+   "state_before": "insufficient_coverage",
+   "reason_before": "lever: the newest 80 of more than 80 postings read: older or undated postings not read could be in the window",
+   "state_after": "signals_found",
+   "events_after": 46,
+   "requests": 1,
+   "read_at": "2026-12-29T21:27:39Z"
+  }
+ ]
+}

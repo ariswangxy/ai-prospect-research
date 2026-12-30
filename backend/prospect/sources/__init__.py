@@ -29,6 +29,7 @@ class Lookup:
     credits: float = 0.0                               # a paid provider's own units charged (sources/budget.py)
     calls: list = field(default_factory=list)          # a paid provider's calls: endpoint, credits, seconds
     purposes_done: list | None = None                  # the purposes a paid provider answered (None: all asked)
+    meta: dict = field(default_factory=dict)           # kept on the source row: e.g. each board's posting counts
 
 
 class Provider(Protocol):

@@ -120,10 +120,11 @@ Previews get their own Neon branch, so they never touch production.
 
 | Table | Columns | Notes |
 |---|---|---|
-| `events` (new) | `id` (fingerprint, the tracker's keys), `company_id`, `type`, `subtype`, `title`, `occurred_at`, `first_observed_at`, `observed_via` (lookback, monitor, signal_search), `strength`, `credibility` (first_party, structured, third_party), `facts` (JSON), `is_baseline` | Seller-independent; never deleted. A later refutation closes it |
-| `event_evidence` (new) | `event_id`, `observation_id`, `role` (primary, corroborating) | The tracker's `evidence` table |
+| `events` (new, 2.1) | `id` (fingerprint of company, type and key), `company_id`, `type`, `subtype`, `title`, `occurred_at`, `date_meaning` (what the date is, e.g. "posted on the company's job board (a posting date, not a hiring date)"), `first_observed_at`, `last_checked_at`, `observed_via` (lookback, monitor; signal_search later), `is_baseline`, `strength`, `credibility` (first_party, structured_record, third_party), `facts` (JSON), `method` | Seller-independent; never deleted or rewritten. A second look-back confirms it (`last_checked_at`) |
+| `event_evidence` (new, 2.1) | `event_id`, `observation_id`, `role` (primary, corroborating), `source_url`, `quote` | The tracker's `evidence` table; the same role on a second board is corroborating |
 | `signal_assessments` (new) | `event_id`, `seller_key`, `segment_key`, `relevance_grade`, `grader` (rules or model), `rationale`, `timing_score`, `tier`, `assessed_at`, `version` | Seller-specific; why now and the angle live in the run's company view, citing ids |
-| `coverage_checks` (migration) | add `window_days` (default 90); signal types as categories `signal:hiring`, `signal:leadership`, `signal:funding`, `signal:expansion`, `signal:technology`, `signal:launch` | One row per company, signal type and window |
+| `signal_coverage` (new, 2.1) | `company_id`, `signal_type` (hiring, hiring_change; later leadership, funding, expansion, technology, launch), `window_days`, `checked_at`, `state`, `reason`, `sources_used`, `counts` | One row per company, signal type and window. A new table instead of a `coverage_checks` migration: a migration adding a column that `TABLES` also declares would fail on new databases, and company-fact coverage keeps its own meaning |
+| `sources.meta.boards` (2.1, JSON, no migration) | per board read: `postings`, `recorded`, `undated`, `undated_recorded` | Says when a read was cut at the 80-posting cap, so a cut never reads as "no signals" |
 
 ## 5. Signal types: sources, in retrieval order, and rules
 
@@ -194,12 +195,127 @@ Each PR brings its acceptance tests, an offline before/after evaluation, its cos
 
 | PR | Scope | Main tests | Offline evaluation |
 |---|---|---|---|
-| **2.1 Events and hiring** | `events`, `event_evidence`, `coverage_checks.window_days`; `prospect/signals/` (`events.py`, `hiring.py` copied); Lever dates; the free look-back after fit (time-boxed); baseline rule | Fingerprints, reposts, baseline, undated postings, states | Recorded boards of the verified buyers: roles opened per company, date accuracy |
-| **2.2 Newsroom and feeds; leadership, funding, expansion, launches** | Newsroom and feed reader (first-party); dated-sentence extraction by rules, the model only to read a dated item's sentence, with the quote verified; attribution of the event's subject | Customer's or partner's event set aside; undated items kept as observations | Labelled event set, §10: attribution and date accuracy |
-| **2.3 Technology and provider events** | Technology change from history; TheirStack dates and hiring ratio as structured, supporting; on-demand Tavily news and TheirStack jobs behind D-026 caps | A single sighting is never a change; caps hold; public visitors never spend | Changes found on recorded snapshots |
+| **2.1 Events and hiring** (built, §9a) | `events`, `event_evidence`, `signal_coverage`; `prospect/signals/` (`events.py`, `hiring.py`, `lookback.py`, `view.py`); Lever and Greenhouse dates; the store-only look-back after fit; baseline rule | Fingerprints, reposts, baseline, undated postings, cut reads, states, Low excluded | The iteration E boards of the three sellers, replayed; one free Lever re-read |
+| **2.2 Newsroom and feeds; leadership, funding, expansion, launches** (built, §9b) | Newsroom and feed reader (first-party); dated-sentence extraction by rules, the model only to read a dated item's sentence, with the quote verified; attribution of the event's subject | Customer's or partner's event set aside; undated items kept as observations | Labelled event set, §10: attribution and date accuracy |
+| **2.3 Technology and provider events** (built, §9c) | Technology change from history; TheirStack dates and hiring ratio as structured, supporting; on-demand Tavily news and TheirStack jobs behind D-026 caps | A single sighting is never a change; caps hold; public visitors never spend | Changes found on recorded snapshots |
 | **2.4 Grading and prioritization** | `signal_assessments`; relevance rules; timing score without fit; credibility gate; `prioritize.order` | Order unchanged without signals; Low never ranks; Needs review never above Watch | Relevance grades against labels |
 | **2.5 Why now, angle, UI** | Template, angle with citation checks, panel section, table column, "Check for news" | Every sentence cited; dropped sentences; browser states | 0 uncited sentences on the labelled set |
 | **2.6 Live check** (approval) | One bounded run on the iteration E sellers' High and Medium companies | — | §10 metrics, live |
+
+## 9a. PR 2.1 result (2026-12-29)
+
+`backend/evals/signal_eval.py` replays the Phase 1a board snapshot (collected 2026-12-28) for the three sellers' companies whose fit after attribution is High, Medium or Needs review. No model, no paid calls. The one network read was a re-read of the snapshot's only Lever board (free public API, 1 request).
+
+| | Different.ai | Instawork | Artly AI |
+|---|---|---|---|
+| Companies (fit: High / Medium / Needs review / Low) | 75 (0 / 0 / 72 / 3) | 29 (0 / 1 / 27 / 1) | 18 (2 / 2 / 14 / 0) |
+| Looked back (Low excluded) | 70 (2 not in the snapshot) | 28 | 18 |
+| Hiring: signals found / no signals / insufficient | 19 / 1 / 50 | 2 / 0 / 26 | 0 / 0 / 18 |
+| Role events (leadership) | 456 (52) | 16 (1) | 0 |
+| Open board postings: dated / undated | 676 / 134 | 19 / 17 | 0 / 0 |
+| Why insufficient | no board 42; careers page only (undated) 7; cut read 1 | no board 21; careers page only 5 | no board 18 |
+| Hiring change | insufficient (one read; needs 28 days) | insufficient | insufficient |
+
+- **Before 2.1:** no events and no signal states; every company was "not researched".
+- **Dates:**
+  - Greenhouse and Ashby postings are all dated (first published).
+  - Workday is dated only for the detailed postings: 71 of 100 are undated.
+  - Lever had 0 of 80 dated before the fix. Re-read with it: 315 of 315 dated, 46 posted in the last 90 days.
+  - Greenhouse no longer falls back to `updated_at`.
+- **Cut reads:** the re-read found a bug before it shipped.
+  - Boards are capped at 80 postings, and Lever returns them in no date order. The kept 80 were all older than the window, so the look-back said "no signals found" while 46 roles were posted in it.
+  - Fixed: postings are kept newest first, each board's full count is stored, and a cut that could hide a dated posting is insufficient coverage.
+  - The same company now has 46 events, one for each posting in the window.
+- **Upgrades and changed postings:** the re-read also showed that a posting whose stored value changes (a field added by this release, a new work type) is superseded, not new.
+  - Before the fix, 8 of the 46 were taken as reposts of their own earlier version (38 events).
+  - A posting now keeps its board slot's earliest first-seen time, so it keeps its baseline and is never a repost or part of a surge.
+- **Baseline and deduplication:**
+  - A second look-back created 0 new events.
+  - 472 events with 480 evidence rows: 8 more postings of a role already recorded.
+- **Latency:**
+  - 1.7 ms median per company and 85 ms at most.
+  - 0.37 s for the slowest batch of 10, against a 20 s target.
+  - The look-back runs after the qualification result is shown, so it never delays it.
+- **Cost:** $0.
+- **Limitations:**
+  - Hiring coverage is bounded by board discovery: most of these companies have no board found on their site, and the Artly AI set has none.
+  - TheirStack (paid, on demand) and newsroom reading come in 2.2–2.3.
+  - Hiring change needs four weeks of repeated reads of the same board, so it starts as insufficient everywhere.
+  - Board reads aren't logged one by one, so the history is a floor.
+  - Seniority comes from titles: "Strategic Account Director" counts as leadership.
+  - Strengths are provisional until 2.4.
+
+## 9b. PR 2.2 result (2026-12-29)
+
+`backend/evals/newsroom_collect.py` read the cohort's newsrooms and feeds once (free, first-party, robots.txt respected, 261 requests, 36 s across 10 workers), stored in `evals/data/phase_2/newsroom_snapshot.json`. `backend/evals/announcement_eval.py` replays it on top of the §9a board replay. No model, no paid calls.
+
+- **Labels:** `evals/data/phase_2/announcement_labels.json`. 68 items: the 63 typed items in the window, plus 5 own events the first rules missed, found by reading the 364 untyped dated items. Each label has whether it is an event, whose it is, its type and its true publication date. **Written by Claude from the stored text, not reviewed by a person.** Dev and heldout are split by company as in D-027.
+- **Two measurements:** the first rules (v1) were measured once before any fix. The fixes were then made after reading every label, so the current numbers (v2) are tuned on the same data and optimistic. Both are kept (`announcements_2_2_v1.json`, `announcements_2_2.json`).
+
+| Coverage (rows: seller × company) | Before (2.1, boards) | After (2.2) |
+|---|---|---|
+| Different.ai: insufficient on every signal type | 52 of 72 | 35 |
+| Instawork | 26 of 28 | 15 |
+| Artly AI | 18 of 18 | 12 |
+| **All rows** | **96 of 118** | **62** |
+| Distinct companies insufficient everywhere | 95 of 117 | 62 (33 newly covered) |
+| Companies with a verified event | 21 | 32 (16 from the newsroom) |
+
+| Verified events by type (in the 90-day window) | Count |
+|---|---|
+| Product launch | 14 |
+| Business expansion (acquisitions) | 3 |
+| Leadership appointment | 2 |
+| New location | 2 |
+| Geographic expansion | 2 |
+| Funding | 0 |
+| **Total** | **23** |
+
+| Accuracy (all labels) | Target | v1 (first) | v2 (tuned) | v2 heldout |
+|---|---|---|---|---|
+| Verified events | | 22 | 23 | 9 |
+| Attribution | ≥ 90% | 100% | 100% | 100% |
+| Publication date | ≥ 95% | 90.5% (19/21) | 100% (23/23) | 100% |
+| False positives | ≤ 5% | 9.1% (2/22) | 0% | 0% |
+| Own events left unverified (kept as observations) | | 13 | 12 | 4 |
+| Own events not typed at all | | 5 | 4 | 2 |
+
+- **v1 errors and their fixes:** two dates came from page metadata a day off the release's dateline (the dateline now wins); "now available in FigJam" was taken as a market (a place is now required); "Release Josh Ross" (a roster move) was a product; a trailing "Press release" label matched "release"; "NVIDIA and AWS" was read as NVIDIA alone.
+- **Unverified own events (12):** 6 undated, 6 with a second organization or another brand in the subject (joint appointments, "NVIDIA and AWS", "Snapchat" for Snap, "Sodexo" for Sodexo Live). They stay observations and make their type insufficient.
+- **Not typed (4):** headlines with no event verb ("Nectar MCP: …", "… Brings … to ChatGPT"), "Announces Its Biggest … Leap", a service-capability expansion.
+- **Why rows stay insufficient (product launch, 62 companies):** no newsroom or feed found 40 (pages built in the browser, investor sites that refuse robots, or none); every item undated 14; dated items not reaching back 90 days 14; typed items undated 6.
+- **Latency:** per company 1.46 s median, 11.4 s at most (the 10 s cap; no request starts after it); slowest batch of 10 in parallel 11.4 s, against the 20 s target. It runs after the qualification result is shown.
+- **Cost:** $0.
+- **Limitations:** rules read headlines in English; recall is bounded by discovery and by undated newsrooms; brand names other than the company's name aren't known yet; labels are one reader's; v2 is tuned on its own labels, so a held-out cohort or the 2.6 live check is the honest test.
+
+## 9c. PR 2.3 result (2026-12-29)
+
+`backend/evals/provider_signal_eval.py` builds on the §9b replay in three stages, on the same 117 companies (118 seller rows). No model and no paid call. Two free first-party reads were made for it, robots.txt respected: the cohort's 23 job boards once more through the production reader (41 requests; technology statements only, `board_tech.json`), and the pages where Phase 1a saw a tool plus each homepage (172 requests; tools only, `tech_reread.json`). TheirStack is measured on the records the Phase 1c run already paid for (12 cohort companies, 30 credits). Tavily has no recorded news search for the cohort, so it isn't measured offline.
+
+| Coverage (117 companies) | 2.2 | + free technology | + TheirStack (recorded) |
+|---|---|---|---|
+| Rows insufficient on every type (of 118) | 62 | 62 | 62 |
+| Companies insufficient on every type | 62 | 62 | 62 |
+| Companies with a verified event | 32 | 32 | 33 |
+
+- **The free sources answer companies that already had a board or newsroom:** technology reads "signals found" for 3 and "no signals found" for 13, all already covered. The 62 with nothing have no board, no posting text and no newsroom; only paid search can reach them, which Phase 2.6 measures.
+- **New events (in the window):** 3 technology (`in_use_stated`, first-party), 6 TheirStack postings (5 role, 1 leadership; structured_record; 1 active, 5 historical). None corroborated a board event (the two companies have no board found).
+
+| Accuracy | Events | Attribution | Date | Precision | Recall |
+|---|---|---|---|---|---|
+| Technology from postings (current rules) | 3 | 100% | 100% | 100% | 75% (3 of 4 labelled in-use statements) |
+| Technology, first measurement (snapshot quotes) | 6 | — | — | 0% | — |
+| Technology, strict rules on production reads | 0 | — | — | — | 0% |
+| TheirStack postings (recorded) | 6 | 100% | not checkable offline | 100% | — |
+| Business events, all sources (2.2 labels) | 23 | 100% | 100% | 100% (0 false positives) | 59% (23 of 39 own events) |
+
+- **Labels:** `provider_labels.json`, written by Claude after the rules changed on the same data, so the current numbers are optimistic. The first two measurements are kept in `providers_2_3.json`: snapshot quotes gave 6 events, all wrong (common words read as tool names, categories without a tool); strict rules found none of the 4 real in-use statements, because the posting classifier leaves duties done in a tool unclear. The duty-in-a-named-tool rule and the own-product guard came from that.
+- **Missed:** the in-use line "Segment for event collection" (the tool is the line's first word); 16 own business events (12 left unverified: 6 undated, 6 naming a brand or second organization; 4 headlines with no event verb).
+- **Site tags:** 0 of 76 tools seen on 2026-12-28 were missing 1.8 days later, and 1 new one appeared. Two days can't test removal; the rule that a missing tag is never removal stands on its own, and technology change stays insufficient until reads are 28 days apart (114 companies).
+- **Cost:** free sources $0. TheirStack, recorded: 30 credits for 12 companies gave 6 additional events, 5 credits per event; those credits were spent for criteria, not signals. Tavily: not measured offline.
+- **Latency:** the look-back with the 2.3 rules is 9.4 ms median and 69 ms at most per company (store-only). TheirStack's recorded calls took 0.48 s median; a page read 0.61 s median. Paid checks run only on demand.
+- **Phase 2.6's held-out set** (`holdout_2_6.json`, frozen 2026-12-29): 32 verified buyers no Phase 2 rule has read, items published after the freeze, and labels written before the rules' output is seen and reviewed by someone other than their author. A test keeps them out of every Phase 2 evaluation file.
+- **Limitations:** coverage is bounded by what the free sources can reach; the technology rules are measured on 4 statements; provider dates can't be checked offline; the analytics request's shape and cost are unconfirmed until the first live call.
 
 ## 10. Evaluation
 
@@ -235,7 +351,7 @@ Each PR brings its acceptance tests, an offline before/after evaluation, its cos
 
 - **Dependencies:**
   - **D-027's bounded paid check** ran on 2026-12-29: $0.0916, heldout 71%. 2.2 measures event attribution on its own.
-  - **Lever dates** are a small fix in 2.1.
+  - **Lever dates:** fixed in 2.1 (`createdAt`), measured in §9a.
 - **Risks:**
   - **Undated pages:** many newsrooms and boards give no date. They will show as insufficient coverage, and that is honest.
   - **Reposted jobs:** handled by the tracker's repost rule.

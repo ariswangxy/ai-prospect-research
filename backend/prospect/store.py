@@ -71,6 +71,20 @@ TABLES = {
                        "provider, period"),
     "provider_calls": ("id {serial}, provider TEXT, endpoint TEXT, company_id TEXT, purpose TEXT, period TEXT, "
                        "reserved {real}, charged {real}, outcome TEXT, seconds {real}, at {real}", None),
+    # --- Buying signals (engine 8, Phase 2; prospect/signals/) ---
+    # Company events: dated, seller-independent, reused by every seller; never deleted. id: the fingerprint.
+    # is_baseline: present at the source's first read (a look-back), so later monitoring doesn't alert on it.
+    # occurred_at: the event's own date when the source states one; published_at: when the company made
+    # it public (a posting or an announcement). They are never mixed (owner, 2026-12-29).
+    "events": ("id TEXT, company_id TEXT, type TEXT, subtype TEXT, title TEXT, occurred_at {real}, "
+               "published_at {real}, date_meaning TEXT, first_observed_at {real}, last_checked_at {real}, observed_via TEXT, "
+               "is_baseline INTEGER, strength INTEGER, credibility TEXT, facts TEXT, method TEXT", "id"),
+    # The observations behind an event: primary first, then corroborating (the same role on another board).
+    "event_evidence": ("event_id TEXT, observation_id TEXT, role TEXT, source_url TEXT, quote TEXT",
+                       "event_id, observation_id"),
+    # What the look-back checked, per company, signal type and window: the four signal states.
+    "signal_coverage": ("company_id TEXT, signal_type TEXT, window_days INTEGER, checked_at {real}, state TEXT, "
+                        "reason TEXT, sources_used TEXT, counts TEXT", "company_id, signal_type, window_days"),
 }
 # Versioned changes to tables that already exist, applied once, in order (meta "schema_version").
 # New tables need none: CREATE TABLE IF NOT EXISTS adds them to a database made before them.
@@ -79,6 +93,11 @@ MIGRATIONS = [
          "CREATE INDEX IF NOT EXISTS aliases_company ON company_aliases (company_id)",
          "CREATE INDEX IF NOT EXISTS identity_company ON identity_matches (company_id)",
          "CREATE INDEX IF NOT EXISTS sources_company ON sources (company_id)"]),
+    (2, ["CREATE INDEX IF NOT EXISTS events_company ON events (company_id, type)",
+         "CREATE INDEX IF NOT EXISTS observations_slot ON observations (company_id, category, slot)"]),
+    # PR 2.2: an events table made by PR 2.1 (its preview) lacks published_at. ("add column", ...) is skipped
+    # when the column is there, as in a table made from TABLES.
+    (3, [("add column", "events", "published_at", "{real}")]),
 ]
 SCHEMA_VERSION = MIGRATIONS[-1][0]
 DIALECT = {
@@ -119,10 +138,23 @@ class Store:
             for number, statements in MIGRATIONS:
                 if number > version:
                     for statement in statements:
-                        db.execute(statement)
+                        if isinstance(statement, tuple):
+                            self._add_column(db, *statement[1:])
+                        else:
+                            db.execute(statement)
                     db.execute(self._upsert("meta", ("key", "data"), "key"), ("schema_version", json.dumps(number)))
                     version = number
         return version
+
+    def _add_column(self, db, table, column, kind):
+        if self.dialect == "sqlite":
+            have = {r["name"] for r in db.execute(f"PRAGMA table_info({table})").fetchall()}
+        else:
+            have = {r["column_name"] for r in db.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() "
+                "AND table_name = ?", (table,)).fetchall()}
+        if column not in have:
+            db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind.format(**DIALECT[self.dialect])}")
 
     # --- connections ----------------------------------------------------------
     def _connect(self):
@@ -265,6 +297,12 @@ class Store:
             return json.loads(row["data"])
         return None
 
+    def scrape_fetched_at(self, key):
+        """When a cached page (or a site's homepage record) was fetched, or None."""
+        with self._db() as db:
+            row = db.execute("SELECT fetched_at FROM scrape_cache WHERE domain = ?", (key,)).fetchone()
+        return row["fetched_at"] if row else None
+
     def put_scrape(self, domain, data, fetched_at=None):
         with self._db() as db:
             db.execute(self._upsert("scrape_cache", ("domain", "fetched_at", "data"), "domain"),
@@ -392,7 +430,8 @@ class Store:
     # --- company intelligence (engine 4): plain rows; prospect/companies.py and
     # prospect/observations.py own their meaning. JSON columns are given and returned decoded. ---
     _JSON = {"companies": ("data",), "identity_matches": ("evidence",), "sources": ("meta",),
-             "observations": ("value", "evidence"), "coverage_checks": ("sources_used",)}
+             "observations": ("value", "evidence"), "coverage_checks": ("sources_used",),
+             "events": ("facts",), "signal_coverage": ("sources_used", "counts")}
 
     def _encode(self, table, row):
         return {k: (json.dumps(v) if k in self._JSON.get(table, ()) and v is not None else v) for k, v in row.items()}

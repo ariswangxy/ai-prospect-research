@@ -1,0 +1,154 @@
+{
+ "about": "Phase 2.6's held-out set, frozen 2026-12-29 with PR 2.3, before any Phase 2.6 read. Nothing in Phase 2.2\u20132.5 may read, label or tune on it; tests/test_technology_providers.py fails if a Phase 2 evaluation file names one of these companies.",
+ "frozen_at": "2026-12-29T23:59:59Z",
+ "companies": {
+  "what": "verified buyers (evals/data/verified_buyers.json) whose newsrooms, boards and provider records no Phase 2 rule has read: they appear only in the Phase 0\u20131 qualification records, never in event data",
+  "domains": [
+   {
+    "domain": "airportdimensions.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "alloy.com",
+    "seller": "Different"
+   },
+   {
+    "domain": "atomicgolf.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "barracuda.com",
+    "seller": "Different"
+   },
+   {
+    "domain": "casino.hardrock.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "cipriani.com",
+    "seller": "Instawork"
+   },
+   {
+    "domain": "cognism.com",
+    "seller": "Different"
+   },
+   {
+    "domain": "colabsoftware.com",
+    "seller": "Different"
+   },
+   {
+    "domain": "companycoffeeshop.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "costa.co.uk",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "delawarenorth.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "luckincoffee.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "mataricoffee.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "mx.com",
+    "seller": "Different"
+   },
+   {
+    "domain": "no1lounges.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "onyxcoffeelab.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "paradieslagardere.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "partnerscoffee.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "pearlriverresort.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "philzcoffee.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "rapid7.com",
+    "seller": "Different"
+   },
+   {
+    "domain": "redbaycoffee.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "securityhq.com",
+    "seller": "Different"
+   },
+   {
+    "domain": "shibamcoffee.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "starbucks.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "talkdesk.com",
+    "seller": "Different"
+   },
+   {
+    "domain": "thesphere.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "threataware.com",
+    "seller": "Different"
+   },
+   {
+    "domain": "us.areas.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "venuworks.com",
+    "seller": "Artly AI"
+   },
+   {
+    "domain": "venuworks.com",
+    "seller": "Instawork"
+   },
+   {
+    "domain": "workbooks.com",
+    "seller": "Different"
+   }
+  ]
+ },
+ "temporal": {
+  "what": "for the Phase 2.1 cohort too: only items published after frozen_at count in Phase 2.6, which no rule has seen",
+  "after": "2026-12-29"
+ },
+ "labelling": {
+  "rule": "labels are written before the rules' output is seen, from the pages as read; at least the events the rules verify are reviewed by a person who did not write the rules (the owner or someone the owner names)",
+  "why": "the Phase 2.2 and 2.3 labels were written by the same author as the rules, and the rules were then tuned on them"
+ },
+ "metrics": [
+  "attribution accuracy",
+  "date accuracy",
+  "precision and false positives",
+  "recall against labelled own events",
+  "coverage per provider",
+  "cost per additional verified event",
+  "latency"
+ ]
+}
