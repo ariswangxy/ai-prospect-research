@@ -87,14 +87,43 @@ _CHANNEL_RE = [(c, re.compile(rf"(?:{p})", re.I)) for c, p in CHANNELS]
 
 
 def _tool_patterns():
+    """(category, tool or None, pattern, strict). A category label and a distinctive tool name match in any
+    case. A tool name that is also an ordinary word is strict: it must be written as the name (see named)."""
+    ordinary, excluded = technology.text_names()
     out = []
     for key, cat in technology.categories_full().items():
         label = cat["label"].split(" and ")[0]
-        out.append((key, None, re.compile(rf"\b{re.escape(label)}\b", re.I)))
+        out.append((key, None, re.compile(rf"\b{re.escape(label)}\b", re.I), False))
         for tool in cat["tools"]:
-            for name in tool.split(" / "):
-                out.append((key, tool, re.compile(rf"(?<![\w-]){re.escape(name)}(?![\w-])", re.I)))
+            for name in [n.strip() for n in tool.split(" / ")]:
+                if name in excluded:
+                    continue
+                strict = name in ordinary
+                out.append((key, tool, re.compile(rf"(?<![\w-]){re.escape(name)}(?![\w-])", 0 if strict else re.I),
+                            strict))
     return out
+
+
+_PREV_WORD = re.compile(r"([A-Za-z][\w'’-]*)\s+$")
+_NEXT_WORD = re.compile(r"^\s+([A-Za-z][\w'’-]*)")
+
+
+def named(sentence, m):
+    """Does this case-sensitive match of a tool name that is also an ordinary word name the tool? Only
+    written as the name, never as the first word of a sentence or clause ("Qualified candidates ...",
+    "Growth: Qualified pipeline"), and never inside a run of capitalised words ("Segment Routing", "the
+    Manufacturing Segment", "Deputy Manager"). An all-capitals word next to it (an acronym: "Greenhouse
+    ATS") and the sentence's own first word before it ("Leverage Greenhouse to ...") don't count as a run."""
+    before, after = sentence[:m.start()], sentence[m.end():]
+    if not before.strip() or before.rstrip()[-1:] in ":–—":
+        return False
+    prev = _PREV_WORD.search(before)
+    if prev and prev.group(1)[:1].isupper() and before[:prev.start(1)].strip():
+        return False
+    nxt = _NEXT_WORD.match(after)
+    if nxt and nxt.group(1)[:1].isupper() and not nxt.group(1).isupper():
+        return False
+    return True
 
 
 def sentences(text):
@@ -142,12 +171,14 @@ def channels(sentence):
 
 
 def tools(sentence, cls):
-    """Technology the sentence names: [(category, tool or None, level)]. A tool is adopted only in a
+    """Technology the sentence names: [(category, tool or None, level)]. A tool name that is also an ordinary
+    word counts only when written as the name ("qualified meetings" or "minimize drift" name no tool). A tool is
+    adopted only in a
     sentence about the company's existing work whose verb puts the company's team on it; otherwise it is
     "mentioned" (a skill, a product integration or a plan never counts as adoption)."""
     out = []
-    for key, tool, pattern in _TOOLS():
-        m = pattern.search(sentence)
+    for key, tool, pattern, strict in _TOOLS():
+        m = next((x for x in pattern.finditer(sentence) if not strict or named(sentence, x)), None)
         if not m:
             continue
         adopted = cls == "existing_practice" and (_OWN_TOOL.search(sentence[:m.start()]) or

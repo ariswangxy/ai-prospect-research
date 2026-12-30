@@ -40,6 +40,35 @@ def test_statements_are_classified_into_the_five_kinds():
     assert by["Our platform helps marketing t"]["class"] == "product_capability"
 
 
+@pytest.mark.parametrize("sentence, tool", [
+    ("Generate 15-20 qualified meetings monthly for Account Executives", None),
+    ("Qualified candidates will demonstrate depth in security", None),
+    ("Strategic growth: Qualified pipeline and revenue from new applications", None),
+    ("What Makes You a Qualified Candidate", None),
+    ("Monitor models for drift and retrain them", None),
+    ("Lead our Strategic Segment for North America", None),
+    ("Strong understanding of MPLS and Segment Routing", None),
+    ("We are looking for a Deputy Manager to run the platform team", None),
+    ("Drive account engagement with senior executives", None),
+    ("Keep routing current in Qualified and our chat inbox", "Qualified"),
+    ("Experience with Marketo, Salesforce, Segment, Mixpanel or similar", "Segment"),
+    ("Maintain onboarding flows via Greenhouse ATS and our HRIS", "Greenhouse"),
+    ("Leverage Greenhouse to track candidate progress", "Greenhouse"),
+    ("Experience with marketo or hubspot", "Marketo"),
+])
+def test_a_tool_name_that_is_an_ordinary_word_counts_only_when_written_as_the_name(sentence, tool):
+    named = [t for _, t, _ in job_text.tools(sentence, job_text.classify("duty", sentence)) if t]
+    assert (tool in named) if tool else named == [], named
+
+
+def test_ordinary_word_names_are_data_not_code():
+    from prospect import technology
+    ordinary, excluded = technology.text_names()
+    tools = {n.strip() for cat in technology.categories_full().values() for t in cat["tools"] for n in t.split(" / ")}
+    assert ordinary and ordinary <= tools and excluded <= tools
+    assert '"Qualified"' not in pathlib.Path(job_text.__file__).read_text()  # the list lives in the catalogue
+
+
 def _posts():
     return [{"id": "1", "title": "Demand Generation Lead", "url": "https://jobs.ashbyhq.com/acme/1", "posted": "2026-12-01",
              "location": "Remote", "department": "Marketing", "employment": "FullTime", "text": AB_TEXT},
@@ -196,3 +225,12 @@ def test_the_credit_ceiling_refuses_a_call_before_it_is_made():
         ts.call("/v1/jobs/search", {"limit": 5}, limit=5)
     assert len(calls) == 1 and ts.spent == 5
     assert theirstack.TheirStack(ceiling=1, api_key="").available()[0] is False
+
+
+def test_tool_name_measurement_reproduces_offline():
+    from evals import job_text_case_eval
+    r = job_text_case_eval.report()
+    assert r["unlabelled"] == []
+    assert (r["before"]["tool_mentions"], r["before"]["product"]) == (510, 256)
+    assert (r["after"]["tool_mentions"], r["after"]["not_product"]) == (221, 1)
+    assert r["observations"]["adopted_after"] == 0 and r["observations"]["added"] == []

@@ -48,6 +48,7 @@ Read these before planning or changing anything, and keep them true:
 - **Offline first:**
   - `backend/evals/seller_eval.py` (offline seller evaluation, `--compare` for before/after tables);
   - `backend/evals/signal_coverage.py` (free-source coverage);
+  - `backend/evals/job_text_case_eval.py` (tool names in job postings, before and after, against labels);
   - `backend/evals/signal_methods.py` (coverage added by each source method, on the verified buyers in `backend/evals/data/verified_buyers.json`);
   - `cd backend && .venv/bin/python -m pytest`;
   - the browser suites in `e2e/` against `e2e/mock_backend.py`. Start it with `OPENAI_API_KEY=offline-dummy` so no real key loads.

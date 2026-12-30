@@ -32,6 +32,13 @@ def catalogue():
             for key, value in data.items()}
 
 
+@lru_cache(maxsize=1)
+def text_names():
+    """How tool names are read in prose (job postings): (ordinary-word names, names never matched in text)."""
+    data = json.loads(CATALOGUE.read_text())
+    return frozenset(data.get("ordinary_word_names") or []), frozenset(data.get("not_named_in_text") or [])
+
+
 def categories():
     """The category keys and labels, for the agent's choice of a workflow's technologies."""
     return {key: value["label"] for key, value in catalogue().items()}
