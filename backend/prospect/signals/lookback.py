@@ -14,10 +14,10 @@ takes milliseconds. It runs after the qualification result is shown, and a failu
 
 import time
 
-from prospect.signals import WINDOW_DAYS, hiring
+from prospect.signals import WINDOW_DAYS, events, hiring, news, provider, tech
 
 ELIGIBLE = ("High", "Medium", "Needs review")
-SIGNAL_TYPES = ("hiring", "hiring_change")
+SIGNAL_TYPES = ("hiring", "hiring_change", *news.TYPES, "technology", "technology_change")
 STATES = ("signals_found", "no_signals_found", "insufficient_coverage", "not_researched")
 
 
@@ -81,15 +81,56 @@ def snapshot(store, company_id, now=None, window_days=WINDOW_DAYS):
         state, reason = "no_signals_found", (
             f"{counts['open']} open postings, none posted in the last {window_days} days" if counts["open"]
             else "the job board had no open postings")
+    # Provider postings (TheirStack, on demand): the same role on the company's own board corroborates its
+    # event. A provider record adds signals; it is never why hiring reads "no signals found".
+    roles = provider.postings(store, company_id, now, window_days)
+    counts["provider_postings"] = roles
+    if roles["roles"]:
+        sources_used.append("TheirStack postings (provider record)")
+    if roles["events"] and state != "signals_found":
+        state, reason = "signals_found", f"postings TheirStack found (a provider record); job boards: {reason or state}"
+    announced = news.detect(store, company_id, now, window_days)
+    if announced["hiring"]["events"] and state != "signals_found":  # an announced hiring plan, from the newsroom
+        state, reason = "signals_found", f"an announced hiring plan; job boards: {reason or state}"
+    counts["announced_hiring_plans"] = announced["hiring"]["events"]
+    rounds = provider.funding(store, company_id, now, window_days)
     rows = {"hiring": _note(store, company_id, "hiring", window_days, now, state, reason, sources_used, counts)}
+    found = news.states(store, company_id, announced, now, window_days)
+    if rounds["events"] or rounds["last_round"]:
+        st, why, used = found.get("funding") or ("insufficient_coverage", "the newsroom wasn't read", [])
+        used = [*used, "TheirStack funding record (provider record)"]
+        if rounds["events"] and st != "signals_found":
+            st, why = "signals_found", f"a round TheirStack reports (a provider record); newsroom: {why or st}"
+        elif st == "insufficient_coverage":
+            why = (f"{why}; TheirStack's last reported round is {rounds['last_round']} (a provider record can lag: "
+                   "never counted as no signals)")
+        found["funding"] = (st, why, used)
+    for kind, (st, why, used) in found.items():
+        c = announced[kind]
+        rows[kind] = _note(store, company_id, kind, window_days, now, st, why, used,
+                           {"events": c["events"], "unverified": len(c["unverified"]), "undated": c["undated"],
+                            **({"provider_rounds": rounds["events"]} if kind == "funding" else {})})
+    tc = tech.detect(store, company_id, now, window_days)
+    for kind, (st, why, used) in tech.states(store, company_id, tc, counts, now, window_days).items():
+        rows[kind] = _note(store, company_id, kind, window_days, now, st, why, used, tc[kind])
 
     change, why, _ = hiring.detect_surges(store, company_id, now)
     if change == "checked":
         surges = [e for e in store.rows("events", company_id=company_id, type="hiring", subtype="hiring_surge")
-                  if (e["occurred_at"] or 0) >= now - window_days * hiring.DAY]
+                  if events.when(e) >= now - window_days * hiring.DAY]
         change, why = ("signals_found", why) if surges else ("no_signals_found", why)
-    rows["hiring_change"] = _note(store, company_id, "hiring_change", window_days, now, change, why, sources_used,
-                                  {"events": None})
+    series_checked, _ = provider.growth(store, company_id, now)
+    grown = [e for e in store.rows("events", company_id=company_id, type="hiring_change", subtype="provider_growth")
+             if events.when(e) >= now - window_days * hiring.DAY]
+    change_used = list(sources_used)
+    if series_checked:
+        change_used.append("TheirStack monthly postings (provider record)")
+        if grown and change != "signals_found":
+            change, why = "signals_found", f"growth in TheirStack's monthly postings (a provider record); boards: {why}"
+        elif not grown and change != "signals_found":
+            why = f"{why}; TheirStack's monthly postings show no growth (a provider record: never counted as no signals)"
+    rows["hiring_change"] = _note(store, company_id, "hiring_change", window_days, now, change, why, change_used,
+                                  {"events": len(grown) if series_checked else None})
     rows["seconds"] = round(time.perf_counter() - started, 4)
     return rows
 

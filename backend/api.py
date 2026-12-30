@@ -923,6 +923,30 @@ def research_deeper(run_id: str, domain: str, req: DeeperRequest, request: Reque
     return stream_run(run_id, lambda: researcher.deeper(run_id, domain, icp, req.criteria, owner=owner))
 
 
+@app.post("/api/runs/{run_id}/companies/{domain}/signals/check")
+def check_signals(run_id: str, domain: str, request: Request):
+    """Check a company's open signal types with the paid providers (TheirStack, Tavily): the owner only, on
+    demand, within their credit caps (prospect/signals/paid.py). Visitors get 403 and nothing is spent."""
+    from prospect.evidence import Fetchers
+    from prospect.signals import paid as signal_paid
+    view = _get_view(run_id)
+    company = next((c for c in view["companies"] if c["domain"] == domain), None)
+    if company is None:
+        raise HTTPException(404, "Company not found in this run")
+    if view.get("source") == "cached_demo":
+        raise HTTPException(403, "Signal checks are off for the sample.")
+    ok, why = signal_paid.allowed(store, access.has_access(request))
+    if not ok:
+        raise HTTPException(403, why[:1].upper() + why[1:] + ".")
+    if not company.get("signals"):
+        raise HTTPException(409, "Signals are checked only for researched companies whose fit isn't Low.")
+    result = signal_paid.check(store, company["facts"]["company_id"], owner=True, name=company.get("name"),
+                               fetchers=Fetchers(researcher.fetcher_factory))
+    after = _get_view(run_id)
+    return {"check": result,
+            "signals": next((c.get("signals") for c in after["companies"] if c["domain"] == domain), None)}
+
+
 @app.get("/api/runs/{run_id}/persona")
 def persona_suggestion(run_id: str, request: Request):
     """Titles to look for, suggested from what the user sells."""

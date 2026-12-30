@@ -54,6 +54,12 @@ def refresh(store, url, name=None, site=None, pages=(), fetchers=None, force=Fal
                                   categories_checked=[c for c in provider.categories], now=now)
         requests += got.requests
         read += got.pages_read
+        if provider.key == WEBSITE:
+            try:  # the technology read log (prospect/signals/tech.py): additive, never fails the facts
+                from prospect.signals import tech
+                tech.note_read(store, company_id, got.pages or [], now)
+            except Exception:  # noqa: BLE001
+                pass
         found = {k: found.get(k, 0) + out[k] for k in ("new", "confirmed", "superseded", "removed")}
         for o in got.observations:
             if o["category"] == "firmographic" and o["attribute"] == "parent_company":

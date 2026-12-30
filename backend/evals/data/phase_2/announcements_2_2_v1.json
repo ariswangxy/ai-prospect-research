@@ -1,0 +1,119 @@
+{
+ "about": "The first rules (v1), measured once on 2026-12-29 against announcement_labels.json before any fix. date_accuracy counts only events whose date can be judged (a roster move has none); date_accuracy_counting_non_events_as_wrong is the first, stricter count. Not reproducible from the current code: kept as the record.",
+ "verified_events": 22,
+ "sellers": {
+  "Different.ai": {
+   "rows": 72,
+   "coverage_before": {
+    "answered": 20,
+    "insufficient_everywhere": 52
+   },
+   "coverage_after": {
+    "answered": 38,
+    "insufficient_everywhere": 34
+   },
+   "rows_with_a_verified_event": {
+    "before": 19,
+    "after": 29,
+    "from_the_newsroom": 13
+   },
+   "verified_events_by_type": {
+    "business_expansion": 3,
+    "product_launch": 11,
+    "geographic_expansion": 2,
+    "leadership": 1
+   }
+  },
+  "Instawork": {
+   "rows": 28,
+   "coverage_before": {
+    "answered": 2,
+    "insufficient_everywhere": 26
+   },
+   "coverage_after": {
+    "answered": 14,
+    "insufficient_everywhere": 14
+   },
+   "rows_with_a_verified_event": {
+    "before": 2,
+    "after": 6,
+    "from_the_newsroom": 4
+   },
+   "verified_events_by_type": {
+    "leadership": 1,
+    "product_launch": 2,
+    "new_location": 2,
+    "business_expansion": 1
+   }
+  },
+  "Artly AI": {
+   "rows": 18,
+   "coverage_before": {
+    "answered": 0,
+    "insufficient_everywhere": 18
+   },
+   "coverage_after": {
+    "answered": 6,
+    "insufficient_everywhere": 12
+   },
+   "rows_with_a_verified_event": {
+    "before": 0,
+    "after": 0,
+    "from_the_newsroom": 0
+   },
+   "verified_events_by_type": {}
+  }
+ },
+ "accuracy": {
+  "dev": {
+   "verified_events_labelled": 14,
+   "attribution_accuracy": 1.0,
+   "date_accuracy": 0.846,
+   "false_positive_rate": 0.071,
+   "wrong": [
+    "digitaldynamics.com: Digital Dynamics Introduces Fusion.MBC Model-Based Control Embedded in Fusion.IO (product_launch; page metadata 2026-10-06, the release's dateline 2026-10-13)",
+    "primobrands.com: Primo Brands Celebrates Opening of New Stamford Headquarters (new_location; page metadata 2026-11-13, the release's dateline 2026-11-12)",
+    "vikings.com: Vikings Re-Sign Tristan Leigh to Practice Squad, Release Josh Ross (product_launch; a roster move, not a release)"
+   ],
+   "unverified_labelled": 30,
+   "unverified_that_were_own_events": 8,
+   "own_events_missed_by_the_rules": 3,
+   "date_accuracy_counting_non_events_as_wrong": 0.786
+  },
+  "heldout": {
+   "verified_events_labelled": 8,
+   "attribution_accuracy": 1.0,
+   "date_accuracy": 1.0,
+   "false_positive_rate": 0.125,
+   "wrong": [
+    "figma.com: The Figma agent is now available in FigJam and Slides (geographic_expansion; availability in its own products, not a place)"
+   ],
+   "unverified_labelled": 11,
+   "unverified_that_were_own_events": 5,
+   "own_events_missed_by_the_rules": 2,
+   "date_accuracy_counting_non_events_as_wrong": 1.0
+  },
+  "all": {
+   "verified_events_labelled": 22,
+   "attribution_accuracy": 1.0,
+   "date_accuracy": 0.905,
+   "false_positive_rate": 0.091,
+   "wrong": [
+    "digitaldynamics.com: Digital Dynamics Introduces Fusion.MBC Model-Based Control Embedded in Fusion.IO (product_launch; page metadata 2026-10-06, the release's dateline 2026-10-13)",
+    "figma.com: The Figma agent is now available in FigJam and Slides (geographic_expansion; availability in its own products, not a place)",
+    "primobrands.com: Primo Brands Celebrates Opening of New Stamford Headquarters (new_location; page metadata 2026-11-13, the release's dateline 2026-11-12)",
+    "vikings.com: Vikings Re-Sign Tristan Leigh to Practice Squad, Release Josh Ross (product_launch; a roster move, not a release)"
+   ],
+   "unverified_labelled": 41,
+   "unverified_that_were_own_events": 13,
+   "own_events_missed_by_the_rules": 5,
+   "date_accuracy_counting_non_events_as_wrong": 0.864
+  }
+ },
+ "latency": {
+  "per_company_median_s": 1.46,
+  "per_company_max_s": 11.36,
+  "per_batch_of_10_max_s": 11.36,
+  "target_s_per_batch_of_10": 20
+ }
+}

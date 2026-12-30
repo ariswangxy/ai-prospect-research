@@ -127,7 +127,8 @@ Copied from the tracker's `usage.py` and Hunter's pattern. Two new tables in bot
 | Need open after the free providers | Call | Worst case |
 |---|---|---|
 | size, firmographics or funding | `POST /v1/companies/search` `{company_domain_or: [domain], limit: 1}` | 3 |
-| a hiring history or trend (Phase 2 signals; criteria about growth) | `POST /v2/jobs/insights` (quarterly, segments per function, 24 months) | 1 |
+| a hiring history or trend (Phase 2 signals; criteria about growth) | `POST /v2/jobs/analytics` (monthly, 12 months, up to 10 segments per function by title; `/v2/jobs/insights` is deprecated). Cost not stated in the docs: reserved at 1 and settled from `X-Credits-Charged` | 1 |
+| Phase 2.3 signals, the newest postings in the window | `POST /v1/jobs/search` `{company_domain_or, posted_at_gte, limit: 2}` | 2 |
 | hiring by function, or hourly or part-time roles, with no public board answering | `POST /v1/jobs/search` `{company_domain_or, posted_at_gte, job_title_pattern_or: <function patterns>, limit: 5}` | 5 |
 | a technology criterion still open | `POST /v1/companies/technologies` `{company_domain}` | 3 |
 

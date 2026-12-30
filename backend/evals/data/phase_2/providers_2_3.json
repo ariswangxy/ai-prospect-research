@@ -1,0 +1,152 @@
+{
+ "about": "PR 2.3 evaluation: technology signals and provider records on the Phase 2.1 cohort (117 companies), offline.",
+ "companies": 117,
+ "rows": 118,
+ "coverage": {
+  "2.2": {
+   "rows_insufficient_everywhere": 62,
+   "companies_insufficient_everywhere": 62,
+   "companies_with_a_verified_event": 32
+  },
+  "free": {
+   "rows_insufficient_everywhere": 62,
+   "companies_insufficient_everywhere": 62,
+   "companies_with_a_verified_event": 32
+  },
+  "theirstack_recorded": {
+   "rows_insufficient_everywhere": 62,
+   "companies_insufficient_everywhere": 62,
+   "companies_with_a_verified_event": 33
+  }
+ },
+ "companies_newly_answered": {
+  "free": 0,
+  "theirstack_recorded": 0
+ },
+ "companies_with_a_first_verified_event": {
+  "free": 0,
+  "theirstack_recorded": 1
+ },
+ "new_events_by_type_and_source": {
+  "technology/in_use_stated (first_party)": 3,
+  "hiring/role_posted (structured_record)": 5,
+  "hiring/leadership_role (structured_record)": 1
+ },
+ "states_after": {
+  "technology": {
+   "insufficient_coverage": 101,
+   "signals_found": 3,
+   "no_signals_found": 13
+  },
+  "technology_change": {
+   "insufficient_coverage": 117
+  },
+  "hiring": {
+   "insufficient_coverage": 94,
+   "signals_found": 22,
+   "no_signals_found": 1
+  },
+  "hiring_change": {
+   "insufficient_coverage": 117
+  },
+  "funding": {
+   "insufficient_coverage": 83,
+   "no_signals_found": 32,
+   "not_researched": 2
+  }
+ },
+ "insufficient_why": {
+  "technology": {
+   "no posting text read on the company's own job boards, and no provider ": 94,
+   "its postings with text reach back to N only, not across the N days": 6,
+   "its postings with text reach back to no dated posting only, not across": 1
+  },
+  "technology_change": {
+   "N read(s) of its site over N days; a change needs reads at least N day": 114,
+   "the site's technology hasn't been read": 3
+  }
+ },
+ "theirstack_postings": {
+  "roles": 9,
+  "in_window": 6,
+  "active": 1,
+  "historical": 8,
+  "reposts": 0,
+  "corroborated": 0,
+  "events": 6,
+  "new_events": 6
+ },
+ "accuracy": {
+  "free_technology": {
+   "events": 3,
+   "labelled": 3,
+   "unlabelled": [],
+   "attribution_accuracy": 1.0,
+   "date_accuracy": 1.0,
+   "precision": 1.0,
+   "false_positives": []
+  },
+  "theirstack_recorded": {
+   "events": 6,
+   "labelled": 6,
+   "unlabelled": [],
+   "attribution_accuracy": 1.0,
+   "date_accuracy": null,
+   "precision": 1.0,
+   "false_positives": []
+  }
+ },
+ "business_events_recall_2_2_labels": {
+  "own_events_labelled": 39,
+  "verified": 23,
+  "recall": 0.59,
+  "left_unverified": 12,
+  "not_typed": 4
+ },
+ "technology_recall": {
+  "in_use_statements_labelled": 4,
+  "found": 3,
+  "recall": 0.75,
+  "missed": [
+   "beamery.com: Segment (a line of the posting's tool list; the tool is the line's first word)"
+  ]
+ },
+ "first_measurements": {
+  "technology_from_snapshot_quotes": {
+   "what": "each Phase 1a snapshot technology row dated by its one quote's posting, the class guessed without the posting's section",
+   "events": 6,
+   "correct": 0,
+   "why_wrong": "common words read as tool names ('minimize drift', 'qualified meetings') and categories with no named tool (HR duties read as payroll software)"
+  },
+  "technology_strict_on_production_reads": {
+   "what": "the production reader's statements, events only for existing-practice or planned classes with the tool named as written",
+   "events": 0,
+   "in_use_statements_found": 0,
+   "in_use_statements": 4,
+   "why": "the posting classifier leaves duties done in a tool ('keep ... up to date in <Tool>') unclear"
+  },
+  "after": "the duty-in-a-named-tool rule and the own-product guard (signals/tech.py), then labelled"
+ },
+ "site_tag_stability": {
+  "companies_reread": 114,
+  "tools_seen_first_read_on_reread_pages": 76,
+  "missing_on_second_read": 0,
+  "missing_rate": 0.0,
+  "new_on_second_read": 1,
+  "days_between_reads": 1.78
+ },
+ "cost": {
+  "free_usd": 0.0,
+  "theirstack_recorded_credits": 30.0,
+  "theirstack_recorded_companies": 12,
+  "theirstack_additional_events": 6,
+  "credits_per_additional_event": 5.0,
+  "tavily": "not measured offline: no recorded news search for the cohort (Phase 2.6)"
+ },
+ "latency": {
+  "lookback_per_company_median_ms": 9.89,
+  "lookback_per_company_max_ms": 86.4,
+  "theirstack_seconds_per_call_median": 0.4765,
+  "reread_seconds_per_page_median": 0.61
+ }
+}

@@ -29,7 +29,10 @@ from prospect.sources import Lookup, budget, env_key
 
 BASE = "https://api.theirstack.com"
 COST = {"/v1/jobs/search": 1, "/v1/jobs/search/count": 1, "/v1/companies/search": 3,
-        "/v1/companies/technologies": 3, "/v2/jobs/insights": 1}  # credits per record (count: per call)
+        "/v1/companies/technologies": 3, "/v2/jobs/insights": 1,
+        # Not stated in TheirStack's docs (read 2026-12-29): reserved as insights was, and settled from the
+        # provider's own X-Credits-Charged header. Phase 2.6's live check measures it.
+        "/v2/jobs/analytics": 1}  # credits per record (count, insights, analytics: per call)
 ROLE_DAYS = 45
 OPEN_DAYS = 200  # TheirStack treats an unclosed posting older than this as no longer open
 
@@ -120,8 +123,9 @@ def dedupe(jobs, today=None):
         if role is None:
             role = {"_key": key, "_last": d, "title": j.get("job_title"), "location": j.get("short_location") or j.get("location"),
                     "first_posted": j.get("date_posted"), "postings": 0, "sources": [], "closed": [], "urls": [],
-                    "ids": []}
+                    "ids": [], "reposted": False, "discovered_at": (j.get("discovered_at") or "")[:10] or None}
             roles.append(role)
+        role["reposted"] = role["reposted"] or bool(j.get("reposted") or j.get("date_reposted"))
         role["postings"] += 1
         role["_last"] = d or role["_last"]
         role["last_posted"] = j.get("date_posted")
@@ -168,6 +172,7 @@ def observe(company_id, jobs, today=None, function=None):
         kinds = sorted({k for i in r["ids"] for k in work_types(by_id.get(i) or {})})
         out.append({"category": "hiring", "attribute": "job_posting", "key": f"theirstack:{r['ids'][0]}",
                     "value": {"title": r["title"], "work_types": kinds, "open": r["open"], "first_posted": r["first_posted"],
+                              "location": r["location"], "reposted": r["reposted"], "discovered_at": r["discovered_at"],
                               **({"function": function} if function else {}),
                               "last_posted": r["last_posted"], "closed_at": r["closed_at"], "postings": r["postings"],
                               "sources": r["sources"], "syndicated": r["syndicated"], "first_party": False,
@@ -179,7 +184,7 @@ def observe(company_id, jobs, today=None, function=None):
 
 
 # --- the provider (prospect/retrieval.py asks it for the purposes a company's open criteria need) ---
-PURPOSES = ("company", "jobs_hourly", "jobs_function", "trend")
+PURPOSES = ("company", "jobs_hourly", "jobs_function", "trend", "jobs_recent", "analytics")
 JOB_SAMPLE = 2          # postings fetched as evidence once a count shows there are some (1 credit each)
 SINCE_DAYS = 365
 _HOURLY_TEXT = [r"per hour", r"hourly", r"part[- ]time", r"seasonal", r"temporary", r"/\s?hr\b"]
@@ -253,6 +258,8 @@ def observe_company(company_id, c, tech_categories=None):
         out.append(_provider_obs("funding", "summary", {"total_usd": c.get("total_funding_usd"),
                                                         "stage": c.get("funding_stage"),
                                                         "last_round_date": c.get("last_funding_round_date"),
+                                                        "last_round_amount": c.get("last_funding_round_amount_readable"),
+                                                        "investors": [str(i) for i in (c.get("investors") or [])][:5],
                                                         "provider": "theirstack"},
                                  None, "total_funding_usd,funding_stage,last_funding_round_date", pid, "companies_search"))
     if c.get("num_jobs") is not None:
@@ -279,6 +286,7 @@ def observe_company(company_id, c, tech_categories=None):
         out.append(_provider_obs("technology", cat, {"tool": tool, "level": "posting_mentions",
                                                      "confidence": row.get("confidence"), "jobs": row.get("jobs"),
                                                      "jobs_last_30_days": row.get("jobs_last_30_days"),
+                                                     "jobs_last_180_days": row.get("jobs_last_180_days"),
                                                      "first_found": row.get("first_date_found"),
                                                      "last_found": row.get("last_date_found"), "provider": "theirstack"},
                                  tool.lower(), "technologies_found", pid, "companies_search"))
@@ -293,19 +301,47 @@ def observe_count(filter_name, count, since):
                          f"theirstack:{filter_name}", "total_jobs", None, "jobs_count", URL_JOBS), total
 
 
-def observe_trend(company_id, data):
-    """Postings per quarter (all sources): the hiring trend, one observation per quarter."""
+def observe_trend(company_id, data, interval="quarter"):
+    """Postings per period (all sources): the hiring trend, one observation per period and segment (the
+    whole company, or one function's titles). TheirStack's own series, compared only with itself."""
     out = []
     for row in (data or {}).get("data") or []:
-        for point in row.get("series") or []:
-            period = (point.get("period") or {}).get("gte")
-            if period:
-                out.append(_provider_obs("hiring", "posting_trend", {"period": period, "postings": point.get("jobs_posted"),
-                                                                     "unit": "postings across sources, not distinct roles",
-                                                                     "provider": "theirstack"},
-                                         f"theirstack:{period}", "jobs_posted", None, "jobs_insights",
-                                         "https://api.theirstack.com/v2/jobs/insights"))
+        parts = [(None, row.get("series") or [])] + [(sg.get("name"), sg.get("series") or [])
+                                                      for sg in row.get("segments") or []]
+        for segment, series in parts:
+            for point in series:
+                period = (point.get("period") or {}).get("gte")
+                if not period or point.get("jobs_posted") is None:
+                    continue  # a period in the future has no count
+                out.append(_provider_obs("hiring", "posting_trend",
+                                         {"period": period, "period_end": (point.get("period") or {}).get("lte"),
+                                          "interval": interval, "segment": segment or "all",
+                                          "postings": point.get("jobs_posted"),
+                                          "unit": "postings across sources, not distinct roles", "provider": "theirstack"},
+                                         f"theirstack:{interval}:{segment or 'all'}:{period}", "jobs_posted", None,
+                                         "jobs_analytics", URL_ANALYTICS))
     return out
+
+
+URL_ANALYTICS = "https://api.theirstack.com/v2/jobs/analytics"
+# Words in a title per function, for the analytics segments (at most 10). Plain words, not patterns.
+SEGMENT_WORDS = {"marketing": ["marketing", "growth", "brand", "content"],
+                 "sales": ["sales", "account executive", "business development"],
+                 "customer": ["customer success", "customer support", "customer service"],
+                 "engineering": ["engineer", "developer"], "product_design": ["product manager", "designer"],
+                 "operations": ["operations", "logistics"], "people": ["recruit", "talent", "people"],
+                 "finance": ["finance", "accounting"]}
+
+
+def analytics_body(company_id, since, until, segments=True):
+    """The monthly series request. Its shape follows TheirStack's OpenAPI spec as read on 2026-12-29
+    (filters with company and posted_at bounds; up to 10 named segments, each with its own filters and no
+    date bounds); the first live call checks it, and a refusal (HTTP 422) is asked again without segments."""
+    body = {"filters": {"company": {"domain": {"in": [company_id]}}, "posted_at": {"gte": since, "lte": until}},
+            "metrics": ["jobs_posted"], "interval": "month"}
+    if segments:
+        body["segments"] = [{"name": f, "filters": {"title": {"contains": words}}} for f, words in SEGMENT_WORDS.items()]
+    return body
 
 
 class TheirStackProvider:
@@ -388,6 +424,32 @@ class TheirStackProvider:
                                                          purpose=f"sample {name}"))
                 if jobs is not None:
                     found += observe(company_id, jobs.get("data") or [], today, function=function)
+        if "jobs_recent" in purposes:  # Phase 2.3 signals: the newest postings in the window, as evidence
+            since_w = _since(today, int(purposes["jobs_recent"] or 90))
+            body = {"company_domain_or": [company_id], "posted_at_gte": since_w, "limit": JOB_SAMPLE, "page": 0}
+            jobs = attempt("jobs_recent", lambda: client.call("/v1/jobs/search", body, limit=JOB_SAMPLE,
+                                                              company_id=company_id, purpose="recent postings"))
+            if jobs is not None:
+                done.add("jobs_recent")
+                rows = jobs.get("data") or []
+                found += observe(company_id, rows, today)
+                total = ((jobs.get("metadata") or {}).get("total_results"))
+                if total is not None:
+                    found.append(observe_count("recent", {"total_results": total}, since_w)[0])
+                notes.append(f"jobs_recent: {len(rows)} of {total if total is not None else '?'} postings since {since_w}")
+        if "analytics" in purposes:  # Phase 2.3: twelve months of postings, the company and its functions
+            until = (today or date.today()).isoformat()
+            since_a = _since(today, 365)
+            data = attempt("analytics", lambda: client.call("/v2/jobs/analytics", analytics_body(company_id, since_a, until),
+                                                            company_id=company_id, purpose="analytics"))
+            if data is None and any("analytics" in n and "HTTP 422" in n for n in notes):
+                notes.append("analytics: segments refused; asked again for the company's series only")
+                data = attempt("analytics", lambda: client.call(
+                    "/v2/jobs/analytics", analytics_body(company_id, since_a, until, segments=False),
+                    company_id=company_id, purpose="analytics (no segments)"))
+            if data is not None:
+                done.add("analytics")
+                found += observe_trend(company_id, data, interval="month")
         if "trend" in purposes:
             body = {"filters": {"company": {"domain": {"in": [company_id]}}, "posted_at": {"gte": _since(today, 730)}},
                     "metrics": ["jobs_posted"], "interval": "quarter"}

@@ -17,9 +17,9 @@
  "event_evidence_total": 480,
  "second_run_new_events": 0,
  "latency": {
-  "per_company_median_ms": 1.7,
-  "per_company_max_ms": 124.7,
-  "per_batch_of_10_max_seconds": 0.4174,
+  "per_company_median_ms": 2.2,
+  "per_company_max_ms": 107.9,
+  "per_batch_of_10_max_seconds": 0.4468,
   "target_seconds_per_batch_of_10": 20
  },
  "sellers": {
@@ -45,8 +45,8 @@
    "with_events": 19,
    "events": 456,
    "events_by_subtype": {
-    "role_posted": 404,
-    "leadership_role": 52
+    "role_posted": 411,
+    "leadership_role": 45
    },
    "open_postings": 810,
    "dated": 676,
@@ -58,7 +58,7 @@
    "listed_on_site_undated": 131,
    "reposts": 0,
    "future_dated": 0,
-   "view_seconds": 0.0213,
+   "view_seconds": 0.0257,
    "examples": [
     {
      "domain": "arcticwolf.com",
@@ -151,7 +151,7 @@
    "listed_on_site_undated": 41,
    "reposts": 0,
    "future_dated": 0,
-   "view_seconds": 0.0112,
+   "view_seconds": 0.0059,
    "examples": [
     {
      "domain": "joinhomebase.com",
@@ -207,7 +207,7 @@
    "listed_on_site_undated": 0,
    "reposts": 0,
    "future_dated": 0,
-   "view_seconds": 0.005,
+   "view_seconds": 0.0036,
    "examples": [],
    "insufficient_reasons": {
     "no job board found": 18
