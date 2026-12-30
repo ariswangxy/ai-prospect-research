@@ -48,6 +48,7 @@ Read these before planning or changing anything, and keep them true:
 - **Offline first:**
   - `backend/evals/seller_eval.py` (offline seller evaluation, `--compare` for before/after tables);
   - `backend/evals/signal_coverage.py` (free-source coverage);
+  - `backend/evals/job_text_case_eval.py` (tool names in job postings, before and after, against labels);
   - `backend/evals/signal_methods.py` (coverage added by each source method, on the verified buyers in `backend/evals/data/verified_buyers.json`);
   - `backend/evals/signal_eval.py`, `backend/evals/announcement_eval.py` and `backend/evals/provider_signal_eval.py` (Phase 2 look-back replays: job boards, newsroom announcements, then technology and recorded provider records, against the labels in `backend/evals/data/phase_2/`). Never read the Phase 2.6 held-out companies in `holdout_2_6.json` before 2.6;
   - `cd backend && .venv/bin/python -m pytest`;

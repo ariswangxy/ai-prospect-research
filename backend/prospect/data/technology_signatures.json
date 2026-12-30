@@ -1,5 +1,26 @@
 {
   "about": "Reference data for technology detection (prospect/technology.py): script, iframe, form and link signatures of widely used tools, by category. Vendor names here identify tools on a company's own pages; they are not seller logic or exceptions (D-015). A match is technology observed on site: supporting evidence of adoption or activity, never proof of a workflow, purchasing authority or intent. Patterns are matched, case-insensitive, against the URLs of a page's scripts, frames, forms, links and the URLs inside its inline scripts.",
+  "ordinary_word_names": [
+    "Drift",
+    "Qualified",
+    "Intercom",
+    "Mutiny",
+    "Segment",
+    "Toast",
+    "Tock",
+    "Square Online",
+    "Greenhouse",
+    "Lever",
+    "Workday",
+    "Workable",
+    "Fountain",
+    "Deputy",
+    "When I Work"
+  ],
+  "not_named_in_text": [
+    "Account Engagement"
+  ],
+  "text_names_about": "How tool names are read in prose (prospect/job_text.py), not on pages. ordinary_word_names are also ordinary words ('qualified pipeline', 'minimize drift', 'the Enterprise segment', 'Deputy Manager'): one names the tool only as written, capitalised, never as the first word of a sentence or clause, and never inside a run of capitalised words ('Segment Routing', 'Manufacturing Segment'). not_named_in_text is too common a phrase to name the tool in prose at all; the tool's other name still does.",
   "categories": {
     "marketing_automation": {
       "label": "Marketing automation",

@@ -289,6 +289,7 @@ the old entry gets "Superseded by D-xxx". It is never deleted.
   - **Sample:** only 4 of the 27 buyers have enough first-party posting text, so the sample can't show recall. It can show safety.
   - **Switch:** kept behind `JOB_TEXT_EVIDENCE` (off).
   - **Revisit** when criteria are phrased as observable practices.
+- **Fixed (2026-12-29, owner's request):** a tool name that is also an ordinary word (Qualified, Drift, Segment, Deputy…; the catalogue's `ordinary_word_names`) names the tool in a posting only when it is written as the name: capitalised, not a sentence's first word, not inside a run of capitalised words. Before, "qualified meetings" named Qualified. Tool-mention precision went from 50.2% to 99.5% on 19 boards, and fit on the 122 records is unchanged ([evals/JOB_TEXT_CASE_REPORT.md](evals/JOB_TEXT_CASE_REPORT.md)).
 
 ## D-025
 **2026-12-28: First-party job boards come before any provider, and a provider record never settles a required criterion.**
